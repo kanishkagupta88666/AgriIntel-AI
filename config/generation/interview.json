@@ -1,0 +1,37 @@
+{
+  "profile": "interview",
+  "seed": 42,
+  "start_date": "2022-01-01",
+  "end_date": "2026-10-31",
+  "n_dealers": 120,
+  "n_customers": 15000,
+  "n_products": 150,
+  "target_retail_units": 47000,
+  "legacy_units_per_1000_acres": 2.5,
+  "max_legacy_units_per_customer": 10,
+  "new_customer_fraction": 0.12,
+  "churn_fraction": 0.15,
+  "reactivation_fraction": 0.35,
+  "stock_cover_range": [
+    0.9,
+    1.6
+  ],
+  "supply_fill_rate_by_year": {
+    "2022": 0.65,
+    "2023": 0.85,
+    "2024": 0.97,
+    "2025": 0.97,
+    "2026": 0.97
+  },
+  "transfer_probability": 0.3,
+  "adjustment_rate_per_unit_year": 0.004,
+  "trade_in_probability": 0.5,
+  "walk_in_sale_fraction": 0.08,
+  "lost_opportunities_per_demand": 0.6,
+  "service_visits_per_unit_year": 0.5,
+  "parts_lines_per_service": 1.6,
+  "counter_parts_per_unit_year": 0.35,
+  "shop_supply_purchases_per_customer_year": 0.4,
+  "upgrade_purchases_per_unit_year": 0.03,
+  "annual_price_escalation": 0.04
+}

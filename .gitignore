@@ -1,0 +1,27 @@
+# Environments and secrets
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+
+# Generated data, caches, models
+data/
+*.parquet
+*.duckdb
+*.sqlite
+models/artifacts/
+.cache/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
