@@ -1,0 +1,14 @@
+# Environment and secrets
+.venv/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+
+# Generated data: raw downloads, normalized observations, extracted document text
+data/bronze/
+data/silver/
+data/gold/
+data/knowledge_base/
+# Committed: data/manifests/ (metadata only, no raw content)
