@@ -1,0 +1,75 @@
+# Independent validation framework (Agent 2)
+
+Validates Agent 1's synthetic Parquet output against `docs/DATA_CONTRACTS.md` **without using the
+generator's code**, and provides point-in-time leakage checks for gold feature tables.
+Fail closed: any `fail` exits 1 and the build must not be promoted.
+
+## Layout (owned by Agent 2)
+
+| Path | Purpose |
+|---|---|
+| `validation/schema.py` | Contract schema written independently from the contract: columns, kinds, nullability, enums, PKs, FKs |
+| `validation/checks.py` | Schema/key, date-range, equipment lifecycle, inventory ledger, CRM, target and market checks; `run_all` |
+| `validation/leakage.py` | Outcome-window split/purge, label-window, truncation-invariance, target-known-at-origin and feature/label separation checks |
+| `validation/run.py` | CLI; JSON report with row counts, timings, per-check results and samples |
+| `validation/requirements.txt` | Pinned versions used for verification |
+| `tests/independent_validation/` | Hand-built fixture, positive and negative fixtures, hand-calculated ledger, leakage and CLI tests |
+
+## Usage
+
+```
+/opt/homebrew/bin/python3.11 -m venv .venv && .venv/bin/pip install -r validation/requirements.txt
+.venv/bin/python -m pytest tests/independent_validation -q
+.venv/bin/python -m validation.run --data-dir <build dir> --report artifacts/validation/<build_id>.json
+```
+
+## Check catalogue
+
+| Area | Checks |
+|---|---|
+| Schema | required tables; required columns; non-null mandatory columns; types (string IDs, 5-digit FIPS, dates, Decimal/integer money with floats rejected, ints, bools); enums; non-negative amounts/counts |
+| Keys | PK uniqueness (single and composite); every FK including nullable ones (null allowed) |
+| Dates | history range per table; opening events on/before start, others on/after; pre-history ownership only for legacy fleet; targets up to history end + 3 months |
+| Equipment lifecycle | origin consistency (new/opening_stock/legacy_fleet); manufactured ≤ shipped ≤ received ≤ floor-plan expiry; retail after receipt and manufacture; no duplicate new retail serial; ordered non-overlapping ownership; retail opens ownership on sale date; no ownership before retail; service and unit-linked parts within that customer's ownership; monotonic engine hours; parts lines match their work order |
+| Inventory accounting | movement from/to shape by type; per-unit state machine (no sale/transfer from a dealer not holding the unit, no double receipt, nothing after retail); one-to-one shipment↔receipt and sale↔retail movement links; weekly snapshot grid and coverage; **exact** snapshot = movement-derived stock (both directions); snapshot product = unit product; `days_in_stock` by declared basis; floor-plan match; non-negative dealer×product ledger; snapshot counts = opening + receipts − retail + net transfers + adjustments per dealer×product×week (both directions) and in total |
+| CRM | contiguous sequence; non-decreasing dates; strictly progressing stages (catches regressions, repeats, second terminal, events after terminal); first event ≥ created_on; every opportunity has events; sale linked only to an opportunity won on/before the sale with same customer/dealer/product; warnings for multi-sale and won-without-sale |
+| Targets | month is first-of-month; planned strictly before month; warning for sales without a target |
+| Market (if present) | period order; not available before period end; warning for unknown availability |
+| Leakage (feature tables) | month-end origins; no labels on incomplete windows; window column convention; split assignment by full outcome window with purging; feature/label column separation; truncation invariance of any feature builder; targets planned by origin |
+
+## Assumptions (to be confirmed by Agent 1; see `AGENT1_INTERFACE_REQUIREMENTS.md`)
+
+1. Same-day movement order opening < receipt < transfer < adjustment < retail (R6).
+2. Snapshots are end-of-day stock; a unit sold on a snapshot date is not in that snapshot (R7).
+3. Opening-stock age is a lower bound (days since opening event) unless an original receipt date is
+   provided (R7).
+4. Compatibility status enum is {compatible, incompatible, unknown} (R17).
+5. Service records require the customer to own the unit on the service date (R13).
+
+## Verification log
+
+2026-11-30, worktree `AgriIntel-ML`, branch `feat/ml-validation`, Python 3.11.15
+(`/opt/homebrew/bin/python3.11`), pandas 3.1.1, pyarrow 26.0.1, numpy 2.4.6, pytest 9.2.0.
+
+- `.venv/bin/python -m pytest tests/independent_validation -q` → **77 passed** (final run
+  recorded in the commit report).
+- Valid hand fixture: 180 check results, 0 fail, 0 warn, 3 skip (optional tables absent).
+- 36 parametrized negative fixtures each assert the **exact** set of failing checks, plus mixed-age-basis
+  and structural-skip negative tests; 23-row snapshot and
+  ledger values hand-calculated.
+- Defects found by the fixtures and fixed during development: CRM step crashed on `np.select`
+  dtype and a merge column clash (caught by the fail-closed wrapper); a missing first snapshot week
+  went undetected → added `inventory.snapshot_grid_coverage`; undeclared mixed age basis passed →
+  now fails; dealer×product ledger compared only groups present in snapshots → now both directions.
+- Validator timing (not a dataset; hand fixture replicated 50,000× with suffixed IDs, scratch only,
+  not committed): 1,150,000 snapshot rows, 350,000 movements, 400,000 stage events → `run_all`
+  **21.1 s**, peak RSS ≈ **2.2 GB** on this Mac (arm64). The only failure in that run was an FK
+  artifact of the replication script (suffixed `home_dealer_id`), not a validator defect.
+- Not yet run against Agent 1 data: none existed in this worktree at the time of writing.
+
+## Not covered yet
+
+Reproducibility of two generator runs (needs Agent 1's CLI); raw vs derived count reconciliation
+across bronze/silver; manifest checksum verification; product compatibility semantics; gold
+feature tables (none exist). `PROGRESS.md` is shared and was intentionally not edited by Agent 2;
+this log is the Agent 2 progress record for the integrator to merge.
