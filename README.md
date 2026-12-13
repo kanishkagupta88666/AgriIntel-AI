@@ -8,25 +8,26 @@
 
 `ML` · `Hybrid RAG` · `MCP` · `LangGraph` · `SQL` · `Interactive Visualization` · `Scheduled Intelligence` · `Human-in-the-Loop`
 
-> **Project status (P0.1 audit, 2026-12-13):** the architecture is confirmed, and the application is not built yet. A synthetic dev dataset, an independent data validator and a public document corpus exist on three unmerged feature branches. There is no warehouse, trained model, search index, MCP server, agent workflow, dashboard or Slack integration. This README defines the agreed target system (revision 2, 2026-12-05); targets below are not results. See [Implementation status](#implementation-status-p01-audit-2026-12-13).
+> **Project status (2026-12-13):** the architecture is confirmed, and the application is not built yet. A synthetic dev dataset, an independent data validator, a public document corpus, shared typed contracts and one verified dependency set exist, in four pull requests awaiting review. **The synthetic dataset still fails one independent check.** There is no warehouse, trained model, search index, MCP server, agent workflow, dashboard or Slack integration. This README defines the agreed target system (revision 2, 2026-12-05); targets below are not results. See [Implementation status](#implementation-status-2026-12-13).
 
-### Implementation status (P0.1 audit, 2026-12-13)
+### Implementation status (2026-12-13)
 
 | Capability | Status | Evidence |
 | --- | --- | --- |
-| Synthetic data generator, dev scale | Partially implemented: reproducible and tested, but the independent validator rejects its output (4 failed checks) | `feat/data-engineering` f8205fb; 11/11 tests |
+| Synthetic data generator, dev scale | Partially implemented: reproducible, but the independent validator rejects its output. 1 failed check: engine hours fall in 2,773 readings | [PR #3](https://github.com/kanishkagupta88666/AgriIntel-AI/pull/3); 12 tests pass, 1 known defect |
 | Synthetic data, interview scale | Missing: configuration only, never generated | `config/generation/interview.json` |
-| Independent data validator and leakage checks | Implemented and verified on fixtures | `feat/ml-validation` d0436eb; 77/77 tests |
-| Public market data and document corpus | Implemented and verified: 2,794 observations, 21 documents, checksums match | `feat/agentic-rag` 5fc2f8d; 5/5 tests |
+| Independent data validator and leakage checks | Validator implemented, verified on fixtures and run on the dev data. Leakage checks verified on fixtures only | [PR #2](https://github.com/kanishkagupta88666/AgriIntel-AI/pull/2); 87/87 tests |
+| Shared typed contracts, dependencies, gate skill | Implemented and verified | [PR #1](https://github.com/kanishkagupta88666/AgriIntel-AI/pull/1); 18/18 tests |
+| Public market data and document corpus | Implemented and verified: 2,794 observations, 21 documents, checksums match | [PR #4](https://github.com/kanishkagupta88666/AgriIntel-AI/pull/4); 6/6 tests |
 | Warehouse, Gold marts, shared metrics, cache | Missing | No code on any branch |
-| Features, risk model, forecasts, SHAP, impact ranking | Missing: methodology document only. XGBoost is blocked until `libomp` is installed | `docs/ml/ML_METHODOLOGY.md` |
+| Features, risk model, forecasts, SHAP, impact ranking | Missing: methodology document only. XGBoost is installed and runs | `docs/ml/ML_METHODOLOGY.md` |
 | Chunking, embeddings, BM25, hybrid search | Missing: design document only | `docs/rag/RAG_DESIGN.md` |
 | MCP server and client, LangGraph, playbook | Missing | No code on any branch |
-| Live LLM answers | Blocked: no Gemini API key is configured | No `.env` in any worktree |
+| Live LLM answers | Missing: no Copilot yet. Gemini access is verified with one live call | `scripts/gemini_smoke.py` |
 | Dashboard, Copilot, charts, decisions, outcomes | Missing | No code on any branch |
 | Monitoring, Slack, deployment, CI | Missing | No code on any branch |
 
-Nothing is merged to `main` yet. Findings: [insights register](docs/INSIGHTS_REGISTER.md). Next step: [parallel launch plan](docs/plans/2026-12-13_parallel-launch.md).
+The feature branches are pushed but not merged. Decisions: [docs/adr/](docs/adr/). Findings: [insights register](docs/INSIGHTS_REGISTER.md). Next step: [parallel launch plan](docs/plans/2026-12-13_parallel-launch.md).
 
 > **Independence notice:** AgriIntel AI is an independent portfolio project inspired by AGCO's agricultural equipment commercial operations. It is not an official AGCO product, is not affiliated with or endorsed by AGCO, and does not use confidential AGCO data. Dealer and customer identities, internal transactions, targets, sample policies and intervention outcomes are simulated. Public information about AGCO, Fendt, Massey Ferguson, PTx and competitors is attributed to its publishers. No real dealer inventory, pricing, financing, customer outreach or CRM records are changed by this system.
 
@@ -347,7 +348,7 @@ Opening inventory, legacy fleet ownership, inventory movements, dealer-brand map
 
 The simulator represents seasonal and regional demand, dealer heterogeneity, product mix, customer fleet age, conversion, financing sensitivity, supply constraints and stochastic shocks. Retail events consume existing dealer stock and establish ownership. Weekly inventory is derived from the movement ledger rather than independently randomized. Targets are fixed before their applicable periods.
 
-**Actual data (P0.1 audit).** Only the dev profile exists: build `syn-dev-s42-v1a.1-34049c12cd`, **274,500 rows in 19 tables, 2.43 MB of Parquet** (zstd), January 2022 to October 2026. Main tables:
+**Actual data (2026-12-13).** Only the dev profile exists: build `syn-dev-s42-v1a.1-34049c12cd`, **274,500 rows in 19 tables, 2.43 MB of Parquet** (zstd), January 2022 to October 2026. Main tables:
 
 | Table | Dev rows | Table | Dev rows |
 | --- | ---: | --- | ---: |
@@ -363,6 +364,14 @@ The other tables are territories (5), dealer brands (27), product compatibility 
 - **Logical layers:** synthetic Bronze exists. Public data has Bronze (51 MB) and Silver (2,794 rows). There is no synthetic Silver and no Gold.
 - **Physical partitions:** none. Each table is one Parquet file with one row group, which suits this size.
 - **ML time splits:** defined in code (`validation/leakage.py`), not applied to any feature table yet.
+- **Validation:** not passed. 184 checks pass, 1 fails (engine hours), 1 warns and 2 are skipped.
+
+**Contract decisions (2026-12-13).** Reasons are in [ADR 0001](docs/adr/0001-data-contract-rulings.md).
+- **Historical receipts:** 321 of the 7,369 shipments are pre-2022 receipts of opening stock, kept for their acquisition dates. They are not in-period wholesale and are counted in stock once.
+- **Engine hours** must never decrease per unit. The generator will be fixed; the validator stays strict.
+- **Stock age** counts from the original receipt, and dealer transfers don't reset it.
+- **Targets** will run through January 2027, so the October 2026 score has all three target months.
+- **`retail_usd`** is net of discount, and targets use the same basis.
 
 ### 8.2 Public data and knowledge sources
 
@@ -398,8 +407,8 @@ Proposed logical dimensions: date, territory, dealer, customer and product. Fact
 
 | Metric | Definition |
 | --- | --- |
-| Manufacturer wholesale revenue | Shipment invoice value; distinct from dealer retail revenue |
-| Dealer retail revenue | Customer transaction value at matching scope and period |
+| Manufacturer wholesale revenue | Shipment invoice value dated by receipt, excluding historical receipts of opening stock; distinct from dealer retail revenue |
+| Dealer retail revenue | Customer transaction value net of discount, at matching scope and period |
 | Retail target attainment | Retail revenue / matching retail revenue target; separate unit-based attainment when needed |
 | Projected target shortfall | max(target − point forecast, 0) |
 | Expected target shortfall | E[max(target − future revenue, 0)] when a predictive distribution is available |
@@ -803,14 +812,17 @@ Small test sets have coarse resolution: e.g., 15/15 is needed to meet a 98% targ
 
 ### 22.3 Verified results
 
-Measured on 2026-12-13 (Apple M4, 16 GB, Python 3.11.15). Details: [P0.1 session report](docs/sessions/2026-12-13_integration-lead_main_p0.1-audit.md).
+Measured on 2026-12-13 (Apple M4, 16 GB, Python 3.11.15). Details: [audit](docs/sessions/2026-12-13_integration-lead_main_p0.1-audit.md) and [integration launch](docs/sessions/2026-12-13_integration-lead_main_integration-launch.md) reports.
 
 | Measurement | Status |
 | --- | --- |
-| Automated tests | 93 of 93 passed: Data 11, ML 77, RAG 5; none skipped |
+| Automated tests, each branch | Contracts 18, Data 12, ML 87 and RAG 6 passed; 1 expected failure in Data (engine hours) |
+| Merge rehearsal, all four branches in a clean clone | No conflicts. 119 passed, 4 skipped (they need downloaded data), 1 expected failure |
 | Actual generated row counts and historical coverage | Dev only: 274,500 rows, 2022-01-01 to 2026-10-31. All 19 files match the manifest |
 | Generation reproducibility | Same seed and config gave identical checksums for 19 of 19 tables |
-| Independent validation of the dev dataset | **Failed:** 180 passed, 4 failed, 1 warning, 2 skipped |
+| Independent validation of the dev dataset | **Failed:** 184 passed, 1 failed, 1 warning, 2 skipped. Before ruling C0.1: 180 passed, 4 failed |
+| Dependency environment | Lock file installs; all imports, XGBoost CPU fit and predict, and SHAP additivity pass |
+| Live Gemini access | `gemini-3.8-flash` answered one structured call in 21.9 s (one sample, not a benchmark) |
 | Data size, generation runtime and ETL performance | Dev: 2.43 MB, 0.8 s including validation and write. ETL not built |
 | Held-out ML and forecasting performance | Not verified |
 | BM25 vs vector vs hybrid retrieval results | Not verified |
@@ -836,7 +848,7 @@ Additional pending measurements: chart consistency, alert precision and ranking,
 | Predictive ML | XGBoost, scikit-learn baselines |
 | Explainability and optimization | SHAP, SciPy |
 | Retrieval | BGE-small embeddings, FAISS or exact cosine, BM25, reciprocal rank fusion |
-| Runtime language model | Available, authorized Gemini Flash-class API; exact model ID to be verified |
+| Runtime language model | Gemini API, `gemini-3.8-flash` (verified 2026-12-13; override with `GEMINI_MODEL`) |
 | Agent orchestration and contracts | LangGraph, Pydantic |
 | Tool interface | FastMCP, real MCP clients, local stdio initially |
 | User interface | Streamlit, Plotly, shared chart templates |
@@ -854,12 +866,19 @@ GitHub Actions is the proposed CI/CD mechanism. Pin tested direct and transitive
 
 ### 24.1 Repository structure
 
-**Actual today.** `main` holds specifications and configuration only; the code is on unmerged feature branches, each in its own worktree.
+**Actual today.** `main` holds specifications, shared contracts and configuration. Data, validation and corpus code is on feature branches awaiting merge, each in its own worktree.
 
 ```text
 main                    AgriIntel-AI/
   README.md  CLAUDE.md  PROJECT_SPEC.md  IMPLEMENTATION_PLAN.md  PROGRESS.md  CHANGELOG.md
+  requirements.txt  requirements-dev.txt  requirements.lock   one dependency set for every worktree
+  .env.example          runtime variables; the real .env is git-ignored
+  contracts/            Pydantic types shared by all workstreams
+  scripts/              gemini_smoke.py: one live API check
+  tests/contracts/      18 tests
+  .claude/skills/agriintel-gate/   verification and documentation checklist
   docs/                 ARCHITECTURE, DATA_CONTRACTS, INTERFACE_CONTRACTS, DEPENDENCIES, INSIGHTS_REGISTER
+  docs/adr/             decision records 0001 to 0003
   docs/plans/           parallel launch plan and agent briefs
   docs/sessions/        one report per session
 
@@ -867,18 +886,18 @@ feat/data-engineering   AgriIntel-Data/
   config/generation/    dev and interview generator settings
   pipelines/synthetic/  generator, inventory ledger, integrity checks -> data/bronze/synthetic/ (ignored)
   artifacts/manifests/  row counts and checksums of the dev build
-  tests/synthetic/      11 tests
+  tests/synthetic/      13 tests, 1 marking the known engine-hours defect
 
 feat/ml-validation      AgriIntel-ML/
   validation/           independent contract validator and leakage checks
   docs/ml/              ML methodology, contract review, interface requirements
-  tests/independent_validation/   77 tests
+  tests/independent_validation/   87 tests
 
 feat/agentic-rag        AgriIntel-RAG/
   pipelines/public_data/  public data and document download -> data/bronze, silver, knowledge_base (ignored)
   data/manifests/       source URLs, dates, licences, checksums
   docs/rag/             corpus description and retrieval design
-  tests/                5 tests
+  tests/                6 tests
 ```
 
 **Target.** The following is the target logical layout, not a claim that each path currently exists. Preserve existing compatible module names and create files only when required.
@@ -944,15 +963,16 @@ git status --short
 python3 --version
 ```
 
-The target Python setup, once the actual dependency manifest is verified, is:
+Verified Python setup (Python 3.11, macOS arm64):
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
+brew install libomp uv
+/opt/homebrew/bin/python3.11 -m venv .venv
+uv pip sync --python .venv/bin/python --require-hashes requirements.lock
+cp .env.example .env        # then add GEMINI_API_KEY; skip if .env already exists
 ```
 
-Do not overwrite a working environment unnecessarily. `requirements.txt` is a proposed entry point; use the existing lockfile or manifest if the audit identifies a different supported setup.
+Do not overwrite a working environment unnecessarily. Details: [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md).
 
 ### 24.3 Configuration and execution contract
 
@@ -975,21 +995,25 @@ Typical configuration categories include data/artifact paths, authorized LLM API
 
 If the actual entry point is `app.py` and the relevant packages are installed, the conventional Streamlit launch is `python -m streamlit run app.py`. If the existing suite uses pytest, run `python -m pytest`. These are conditional examples, not verified launch instructions for the current checkout.
 
-**Verified commands (2026-12-13).** Run each in its own worktree, using that worktree's existing `.venv`:
+**Verified commands (2026-12-13).** Run each in its own worktree:
 
 ```bash
+# AgriIntel-AI (main)
+.venv/bin/python -m pytest tests -q                                  # 18 passed
+.venv/bin/python scripts/gemini_smoke.py                             # one live call; exits 2 if no key
+
 # AgriIntel-Data
-.venv/bin/python -m pytest tests -q                                  # 11 passed
+.venv/bin/python -m pytest tests -q                                  # 12 passed, 1 xfailed (engine hours)
 
 # AgriIntel-ML
-.venv/bin/python -m pytest tests/independent_validation -q           # 77 passed
-.venv/bin/python -m validation.run --data-dir ../AgriIntel-Data/data/bronze/synthetic/dev   # exits 1: 4 known failures
+.venv/bin/python -m pytest tests/independent_validation -q           # 87 passed
+.venv/bin/python -m validation.run --data-dir ../AgriIntel-Data/data/bronze/synthetic/dev   # exits 1: engine hours
 
 # AgriIntel-RAG
-.venv/bin/python -m unittest -v tests.test_public_data               # 5 passed
+.venv/bin/python -m unittest -v tests.test_public_data               # 6 passed
 ```
 
-To rebuild the dev data, the generator's documented command is `python -m pipelines.synthetic.generate --config config/generation/dev.json`. P0.1 checked its `write()` function, not this command line; running it replaces the dev files and their manifest. There is no application to launch yet. The proposed shared dependency set is in [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md).
+To rebuild the dev data, run `.venv/bin/python -m pipelines.synthetic.generate --config config/generation/dev.json`. Verified in a clean clone: 274,500 rows, same build ID. It replaces the dev files and their manifest. There is no application to launch yet.
 
 ### 24.4 Proposed Makefile developer interface
 
@@ -1028,7 +1052,9 @@ Run a clean installation test in an isolated checkout/environment and document a
 
 ## 25. Development roadmap
 
-**Gate status (2026-12-13):** P0.1 audit complete, awaiting approval of the launch plan. P0.2 to P0.8 not started.
+**Gate status (2026-12-13):** P0.1 is complete and its plan is approved. Four pull requests await review; the three agents start once they are merged. P0.2 to P0.8 are not complete.
+
+**Next tasks:** Agent 1 fixes the dataset, builds the warehouse and exposes the metric service. Agent 2 builds hybrid search and the typed MCP and LangGraph interfaces. Agent 3 builds the chart engine, decision store and app shell. They then meet in one real investigation.
 
 P0 is the complete business and technical decision loop, divided into **sequential integration gates**, not eight independent projects. Parallel work is allowed where contracts are agreed, but each gate must produce a runnable, testable integrated result. The existing code is the starting point; mark already verified components complete only after audit.
 
@@ -1062,7 +1088,17 @@ Maintain the full approved scope, but prioritize one working vertical slice and 
 
 ## 26. Parallel development ownership
 
-**Proposed update (P0.1, awaiting approval):** three sessions own Data and ML, Agentic AI, and Product Engineering, with an on-demand integration lead. File ownership, worktrees and briefs are in the [launch plan](docs/plans/2026-12-13_parallel-launch.md); shared interfaces are in [INTERFACE_CONTRACTS.md](docs/INTERFACE_CONTRACTS.md). Once approved, it replaces the workstream split in the table below.
+**Approved ownership (2026-12-13).** It replaces the split in the original table below, which is kept for its model strategy.
+
+| Session | Worktree and branch | Scope |
+| --- | --- | --- |
+| Agent 1 | `AgriIntel-Data`, `feat/data-engineering` | Data engineering, ML, shared metrics, cache, SHAP, risk ranking |
+| Agent 2 | `AgriIntel-RAG`, `feat/agentic-rag` | Hybrid RAG, MCP, LangGraph, playbook, evidence validation, AI evaluation |
+| Agent 3 | `AgriIntel-Product`, `feat/product-engineering` (created after the merges) | Streamlit, Plotly, Copilot UI, decisions, outcomes, automation |
+| Integration lead | `AgriIntel-AI`, `main` | Contracts, dependencies, validator, documentation, merges |
+| None (independent check) | `AgriIntel-ML`, `feat/ml-validation` | Validates Agent 1's builds; Agent 1 can't edit it |
+
+Briefs and launch prompts: [launch plan](docs/plans/2026-12-13_parallel-launch.md). Interfaces: [INTERFACE_CONTRACTS.md](docs/INTERFACE_CONTRACTS.md). Reasons: [ADR 0002](docs/adr/0002-ownership-and-independent-validation.md).
 
 | Development workstream | Primary ownership | Model strategy |
 | --- | --- | --- |

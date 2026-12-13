@@ -1,21 +1,26 @@
 # Interface contracts between workstreams
-Status: **proposed in P0.1 (2026-12-13), not implemented.** Takes effect when the project lead approves the launch plan. Owner: integration lead. Agents request changes; they don't edit this file.
+Status: **C0 rulings decided and C3 implemented (2026-12-13); the other contracts are agreed but not built.** Owner: integration lead. Agents request changes; they don't edit this file.
 
 Each contract names one producer. Consumers code against the contract and never import another workstream's internals.
 
-## C0. Contract rulings needed before the branches integrate
-P0.1 ran `validation.run` (ML branch) on the dev dataset (Data branch) for the first time. It failed 4 checks, which come from 2 causes. Proposed rulings:
+## C0. Contract rulings
+P0.1 ran `validation.run` (ML branch) on the dev dataset (Data branch) for the first time. It failed 4 checks from 2 causes. Reasons and alternatives: [ADR 0001](adr/0001-data-contract-rulings.md).
 
-| # | Disagreement | Evidence (dev build) | Ruling | Who changes |
-|---|---|---|---|---|
-| C0.1 | Opening stock: the generator writes a shipment row for it; validator rule R4 forbids one | 321 units, causing 3 of the 4 failures | Keep the shipment rows: they hold the true `received_on` and floor-plan expiry, which aging needs. The validator allows shipments received before `history_start` only for `opening_stock` units, linked to their `opening` movement | Validator |
-| C0.2 | Engine hours must not fall over time for a unit; the generator draws each visit independently | 2,773 decreases in 17,965 readings | Generator defect. Give each unit one persistent usage rate so hours rise with age | Generator |
-| C0.3 | Manifest keys: the generator writes `config_sha256`; R3 asks for `config_hash`, `history_start`, `history_end`, `inventory_age_basis`, `snapshot_weekday` | Keys absent | Add the missing keys; keep `config_sha256` and add `config_hash` with the same value. `inventory_age_basis` = `original`: transfers do not reset age (verified, 73,452 of 73,452 rows) | Generator |
-| C0.4 | Targets stop at 2026-12, but scoring at 2026-10-31 needs Nov 2026 to Jan 2027 | Max target month 2026-12-01 | Also emit the 2027 plan (planned 2026-10-15, from sales through 2026-09-30) | Generator |
-| C0.5 | `retail_usd` basis undeclared (R9) | Code writes price minus discount | Declare net of discount; targets use the same basis | Generator manifest |
+| # | Ruling | Approval | State |
+|---|---|---|---|
+| C0.1 | **Opening stock keeps its historical shipment row.** A *historical receipt* is a shipment of an `opening_stock` unit with `received_on` before `history_start`. It supplies the acquisition date for aging. It is linked to the `opening` movement, never has a `receipt` movement, and is excluded from in-period wholesale units and revenue | Project lead | Validator done (`feat/ml-validation`). Generator already complies (321 of 321 units) |
+| C0.2 | **Engine hours never decrease for a unit.** Meter resets are not modelled, so there is no exception today; adding one needs an explicit reset event in the contract and the validator first | Project lead | **Open defect:** 2,773 of 17,965 readings. Agent 1 fixes the generator; a strict xfail test guards it |
+| C0.3 | **The manifest declares what the validator needs:** `config_hash` (same value as `config_sha256`, which stays), `history_start`, `history_end`, `snapshot_weekday`, `inventory_age_basis: "original"` (a transfer does not reset age) | Lead clarification | Agent 1 |
+| C0.4 | **Targets extend to 2027-01 only.** Scoring at 2026-10-31 needs November 2026 to January 2027. January uses the existing rule: planned 2026-10-15 from sales through 2026-09-30. *Narrowed:* the P0.1 proposal said "the 2027 plan", but months after 2027-01 would fail the validator (rule R8) and nothing uses them | Lead; **changes data, for review** | Agent 1: 118 more rows, 7,080 to 7,198 |
+| C0.5 | **`retail_usd` is net of `discount_usd`**, and `target_retail_usd` uses the same basis. List value = `retail_usd + discount_usd`. Declared in the manifest | Lead clarification | Agent 1 declares it; the generator already works this way |
+
+**Wholesale revenue** = Σ `invoice_usd` of non-historical shipments, dated by `received_on`. On the current dev build that is $1,464,287,353.18. Including the 321 historical receipts ($64,337,355.67) would overstate it by 4.4%. Independent reference: `validation.checks.in_period_wholesale_usd`.
+
+**Who may edit the validator:** only the integration lead. Agent 1 builds the data that it judges.
 
 ## C1. Shared artifact location
 - `AGRIINTEL_DATA_ROOT` points every worktree at one directory. Default: `data/` in the current checkout. For parallel work, set it to the main checkout's git-ignored `data/` folder.
+- The default is right for tests; the launch commands set the shared folder. Never publish a build there that failed validation.
 - Only Agent 1 publishes to `gold/` and `models/`; only Agent 2 publishes to `index/`; only Agent 3 writes `ops/`.
 
 ## C2. Published snapshot (producer: Agent 1)
@@ -26,14 +31,16 @@ $AGRIINTEL_DATA_ROOT/gold/<data_build_id>/manifest.json
 ```
 `active.json`: `data_build_id`, `as_of_date`, `risk_model_id`, `forecast_model_id`, `index_id`, `published_at`. Null IDs mean "not available yet", and consumers must handle that.
 
-## C3. Scope and evidence envelope (Pydantic, `contracts/models.py`; the lead writes this before launch)
+## C3. Scope and evidence envelope (Pydantic, `contracts/models.py`: implemented, 18 tests)
 - **`Scope`**: `as_of_date`, `territory_id?`, `dealer_id?`, `product_family?`, `hp_band?`, `period_start?`, `period_end?`. Unknown IDs raise an error; they never return an empty success.
 - **`EvidenceRecord`**: `evidence_id`, `evidence_class`, `metric?`, `value?`, `unit?`, `scope`, `source_kind`, `data_build_id`, `model_id?`, `doc_id?`, `chunk_id?`.
   - `evidence_class`: `observation`, `prediction`, `attribution`, `public_context`, `hypothesis`, `synthetic_policy`.
   - `source_kind`: `synthetic`, `public`, `assumption`.
-  - `evidence_id` is deterministic: a hash of class, metric, scope and build ID. The same question gives the same ID in the dashboard and the Copilot.
+  - `evidence_id` is deterministic: a hash of the whole record except value and unit, so two models never share an ID. The same question gives the same ID in the dashboard and the Copilot.
 - **`ToolResult`**: `rows`, `columns` (name, type, unit), `evidence[]`, `data_build_id`, `warnings[]`, `error?`.
-- Also: `ModelPrediction`, `RetrievedPassage`, `Recommendation`, `ValidationResult`, `ChartSpec`, `InvestigationState` (README section 12).
+- **Also:** `Column`, `RetrievedPassage`, `ChartSpec`, `Recommendation`, `ValidationResult`, `TraceEvent`, `InvestigationResult`.
+- **Enforced by the types:** `evidence_id` is derived and can't be set by hand; model evidence needs a `model_id`; public context needs a document and chunk; rows match declared columns; one build per result; a `verified` recommendation has no open approvals; failed validation can't carry a recommendation.
+- `InvestigationState` is LangGraph's internal state, so Agent 2 defines it in `agents/`. A model prediction is a `ToolResult` whose evidence has class `prediction`.
 - Undefined ratios are null with a warning, never 0.
 
 ## C4. Analytical service (producer: Agent 1, `services/metrics.py`)

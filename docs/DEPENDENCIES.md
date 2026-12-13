@@ -1,36 +1,32 @@
 # Dependency strategy
-Status: **proposed in P0.1 (2026-12-13). Nothing was installed or upgraded.** Owner: integration lead; agents request additions instead of editing manifests.
+Status: **adopted and verified 2026-12-13** ([ADR 0003](adr/0003-dependencies-and-runtime-llm.md)). Owner: integration lead; agents request additions instead of editing manifests.
 
-## What exists
-| Branch | Manifest | Pins | Installed in `.venv` |
-|---|---|---|---|
-| `feat/data-engineering` | `requirements.txt` | numpy 2.4.6, pandas 3.1.1, pyarrow 26.0.1, pytest 9.2.0 | Matches |
-| `feat/ml-validation` | `validation/requirements.txt` | Same four pins | Matches |
-| `feat/agentic-rag` | `requirements.txt` | pypdf 5.9.0 | Matches; no pytest or pandas (tests use `unittest`) |
-| `main` | None | None | No `.venv` |
+## How the manifests were reconciled
+The audit found two different root `requirements.txt` files: Data (numpy, pandas, pyarrow, pytest) and RAG (pypdf). ML had its own `validation/requirements.txt` with Data's four pins. No package had two versions, so the shared file is their union plus the audited candidates. The same file is now on `main`, Data and RAG, which removes the merge conflict. The ML copy is retired.
 
-All three environments use Python 3.11.15 on macOS arm64. The imports in the code match the declared packages.
-
-- **The conflict is in the file, not the versions.** Data and RAG each added a different `requirements.txt`, so Git reports an add/add conflict. The package sets don't overlap, so the answer is their union, not a choice between them.
-- **Missing:** every library for the warehouse, ML, retrieval, MCP, agents and UI.
-
-## Proposed manifest
+## Manifest
 | File | Contents |
 |---|---|
-| `requirements.txt` | Direct runtime dependencies, exact pins |
+| `requirements.txt` | 17 direct runtime dependencies, exact pins |
 | `requirements-dev.txt` | `-r requirements.txt` plus pytest |
-| `requirements.lock` | Full resolution from `uv pip compile`, used for installs and CI |
+| `requirements.lock` | Full resolution with hashes; used for every install |
 
-`validation/requirements.txt` is retired at integration, since its pins are in the shared set.
+There is no optional file yet, because nothing optional is needed.
 
-## Candidate versions
-Resolved together on 2026-12-13 with `uv pip compile` (Python 3.11, macOS arm64, wheels only): 142 packages, no conflict, existing pins unchanged. **This proves the versions are mutually compatible on paper. They have not been installed or imported.**
+```bash
+/opt/homebrew/bin/python3.11 -m venv .venv
+uv pip sync --python .venv/bin/python --require-hashes requirements.lock
+```
+To change a pin, edit `requirements.txt`, then run the command in the header of `requirements.lock`.
+
+## Versions
+The lock file holds 139 packages with hashes (Python 3.11, macOS arm64, wheels only). Existing Data, ML and RAG pins are unchanged.
 
 | Area | Packages | Owner |
 |---|---|---|
 | Data (existing) | numpy 2.4.6, pandas 3.1.1, pyarrow 26.0.1 | Agent 1 |
 | Warehouse | duckdb 2.0.1 | Agent 1 |
-| ML | scikit-learn 1.9.1, xgboost 3.2.0, shap 0.51.0, scipy 1.17.1 | Agent 1 |
+| ML | scikit-learn 1.9.1, xgboost 3.2.0, shap 0.51.0 (scipy arrives with scikit-learn) | Agent 1 |
 | Documents (existing) | pypdf 5.9.0 | Agent 2 |
 | Retrieval | sentence-transformers 6.3.0 (brings torch 2.11.0), rank-bm25 0.2.2 | Agent 2 |
 | MCP and agents | fastmcp 4.2.9, langgraph 1.3.3, pydantic 2.14.4 | Agent 2 |
@@ -46,8 +42,24 @@ Left out on purpose:
 - **APScheduler:** add at P0.7.
 
 ## Platform requirements
-- **XGBoost needs `libomp`, which is not installed on this Mac.** The macOS wheel links to `/opt/homebrew/opt/libomp/lib` (checked in the wheel itself). Fix: `brew install libomp`, which needs the project lead's approval because it's a system-level install. Fallback: scikit-learn `HistGradientBoostingClassifier`, labelled as such.
+- **XGBoost needs `libomp`:** `brew install libomp`. Installed here: 23.1.7.
 - **The BGE model** downloads from Hugging Face on first use. Cache it before the demo.
 
-## Install check to run when approved
-Build one environment from the lock file, import every direct dependency, fit a 10-row XGBoost model, embed one sentence and run the three existing test suites. Launch the agents only after that passes.
+## Verification (2026-12-13)
+| Check | Result |
+|---|---|
+| Install from the lock file with hash checking | 52 s, 1.2 GB; `uv pip check` reports no conflict |
+| Import all 17 runtime packages and pytest | Passed |
+| XGBoost 3.2.0 on CPU: fit and predict, 60 rows | Passed, OpenMP enabled |
+| SHAP on that model | Values add up to the model margin within 1.2e-7 |
+| DuckDB 2.0.1 reads a dev Parquet file | 7,159 rows |
+| Existing Data, ML and RAG suites in this environment | Passed |
+| Live Gemini call, `gemini-3.8-flash`, structured output | Passed: 75 tokens, **21.9 s**. One sample; not a benchmark |
+
+Not checked yet: downloading the BGE model, and starting FastMCP, LangGraph or Streamlit. Those belong to the agents' first tasks.
+
+## Runtime LLM configuration
+- Put `GEMINI_API_KEY` in `.env` in the main checkout (template: `.env.example`). Other worktrees link to that file.
+- `GEMINI_MODEL` overrides the default, `gemini-3.8-flash`. The key can list 27 text-generation models.
+- Check it with `.venv/bin/python scripts/gemini_smoke.py`: exit 0 live, 1 failed, 2 no key. It never prints the key.
+- Without a working key, output is labelled `deterministic_fallback`. Mock or fallback output is never reported as an AI result.
