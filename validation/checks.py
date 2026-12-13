@@ -178,7 +178,7 @@ def check_date_ranges(t: dict, start=HISTORY_START, end=HISTORY_END) -> list[Che
         ("dealer", "opened_on", None, end), ("customer", "registered_on", None, end),
         ("equipment_unit", "manufactured_on", None, end),
         ("fleet_ownership", "start_date", None, end), ("fleet_ownership", "end_date", None, end),
-        ("wholesale_shipment", "received_on", start, end), ("wholesale_shipment", "shipped_on", None, end),
+        ("wholesale_shipment", "shipped_on", None, end),
         ("retail_sale", "sale_date", start, end), ("inventory_movement", "event_date", None, end),
         ("inventory_snapshot", "snapshot_date", start, end),
         ("crm_opportunity", "created_on", start, end), ("crm_stage_event", "event_date", start, end),
@@ -194,6 +194,12 @@ def check_date_ranges(t: dict, start=HISTORY_START, end=HISTORY_END) -> list[Che
         bad = s.notna() & (((s < lo) if lo is not None else False) | (s > hi))
         results.append(_res(f"dates.range.{table}.{col}", t[table][bad],
                             f"outside [{lo and lo.date()}, {hi.date()}]"))
+    ws, units = t["wholesale_shipment"], t["equipment_unit"]
+    opening_stock = ws.unit_id.isin(units[units.origin == "opening_stock"].unit_id)
+    bad = ws[(ws.received_on > end) | ((ws.received_on < start) != opening_stock)]
+    results.append(_res("dates.range.wholesale_shipment.received_on", bad,
+                        f"opening_stock must be received before {start.date()} (historical receipt); "
+                        f"all other shipments within [{start.date()}, {end.date()}]"))
     mv = t["inventory_movement"]
     bad = mv[((mv.event_type == "opening") & (mv.event_date > start)) |
              ((mv.event_type != "opening") & (mv.event_date < start))]
@@ -207,6 +213,13 @@ def check_date_ranges(t: dict, start=HISTORY_START, end=HISTORY_END) -> list[Che
 
 
 # --------------------------------------------------------------- equipment lifecycle
+
+def historical_receipts(t: dict, start=HISTORY_START) -> pd.Series:
+    """Mask over wholesale_shipment: pre-history receipts of opening stock (ruling C0.1)."""
+    ws, units = t["wholesale_shipment"], t["equipment_unit"]
+    return (ws.received_on < pd.Timestamp(start)) \
+        & ws.unit_id.isin(units[units.origin == "opening_stock"].unit_id)
+
 
 def check_lifecycle(t: dict) -> list[CheckResult]:
     units, ws, rs = t["equipment_unit"], t["wholesale_shipment"], t["retail_sale"]
@@ -222,10 +235,10 @@ def check_lifecycle(t: dict) -> list[CheckResult]:
     u["sold"] = u.unit_id.isin(rs.unit_id)
     new, opening, legacy = u.origin == "new", u.origin == "opening_stock", u.origin == "legacy_fleet"
     bad = u[(new & ((u.n_ship > 1) | (u.n_open > 0)))
-            | (opening & ((u.n_ship > 0) | (u.n_open != 1)))
+            | (opening & ((u.n_ship > 1) | (u.n_open != 1)))
             | (legacy & ((u.n_ship > 0) | (u.n_move > 0) | u.sold | (u.n_own == 0)))]
     results.append(_res("lifecycle.origin_consistency", bad,
-                        "new: <=1 shipment, no opening; opening_stock: 1 opening event, no shipment; "
+                        "new: <=1 shipment, no opening; opening_stock: 1 opening event, <=1 shipment; "
                         "legacy_fleet: owned, never shipped/moved/sold new"))
 
     s = ws.merge(units[["unit_id", "manufactured_on"]], on="unit_id", how="left")
@@ -316,7 +329,7 @@ def stock_intervals(mv: pd.DataFrame) -> pd.DataFrame:
     return iv.join(first_in, on="unit_id")
 
 
-def check_inventory(t: dict, age_basis: str | None = None) -> list[CheckResult]:
+def check_inventory(t: dict, age_basis: str | None = None, start=HISTORY_START) -> list[CheckResult]:
     mv, ws, rs = t["inventory_movement"], t["wholesale_shipment"], t["retail_sale"]
     units, snap = t["equipment_unit"], t["inventory_snapshot"]
     results = []
@@ -341,8 +354,14 @@ def check_inventory(t: dict, age_basis: str | None = None) -> list[CheckResult]:
                              "to_dealer_id", "_loc_before", "reason"]],
                         "unit-level movement sequence impossible (sold/moved while not in stock)"))
 
+    hist = historical_receipts(t, start)
+    o = ws[hist].merge(mv[mv.event_type == "opening"], on="unit_id", how="left", suffixes=("", "_mv"))
+    results.append(_res("inventory.opening_movement_link",
+                        o[(o.source_event_id != o.shipment_id) | (o.to_dealer_id != o.dealer_id)],
+                        "each historical receipt needs its opening movement (same shipment_id and dealer)"))
+
     for kind, src, id_col, date_col, dealer_side in (
-            ("receipt", ws, "shipment_id", "received_on", "to_dealer_id"),
+            ("receipt", ws[~hist], "shipment_id", "received_on", "to_dealer_id"),
             ("retail", rs, "sale_id", "sale_date", "from_dealer_id")):
         mk = mv[mv.event_type == kind]
         dups = mk[mk.source_event_id.duplicated(keep=False)]
@@ -393,12 +412,17 @@ def check_inventory(t: dict, age_basis: str | None = None) -> list[CheckResult]:
     results.append(_res("inventory.snapshot_product_matches_unit",
                         both[both.product_id != both.product_id_unit], "snapshot product_id != unit product"))
 
-    dealer_age = (both.snapshot_date - both.start).dt.days
-    orig_age = (both.snapshot_date - both.first_in).dt.days
-    dealer_ok = np.where(both.start_type == "opening", both.days_in_stock >= dealer_age,
-                         both.days_in_stock == dealer_age)
-    orig_ok = np.where(both.first_in_type == "opening", both.days_in_stock >= orig_age,
-                       both.days_in_stock == orig_age)
+    # Opening stock with a historical receipt has a known acquisition date, so its age is exact;
+    # without one the opening event only gives a lower bound.
+    acquired = ws[hist].drop_duplicates("unit_id").set_index("unit_id").received_on \
+        .reindex(both.unit_id).set_axis(both.index)
+
+    def age_ok(since, since_type):
+        is_open = since_type == "opening"
+        age = (both.snapshot_date - since.where(~is_open | acquired.isna(), acquired)).dt.days
+        return np.where(is_open & acquired.isna(), both.days_in_stock >= age, both.days_in_stock == age)
+
+    dealer_ok, orig_ok = age_ok(both.start, both.start_type), age_ok(both.first_in, both.first_in_type)
     if age_basis in ("dealer", "original"):
         okv = dealer_ok if age_basis == "dealer" else orig_ok
         results.append(_res("inventory.days_in_stock", both[~okv][
@@ -473,6 +497,14 @@ def period_ledger(t: dict, dealer_id: str, product_id: str, after, through) -> d
     }
     led["closing"] = int(sm[sm.event_date <= b].delta.sum())
     return led
+
+
+def in_period_wholesale_usd(t: dict, start, end):
+    """Reference value for manufacturer wholesale revenue: invoices received in [start, end].
+    Historical receipts predate history, so no reporting period may include them."""
+    t = normalize(t)
+    ws = t["wholesale_shipment"][~historical_receipts(t)]
+    return ws[ws.received_on.between(pd.Timestamp(start), pd.Timestamp(end))].invoice_usd.sum()
 
 
 def check_ledger_reconciliation(t: dict) -> list[CheckResult]:
@@ -605,7 +637,7 @@ def run_all(tables: dict, history_start=HISTORY_START, history_end=HISTORY_END,
     t = normalize(tables)
     steps = [("dates", lambda: check_date_ranges(t, history_start, history_end)),
              ("lifecycle", lambda: check_lifecycle(t)),
-             ("inventory", lambda: check_inventory(t, age_basis)),
+             ("inventory", lambda: check_inventory(t, age_basis, history_start)),
              ("crm", lambda: check_crm(t)), ("targets", lambda: check_targets(t)),
              ("market", lambda: check_market(t))]
     for name, fn in steps:

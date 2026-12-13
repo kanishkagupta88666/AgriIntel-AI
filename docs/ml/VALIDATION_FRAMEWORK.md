@@ -12,13 +12,12 @@ Fail closed: any `fail` exits 1 and the build must not be promoted.
 | `validation/checks.py` | Schema/key, date-range, equipment lifecycle, inventory ledger, CRM, target and market checks; `run_all` |
 | `validation/leakage.py` | Outcome-window split/purge, label-window, truncation-invariance, target-known-at-origin and feature/label separation checks |
 | `validation/run.py` | CLI; JSON report with row counts, timings, per-check results and samples |
-| `validation/requirements.txt` | Pinned versions used for verification |
 | `tests/independent_validation/` | Hand-built fixture, positive and negative fixtures, hand-calculated ledger, leakage and CLI tests |
 
 ## Usage
 
 ```
-/opt/homebrew/bin/python3.11 -m venv .venv && .venv/bin/pip install -r validation/requirements.txt
+/opt/homebrew/bin/python3.11 -m venv .venv && uv pip sync --python .venv/bin/python --require-hashes requirements.lock
 .venv/bin/python -m pytest tests/independent_validation -q
 .venv/bin/python -m validation.run --data-dir <build dir> --report artifacts/validation/<build_id>.json
 ```
@@ -41,8 +40,8 @@ Fail closed: any `fail` exits 1 and the build must not be promoted.
 
 1. Same-day movement order opening < receipt < transfer < adjustment < retail (R6).
 2. Snapshots are end-of-day stock; a unit sold on a snapshot date is not in that snapshot (R7).
-3. Opening-stock age is a lower bound (days since opening event) unless an original receipt date is
-   provided (R7).
+3. Opening-stock age is exact when the unit has a historical receipt, counted from `received_on`;
+   without one it is a lower bound, days since the opening event (R7, C0.1).
 4. Compatibility status enum is {compatible, incompatible, unknown} (R17).
 5. Service records require the customer to own the unit on the service date (R13).
 
@@ -65,7 +64,20 @@ Fail closed: any `fail` exits 1 and the build must not be promoted.
   not committed): 1,150,000 snapshot rows, 350,000 movements, 400,000 stage events → `run_all`
   **21.1 s**, peak RSS ≈ **2.2 GB** on this Mac (arm64). The only failure in that run was an FK
   artifact of the replication script (suffixed `home_dealer_id`), not a validator defect.
-- Not yet run against Agent 1 data: none existed in this worktree at the time of writing.
+
+2026-12-13, integration lead, ruling C0.1 (historical receipts):
+
+- Opening stock may keep one pre-history shipment. `dates.range.wholesale_shipment.received_on` now
+  rejects pre-history receipts of any other unit **and** in-period receipts of opening stock.
+  New check `inventory.opening_movement_link`; age is now exact for these units.
+- A historical receipt that is also booked as a `receipt` movement fails (double counting).
+  `in_period_wholesale_usd` is the reference value for wholesale revenue without historical receipts.
+- 10 new tests; the suite is **87 passed**. No existing test was changed or loosened.
+- First run on real generator output, build `syn-dev-s42-v1a.1-34049c12cd`: **exit 1**, 184 pass,
+  1 fail (`lifecycle.engine_hours_monotonic`, 2,773 readings), 1 warn (age basis undeclared), 2 skip.
+  Before C0.1 it was 180 pass, 4 fail. The remaining failure is a generator defect (C0.2).
+- Meter resets are not modelled, so engine hours must never decrease. A reset would need a contract
+  change (an explicit reset event) before the validator accepts one.
 
 ## Not covered yet
 
