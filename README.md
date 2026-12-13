@@ -8,7 +8,25 @@
 
 `ML` · `Hybrid RAG` · `MCP` · `LangGraph` · `SQL` · `Interactive Visualization` · `Scheduled Intelligence` · `Human-in-the-Loop`
 
-> **Project status — architecture confirmed; README revision 2, 2026-12-05.** This README defines the agreed target system and its acceptance criteria. The current repository, generated datasets, models, running services and evaluation results have not been audited for this revision. Planned capabilities and performance targets below are not claims of completed implementation. Preserve existing verified components; update this status and the results section as evidence becomes available.
+> **Project status (P0.1 audit, 2026-12-13):** the architecture is confirmed, and the application is not built yet. A synthetic dev dataset, an independent data validator and a public document corpus exist on three unmerged feature branches. There is no warehouse, trained model, search index, MCP server, agent workflow, dashboard or Slack integration. This README defines the agreed target system (revision 2, 2026-12-05); targets below are not results. See [Implementation status](#implementation-status-p01-audit-2026-12-13).
+
+### Implementation status (P0.1 audit, 2026-12-13)
+
+| Capability | Status | Evidence |
+| --- | --- | --- |
+| Synthetic data generator, dev scale | Partially implemented: reproducible and tested, but the independent validator rejects its output (4 failed checks) | `feat/data-engineering` f8205fb; 11/11 tests |
+| Synthetic data, interview scale | Missing: configuration only, never generated | `config/generation/interview.json` |
+| Independent data validator and leakage checks | Implemented and verified on fixtures | `feat/ml-validation` d0436eb; 77/77 tests |
+| Public market data and document corpus | Implemented and verified: 2,794 observations, 21 documents, checksums match | `feat/agentic-rag` 5fc2f8d; 5/5 tests |
+| Warehouse, Gold marts, shared metrics, cache | Missing | No code on any branch |
+| Features, risk model, forecasts, SHAP, impact ranking | Missing: methodology document only. XGBoost is blocked until `libomp` is installed | `docs/ml/ML_METHODOLOGY.md` |
+| Chunking, embeddings, BM25, hybrid search | Missing: design document only | `docs/rag/RAG_DESIGN.md` |
+| MCP server and client, LangGraph, playbook | Missing | No code on any branch |
+| Live LLM answers | Blocked: no Gemini API key is configured | No `.env` in any worktree |
+| Dashboard, Copilot, charts, decisions, outcomes | Missing | No code on any branch |
+| Monitoring, Slack, deployment, CI | Missing | No code on any branch |
+
+Nothing is merged to `main` yet. Findings: [insights register](docs/INSIGHTS_REGISTER.md). Next step: [parallel launch plan](docs/plans/2026-12-13_parallel-launch.md).
 
 > **Independence notice:** AgriIntel AI is an independent portfolio project inspired by AGCO's agricultural equipment commercial operations. It is not an official AGCO product, is not affiliated with or endorsed by AGCO, and does not use confidential AGCO data. Dealer and customer identities, internal transactions, targets, sample policies and intervention outcomes are simulated. Public information about AGCO, Fendt, Massey Ferguson, PTx and competitors is attributed to its publishers. No real dealer inventory, pricing, financing, customer outreach or CRM records are changed by this system.
 
@@ -328,6 +346,23 @@ The target dataset spans January 2022 through October 2026, with US territories 
 Opening inventory, legacy fleet ownership, inventory movements, dealer-brand mappings, CRM stage events, compatibility and upgrade events are supporting tables and may increase the total. Counts are approximate planning targets, not generated results. The generator uses seed 42 by default with development, interview and optional stress configurations. Do not pad duplicates to achieve a scale target.
 
 The simulator represents seasonal and regional demand, dealer heterogeneity, product mix, customer fleet age, conversion, financing sensitivity, supply constraints and stochastic shocks. Retail events consume existing dealer stock and establish ownership. Weekly inventory is derived from the movement ledger rather than independently randomized. Targets are fixed before their applicable periods.
+
+**Actual data (P0.1 audit).** Only the dev profile exists: build `syn-dev-s42-v1a.1-34049c12cd`, **274,500 rows in 19 tables, 2.43 MB of Parquet** (zstd), January 2022 to October 2026. Main tables:
+
+| Table | Dev rows | Table | Dev rows |
+| --- | ---: | --- | ---: |
+| Dealers | 20 | Weekly inventory snapshots | 73,452 |
+| Customers | 2,500 | CRM opportunities | 11,431 |
+| Products (incl. 8 upgrades) | 68 | CRM stage events | 41,757 |
+| Equipment units (7,052 legacy) | 14,421 | Service records | 22,763 |
+| Wholesale shipments | 7,369 | Parts transactions | 55,920 |
+| Retail sales | 7,159 | Sales targets | 7,080 |
+
+The other tables are territories (5), dealer brands (27), product compatibility (480), fleet ownership (14,211), inventory movements (14,592), upgrade purchases (1,095) and the synthetic macro scenario (150). Brands are fictional.
+
+- **Logical layers:** synthetic Bronze exists. Public data has Bronze (51 MB) and Silver (2,794 rows). There is no synthetic Silver and no Gold.
+- **Physical partitions:** none. Each table is one Parquet file with one row group, which suits this size.
+- **ML time splits:** defined in code (`validation/leakage.py`), not applied to any feature table yet.
 
 ### 8.2 Public data and knowledge sources
 
@@ -766,12 +801,17 @@ Small test sets have coarse resolution: e.g., 15/15 is needed to meet a 98% targ
 - Model, retrieval, tool, agent and performance tests are executed and reported, including failures.
 - Setup, data acquisition, model/index build, launch and evaluation are reproducible from the documented repository state.
 
-### 22.3 Verified results (to populate after audit and execution)
+### 22.3 Verified results
+
+Measured on 2026-12-13 (Apple M4, 16 GB, Python 3.11.15). Details: [P0.1 session report](docs/sessions/2026-12-13_integration-lead_main_p0.1-audit.md).
 
 | Measurement | Status |
 | --- | --- |
-| Actual generated row counts and historical coverage | Not verified for this README revision |
-| Data size, generation runtime and ETL performance | Not verified |
+| Automated tests | 93 of 93 passed: Data 11, ML 77, RAG 5; none skipped |
+| Actual generated row counts and historical coverage | Dev only: 274,500 rows, 2022-01-01 to 2026-10-31. All 19 files match the manifest |
+| Generation reproducibility | Same seed and config gave identical checksums for 19 of 19 tables |
+| Independent validation of the dev dataset | **Failed:** 180 passed, 4 failed, 1 warning, 2 skipped |
+| Data size, generation runtime and ETL performance | Dev: 2.43 MB, 0.8 s including validation and write. ETL not built |
 | Held-out ML and forecasting performance | Not verified |
 | BM25 vs vector vs hybrid retrieval results | Not verified |
 | Copilot benchmark and single-agent comparison | Not verified |
@@ -814,7 +854,34 @@ GitHub Actions is the proposed CI/CD mechanism. Pin tested direct and transitive
 
 ### 24.1 Repository structure
 
-The following is the target logical layout, not a claim that each path currently exists. Preserve existing compatible module names and create files only when required.
+**Actual today.** `main` holds specifications and configuration only; the code is on unmerged feature branches, each in its own worktree.
+
+```text
+main                    AgriIntel-AI/
+  README.md  CLAUDE.md  PROJECT_SPEC.md  IMPLEMENTATION_PLAN.md  PROGRESS.md  CHANGELOG.md
+  docs/                 ARCHITECTURE, DATA_CONTRACTS, INTERFACE_CONTRACTS, DEPENDENCIES, INSIGHTS_REGISTER
+  docs/plans/           parallel launch plan and agent briefs
+  docs/sessions/        one report per session
+
+feat/data-engineering   AgriIntel-Data/
+  config/generation/    dev and interview generator settings
+  pipelines/synthetic/  generator, inventory ledger, integrity checks -> data/bronze/synthetic/ (ignored)
+  artifacts/manifests/  row counts and checksums of the dev build
+  tests/synthetic/      11 tests
+
+feat/ml-validation      AgriIntel-ML/
+  validation/           independent contract validator and leakage checks
+  docs/ml/              ML methodology, contract review, interface requirements
+  tests/independent_validation/   77 tests
+
+feat/agentic-rag        AgriIntel-RAG/
+  pipelines/public_data/  public data and document download -> data/bronze, silver, knowledge_base (ignored)
+  data/manifests/       source URLs, dates, licences, checksums
+  docs/rag/             corpus description and retrieval design
+  tests/                5 tests
+```
+
+**Target.** The following is the target logical layout, not a claim that each path currently exists. Preserve existing compatible module names and create files only when required.
 
 ```text
 AgriIntel-AI/
@@ -908,6 +975,22 @@ Typical configuration categories include data/artifact paths, authorized LLM API
 
 If the actual entry point is `app.py` and the relevant packages are installed, the conventional Streamlit launch is `python -m streamlit run app.py`. If the existing suite uses pytest, run `python -m pytest`. These are conditional examples, not verified launch instructions for the current checkout.
 
+**Verified commands (2026-12-13).** Run each in its own worktree, using that worktree's existing `.venv`:
+
+```bash
+# AgriIntel-Data
+.venv/bin/python -m pytest tests -q                                  # 11 passed
+
+# AgriIntel-ML
+.venv/bin/python -m pytest tests/independent_validation -q           # 77 passed
+.venv/bin/python -m validation.run --data-dir ../AgriIntel-Data/data/bronze/synthetic/dev   # exits 1: 4 known failures
+
+# AgriIntel-RAG
+.venv/bin/python -m unittest -v tests.test_public_data               # 5 passed
+```
+
+To rebuild the dev data, the generator's documented command is `python -m pipelines.synthetic.generate --config config/generation/dev.json`. P0.1 checked its `write()` function, not this command line; running it replaces the dev files and their manifest. There is no application to launch yet. The proposed shared dependency set is in [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md).
+
 ### 24.4 Proposed Makefile developer interface
 
 These are **proposed targets, not verified working commands**. Implement thin wrappers around existing, tested entry points only after the repository audit. Do not force a unified package structure or rename working modules merely to add Make targets.
@@ -945,6 +1028,8 @@ Run a clean installation test in an isolated checkout/environment and document a
 
 ## 25. Development roadmap
 
+**Gate status (2026-12-13):** P0.1 audit complete, awaiting approval of the launch plan. P0.2 to P0.8 not started.
+
 P0 is the complete business and technical decision loop, divided into **sequential integration gates**, not eight independent projects. Parallel work is allowed where contracts are agreed, but each gate must produce a runnable, testable integrated result. The existing code is the starting point; mark already verified components complete only after audit.
 
 | Gate | Integrated deliverable | Exit evidence |
@@ -976,6 +1061,8 @@ Maintain the full approved scope, but prioritize one working vertical slice and 
 
 
 ## 26. Parallel development ownership
+
+**Proposed update (P0.1, awaiting approval):** three sessions own Data and ML, Agentic AI, and Product Engineering, with an on-demand integration lead. File ownership, worktrees and briefs are in the [launch plan](docs/plans/2026-12-13_parallel-launch.md); shared interfaces are in [INTERFACE_CONTRACTS.md](docs/INTERFACE_CONTRACTS.md). Once approved, it replaces the workstream split in the table below.
 
 | Development workstream | Primary ownership | Model strategy |
 | --- | --- | --- |
@@ -1019,7 +1106,7 @@ Prepare a clean startup and run the entire scenario before the demonstration. A 
 
 ### Known limitations
 
-Synthetic commercial data embeds the simulator's assumptions; good holdout results do not prove real-world generalization. Public macro and industry figures may be lagged, revised or incompatible across companies, and cannot establish dealer-level causation. A historical snapshot is not a live business feed. Before/after simulated outcomes do not establish intervention uplift without a suitable comparison. A local prototype has resource and availability constraints; performance goals, interoperability, hosted deployment and actual notification delivery require testing. No current repository implementation status, model benchmark or production readiness is asserted by this document.
+Synthetic commercial data embeds the simulator's assumptions; good holdout results do not prove real-world generalization. Public macro and industry figures may be lagged, revised or incompatible across companies, and cannot establish dealer-level causation. A historical snapshot is not a live business feed. Before/after simulated outcomes do not establish intervention uplift without a suitable comparison. A local prototype has resource and availability constraints; performance goals, interoperability, hosted deployment and actual notification delivery require testing. Implementation status and measured results are limited to the dated audit tables near the top and in section 22.3; no model benchmark or production readiness is asserted.
 
 ### Public source entry points
 

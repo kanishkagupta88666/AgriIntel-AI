@@ -1,4 +1,19 @@
 # Implementation plan
+Status: aligned with README v2.0 on 2026-12-13. The gates are README section 25 (P0.1 to P0.8, then P1 and P2). Owners, briefs and daily targets: `docs/plans/2026-12-13_parallel-launch.md`.
+
+| Gate | Earlier phase | State on 2026-12-13 |
+|---|---|---|
+| P0.1 Audit | 0 | Complete; launch plan awaits approval |
+| P0.2 Dataset, warehouse, metrics | 1A, 1B, 1C, 2 | 1A built but fails independent validation; 1B done; 1C and 2 not started |
+| P0.3 Models and impact ranking | 3 | Methodology only |
+| P0.4 Vertical slice: MCP, RAG, LangGraph, one live chart | 4, 5 | Corpus and design only |
+| P0.5 Dashboard and Copilot | 6 | Not started |
+| P0.6 Playbook, approvals, outcomes | 5, 6 | Not started |
+| P0.7 Monitoring and briefing | New in v2.0 | Not started |
+| P0.8 Evaluation and demo readiness | 7 | Not started |
+
+The phase table below is kept for its technical detail. Where it differs, the gates above apply.
+
 Execute one gate at a time. Estimates are not promises. First get a vertical slice working on dev data, then generate interview scale; do not spend hours on a single external source.
 
 | Phase | Task | Deliverable and gate |
@@ -15,7 +30,7 @@ Execute one gate at a time. Estimates are not promises. First get a vertical sli
 | 7 | Release | End-to-end smoke test, reproducible setup, actual metrics, limitations, local fallback; optional Tableau exports and cloud only if working |
 
 ## Initial execution order
-Bootstrap and 1A are the first task. Do not jump to ML/UI. Design data and tests first, generate dev data, inspect measured output. 1B may be run after dev gate and before interview generation; if real indicators become available, pass them to generation in a documented mode or keep them solely as independent context. Do not silently relabel synthetic fallback as public. Avoid live calls during core pipeline run. Timebox external data acquisition; keep a manifest of failures.
+*Completed for the dev profile; kept for reference.* Bootstrap and 1A are the first task. Do not jump to ML/UI. Design data and tests first, generate dev data, inspect measured output. 1B may be run after dev gate and before interview generation; if real indicators become available, pass them to generation in a documented mode or keep them solely as independent context. Do not silently relabel synthetic fallback as public. Avoid live calls during core pipeline run. Timebox external data acquisition; keep a manifest of failures.
 
 ## Temporal evaluation
 Historical prediction origins: train 2022–2024, validation 2025, test 2026, but discard any origins with label windows crossing partition boundaries, and only score labeled examples whose full outcome window ends by 2026-10-31. Earliest lag-based features require sufficient history. Inference at 2026-10-31 has no observed future labels; report separately from backtest. Compare baselines on identical windows and report PR-AUC/precision@K/calibration, WAPE/MAE, coverage where applicable. Synthetic evaluation is not external business validation.

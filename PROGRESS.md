@@ -20,3 +20,19 @@ Configuration only. **P0.1 is not started, and no application feature is complet
 - **Blockers:**
   - `README.md` (the comprehensive v2.0 specification) is absent on every branch.
   - The specs are still labelled v1.0 baseline.
+
+## 2026-12-13 — P0.1 audit (integration lead, main)
+**P0.1 is complete and awaits approval of the launch plan. P0.2 has not started.** Details: `docs/sessions/2026-12-13_integration-lead_main_p0.1-audit.md`.
+
+- **Specification:** README v2.0 (28 sections) is committed, which clears the two blockers above. The other specs are aligned to it.
+- **GitHub:** access works and the repository is private. The remote holds only `main` at 1aed809. Local `main` is ahead, and no feature branch has been pushed.
+- **Tests:** 93 of 93 passed (Data 11, ML 77, RAG 5).
+- **Data:** the dev dataset has 274,500 rows in 19 tables and reproduces exactly. The interview dataset has never been generated.
+- **Main finding:** the independent validator rejects the dev dataset (4 failed checks from 2 causes).
+- **Not built on any branch:** warehouse, metrics, models, search index, MCP, LangGraph, dashboard, decisions, monitoring, Slack.
+
+**Open blockers**
+1. Approval of contract rulings C0.1 to C0.5 (`docs/INTERFACE_CONTRACTS.md`).
+2. `libomp` is not installed, so XGBoost can't run.
+3. No Gemini API key, so there are no live LLM answers.
+4. No off-machine copy of any feature branch until the push is approved.

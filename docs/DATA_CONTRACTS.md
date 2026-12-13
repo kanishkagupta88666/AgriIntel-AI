@@ -1,5 +1,7 @@
 # Data contracts — v1
-Status: proposed; counts are planning targets, not results.
+Status: v1 schema, still current. Counts are planning targets, not results; the actual dev build is in README section 8.1.
+
+**Open rulings (P0.1, 2026-12-13):** opening-stock shipments, engine hours, manifest keys, target coverage to 2027-01 and the `retail_usd` basis are unresolved between the generator and the validator. Proposed answers: `INTERFACE_CONTRACTS.md`, C0.1 to C0.5. The schema below changes only after approval.
 
 ## Scope and reproducibility
 Seed 42 by default. Simulate US territories (Corn Belt, Great Plains, Upper Midwest, South, West); synthetic identifiers and names, no real dealer/customer identities. Currency USD. History 2022-01-01 through 2026-10-31 inclusive, month-end scoring snapshots. Generate opening inventory and pre-2022 installed fleet as explicit opening state. Dates ISO; numeric prices in integer cents or DECIMAL(18,2), never float for accounting. IDs stable strings, FIPS as 5-character strings. Store source_kind and build_id in manifest or records; no fake real data. Configurable dev (small), interview (target), stress (optional, not claimed until executed) with coherent parameters; seed and config hash recorded.

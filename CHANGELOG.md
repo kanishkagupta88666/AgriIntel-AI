@@ -8,5 +8,11 @@ Maintained by the integration lead on `main` (see CLAUDE.md, Parallel ownership)
 - Documentation protocol and shared-configuration rules in `CLAUDE.md`.
 - `docs/sessions/` with the first session report.
 
+- `README.md`: the confirmed v2.0 specification, committed unmodified and then updated with audited status.
+- `docs/INTERFACE_CONTRACTS.md`, `docs/DEPENDENCIES.md`, `docs/INSIGHTS_REGISTER.md` and `docs/plans/2026-12-13_parallel-launch.md` (proposals awaiting approval, except the register).
+
+### Changed
+- `PROJECT_SPEC.md`, `IMPLEMENTATION_PLAN.md`, `docs/ARCHITECTURE.md` and `docs/DATA_CONTRACTS.md` aligned with README v2.0.
+
 ### Notes
-- Configuration only. No application code, data or models changed, and P0.1 is not started.
+- Configuration and documentation only. No application code, data, models or dependencies changed.
