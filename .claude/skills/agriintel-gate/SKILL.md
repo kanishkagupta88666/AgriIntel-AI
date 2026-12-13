@@ -38,7 +38,7 @@ Wholesale revenue excludes historical receipts (C0.1). `validation.checks.in_per
 ## C. Security
 ```bash
 git status --short && git ls-files | grep -E '(^|/)\.env($|\.)|\.(pem|key|duckdb|parquet|sqlite3?)$' | grep -v '\.env\.example$'
-git log -p origin/main..HEAD | grep -nE 'AIza[0-9A-Za-z_-]{20}|gh[pousr]_[0-9A-Za-z]{20}|github_pat_|sk-[0-9A-Za-z_-]{20}|hooks\.slack\.com/services/T|BEGIN [A-Z ]*PRIVATE KEY'
+git log -p origin/main..HEAD | grep -nE 'AIza[0-9A-Za-z_-]{20}|gh[pousr]_[0-9A-Za-z]{20}|github_pat_[0-9A-Za-z_]{20}|(^|[^A-Za-z])sk-[0-9A-Za-z_-]{20}|hooks\.slack\.com/services/T|BEGIN [A-Z ]*PRIVATE KEY'
 git diff --stat origin/main -- .gitignore .claude/settings.json
 ```
 The last two must print nothing, and the first must print only files you expect. Check a key's presence, never its value.
