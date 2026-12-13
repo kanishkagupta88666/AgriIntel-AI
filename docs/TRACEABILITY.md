@@ -1,0 +1,90 @@
+# Requirement traceability matrix
+Covers all of README v2.0. **Every row is mandatory.** The gate (P0.x, P1, P2) sets the order of work, not whether it gets done. Owner of this file: integration lead. Agents report changes in their session reports, and the lead updates the row at integration.
+
+**Status:** Verified · Partial · Missing · Blocked. Paths in *italics* don't exist yet. Owners: A1 Data and ML, A2 Agentic AI, A3 Product, Lead.
+
+Last updated: 2026-12-13, integrated baseline `d205161`.
+
+## Data platform
+| ID | Requirement (README section) | Gate | Owner | Source | Status and evidence | Blocker |
+|---|---|---|---|---|---|---|
+| D-01 | Synthetic generator, dev scale (8.1) | P0.2 | A1 | `pipelines/synthetic/` | Partial: reproducible, rejected by the validator | Rulings C0.2 to C0.5 |
+| D-02 | Interview dataset, about 1.8M rows (8.1) | P0.2 | A1 | `config/generation/interview.json` | Missing: never generated. Has its own validation checkpoint | D-01 must pass first |
+| D-03 | Independent validation and leakage checks (8.3, 21.1) | P0.2 | Lead | `validation/` | Verified on fixtures and run on dev; leakage checks on fixtures only | None |
+| D-04 | Public market data and documents (8.2) | P0.2 | A2 | `pipelines/public_data/`, `data/manifests/` | Verified: 6 of 6 tests with the files present | USDA NASS API key absent; one source paywalled |
+| D-05 | Bronze, Silver, Gold, lineage and partitions (8.3) | P0.2 | A1 | *`pipelines/gold/`*, *`database/`* | Partial: Bronze, and public Silver | D-01 |
+| D-06 | DuckDB warehouse, versioned snapshots (8.3, 20) | P0.2 | A1 | *`database/`* | Missing | D-01 |
+| D-07 | Shared metrics service (9.1, 9.2) | P0.2 | A1 | *`services/metrics.py`* | Missing | D-06 |
+| D-08 | Shared cache, warming, hit rate (9.3) | P0.5, tuned P1 | A1 | *`services/cache.py`* | Missing | D-07 |
+| D-09 | Optional stress mode, five million records (8.1, 25) | P2 | A1 | *config* | Missing | D-02 |
+
+## Models and ranking
+| ID | Requirement | Gate | Owner | Source | Status and evidence | Blocker |
+|---|---|---|---|---|---|---|
+| M-01 | Dealer target-miss model vs logistic baseline, calibration (10) | P0.3 | A1 | *`models/`* | Missing | D-06 |
+| M-02 | Demand and dealer revenue forecasts vs seasonal naive, with intervals (10) | P0.3 | A1 | *`models/`* | Missing | D-06 |
+| M-03 | Replacement and aftermarket propensity (10) | P0.6 | A1 | *`models/`* | Missing | D-02 |
+| M-04 | Precision agriculture cross-sell and win-back (10) | P0.6 | A1 | *`models/`* | Missing | D-02 |
+| M-05 | Anomaly detection (10) | P0.7 | A1 | *`models/`* | Missing | D-07 |
+| M-06 | SHAP explanations (10) | P0.3 | A1 | *`models/`* | Missing; library verified | M-01 |
+| M-07 | Risk gate and impact ranking (11) | P0.3 | A1 | *`services/`* | Missing | M-01, M-02 |
+| M-08 | Trade candidates and optimization (14, 16) | P0.6 | A1 | *`models/`* | Missing | D-01: realistic transfers |
+| M-09 | Scenario simulation: pricing, financing (4, 14) | P0.6 | A1 | *`models/`* | Missing | M-02 |
+| M-10 | Robustness across simulation seeds (10) | P0.8 | A1 | *`evaluation/`* | Missing | M-01 |
+
+## Agentic AI
+| ID | Requirement | Gate | Owner | Source | Status and evidence | Blocker |
+|---|---|---|---|---|---|---|
+| A-01 | Hybrid RAG with date filters and citations (13) | P0.4 | A2 | *`rag/`* | Missing; corpus ready | None |
+| A-02 | Retrieval evaluation: BM25, vector, hybrid (21.1) | P0.4 | A2 | *`evaluation/`* | Missing | A-01 |
+| A-03 | MCP server and client, 11 tools (14) | P0.4 to P0.6 | A2 | *`mcp_server/`* | Missing | D-07 for metric tools |
+| A-04 | External MCP client interoperability (14) | P1 | A2 | *`mcp_server/`* | Missing | A-03 |
+| A-05 | Three-agent LangGraph workflow and routes (12) | P0.4 | A2 | *`agents/`* | Missing; types in `contracts/models.py` | A-03 |
+| A-06 | Evidence classes and deterministic validator (12) | P0.4 | A2 | *`agents/`* | Partial: types enforce IDs, builds and fail-closed results | A-05 |
+| A-07 | Competitive intelligence (4, 13) | P0.6 | A2 | *`rag/`* | Missing | A-01 |
+| A-08 | Market, demand and geographic signals (4) | P0.6 | A2 with A1 | *`rag/`*, *`services/`* | Missing | A-01, D-07 |
+| A-09 | Playbook ACT-01 to ACT-10 and feasibility (16) | P0.4 two, P0.6 all | A2 | *`config/playbook.json`* | Missing | ACT-01 needs M-08 |
+| A-10 | Live Gemini answers, labelled fallback (23) | P0.4 | A2 | `scripts/gemini_smoke.py` | Partial: access verified once | Latency unproven |
+| A-11 | Latency, tokens, cost and cache measurements (21.3) | P0.8 | A2 | *`evaluation/`* | Missing: one 21.9 s sample is not a benchmark | A-05 |
+| A-12 | 50-question Copilot benchmark (21.2) | P0.8 | A2 | *`evaluation/`* | Missing | A-05 |
+| A-13 | Single-agent comparison and optional LLM judge (21.4) | P0.8 | A2 | *`evaluation/`* | Missing | A-12 |
+
+## Product and operations
+| ID | Requirement | Gate | Owner | Source | Status and evidence | Blocker |
+|---|---|---|---|---|---|---|
+| P-01 | Commercial Command Center, works without the LLM (5) | P0.5 | A3 | *`app.py`*, *`ui/`* | Missing | D-07 for real numbers |
+| P-02 | Chart engine, all eight chart types (15) | P0.4 first, P0.5 all | A3 | *`ui/charts.py`* | Missing | None |
+| P-03 | Copilot workspace with live charts and trace (5, 15) | P0.5 | A3 | *`ui/`* | Missing | A-05 |
+| P-04 | Decision & Impact Center (5) | P0.6 | A3 | *`ui/`* | Missing | P-05 |
+| P-05 | Human decisions and state machine (17) | P0.4 first, P0.6 all | A3 | *`services/ops_store.py`* | Missing | None |
+| P-06 | Outcomes and controlled feedback (18) | P0.6 | A3 | *`services/ops_store.py`* | Missing | P-05 |
+| P-07 | Historical replay (18, 19) | P1 | A3 with A1 | *`automation/`* | Missing | D-06 |
+| P-08 | Morning briefing and monitoring (19) | P0.7 | A3 | *`automation/`* | Missing | M-07, A-05 |
+| P-09 | Alerts: deduplication, escalation, history (19) | P0.7 | A3 | *`automation/`* | Missing | P-08 |
+| P-10 | Slack notifications (19) | P0.7 code, P1 live | A3 | *`automation/`* | Missing | **Project lead:** test workspace and webhook |
+| P-11 | Chart and data export (15) | P0.5 | A3 | *`ui/`* | Missing | P-02 |
+| O-01 | Hosted deployment and durable storage (20) | P1 | Lead | *to decide* | Missing | **Project lead:** provider and budget |
+| O-02 | GitHub Actions CI (20, 23) | P0.8 | Lead | *`.github/workflows/`* | Missing | Linux lock file |
+| O-03 | Reliability: restart, failure and stale-data tests (20, 21.3) | P0.8 | All | *`tests/e2e/`* | Missing | P-01 |
+| O-04 | Performance benchmarks, cold and warm (9.3, 21.3) | P0.8, P1 | All | *`evaluation/`* | Missing | D-06 |
+| O-05 | Makefile and clean-install test (24.4) | P0.8 | Lead | *`Makefile`* | Partial: lock file install verified | None |
+| O-06 | Five-minute demonstration (6, 27) | P0.8 | Lead | *demo snapshot* | Missing | P0.4 to P0.7 |
+| O-07 | Intervention simulator with no-action baseline (18, 25) | P2 | A1 | *`models/`* | Missing | M-09 |
+| O-08 | Reviewed feedback-based ranking (18, 25) | P2 | A1 with A3 | *`services/`* | Missing | P-06 |
+| O-09 | Documentation protocol, ADRs, insights (CLAUDE.md) | Every session | All | `docs/` | Verified for lead sessions to date | None |
+
+## The twelve commercial capabilities (README section 4)
+| Capability | Rows |
+|---|---|
+| Dealer sales risk | M-01, M-06, M-07 |
+| Demand forecasting | M-02 |
+| Inventory intelligence | D-07, M-08 |
+| Equipment replacement | M-03 |
+| Precision agriculture cross-sell | M-04 |
+| Parts and service | M-03 |
+| Customer win-back | M-04 |
+| Geographic opportunities | A-08 |
+| Market risk and research | A-01, A-08 |
+| Competitive intelligence | A-07 |
+| Pricing and financing scenarios | M-09 |
+| Next-best action | A-09, P-04 to P-06 |

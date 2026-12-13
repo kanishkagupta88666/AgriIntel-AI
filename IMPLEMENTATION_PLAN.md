@@ -3,14 +3,16 @@ Status: aligned with README v2.0 on 2026-12-13. The gates are README section 25 
 
 | Gate | Earlier phase | State on 2026-12-13 |
 |---|---|---|
-| P0.1 Audit | 0 | Complete and approved; pull requests await review |
-| P0.2 Dataset, warehouse, metrics | 1A, 1B, 1C, 2 | 1A built but fails one independent check (engine hours); 1B done; 1C and 2 not started |
+| P0.1 Audit | 0 | Complete, approved and merged |
+| P0.2 Dataset, warehouse, metrics | 1A, 1B, 1C, 2 | 1A built but fails independent validation; 1B done; 1C and 2 not started |
 | P0.3 Models and impact ranking | 3 | Methodology only |
 | P0.4 Vertical slice: MCP, RAG, LangGraph, one live chart | 4, 5 | Corpus and design only |
 | P0.5 Dashboard and Copilot | 6 | Not started |
 | P0.6 Playbook, approvals, outcomes | 5, 6 | Not started |
 | P0.7 Monitoring and briefing | New in v2.0 | Not started |
 | P0.8 Evaluation and demo readiness | 7 | Not started |
+
+All README v2.0 scope is mandatory; gates set the order. Requirement status: `docs/TRACEABILITY.md`.
 
 The phase table below is kept for its technical detail. Where it differs, the gates above apply.
 
