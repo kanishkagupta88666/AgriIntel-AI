@@ -1,27 +1,214 @@
-# Environments and secrets
+# AgriIntel AI — canonical .gitignore (identical on every branch/worktree)
+# Policy (docs/ARCHITECTURE.md): generated data, caches, trained models and
+# credentials stay out of Git. Source, configs, schemas, data dictionaries,
+# manifests, small fixtures, tests and approved evaluation summaries are committed.
+#
+# Ordering matters — later rules win:
+#   1. ignore rules   2. exceptions (re-includes)   3. NEVER-TRACK rules (last)
+# Secrets, auth state and caches are in section 3 so no exception can expose them.
+#
+# Notes:
+# - models/ and database/ are SOURCE directories; artifacts are matched by type.
+# - Committed manifests live in data/manifests/ and artifacts/manifests/.
+# - .gitignore does not untrack files that are already committed.
+
+# ===========================================================================
+# 1. IGNORE RULES
+# ===========================================================================
+
+# --- Python environments (venv / Conda) -----------------------------------
 .venv/
 venv/
+env/
+ENV/
+.conda/
+conda-env/
+.pixi/
+
+# --- Packaging and development caches -------------------------------------
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.dmypy.json
+.pyright/
+.pytype/
+.hypothesis/
+.tox/
+.nox/
+.ipynb_checkpoints/
+.cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.cover
+
+# --- Claude Code / agent tooling: machine-specific state ------------------
+# (.claude/settings.json is the shared, sanitized project config — tracked)
+.claude/settings.local.json
+.claude/*.local.*
+CLAUDE.local.md
+.serena/cache/
+
+# --- Browser automation: profiles, reports, traces ------------------------
+.playwright-mcp/
+.playwright/
+test-results/
+playwright-report/
+blob-report/
+browser-profiles/
+chrome-profile*/
+user-data-dir/
+
+# --- Generated medallion datasets (Bronze / Silver / Gold) ----------------
+data/bronze/**
+data/silver/**
+data/gold/**
+# Knowledge base: downloaded documents and extracted text are regenerated
+# from data/manifests/ by the acquisition pipeline.
+data/knowledge_base/**
+
+# --- Generated columnar / tabular outputs ---------------------------------
+*.parquet
+*.arrow
+*.feather
+artifacts/**/*.csv
+artifacts/**/*.hyper
+
+# --- Local databases (DuckDB / SQLite) incl. WAL, journal, temp -----------
+*.duckdb
+*.duckdb.wal
+*.duckdb.tmp/
+*.wal
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.sqlite3-journal
+*-journal
+*-wal
+*-shm
+
+# --- Trained models, embeddings, vector indexes ---------------------------
+*.joblib
+*.pkl
+*.pickle
+*.onnx
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.h5
+*.ubj
+*.npy
+*.npz
+*.faiss
+*.index
+models/artifacts/
+artifacts/**/models/
+artifacts/**/embeddings/
+artifacts/**/indexes/
+hf_cache/
+.hf_cache/
+
+# --- Logs, temporary files, atomic-publish staging ------------------------
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+*.temp
+*.partial
+*.swp
+*.swo
+*~
+
+# --- Editors ---------------------------------------------------------------
+.vscode/
+.idea/
+
+# ===========================================================================
+# 2. EXCEPTIONS (re-includes)
+# ===========================================================================
+# Keep data directories traversable so the documentation exceptions apply
+!data/bronze/**/
+!data/silver/**/
+!data/gold/**/
+!data/knowledge_base/**/
+# Documentation, schemas and data dictionaries inside data layers
+!data/**/README.md
+!data/**/.gitkeep
+!data/**/*schema*.json
+!data/**/*schema*.yaml
+!data/**/*schema*.yml
+!data/**/data_dictionary*
+# Approved evaluation summaries (tables) and reproducibility manifests
+!artifacts/evaluation/**/*.csv
+!artifacts/manifests/
+!artifacts/manifests/**
+# Small, safe test fixtures
+!tests/**/fixtures/
+!tests/**/fixtures/**
+
+# ===========================================================================
+# 3. NEVER TRACK — must remain the LAST section (overrides every exception)
+# ===========================================================================
+
+# --- Environment files and credentials ------------------------------------
 .env
 .env.*
+*.env
 !.env.example
+.envrc
+.streamlit/secrets.toml
+secrets.toml
+secrets/
+.secrets/
+*.secret
+*.secrets
+credentials.json
+*credentials*.json
+client_secret*.json
+service-account*.json
+token.json
+*.token
+.netrc
+.git-credentials
+.pypirc
+.npmrc
+kaggle.json
+
+# --- Private keys and certificates ----------------------------------------
 *.pem
 *.key
-credentials*.json
+*.p12
+*.pfx
+*.keystore
+*.jks
+id_rsa*
+id_ed25519*
+id_ecdsa*
 
-# Generated data, caches, models
-data/
-*.parquet
-*.duckdb
-*.sqlite
-models/artifacts/
-.cache/
+# --- Browser authentication state (cookies, sessions) ---------------------
+.auth/
+*storage-state*.json
+*storageState*.json
+cookies*.json
+*.har
 
-# Python
+# --- Bytecode and system-generated files ----------------------------------
 __pycache__/
-*.pyc
-.pytest_cache/
-
-# OS / editor
+*.py[cod]
+*$py.class
 .DS_Store
-.idea/
-.vscode/
+._*
+.AppleDouble
+.Spotlight-V100
+.Trashes
+Thumbs.db
+desktop.ini
