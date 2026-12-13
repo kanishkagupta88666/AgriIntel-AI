@@ -72,8 +72,12 @@ class Documents(unittest.TestCase):
         for r in ok:
             for f in ("url", "title", "publisher", "retrieved_utc", "sha256", "license_notes"):
                 self.assertTrue(r[f], (r["source_id"], f))
-            self.assertTrue((ROOT / r["notes"].removeprefix("text=")).exists())
         self.assertEqual(len({r["sha256"] for r in ok}), len(ok))
+
+    @unittest.skipUnless((ROOT / "data/knowledge_base").exists(), "documents not downloaded in this checkout")
+    def test_extracted_text_exists(self):
+        ok = [r for r in csv.DictReader(DOCS.open()) if r["status"] == "ok"]
+        self.assertEqual([r["source_id"] for r in ok if not (ROOT / r["notes"].removeprefix("text=")).exists()], [])
 
 
 if __name__ == "__main__":
