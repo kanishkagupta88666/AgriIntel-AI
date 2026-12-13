@@ -4,8 +4,9 @@ Status: v1 schema, still current. Counts are planning targets, not results; the 
 **Rulings (2026-12-13, details in `INTERFACE_CONTRACTS.md` C0):**
 - **Historical receipts:** opening stock keeps its pre-2022 shipment row for its acquisition date. It is counted once, by the `opening` movement, and is never in-period wholesale.
 - **Engine hours** never decrease per unit. No meter resets are modelled.
-- **Stock age** counts from the original receipt; transfers don't reset it.
-- **Targets** run through 2027-01.
+- **Stock age:** `days_in_stock` counts from the original receipt and transfers don't reset it. `days_at_dealer` counts from arrival at the current dealer.
+- **Transfers** must include units that the receiving dealer holds before selling, not only same-day sales.
+- **Targets** cover every month of the forecast horizon after the last observed month (through 2027-01 for a 3-month horizon from 2026-10-31). They are plans, not outcomes.
 - **`retail_usd`** is net of `discount_usd`; targets use the same basis.
 
 ## Scope and reproducibility
@@ -25,7 +26,7 @@ PK = primary key, FK = foreign key. All mandatory fields non-null unless noted. 
 | wholesale_shipment / received unit | shipment_id PK, unit_id FK, dealer_id FK, shipped_on, received_on, invoice_usd, floorplan_expiry_on nullable | ~50,000 |
 | retail_sale / new unit retail event | sale_id PK, unit_id FK, dealer_id FK, customer_id FK, sale_date, retail_usd, discount_usd, finance_flag, opportunity_id FK nullable | ~45,000 |
 | inventory_movement / unit event | movement_id PK, unit_id FK, event_date, event_type (opening/receipt/retail/transfer/adjustment), from_dealer_id nullable, to_dealer_id nullable, source_event_id | variable |
-| inventory_snapshot / unit x week in dealer stock | snapshot_date + unit_id PK, dealer_id FK, product_id FK, days_in_stock, floorplan_expiry_on nullable | ~1,200,000 |
+| inventory_snapshot / unit x week in dealer stock | snapshot_date + unit_id PK, dealer_id FK, product_id FK, days_in_stock (total age), days_at_dealer (time at current dealer), floorplan_expiry_on nullable | ~1,200,000 |
 | crm_opportunity / opportunity | opportunity_id PK, customer_id FK, dealer_id FK, product_id FK, created_on, quoted_value_usd | ~75,000 |
 | crm_stage_event / stage transition | stage_event_id PK, opportunity_id FK, event_date, stage (lead/quote/negotiation/won/lost), sequence | variable |
 | service_record / work order | service_id PK, unit_id FK, customer_id FK, dealer_id FK, service_date, engine_hours nullable, service_type, labor_usd | ~100,000 |
