@@ -102,3 +102,28 @@ def test_seasonality_and_supply_constraint_present(tables):
     assert spring > late_summer  # spring planting-season demand peak
     ws = tables["wholesale_shipment"]
     assert (ws["received_on"] < d("2022-01-01")).sum() > 0  # opening stock exists
+
+
+# --- regression tests for the first independent validation run (P0.1, docs/INTERFACE_CONTRACTS.md C0)
+
+@pytest.mark.xfail(strict=True, reason="known defect C0.2: hours are drawn independently per visit. "
+                   "strict: once the generator is fixed this must be un-marked")
+def test_engine_hours_never_decrease_for_a_unit(tables):
+    s = tables["service_record"].dropna(subset=["engine_hours"])
+    s = s.sort_values(["unit_id", "service_date"], kind="stable")
+    drop = s["engine_hours"].astype("int64").groupby(s["unit_id"]).diff() < 0
+    assert s["unit_id"].duplicated().any()  # the check needs units with repeat visits
+    assert int(drop.sum()) == 0
+
+
+def test_opening_stock_receipts_are_historical_and_counted_once(tables):
+    # C0.1: the pre-history shipment supplies the acquisition date; stock is counted by the opening event only.
+    ws, mv = tables["wholesale_shipment"], tables["inventory_movement"]
+    origin = tables["equipment_unit"]["origin"]  # unit_id is the row position until IDs are written
+    opening_units = set(origin.index[origin == "opening_stock"])
+    historical = ws[ws["received_on"] < d("2022-01-01")]
+    assert opening_units and set(historical["unit_id"]) == opening_units
+    assert historical["unit_id"].is_unique
+    by_type = mv[mv["unit_id"].isin(opening_units)].groupby("event_type")["unit_id"].agg(list)
+    assert sorted(by_type["opening"]) == sorted(opening_units)
+    assert "receipt" not in by_type
