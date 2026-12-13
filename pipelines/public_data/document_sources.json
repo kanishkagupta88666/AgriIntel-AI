@@ -1,0 +1,212 @@
+[
+ {
+  "doc_id": "agco_10k_fy2025",
+  "category": "agco_annual_report",
+  "title": "AGCO Corporation Form 10-K for fiscal year ended December 31, 2025",
+  "publisher": "AGCO Corporation (SEC EDGAR)",
+  "publication_date": "2026-02-13",
+  "geography": "Global (AGCO segments incl. North America)",
+  "url": "https://www.sec.gov/Archives/edgar/data/880266/000088026626000010/agco-20251231.htm",
+  "license_notes": "Public SEC filing; quotation with citation."
+ },
+ {
+  "doc_id": "agco_10k_fy2024",
+  "category": "agco_annual_report",
+  "title": "AGCO Corporation Form 10-K for fiscal year ended December 31, 2024",
+  "publisher": "AGCO Corporation (SEC EDGAR)",
+  "publication_date": "2025-02-24",
+  "geography": "Global (AGCO segments incl. North America)",
+  "url": "https://www.sec.gov/Archives/edgar/data/880266/000088026625000011/agco-20241231.htm",
+  "license_notes": "Public SEC filing; quotation with citation."
+ },
+ {
+  "doc_id": "agco_10k_fy2023",
+  "category": "agco_annual_report",
+  "title": "AGCO Corporation Form 10-K for fiscal year ended December 31, 2023",
+  "publisher": "AGCO Corporation (SEC EDGAR)",
+  "publication_date": "2024-02-27",
+  "geography": "Global (AGCO segments incl. North America)",
+  "url": "https://www.sec.gov/Archives/edgar/data/880266/000088026624000013/agco-20231231.htm",
+  "license_notes": "Public SEC filing; quotation with citation."
+ },
+ {
+  "doc_id": "agco_er_2026q3",
+  "category": "agco_earnings_release",
+  "title": "AGCO third quarter 2026 earnings release (Form 8-K Exhibit 99.1)",
+  "publisher": "AGCO Corporation (SEC EDGAR)",
+  "publication_date": "2026-10-29",
+  "geography": "Global (AGCO segments incl. North America)",
+  "url": "https://www.sec.gov/Archives/edgar/data/880266/000088026626000075/a2026earningsreleaseq3.htm",
+  "license_notes": "Public SEC filing; quotation with citation."
+ },
+ {
+  "doc_id": "agco_er_2026q2",
+  "category": "agco_earnings_release",
+  "title": "AGCO second quarter 2026 earnings release (Form 8-K Exhibit 99.1)",
+  "publisher": "AGCO Corporation (SEC EDGAR)",
+  "publication_date": "2026-07-30",
+  "geography": "Global (AGCO segments incl. North America)",
+  "url": "https://www.sec.gov/Archives/edgar/data/880266/000088026626000066/a2026earningsreleaseq2.htm",
+  "license_notes": "Public SEC filing; quotation with citation."
+ },
+ {
+  "doc_id": "agco_er_2026q1",
+  "category": "agco_earnings_release",
+  "title": "AGCO first quarter 2026 earnings release (Form 8-K Exhibit 99.1)",
+  "publisher": "AGCO Corporation (SEC EDGAR)",
+  "publication_date": "2026-05-05",
+  "geography": "Global (AGCO segments incl. North America)",
+  "url": "https://www.sec.gov/Archives/edgar/data/880266/000088026626000054/a2026earningsreleaseq1.htm",
+  "license_notes": "Public SEC filing; quotation with citation."
+ },
+ {
+  "doc_id": "agco_er_2025q4",
+  "category": "agco_earnings_release",
+  "title": "AGCO fourth quarter and full year 2025 earnings release (Form 8-K Exhibit 99.1)",
+  "publisher": "AGCO Corporation (SEC EDGAR)",
+  "publication_date": "2026-02-05",
+  "geography": "Global (AGCO segments incl. North America)",
+  "url": "https://www.sec.gov/Archives/edgar/data/880266/000088026626000008/a2025earningsrelease-q4.htm",
+  "license_notes": "Public SEC filing; quotation with citation."
+ },
+ {
+  "doc_id": "agco_er_2025q3",
+  "category": "agco_earnings_release",
+  "title": "AGCO third quarter 2025 earnings release (Form 8-K Exhibit 99.1)",
+  "publisher": "AGCO Corporation (SEC EDGAR)",
+  "publication_date": "2025-10-31",
+  "geography": "Global (AGCO segments incl. North America)",
+  "url": "https://www.sec.gov/Archives/edgar/data/880266/000088026625000059/a2025earningsreleaseq3.htm",
+  "license_notes": "Public SEC filing; quotation with citation."
+ },
+ {
+  "doc_id": "usda_ers_farm_income_forecast",
+  "category": "ag_market_report",
+  "title": "Farm Sector Income Forecast (topic page)",
+  "publisher": "USDA Economic Research Service",
+  "publication_date": "2026-09-03",
+  "geography": "United States",
+  "url": "https://www.ers.usda.gov/topics/farm-economy/farm-sector-income-finances/farm-sector-income-forecast",
+  "license_notes": "US federal government work, public domain."
+ },
+ {
+  "doc_id": "usda_wasde_2026_11",
+  "category": "ag_market_report",
+  "title": "World Agricultural Supply and Demand Estimates (WASDE), November 2026",
+  "publisher": "USDA Office of the Chief Economist / World Agricultural Outlook Board",
+  "publication_date": "2026-11-10",
+  "geography": "United States and world",
+  "url": "https://www.usda.gov/oce/commodity/wasde/wasde1126.pdf",
+  "license_notes": "US federal government work, public domain."
+ },
+ {
+  "doc_id": "purdue_barometer_2026_10",
+  "category": "industry_report",
+  "title": "Ag Economy Barometer: Optimism grows in October as current conditions improve",
+  "publisher": "Purdue University / CME Group Ag Economy Barometer",
+  "publication_date": "",
+  "geography": "United States (farmer survey)",
+  "url": "https://ag.purdue.edu/commercialag/ageconomybarometer/optimism-grows-in-october-as-current-conditions-improve/",
+  "license_notes": "Copyright Purdue University; cache locally for research, cite, do not redistribute."
+ },
+ {
+  "doc_id": "purdue_barometer_input_costs",
+  "category": "industry_report",
+  "title": "Ag Economy Barometer: Farmer sentiment drops as concerns about input costs increase",
+  "publisher": "Purdue University / CME Group Ag Economy Barometer",
+  "publication_date": "",
+  "geography": "United States (farmer survey)",
+  "url": "https://ag.purdue.edu/commercialag/ageconomybarometer/farmer-sentiment-drops-as-concerns-about-input-costs-increase/",
+  "license_notes": "Copyright Purdue University; cache locally for research, cite, do not redistribute."
+ },
+ {
+  "doc_id": "purdue_barometer_2026_08",
+  "category": "industry_report",
+  "title": "Ag Economy Barometer: Farmer sentiment rises again in August as future expectations improve",
+  "publisher": "Purdue University / CME Group Ag Economy Barometer",
+  "publication_date": "",
+  "geography": "United States (farmer survey)",
+  "url": "https://ag.purdue.edu/commercialag/ageconomybarometer/farmer-sentiment-rises-again-in-august-as-future-expectations-improve/",
+  "license_notes": "Copyright Purdue University; cache locally for research, cite, do not redistribute."
+ },
+ {
+  "doc_id": "fendt_1000_vario_gen4",
+  "category": "fendt_product",
+  "title": "Fendt 1000 Vario Gen4 tractor product page (US)",
+  "publisher": "AGCO / Fendt",
+  "publication_date": "",
+  "geography": "United States",
+  "url": "https://www.fendt.com/us/products/tractors/fendt-1000-vario-gen4",
+  "license_notes": "Copyright AGCO; marketing content; cache locally, cite, do not redistribute. Specs may change without notice."
+ },
+ {
+  "doc_id": "fendt_ideal_combine",
+  "category": "fendt_product",
+  "title": "Fendt IDEAL combine product page (US)",
+  "publisher": "AGCO / Fendt",
+  "publication_date": "",
+  "geography": "United States",
+  "url": "https://www.fendt.com/us/products/combines/fendt-ideal",
+  "license_notes": "Copyright AGCO; marketing content; cache locally, cite, do not redistribute."
+ },
+ {
+  "doc_id": "fendt_200_vario",
+  "category": "fendt_product",
+  "title": "Fendt 200 Vario tractor product page (US)",
+  "publisher": "AGCO / Fendt",
+  "publication_date": "",
+  "geography": "United States",
+  "url": "https://www.fendt.com/us/products/tractors/fendt-200-vario",
+  "license_notes": "Copyright AGCO; marketing content; cache locally, cite, do not redistribute."
+ },
+ {
+  "doc_id": "mf_high_hp_tractors",
+  "category": "massey_ferguson_product",
+  "title": "Massey Ferguson high horsepower tractors (US)",
+  "publisher": "AGCO / Massey Ferguson",
+  "publication_date": "",
+  "geography": "United States",
+  "url": "https://www.masseyferguson.com/en_us/products/tractors/high-horse-power.html",
+  "license_notes": "Copyright AGCO; marketing content; cache locally, cite, do not redistribute."
+ },
+ {
+  "doc_id": "mf_mid_range_tractors",
+  "category": "massey_ferguson_product",
+  "title": "Massey Ferguson mid-range tractors (US)",
+  "publisher": "AGCO / Massey Ferguson",
+  "publication_date": "",
+  "geography": "United States",
+  "url": "https://www.masseyferguson.com/en_us/products/tractors/mid-range.html",
+  "license_notes": "Copyright AGCO; marketing content; cache locally, cite, do not redistribute."
+ },
+ {
+  "doc_id": "precision_planting_panorama",
+  "category": "ptx_precision_ag",
+  "title": "Precision Planting Panorama product page",
+  "publisher": "Precision Planting (PTx brand, AGCO)",
+  "publication_date": "",
+  "geography": "United States",
+  "url": "https://www.precisionplanting.com/products/panorama",
+  "license_notes": "Copyright Precision Planting; cache locally, cite, do not redistribute."
+ },
+ {
+  "category": "ptx_precision_ag",
+  "publisher": "Precision Planting (PTx brand, AGCO)",
+  "publication_date": "",
+  "geography": "United States",
+  "license_notes": "Copyright Precision Planting; cache locally, cite, do not redistribute.",
+  "doc_id": "precision_planting_2020",
+  "title": "Precision Planting 20|20 monitor product page",
+  "url": "https://www.precisionplanting.com/products/2020"
+ },
+ {
+  "category": "ptx_precision_ag",
+  "publisher": "Precision Planting (PTx brand, AGCO)",
+  "publication_date": "",
+  "geography": "United States",
+  "license_notes": "Copyright Precision Planting; cache locally, cite, do not redistribute.",
+  "doc_id": "precision_planting_deltaforce",
+  "title": "Precision Planting DeltaForce hydraulic downforce product page",
+  "url": "https://www.precisionplanting.com/products/deltaforce"
+ }
+]
