@@ -6,21 +6,30 @@ Each contract names one producer. Consumers code against the contract and never 
 ## C0. Contract rulings
 P0.1 ran `validation.run` (ML branch) on the dev dataset (Data branch) for the first time. It failed 4 checks from 2 causes. Reasons and alternatives: [ADR 0001](adr/0001-data-contract-rulings.md).
 
+All five were approved by the project lead on 2026-12-13, C0.3 and C0.4 with clarifications that are included here.
+
 | # | Ruling | Approval | State |
 |---|---|---|---|
 | C0.1 | **Opening stock keeps its historical shipment row.** A *historical receipt* is a shipment of an `opening_stock` unit with `received_on` before `history_start`. It supplies the acquisition date for aging. It is linked to the `opening` movement, never has a `receipt` movement, and is excluded from in-period wholesale units and revenue | Project lead | Validator done (`feat/ml-validation`). Generator already complies (321 of 321 units) |
 | C0.2 | **Engine hours never decrease for a unit.** Meter resets are not modelled, so there is no exception today; adding one needs an explicit reset event in the contract and the validator first | Project lead | **Open defect:** 2,773 of 17,965 readings. Agent 1 fixes the generator; a strict xfail test guards it |
-| C0.3 | **The manifest declares what the validator needs:** `config_hash` (same value as `config_sha256`, which stays), `history_start`, `history_end`, `snapshot_weekday`, `inventory_age_basis: "original"` (a transfer does not reset age) | Lead clarification | Agent 1 |
-| C0.4 | **Targets extend to 2027-01 only.** Scoring at 2026-10-31 needs November 2026 to January 2027. January uses the existing rule: planned 2026-10-15 from sales through 2026-09-30. *Narrowed:* the P0.1 proposal said "the 2027 plan", but months after 2027-01 would fail the validator (rule R8) and nothing uses them | Lead; **changes data, for review** | Agent 1: 118 more rows, 7,080 to 7,198 |
-| C0.5 | **`retail_usd` is net of `discount_usd`**, and `target_retail_usd` uses the same basis. List value = `retail_usd + discount_usd`. Declared in the manifest | Lead clarification | Agent 1 declares it; the generator already works this way |
+| C0.3 | **Two stock ages, and realistic transfers.** `inventory_snapshot.days_in_stock` is the total inventory age from original receipt; a transfer never resets it. New column `days_at_dealer` is the time held by the current dealer; it restarts on transfer. Some transfers must enter the destination's stock before they sell: at most 25% of units retailed after a transfer may sell on the transfer day (**the 25% is an assumption**). The manifest declares `config_hash` (same value as `config_sha256`, which stays), `history_start`, `history_end`, `snapshot_weekday` and `inventory_age_basis: "original"` | Project lead | **Open defect:** today 60 of 60 transfers sell the same day. Agent 1 fixes the generator; checks are in [PR #6](https://github.com/kanishkagupta88666/AgriIntel-AI/pull/6) |
+| C0.4 | **Targets cover the forecast horizon.** The manifest declares `forecast_horizon_months` (3 today). Every dealer and family with a target in the last observed month also has one for each horizon month. From 2026-10-31 that means November 2026 to January 2027. A longer supported horizon extends the targets; there is no fixed end date. January uses the existing rule: planned 2026-10-15 from sales through 2026-09-30 | Project lead | **Open:** 118 January targets missing (7,080 rows become 7,198). Agent 1; checks in PR #6 |
+| C0.5 | **`retail_usd` is net of `discount_usd`**, and `target_retail_usd` uses the same basis. List value = `retail_usd + discount_usd`. Declared in the manifest | Project lead | Agent 1 declares it; the generator already works this way |
 
 **Wholesale revenue** = Σ `invoice_usd` of non-historical shipments, dated by `received_on`. On the current dev build that is $1,464,287,353.18. Including the 321 historical receipts ($64,337,355.67) would overstate it by 4.4%. Independent reference: `validation.checks.in_period_wholesale_usd`.
+
+**Targets are plans, not observations.** A target month after `as_of_date` has no sales and no attainment. Services return its attainment as null with a warning. A chart or answer must never show a future target as an actual or a realized result. Keep `planned_on`, and never use a target whose `planned_on` is after the scoring date.
+
+**Stock age in use.** Aging thresholds and ACT-01 use total age, because that is how long the capital has been tied up. `days_at_dealer` explains who has held the unit; don't present one as the other.
 
 **Who may edit the validator:** only the integration lead. Agent 1 builds the data that it judges.
 
 ## C1. Shared artifact location
 - `AGRIINTEL_DATA_ROOT` points every worktree at one directory. Default: `data/` in the current checkout. For parallel work, set it to the main checkout's git-ignored `data/` folder.
 - The default is right for tests; the launch commands set the shared folder. Never publish a build there that failed validation.
+- **One canonical folder:** `~/Projects/AgriIntel-AI/data`, git-ignored. Every snapshot, model and index is named by its `data_build_id`, `model_id` or `index_id`.
+- **Published snapshots are immutable.** Agent 1 builds in a staging folder, validates, makes the files read-only, then replaces `active.json` in one step. A correction is a new build ID, never an edit.
+- **Agents 2 and 3 only read** `gold/` and `models/`: open DuckDB with `read_only=True` and keep one build ID for the whole request. They never open Agent 1's working files in `AgriIntel-Data/data/`.
 - Only Agent 1 publishes to `gold/` and `models/`; only Agent 2 publishes to `index/`; only Agent 3 writes `ops/`.
 
 ## C2. Published snapshot (producer: Agent 1)

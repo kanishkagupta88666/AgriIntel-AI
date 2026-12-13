@@ -16,10 +16,14 @@ Maintained by the integration lead on `main` (see CLAUDE.md, Parallel ownership)
 - `.claude/skills/agriintel-gate/`, `scripts/gemini_smoke.py`, `.env.example`.
 - `docs/adr/` 0001 to 0003: data contract rulings, ownership and validator independence, dependencies and runtime LLM.
 
+- `docs/TRACEABILITY.md`: every README v2.0 requirement with owner, source, evidence and blocker.
+
 ### Changed
-- Contract rulings C0.1 to C0.5 decided; C0.4 narrowed to targets through 2027-01.
+- Pull requests #1 to #4 merged to `main`. Worktree `AgriIntel-Product` created.
+- C0.3 (two stock ages, realistic transfers) and C0.4 (targets follow the forecast horizon) clarified by the project lead.
+- Contract rulings C0.1 to C0.5 decided.
 - `validation/` belongs to the integration lead, not Agent 1.
 - `PROJECT_SPEC.md`, `IMPLEMENTATION_PLAN.md`, `docs/ARCHITECTURE.md` and `docs/DATA_CONTRACTS.md` aligned with README v2.0.
 
 ### Notes
-- No application features yet. Feature-branch changes are listed in their pull requests.
+- No application features yet. The merged baseline is not validated: the synthetic dataset fails independent validation.

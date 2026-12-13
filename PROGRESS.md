@@ -49,3 +49,17 @@ Configuration only. **P0.1 is not started, and no application feature is complet
 1. Review and merge the pull requests, then create `AgriIntel-Product` and launch the agents.
 2. Engine-hours defect (C0.2), Agent 1's first task. Warehouse publication waits for it.
 3. The single live Gemini call took 21.9 s. Agent 2 measures latency properly.
+
+## 2026-12-13 — Integrated baseline (integration lead, main)
+**Pull requests #1 to #4 are merged (`d205161`). The baseline is for development only: it is not validated or release-ready.** Details: `docs/sessions/2026-12-13_integration-lead_main_integrated-baseline.md`.
+
+- **Merge commits:** #1 `22cef18`, #2 `03ebdf8`, #3 `5ddf41f`, #4 `d205161`. No branch was deleted or rewritten.
+- **Tests on `main`:** 119 passed, 4 skipped, 1 expected failure (engine hours). Where the downloaded files exist: 123 passed, 0 skipped, 1 expected failure.
+- **Rulings C0.1 to C0.5 approved.** C0.3 adds time-at-dealer and realistic transfers; C0.4 ties targets to the forecast horizon.
+- **Validator:** the checks for those clarifications are in PR #6, awaiting review. With them, the dev dataset fails 4 checks.
+- **Scope:** all of README v2.0 is mandatory. `docs/TRACEABILITY.md` tracks it.
+
+**Open**
+1. Agent 1: make the dev dataset pass, then the warehouse and metric service.
+2. Review PR #6.
+3. Project lead input needed later: Slack test workspace and webhook; hosting provider and budget.
