@@ -25,6 +25,9 @@ class Table:
     optional: bool = False
 
 
+FORECAST_HORIZON_MONTHS = 3  # default when the manifest does not declare forecast_horizon_months
+MAX_SAME_DAY_TRANSFER_SALES = 0.25  # ASSUMPTION (C0.3): share of transferred units sold on arrival
+
 ORIGINS = ("opening_stock", "new", "legacy_fleet")
 MOVEMENT_TYPES = ("opening", "receipt", "retail", "transfer", "adjustment")
 STAGES = ("lead", "quote", "negotiation", "won", "lost")

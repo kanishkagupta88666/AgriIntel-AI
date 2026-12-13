@@ -36,6 +36,7 @@ def add_historical_receipt(t, received="2021-07-15"):
     s = t["inventory_snapshot"] = t["inventory_snapshot"].copy()
     u3 = s.unit_id == "U3"
     s.loc[u3, "days_in_stock"] = [(x - d(received)).days for x in s.snapshot_date[u3]]
+    s.loc[u3, "days_at_dealer"] = s.loc[u3, "days_in_stock"]  # D2 has held it since the receipt
     # U5 was transferred on 2022-02-15; the 'original' basis does not reset its age.
     u5 = s.unit_id == "U5"
     s.loc[u5, "days_in_stock"] = [(x - d("2022-01-28")).days for x in s.snapshot_date[u5]]
