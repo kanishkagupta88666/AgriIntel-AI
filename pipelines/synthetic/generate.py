@@ -1,0 +1,672 @@
+"""Seeded synthetic agricultural equipment commercial dataset generator (Phase 1A).
+
+Every record produced here is SYNTHETIC. Names, IDs, prices, brands and county
+codes are illustrative; county_fips use real state prefixes with synthetic
+county suffixes and are not validated against the Census county list. The
+macro series is a synthetic scenario, not a public observation.
+
+Usage: python -m pipelines.synthetic.generate --config config/generation/dev.json
+"""
+import argparse
+import hashlib
+import json
+import os
+import platform
+import resource
+import shutil
+import sys
+import time
+from datetime import datetime, timezone
+from decimal import Decimal
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
+
+from pipelines.synthetic import inventory, validation
+
+GENERATOR_VERSION = "1a.1"
+
+
+def day(s: str) -> int:
+    return int(np.datetime64(s, "D").astype(np.int64))
+
+
+def months_of(days):
+    """Month ordinal (months since 1970-01) and calendar month index 0..11."""
+    mo = np.asarray(days, dtype=np.int64).astype("datetime64[D]").astype("datetime64[M]").astype(np.int64)
+    return mo, mo % 12
+
+
+def years_of(days):
+    return np.asarray(days, dtype=np.int64).astype("datetime64[D]").astype("datetime64[Y]").astype(np.int64) + 1970
+
+
+# ---------------------------------------------------------------- reference --
+TERRITORIES = [  # id, name, states, dealer weight, crop mix (CROPS order)
+    ("T01", "Corn Belt", ["IA", "IL", "IN", "OH"], 0.30, [0.75, 0.05, 0.15, 0.00, 0.05]),
+    ("T02", "Great Plains", ["KS", "NE", "ND", "SD", "OK"], 0.22, [0.35, 0.45, 0.18, 0.00, 0.02]),
+    ("T03", "Upper Midwest", ["MN", "WI", "MI"], 0.18, [0.45, 0.10, 0.40, 0.00, 0.05]),
+    ("T04", "South", ["TX", "AR", "MS", "GA"], 0.16, [0.20, 0.10, 0.30, 0.35, 0.05]),
+    ("T05", "West", ["CA", "WA", "ID", "MT", "CO"], 0.14, [0.10, 0.30, 0.25, 0.05, 0.30]),
+]
+STATE_FIPS = {"IA": "19", "IL": "17", "IN": "18", "OH": "39", "KS": "20", "NE": "31", "ND": "38",
+              "SD": "46", "OK": "40", "MN": "27", "WI": "55", "MI": "26", "TX": "48", "AR": "05",
+              "MS": "28", "GA": "13", "CA": "06", "WA": "53", "ID": "16", "MT": "30", "CO": "08"}
+CROPS = ["corn_soy", "wheat_small_grains", "livestock_hay", "cotton_rice", "specialty_fruit_veg"]
+CROP_ACRES_MEDIAN = [900, 1400, 450, 1100, 250]
+BRANDS = ["Fieldstar", "Harvex", "Terrafarm", "Prairieline"]  # fictional
+
+_TRACTOR = [0.9, 1.0, 1.3, 1.3, 1.1, 0.9, 0.8, 0.8, 0.9, 1.0, 1.0, 1.4]
+FAMILIES = {  # hp range, base list price range USD, demand share, floorplan days, engine h/yr, seasonality
+    "high_hp_4wd_tractor": ((300, 620), (380_000, 780_000), 0.06, 365, 450, _TRACTOR),
+    "row_crop_tractor": ((140, 299), (170_000, 390_000), 0.16, 365, 500, _TRACTOR),
+    "utility_compact_tractor": ((22, 139), (22_000, 165_000), 0.42, 270, 250,
+                                [0.7, 0.9, 1.4, 1.6, 1.4, 1.1, 0.9, 0.8, 0.8, 0.8, 0.8, 1.0]),
+    "combine": ((300, 650), (420_000, 950_000), 0.05, 365, 300,
+                [0.6, 0.6, 0.7, 0.8, 1.0, 1.4, 1.5, 1.4, 1.1, 0.9, 0.9, 1.4]),
+    "hay_forage": (None, (25_000, 260_000), 0.14, 270, None,
+                   [0.6, 0.8, 1.2, 1.5, 1.6, 1.3, 1.0, 0.8, 0.7, 0.7, 0.7, 0.9]),
+    "planter": (None, (60_000, 480_000), 0.09, 300, None,
+                [1.2, 1.5, 1.7, 1.3, 0.8, 0.6, 0.6, 0.7, 0.8, 0.9, 1.0, 1.4]),
+    "sprayer": ((200, 400), (330_000, 650_000), 0.08, 365, 350,
+                [1.0, 1.2, 1.5, 1.5, 1.2, 1.0, 0.8, 0.7, 0.7, 0.8, 0.9, 1.3]),
+}
+FAM = list(FAMILIES)
+F = len(FAM)
+CROP_AFFINITY = np.array([  # crops x families (FAM order)
+    [1.3, 1.4, 0.7, 1.4, 0.5, 1.6, 1.3],
+    [1.6, 1.0, 0.7, 1.5, 0.6, 0.6, 1.2],
+    [0.5, 0.9, 1.4, 0.4, 2.0, 0.5, 0.6],
+    [0.9, 1.2, 0.8, 1.0, 0.6, 1.1, 1.5],
+    [0.3, 0.7, 1.6, 0.3, 0.7, 0.6, 0.9],
+])
+SEASON = np.array([FAMILIES[f][5] for f in FAM]).T  # 12 x F
+SHARE = np.array([FAMILIES[f][2] for f in FAM])
+UPGRADES = [  # name, price USD, compatible families
+    ("guidance_autosteer", 18_000, {"high_hp_4wd_tractor", "row_crop_tractor", "combine", "sprayer"}),
+    ("section_control", 9_500, {"sprayer", "planter"}),
+    ("yield_monitor", 12_000, {"combine"}),
+    ("variable_rate_kit", 7_500, {"planter", "sprayer"}),
+    ("telematics_modem", 3_200, {"high_hp_4wd_tractor", "row_crop_tractor", "utility_compact_tractor", "combine", "sprayer"}),
+    ("planter_row_control", 22_000, {"planter"}),
+    ("display_terminal", 8_800, {"high_hp_4wd_tractor", "row_crop_tractor", "combine", "sprayer", "hay_forage"}),
+    ("baler_moisture_sensor", 4_100, {"hay_forage"}),
+]
+SERVICE_TYPES = ["scheduled_maintenance", "repair", "inspection", "warranty"]
+SERVICE_LABOR = {"scheduled_maintenance": 650, "repair": 1800, "inspection": 300, "warranty": 1200}
+SERVICE_SEASON = np.array([1.3, 1.4, 1.3, 1.0, 0.9, 0.9, 0.9, 0.9, 0.9, 1.0, 1.1, 1.2])
+PARTS = {"filters_fluids": 120, "wear_parts": 380, "hydraulics": 650, "electrical": 420, "engine": 1500, "tires_tracks": 2200}
+
+
+def hp_band(hp):
+    if hp is None:
+        return "na"
+    return "<40" if hp < 40 else "40-99" if hp < 100 else "100-139" if hp < 140 else "140-299" if hp < 300 else "300+"
+
+
+def config_hash(cfg: dict) -> str:
+    return hashlib.sha256(json.dumps(cfg, sort_keys=True).encode()).hexdigest()
+
+
+# ---------------------------------------------------------------- generator --
+def build(cfg: dict) -> dict:
+    """Return {table_name: DataFrame}; dates as int days, money as int cents."""
+    START, END = day(cfg["start_date"]), day(cfg["end_date"])
+    streams = ["geo", "product", "customer", "fleet", "macro", "demand", "supply", "sales",
+               "crm", "service", "parts", "upgrade", "target"]
+    R = dict(zip(streams, (np.random.default_rng(s) for s in np.random.SeedSequence(cfg["seed"]).spawn(len(streams)))))
+    esc = lambda d: (1 + cfg["annual_price_escalation"]) ** (years_of(d) - 2022)  # noqa: E731
+
+    # --- territories and dealers
+    territory = pd.DataFrame({"territory_id": [t[0] for t in TERRITORIES], "name": [t[1] for t in TERRITORIES]})
+    g = R["geo"]
+    D = cfg["n_dealers"]
+    tw = np.array([t[3] for t in TERRITORIES])
+    d_terr = g.choice(len(TERRITORIES), D, p=tw / tw.sum())
+    d_state = np.array([g.choice(TERRITORIES[t][2]) for t in d_terr])
+    d_county = np.array([STATE_FIPS[s] + f"{2 * g.integers(0, 95) + 1:03d}" for s in d_state])
+    d_size = g.choice(["small", "medium", "large"], D, p=[0.45, 0.40, 0.15])
+    size_mult = pd.Series(d_size).map({"small": 0.6, "medium": 1.0, "large": 1.8}).to_numpy()
+    d_opened = g.integers(day("1972-01-01"), day("2015-12-31"), D)
+    d_cover = g.uniform(*cfg["stock_cover_range"], D)
+    d_optimism = g.uniform(-0.1, 0.3, D)
+    carried = np.ones((D, F), bool)
+    for d in range(D):
+        drop = g.random(F) < 0.1
+        if d_size[d] == "small":
+            drop[[FAM.index("combine"), FAM.index("high_hp_4wd_tractor")]] |= g.random(2) < 0.6
+        drop[FAM.index("utility_compact_tractor")] = False
+        carried[d] = ~drop
+    d_brands = []
+    for d in range(D):
+        k = g.choice([1, 2, 3], p=[0.5, 0.35, 0.15])
+        d_brands.append(list(g.choice(len(BRANDS), k, replace=False)))  # first = primary
+    dealer_brand = pd.DataFrame([(d, BRANDS[b]) for d in range(D) for b in d_brands[d]], columns=["dealer_id", "brand"])
+
+    # --- products (whole goods + non-serialised precision upgrades)
+    g = R["product"]
+    combos = [(b, f) for b in range(len(BRANDS)) for f in range(F)]
+    per = np.full(len(combos), cfg["n_products"] // len(combos))
+    per[g.choice(len(combos), cfg["n_products"] - per.sum(), replace=False)] += 1
+    prows = []
+    for (b, f), k in zip(combos, per):
+        hp_rng, (plo, phi) = FAMILIES[FAM[f]][0], FAMILIES[FAM[f]][1]
+        for _ in range(k):
+            if hp_rng:
+                hp = int(g.integers(hp_rng[0], hp_rng[1] + 1))
+                frac = (hp - hp_rng[0]) / (hp_rng[1] - hp_rng[0])
+            else:
+                hp, frac = None, g.random()
+            price = (plo + (phi - plo) * frac) * g.uniform(0.92, 1.08)
+            prows.append((BRANDS[b], FAM[f], f, hp_band(hp), hp, int(round(price, -2)) * 100, True))
+    for name, price, _ in UPGRADES:
+        prows.append(("Synthetic Precision", "precision_upgrade", -1, "na", None, price * 100, False))
+    product = pd.DataFrame(prows, columns=["brand", "product_family", "fam_idx", "hp_band", "horsepower",
+                                           "simulated_list_price_usd", "is_serialized_whole_good"])
+    product["horsepower"] = product["horsepower"].astype("Int64")
+    product["upgrade_name"] = [None] * cfg["n_products"] + [u[0] for u in UPGRADES]
+    P = cfg["n_products"]
+    list_cents = product["simulated_list_price_usd"].to_numpy()
+    # products available per (dealer, family): weights favour the dealer's primary brand
+    brand_idx = product["brand"].map({b: i for i, b in enumerate(BRANDS)}).to_numpy()
+    fam_idx = product["fam_idx"].to_numpy()
+    dprod = {}
+    for d in range(D):
+        for f in range(F):
+            ids = np.flatnonzero((fam_idx == f) & np.isin(brand_idx, d_brands[d]))
+            w = np.where(brand_idx[ids] == d_brands[d][0], 3.0, 1.0)
+            dprod[d, f] = (ids, w / w.sum())
+
+    comp = []
+    for p in range(P):
+        for u, (uname, _, fams) in enumerate(UPGRADES):
+            status = "compatible" if FAM[fam_idx[p]] in fams else "incompatible"
+            if g.random() < 0.05:
+                status = "unknown"  # deliberately unknown so consumers must abstain
+            comp.append((p, P + u, status))
+    product_compatibility = pd.DataFrame(comp, columns=["base_product_id", "upgrade_product_id", "status"])
+    product_compatibility["evidence_id"] = [f"SYN-COMPAT-{i + 1:05d}" for i in range(len(comp))]
+    product_compatibility["source_kind"] = "synthetic_rule"
+
+    # --- customers
+    g = R["customer"]
+    C = cfg["n_customers"]
+    c_dealer = g.choice(D, C, p=size_mult / size_mult.sum())
+    c_terr = d_terr[c_dealer]
+    c_crop = np.array([g.choice(len(CROPS), p=TERRITORIES[t][4]) for t in c_terr])
+    c_acres = np.clip(np.round(np.array(CROP_ACRES_MEDIAN)[c_crop] * g.lognormal(0, 0.9, C)), 20, 25_000).astype(int)
+    c_state = d_state[c_dealer].copy()
+    c_county = np.where(g.random(C) < 0.7, d_county[c_dealer],
+                        [STATE_FIPS[s] + f"{2 * g.integers(0, 95) + 1:03d}" for s in c_state])
+    is_new = g.random(C) < cfg["new_customer_fraction"]
+    c_reg = np.where(is_new, g.integers(START, END - 180, C), g.integers(day("1985-01-01"), day("2015-12-31"), C))
+    BIG = END + 10_000
+    churn = g.random(C) < cfg["churn_fraction"]
+    c_churn = np.where(churn, np.maximum(c_reg, START) + g.integers(90, 1500, C), BIG)
+    c_react = np.where(churn & (g.random(C) < cfg["reactivation_fraction"]), c_churn + g.integers(180, 540, C), BIG)
+    c_react = np.where(churn, c_react, BIG)
+    c_aff = CROP_AFFINITY[c_crop]  # C x F
+    dealer_aff = np.array([c_aff[c_dealer == d].mean(0) if (c_dealer == d).any() else np.ones(F) for d in range(D)])
+    cust_by_dealer = [np.flatnonzero(c_dealer == d) for d in range(D)]
+    cust_by_terr = [np.flatnonzero(c_terr == t) for t in range(len(TERRITORIES))]
+
+    def active(c, t):
+        return (c_reg[c] <= t) & ~((c_churn[c] <= t) & (t < c_react[c]))
+
+    # --- units, ownership, shipments, movements (growing lists)
+    U_prod, U_origin, U_mfg, U_recv = [], [], [], []
+    own = []          # [unit, customer, start, end(-1 open), acquisition_type]
+    cust_owned = [[] for _ in range(C)]  # active ownership indices
+    ships = []        # (unit, dealer, shipped, received, invoice_cents, fp_expiry)
+    moves = []        # (unit, day, type, from, to, source_event_id)
+
+    def new_unit(p, origin, mfg):
+        U_prod.append(p); U_origin.append(origin); U_mfg.append(mfg); U_recv.append(None)
+        return len(U_prod) - 1
+
+    # legacy installed fleet (pre-2022 opening state)
+    g = R["fleet"]
+    for c in np.flatnonzero(~is_new):
+        n = min(g.poisson(c_acres[c] / 1000 * cfg["legacy_units_per_1000_acres"] + 0.5), cfg["max_legacy_units_per_customer"])
+        if n == 0:
+            continue
+        fams = g.choice(F, n, p=c_aff[c] * SHARE / (c_aff[c] * SHARE).sum())
+        for f in fams:
+            pool = np.flatnonzero(fam_idx[:P] == f)
+            p = int(g.choice(pool))
+            mfg = int(g.integers(max(day("2004-01-01"), c_reg[c] - 365), day("2021-06-30")))
+            start = int(min(max(mfg + g.integers(30, 400), c_reg[c]), day("2021-12-31")))
+            u = new_unit(p, "legacy_fleet", mfg)
+            own.append([u, c, start, -1, "legacy_opening"])
+            cust_owned[c].append(len(own) - 1)
+
+    # --- macro scenario (synthetic, monthly)
+    g = R["macro"]
+    mo0, mo1 = int(months_of([day("2021-10-01")])[0][0]), int(months_of([day("2027-12-01")])[0][0])
+    mos = np.arange(mo0, mo1 + 1)
+    tt = (mos - months_of([START])[0][0]).astype(float)
+    rate = np.clip(np.interp(tt, [-3, 0, 18, 31, 48, 72], [0.1, 0.1, 5.3, 5.3, 3.6, 3.4]) + g.normal(0, 0.05, len(mos)), 0.05, None)
+    crop_idx = np.interp(tt, [-3, 6, 24, 36, 72], [1.05, 1.35, 1.0, 0.92, 0.95]) * np.exp(np.cumsum(g.normal(0, 0.015, len(mos))))
+    macro_mult = dict(zip(mos, np.exp(0.6 * (crop_idx - 1) - 0.04 * (rate - 2))))
+    macro_rate = dict(zip(mos, rate))
+    synthetic_macro = pd.DataFrame({"month": np.repeat(mos, 2), "series_id": ["synthetic_interest_rate_pct", "synthetic_crop_price_index"] * len(mos),
+                                    "value": np.column_stack([np.round(rate, 3), np.round(crop_idx, 4)]).ravel(),
+                                    "unit": ["percent", "index_2021=1.0"] * len(mos)})
+    synthetic_macro["source_kind"] = "synthetic_scenario"
+
+    # --- demand intensities [W, D, F]
+    g = R["demand"]
+    wk_start = np.arange(START, END + 1, 7)
+    W = len(wk_start)
+    w_mo, w_cal = months_of(wk_start)
+    dq = g.normal(0, 0.15, D)
+    perf = np.zeros((D, len(mos)))
+    x = g.normal(0, 0.15, D)
+    for i in range(len(mos)):
+        x = 0.85 * x + g.normal(0, 0.08, D)
+        perf[:, i] = np.exp(x + dq)
+    shock = {(t, y): g.lognormal(0, 0.08) for t in range(len(TERRITORIES)) for y in range(2022, 2028)}
+    w_year = years_of(wk_start)
+    base = SHARE[None, None, :] * size_mult[None, :, None] * dealer_aff[None] * SEASON[w_cal][:, None, :] * carried[None]
+    mmult = np.array([macro_mult[m] for m in w_mo])
+    pidx = w_mo - mo0
+    shk = np.array([[shock[d_terr[d], w_year[w]] for d in range(D)] for w in range(W)])
+    lam = base * mmult[:, None, None] * perf[:, pidx].T[:, :, None] * shk[:, :, None]
+    scale = cfg["target_retail_units"] / lam.sum()
+    lam *= scale
+    plan = base * scale  # dealer planning view: no latent performance, shocks or noise
+
+    def planned_8wk(w):
+        return plan[w:w + 8].sum(0) * mmult[w] * (1 + d_optimism)[:, None]  # D x F
+
+    capacity = np.ceil(np.array([max(planned_8wk(w)[d].sum() for w in range(0, W, 4)) for d in range(D)])
+                       * 1.6 * g.uniform(0.9, 1.2, D)).astype(int) + 2
+
+    # --- opening dealer stock (pre-2022 receipts, explicit opening state)
+    stock = {(d, f): [] for d in range(D) for f in range(F)}  # unit ids incl. in-transit
+    g = R["supply"]
+
+    def ship(d, f, shipped, received, origin):
+        ids, w = dprod[d, f]
+        p = int(g.choice(ids, p=w))
+        u = new_unit(p, origin, int(shipped - g.integers(5, 30)))
+        U_recv[u] = received
+        inv = int(round(list_cents[p] * esc(shipped) * 0.82 * g.uniform(0.98, 1.02)))
+        ships.append((u, d, shipped, received, inv, received + FAMILIES[FAM[f]][3]))
+        stock[d, f].append(u)
+        return u, len(ships) - 1
+
+    p0 = planned_8wk(0)
+    for d in range(D):
+        for f in np.flatnonzero(carried[d]):
+            for _ in range(int(round(p0[d, f] * d_cover[d] * g.uniform(0.8, 1.2)))):
+                rcv = int(g.integers(day("2021-01-01"), START))
+                u, s = ship(d, f, rcv - int(g.integers(2, 10)), rcv, "opening_stock")
+                moves.append((u, START, "opening", None, d, ("WS", s)))
+
+    # --- weekly simulation
+    sales, opps, stages = [], [], []   # sales: (unit, dealer, cust, day, retail, discount, finance, opp)
+    gs, gc = R["sales"], R["crm"]
+    fill = {int(k): v for k, v in cfg["supply_fill_rate_by_year"].items()}
+    adj_p = cfg["adjustment_rate_per_unit_year"] / 52
+    n_transfer = n_adjust = 0
+
+    def add_opp(c, d, p, created, close_day, won):
+        oid = len(opps)
+        opps.append((c, d, p, created, int(round(list_cents[p] * esc(created) * gc.uniform(0.97, 1.06)))))
+        path = ["lead", "quote", "negotiation"] if won else ["lead"] + (["quote"] if gc.random() < 0.8 else []) + (["negotiation"] if gc.random() < 0.4 else [])
+        inner = np.sort(gc.integers(created, max(close_day, created + 1), len(path) - 1)) if len(path) > 1 else []
+        for seq, (stg, dt) in enumerate(zip(path + ["won" if won else "lost"], [created, *inner, close_day]), 1):
+            if dt > END:
+                break  # still open at the end of history (censored)
+            stages.append((oid, int(dt), stg, seq))
+        return oid
+
+    def pick_customer(d, f, t):
+        pool = cust_by_dealer[d] if gs.random() < 0.9 else cust_by_terr[d_terr[d]]
+        pool = pool[active(pool, t)]
+        if len(pool) == 0:
+            return None
+        w = c_acres[pool] * c_aff[pool, f]
+        return int(gs.choice(pool, p=w / w.sum()))
+
+    for w in range(W):
+        ws = int(wk_start[w])
+        we = min(ws + 6, END)
+        # stock adjustments (damage / write-off), rare
+        for (d, f), lst in stock.items():
+            for u in [u for u in lst if U_recv[u] < ws and gs.random() < adj_p]:
+                lst.remove(u)
+                moves.append((u, ws, "adjustment", d, None, ("ADJ", n_adjust)))
+                n_adjust += 1
+        # demand and retail
+        counts = gs.poisson(lam[w] * gs.gamma(4, 0.25, (D, F)))
+        for d, f in zip(*np.nonzero(counts)):
+            for _ in range(counts[d, f]):
+                t = int(min(ws + gs.integers(0, 7), we))
+                c = pick_customer(d, f, t)
+                if c is None:
+                    continue
+                for _ in range(gs.poisson(cfg["lost_opportunities_per_demand"])):
+                    cr = max(t - int(gc.integers(7, 90)), START, int(c_reg[c]))
+                    ids, pw = dprod[d, f]
+                    add_opp(c, d, int(gc.choice(ids, p=pw)), cr, cr + int(gc.integers(14, 120)), False)
+                avail = [u for u in stock[d, f] if U_recv[u] < ws]
+                if not avail and gs.random() < cfg["transfer_probability"]:
+                    srcs = [(sum(U_recv[u] < ws for u in stock[s, f]), s) for s in range(D)
+                            if s != d and d_terr[s] == d_terr[d] and carried[s, f]]
+                    n_src, s = max(srcs, default=(0, None))
+                    if n_src >= 3:
+                        u = min((u for u in stock[s, f] if U_recv[u] < ws), key=lambda u: U_recv[u])
+                        stock[s, f].remove(u); stock[d, f].append(u)
+                        moves.append((u, t, "transfer", s, d, ("TR", n_transfer)))
+                        n_transfer += 1
+                        avail = [u]
+                if not avail:  # stockout: demand becomes a lost opportunity
+                    ids, pw = dprod[d, f]
+                    add_opp(c, d, int(gc.choice(ids, p=pw)), max(t - int(gc.integers(7, 60)), START, int(c_reg[c])), t, False)
+                    continue
+                u = min(avail, key=lambda u: U_recv[u]) if gs.random() < 0.4 else avail[gs.integers(len(avail))]
+                stock[d, f].remove(u)
+                p = U_prod[u]
+                price = int(round(list_cents[p] * esc(t)))
+                disc = int(round(price * min(0.22, gs.uniform(0.02, 0.07) + 0.025 * (t - U_recv[u]) / 180)))
+                fin = bool(gs.random() < np.clip(0.6 - 0.04 * (macro_rate[w_mo[w]] - 2), 0.2, 0.8))
+                opp = -1
+                if gs.random() >= cfg["walk_in_sale_fraction"]:
+                    cr = max(t - int(gc.integers(14, 120)), START, int(c_reg[c]))
+                    opp = add_opp(c, d, p, cr, t, True)
+                sales.append((u, d, c, t, price - disc, disc, fin, opp))
+                moves.append((u, t, "retail", d, None, ("RS", len(sales) - 1)))
+                # optional trade-in of the customer's oldest active same-family unit (leaves the dataset)
+                same = [o for o in cust_owned[c] if fam_idx[U_prod[own[o][0]]] == f and own[o][2] < t]
+                if same and gs.random() < cfg["trade_in_probability"]:
+                    o = min(same, key=lambda o: own[o][2])
+                    own[o][3] = t
+                    cust_owned[c].remove(o)
+                own.append([u, c, t, -1, "new_retail"])
+                cust_owned[c].append(len(own) - 1)
+        # replenishment orders (planning view, capacity and supply constrained)
+        need = np.ceil(planned_8wk(w) * d_cover[:, None] - np.array([[len(stock[d, f]) for f in range(F)] for d in range(D)]))
+        need = np.where(carried, np.maximum(need, 0), 0)
+        pos = np.array([sum(len(stock[d, f]) for f in range(F)) for d in range(D)])
+        room = np.maximum(capacity - pos, 0)
+        over = need.sum(1) > room
+        need[over] = np.floor(need[over] * (room[over] / need[over].sum(1))[:, None])
+        filled = g.binomial(need.astype(int), fill[int(w_year[w])])
+        for d, f in zip(*np.nonzero(filled)):
+            for _ in range(filled[d, f]):
+                shipped = ws + int(g.integers(7, 35))
+                rcv = shipped + int(g.integers(2, 10))
+                if rcv > END:
+                    continue
+                u, s = ship(d, f, shipped, rcv, "new")
+                moves.append((u, rcv, "receipt", None, d, ("WS", s)))
+
+    # --- assemble core frames
+    equipment_unit = pd.DataFrame({"product_id": U_prod, "manufactured_on": U_mfg, "origin": U_origin})
+    fleet_ownership = pd.DataFrame(own, columns=["unit_id", "customer_id", "start_date", "end_date", "acquisition_type"])
+    fleet_ownership["end_date"] = fleet_ownership["end_date"].replace(-1, pd.NA).astype("Int64")
+    wholesale_shipment = pd.DataFrame(ships, columns=["unit_id", "dealer_id", "shipped_on", "received_on", "invoice_usd", "floorplan_expiry_on"])
+    retail_sale = pd.DataFrame(sales, columns=["unit_id", "dealer_id", "customer_id", "sale_date", "retail_usd", "discount_usd", "finance_flag", "opportunity_id"])
+    retail_sale["opportunity_id"] = retail_sale["opportunity_id"].replace(-1, pd.NA).astype("Int64")
+    inventory_movement = pd.DataFrame(moves, columns=["unit_id", "event_date", "event_type", "from_dealer_id", "to_dealer_id", "source_event_id"])
+    for col in ("from_dealer_id", "to_dealer_id"):
+        inventory_movement[col] = inventory_movement[col].astype("Int64")
+    crm_opportunity = pd.DataFrame(opps, columns=["customer_id", "dealer_id", "product_id", "created_on", "quoted_value_usd"])
+    crm_stage_event = pd.DataFrame(stages, columns=["opportunity_id", "event_date", "stage", "sequence"])
+
+    # --- inventory snapshots derived from the movement ledger
+    weeks = inventory.week_end_dates(START, END)
+    stays = inventory.stock_intervals(inventory_movement, END + 1)
+    snap = inventory.expand_snapshots(stays, weeks)
+    first_rcv = wholesale_shipment.set_index("unit_id")
+    snap["product_id"] = equipment_unit["product_id"].to_numpy()[snap["unit_id"]]
+    snap["days_in_stock"] = snap["snapshot_date"] - first_rcv["received_on"].reindex(snap["unit_id"]).to_numpy()
+    snap["floorplan_expiry_on"] = first_rcv["floorplan_expiry_on"].reindex(snap["unit_id"]).to_numpy()
+    inventory_snapshot = snap
+
+    # --- service, parts, upgrades from ownership intervals (vectorised)
+    o = fleet_ownership
+    o_fam = fam_idx[equipment_unit["product_id"].to_numpy()[o["unit_id"]]]
+    o_lo = np.maximum(o["start_date"].to_numpy(), START)
+    o_hi = np.where(o["end_date"].isna(), END, o["end_date"].fillna(0).to_numpy(np.int64) - 1)
+    o_hi = np.minimum(o_hi, END)
+    o_years = np.maximum(o_hi - o_lo + 1, 0) / 365.25
+    o_mfg = equipment_unit["manufactured_on"].to_numpy()[o["unit_id"]]
+    o_cust = o["customer_id"].to_numpy()
+
+    def events_in_windows(rng, idx, rate, season=None):
+        """Poisson event days within each ownership window; drops churned-inactive days."""
+        n = rng.poisson(rate * o_years[idx])
+        rep = np.repeat(idx, n)
+        t = o_lo[rep] + np.floor(rng.random(len(rep)) * (o_hi[rep] - o_lo[rep] + 1)).astype(np.int64)
+        keep = active(o_cust[rep], t)
+        if season is not None:
+            keep &= rng.random(len(rep)) < season[months_of(t)[1]] / season.max()
+        return rep[keep], t[keep]
+
+    g = R["service"]
+    rep, t = events_in_windows(g, np.arange(len(o)), cfg["service_visits_per_unit_year"] * SERVICE_SEASON.max(), SERVICE_SEASON)
+    age_y = (t - o_mfg[rep]) / 365.25
+    stype = g.choice(SERVICE_TYPES, len(rep), p=[0.5, 0.3, 0.12, 0.08])
+    stype = np.where((stype == "warranty") & (age_y > 3), "repair", stype)
+    hours_rate = np.array([FAMILIES[f][4] or 0 for f in FAM], float)[o_fam[rep]]
+    hours = np.round(hours_rate * age_y * g.uniform(0.7, 1.3, len(rep)))
+    service_record = pd.DataFrame({
+        "unit_id": o["unit_id"].to_numpy()[rep], "customer_id": o_cust[rep], "dealer_id": c_dealer[o_cust[rep]],
+        "service_date": t, "engine_hours": pd.array(np.where(hours_rate > 0, hours, np.nan)).astype("Int64"),
+        "service_type": stype,
+        "labor_usd": np.round(pd.Series(stype).map(SERVICE_LABOR).to_numpy() * g.lognormal(0, 0.5, len(rep)) * esc(t) * 100).astype(np.int64),
+    }).sort_values(["service_date", "unit_id"], kind="stable").reset_index(drop=True)
+
+    g = R["parts"]
+    cats = list(PARTS)
+    k = g.poisson(cfg["parts_lines_per_service"], len(service_record))
+    srep = np.repeat(np.arange(len(service_record)), k)
+    linked = pd.DataFrame({"service_id": srep, "customer_id": service_record["customer_id"].to_numpy()[srep],
+                           "dealer_id": service_record["dealer_id"].to_numpy()[srep], "unit_id": service_record["unit_id"].to_numpy()[srep],
+                           "transaction_date": service_record["service_date"].to_numpy()[srep]})
+    rep, t = events_in_windows(g, np.arange(len(o)), cfg["counter_parts_per_unit_year"])
+    counter = pd.DataFrame({"service_id": -1, "customer_id": o_cust[rep], "dealer_id": c_dealer[o_cust[rep]],
+                            "unit_id": o["unit_id"].to_numpy()[rep], "transaction_date": t})
+    c_lo = np.maximum(c_reg, START)
+    n = g.poisson(cfg["shop_supply_purchases_per_customer_year"] * (END - c_lo + 1) / 365.25)
+    crep = np.repeat(np.arange(C), n)
+    ct = c_lo[crep] + np.floor(g.random(len(crep)) * (END - c_lo[crep] + 1)).astype(np.int64)
+    keep = active(crep, ct)
+    shop = pd.DataFrame({"service_id": -1, "customer_id": crep[keep], "dealer_id": c_dealer[crep[keep]], "unit_id": -1, "transaction_date": ct[keep]})
+    parts_transaction = pd.concat([linked, counter, shop], ignore_index=True)
+    np_ = len(parts_transaction)
+    parts_transaction["category"] = np.where(parts_transaction["unit_id"] < 0, "shop_supplies", g.choice(cats, np_, p=[0.35, 0.25, 0.12, 0.12, 0.08, 0.08]))
+    parts_transaction["quantity"] = g.integers(1, 7, np_)
+    unit_price = parts_transaction["category"].map({**PARTS, "shop_supplies": 60}).to_numpy()
+    parts_transaction["net_usd"] = np.round(unit_price * g.lognormal(0, 0.4, np_) * parts_transaction["quantity"].to_numpy()
+                                            * esc(parts_transaction["transaction_date"].to_numpy()) * 100).astype(np.int64)
+    for col in ("service_id", "unit_id"):
+        parts_transaction[col] = parts_transaction[col].replace(-1, pd.NA).astype("Int64")
+    parts_transaction = parts_transaction.sort_values(["transaction_date", "customer_id"], kind="stable").reset_index(drop=True)
+
+    g = R["upgrade"]
+    compat = product_compatibility[product_compatibility["status"] == "compatible"].groupby("base_product_id")["upgrade_product_id"].apply(list).to_dict()
+    o_prod = equipment_unit["product_id"].to_numpy()[o["unit_id"]]
+    up = []
+    for i in np.flatnonzero(g.poisson(cfg["upgrade_purchases_per_unit_year"] * o_years) > 0):
+        opts = compat.get(int(o_prod[i]))
+        if not opts:
+            continue
+        ug = int(g.choice(opts))
+        ut = int(o_lo[i] + g.integers(0, o_hi[i] - o_lo[i] + 1))
+        if active(o_cust[i], ut):
+            up.append((o_cust[i], c_dealer[o_cust[i]], int(o["unit_id"].iloc[i]), ug, ut,
+                       int(round(list_cents[ug] * esc(ut) * g.uniform(0.88, 1.0)))))
+    upgrade_purchase = pd.DataFrame(up, columns=["customer_id", "dealer_id", "unit_id", "upgrade_product_id", "purchase_date", "net_usd"])
+    upgrade_purchase = upgrade_purchase.sort_values(["purchase_date", "unit_id"], kind="stable").reset_index(drop=True)
+
+    # --- sales targets: planned each Oct 15 from information available by Sep 30
+    g = R["target"]
+    rs = retail_sale.assign(fam=fam_idx[equipment_unit["product_id"].to_numpy()[retail_sale["unit_id"]]])
+    season_share = SEASON / SEASON.sum(0)
+    trows = []
+    for y in range(2022, years_of([END])[0] + 1):
+        planned_on = day(f"{y - 1}-10-15")
+        lo, hi = max(day(f"{y - 2}-10-01"), START), day(f"{y - 1}-09-30")
+        hist = rs[(rs["sale_date"] >= lo) & (rs["sale_date"] <= hi)]
+        agg = hist.groupby(["dealer_id", "fam"]).agg(units=("unit_id", "size"), rev=("retail_usd", "sum"))
+        for d in range(D):
+            for f in np.flatnonzero(carried[d]):
+                fam_list_avg = list_cents[:P][fam_idx[:P] == f].mean() * (1 + cfg["annual_price_escalation"]) ** (y - 2022)
+                if y == 2022:  # no in-window history yet: planning baseline
+                    annual = plan[:, d, f].sum() / (W / 52.18) * mmult[0]
+                    avg_price = fam_list_avg * 0.95
+                else:
+                    u_, r_ = agg.loc[(d, f)] if (d, f) in agg.index else (0, 0)
+                    # annualise by the seasonal share of the (whole-month) history window
+                    win_months = months_of(np.arange(lo, hi + 1))[1]
+                    frac = season_share[np.unique(win_months), f].sum()
+                    annual = u_ / frac
+                    avg_price = (r_ / u_ if u_ else fam_list_avg * 0.95) * (1 + cfg["annual_price_escalation"])
+                annual *= max(0.0, 1 + g.normal(0.04, 0.06))
+                for m in range(12):
+                    units = annual * season_share[m, f]
+                    trows.append((d, FAM[f], day(f"{y}-{m + 1:02d}-01"), int(round(units * avg_price)), int(round(units)), planned_on))
+    sales_target = pd.DataFrame(trows, columns=["dealer_id", "product_family", "month", "target_retail_usd", "target_retail_units", "planned_on"])
+
+    dealer = pd.DataFrame({"territory_id": territory["territory_id"].to_numpy()[d_terr], "state": d_state, "county_fips": d_county,
+                           "capacity_units": capacity, "size_band": d_size, "opened_on": d_opened})
+    customer = pd.DataFrame({"home_dealer_id": c_dealer, "county_fips": c_county, "state": c_state,
+                             "crop_segment": np.array(CROPS)[c_crop], "acres": c_acres, "registered_on": c_reg})
+    return {
+        "territory": territory, "dealer": dealer, "dealer_brand": dealer_brand, "customer": customer,
+        "product": product.drop(columns=["fam_idx"]), "product_compatibility": product_compatibility,
+        "equipment_unit": equipment_unit, "fleet_ownership": fleet_ownership, "wholesale_shipment": wholesale_shipment,
+        "retail_sale": retail_sale, "inventory_movement": inventory_movement, "inventory_snapshot": inventory_snapshot,
+        "crm_opportunity": crm_opportunity, "crm_stage_event": crm_stage_event, "service_record": service_record,
+        "parts_transaction": parts_transaction, "upgrade_purchase": upgrade_purchase, "sales_target": sales_target,
+        "synthetic_macro_scenario": synthetic_macro,
+    }
+
+
+# ---------------------------------------------------------- output / schema --
+ID_PREFIX = {"territory_id": None, "dealer_id": ("D", 4), "home_dealer_id": ("D", 4), "from_dealer_id": ("D", 4),
+             "to_dealer_id": ("D", 4), "customer_id": ("C", 6), "product_id": ("P", 4), "base_product_id": ("P", 4),
+             "upgrade_product_id": ("P", 4), "unit_id": ("EU", 7), "ownership_id": ("OW", 7), "shipment_id": ("WS", 7),
+             "sale_id": ("RS", 7), "movement_id": ("IM", 7), "opportunity_id": ("OP", 7), "stage_event_id": ("SE", 7),
+             "service_id": ("SV", 7), "parts_id": ("PT", 7), "upgrade_id": ("UP", 7)}
+PRIMARY = {"dealer": "dealer_id", "customer": "customer_id", "product": "product_id", "equipment_unit": "unit_id",
+           "fleet_ownership": "ownership_id", "wholesale_shipment": "shipment_id", "retail_sale": "sale_id",
+           "inventory_movement": "movement_id", "crm_opportunity": "opportunity_id", "crm_stage_event": "stage_event_id",
+           "service_record": "service_id", "parts_transaction": "parts_id", "upgrade_purchase": "upgrade_id"}
+MONEY = {"simulated_list_price_usd", "invoice_usd", "retail_usd", "discount_usd", "quoted_value_usd", "labor_usd",
+         "net_usd", "target_retail_usd"}
+DATES = {"opened_on", "registered_on", "manufactured_on", "start_date", "end_date", "shipped_on", "received_on",
+         "floorplan_expiry_on", "sale_date", "event_date", "snapshot_date", "created_on", "service_date",
+         "transaction_date", "purchase_date", "month", "planned_on"}
+
+
+def fmt_id(values, prefix, width):
+    s = pd.Series(values)
+    out = prefix + s.astype("Int64").astype(str).str.zfill(width)
+    return out.where(s.notna(), None)
+
+
+def to_arrow(name: str, df: pd.DataFrame) -> pa.Table:
+    df = df.copy()
+    if name in PRIMARY:
+        df.insert(0, PRIMARY[name], np.arange(len(df)))
+    cols = {}
+    for c in df.columns:
+        v = df[c]
+        if c in ID_PREFIX and ID_PREFIX[c]:
+            cols[c] = pa.array(fmt_id(v.to_numpy(), *ID_PREFIX[c]), pa.string())
+        elif c == "source_event_id":
+            cols[c] = pa.array([f"{p}{i:07d}" for p, i in v], pa.string())
+        elif c in MONEY:
+            cols[c] = pa.array([Decimal(int(x)).scaleb(-2) for x in v], pa.decimal128(18, 2))
+        elif c in DATES:
+            cols[c] = pa.array(pd.array(v, dtype="Int64"), pa.int64()).cast(pa.int32()).cast(pa.date32())
+        else:
+            cols[c] = pa.array(v.tolist() if v.dtype == object else v)
+    return pa.table(cols)
+
+
+def ids_to_strings(tables: dict) -> dict:
+    """Arrow tables with stable string IDs, decimal money and date32 dates."""
+    out = {name: to_arrow(name, df) for name, df in tables.items()}
+    # synthetic_macro month is a month ordinal; store as first day of month
+    m = tables["synthetic_macro_scenario"]["month"].to_numpy().astype("datetime64[M]").astype("datetime64[D]")
+    out["synthetic_macro_scenario"] = out["synthetic_macro_scenario"].set_column(0, "month", pa.array(m, pa.date32()))
+    return out
+
+
+def write(cfg: dict, out_root: Path, manifest_copy: Path | None = None) -> dict:
+    t0 = time.perf_counter()
+    tables = build(cfg)
+    t_build = time.perf_counter() - t0
+    failures = validation.validate(tables, cfg)
+    t_valid = time.perf_counter() - t0 - t_build
+    if failures:
+        raise RuntimeError("Validation failed (fail closed):\n" + "\n".join(failures))
+    arrow = ids_to_strings(tables)
+    final = out_root / cfg["profile"]
+    tmp = out_root / f".{cfg['profile']}.tmp"
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True)
+    chash = config_hash(cfg)
+    build_id = f"syn-{cfg['profile']}-s{cfg['seed']}-v{GENERATOR_VERSION}-{chash[:10]}"
+    entries = {}
+    for name, tbl in arrow.items():
+        path = tmp / f"{name}.parquet"
+        pq.write_table(tbl, path, compression="zstd")
+        date_cols = [f.name for f in tbl.schema if pa.types.is_date32(f.type)]
+        entries[name] = {
+            "rows": tbl.num_rows, "bytes": path.stat().st_size,
+            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+            "schema": {f.name: str(f.type) for f in tbl.schema},
+            "date_ranges": {},
+        }
+        for c in date_cols:
+            arr = tbl[c].to_pandas().dropna()
+            entries[name]["date_ranges"][c] = [str(arr.min()), str(arr.max())] if len(arr) else [None, None]
+    elapsed = time.perf_counter() - t0
+    manifest = {
+        "build_id": build_id, "profile": cfg["profile"], "seed": cfg["seed"], "config_sha256": chash, "config": cfg,
+        "generator_version": GENERATOR_VERSION, "source_kind": "synthetic",
+        "note": "All tables are simulated. No real dealers, customers, prices or public observations.",
+        "generated_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "timing_seconds": {"build": round(t_build, 2), "validate": round(t_valid, 2), "total_incl_write": round(elapsed, 2)},
+        "peak_rss_mb": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1024 * 1024 if sys.platform == "darwin" else 1024), 1),
+        "environment": {"python": platform.python_version(), "platform": platform.platform(), "numpy": np.__version__,
+                        "pandas": pd.__version__, "pyarrow": pa.__version__},
+        "total_rows": sum(e["rows"] for e in entries.values()),
+        "total_bytes": sum(e["bytes"] for e in entries.values()),
+        "validation": {"status": "passed", "checks": validation.CHECKS},
+        "tables": entries,
+    }
+    (tmp / "manifest.json").write_text(json.dumps(manifest, indent=2))
+    if final.exists():
+        shutil.rmtree(final)
+    os.replace(tmp, final)
+    if manifest_copy:
+        manifest_copy.parent.mkdir(parents=True, exist_ok=True)
+        manifest_copy.write_text(json.dumps(manifest, indent=2) + "\n")
+    return manifest
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--config", required=True)
+    ap.add_argument("--out", default="data/bronze/synthetic")
+    a = ap.parse_args()
+    cfg = json.loads(Path(a.config).read_text())
+    m = write(cfg, Path(a.out), Path("artifacts/manifests") / f"synthetic_{cfg['profile']}_manifest.json")
+    print(json.dumps({k: m[k] for k in ("build_id", "total_rows", "total_bytes", "timing_seconds", "peak_rss_mb")}, indent=2))
+    for name, e in m["tables"].items():
+        print(f"{name:28s} {e['rows']:>10,d} rows {e['bytes']:>12,d} B")
+
+
+if __name__ == "__main__":
+    main()
