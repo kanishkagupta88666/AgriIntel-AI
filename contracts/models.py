@@ -1,0 +1,164 @@
+"""Types that cross a workstream boundary (docs/INTERFACE_CONTRACTS.md, C3).
+
+Owner: integration lead. Agents import these and request changes; they don't edit them.
+Money is stored and summed as DECIMAL in DuckDB and leaves the metric service as a rounded number.
+"""
+import hashlib
+from datetime import date
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+EvidenceClass = Literal["observation", "prediction", "attribution", "public_context", "hypothesis",
+                        "synthetic_policy"]
+
+
+class Contract(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, protected_namespaces=())
+
+
+class Scope(Contract):
+    """Shared filters. Unknown IDs are rejected by the service that resolves them."""
+    as_of_date: date
+    territory_id: str | None = None
+    dealer_id: str | None = None
+    product_family: str | None = None
+    hp_band: str | None = None
+    period_start: date | None = None
+    period_end: date | None = None
+
+    @model_validator(mode="after")
+    def _ordered(self):
+        if self.period_start and self.period_end and self.period_start > self.period_end:
+            raise ValueError("period_start is after period_end")
+        return self
+
+
+class EvidenceRecord(Contract):
+    """One citable fact. The ID is derived, so the dashboard and the Copilot cite the same one."""
+    evidence_id: str = ""
+    evidence_class: EvidenceClass
+    metric: str | None = None
+    value: float | int | str | None = None
+    unit: str | None = None
+    scope: Scope
+    source_kind: Literal["synthetic", "public", "assumption"]
+    data_build_id: str
+    model_id: str | None = None
+    doc_id: str | None = None
+    chunk_id: str | None = None
+
+    @model_validator(mode="after")
+    def _identify(self):
+        if self.evidence_class in ("prediction", "attribution") and not self.model_id:
+            raise ValueError(f"{self.evidence_class} evidence needs a model_id")
+        if self.evidence_class == "public_context":
+            if self.source_kind != "public":
+                raise ValueError("public_context evidence must have source_kind 'public'")
+            if not (self.doc_id and self.chunk_id):
+                raise ValueError("public_context evidence needs doc_id and chunk_id")
+        key = self.model_dump_json(exclude={"evidence_id", "value", "unit"})
+        expected = "ev_" + hashlib.sha256(key.encode()).hexdigest()[:16]
+        if self.evidence_id not in ("", expected):
+            raise ValueError("evidence_id is derived from the record and cannot be set")
+        object.__setattr__(self, "evidence_id", expected)
+        return self
+
+
+class Column(Contract):
+    name: str
+    type: Literal["string", "number", "integer", "date", "boolean"]
+    unit: str | None = None
+
+
+class ToolResult(Contract):
+    """Return type of every metric function and MCP tool. Undefined ratios are null plus a warning."""
+    data_build_id: str
+    columns: list[Column] = []
+    rows: list[dict[str, Any]] = []
+    evidence: list[EvidenceRecord] = []
+    warnings: list[str] = []
+    error: str | None = None
+
+    @model_validator(mode="after")
+    def _consistent(self):
+        names = {c.name for c in self.columns}
+        if any(set(row) != names for row in self.rows):
+            raise ValueError("every row must have exactly the declared columns")
+        if any(e.data_build_id != self.data_build_id for e in self.evidence):
+            raise ValueError("evidence data_build_id differs from the result's")
+        return self
+
+
+class RetrievedPassage(Contract):
+    doc_id: str
+    chunk_id: str
+    title: str
+    publisher: str
+    url: str
+    text: str
+    published_on: date | None = None  # None means the source states no date
+    score: float
+
+
+class ChartSpec(Contract):
+    """What to draw, never the values: those come from the referenced ToolResult."""
+    chart_type: Literal["line", "bar", "scatter"]
+    title: str
+    result_ref: str
+    x: str
+    y: list[str] = Field(min_length=1)
+    series: str | None = None
+    forecast_columns: list[str] = []
+
+
+class Recommendation(Contract):
+    action_id: str = Field(pattern=r"^ACT-\d{2}$")
+    playbook_version: str
+    subject_ids: list[str] = Field(min_length=1)
+    data_build_id: str
+    rationale: str
+    evidence_ids: list[str] = Field(min_length=1)
+    feasibility: Literal["verified", "conditional", "infeasible"]
+    unresolved_approvals: list[str] = []
+    owner_role: str
+    outcome_metric: str | None = None
+    outcome_horizon_days: int | None = None
+
+    @model_validator(mode="after")
+    def _feasible(self):
+        if self.feasibility == "verified" and self.unresolved_approvals:
+            raise ValueError("a recommendation with unresolved approvals cannot be 'verified'")
+        return self
+
+
+class ValidationResult(Contract):
+    passed: bool
+    failures: list[str] = []
+
+
+class TraceEvent(Contract):
+    tool: str
+    arguments: dict[str, Any] = {}
+    duration_ms: float
+    error: str | None = None
+
+
+class InvestigationResult(Contract):
+    """Return type of agents.workflow.investigate()."""
+    answer: str
+    route: Literal["data", "knowledge", "investigation", "abstain"]
+    mode: Literal["llm", "deterministic_fallback"]
+    validation: ValidationResult
+    evidence: list[EvidenceRecord] = []
+    passages: list[RetrievedPassage] = []
+    results: dict[str, ToolResult] = {}
+    chart_specs: list[ChartSpec] = []
+    recommendation: Recommendation | None = None
+    trace: list[TraceEvent] = []
+
+    @model_validator(mode="after")
+    def _fail_closed(self):
+        if self.recommendation and not self.validation.passed:
+            raise ValueError("a result with failed validation cannot carry a recommendation")
+        return self

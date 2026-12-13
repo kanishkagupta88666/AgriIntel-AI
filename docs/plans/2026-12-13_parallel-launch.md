@@ -1,0 +1,147 @@
+# Parallel launch plan: first vertical slice
+Status: **ownership approved 2026-12-13; launch waits for the four pull requests to be merged.** Deadline: demonstration-ready on 2026-12-17.
+
+**Question the slice answers:** Which dealerships are likely to miss their sales targets, why, and what should management do?
+
+## Ownership
+| Session | Worktree and branch | Owns (only these paths) |
+|---|---|---|
+| Agent 1: Data and ML (Sonnet) | `AgriIntel-Data`, `feat/data-engineering` | `config/generation/`, `config/models.json`, `pipelines/synthetic/`, `pipelines/gold/`, `database/`, `services/metrics.py`, `services/cache.py`, `models/`, `docs/ml/ML_METHODOLOGY.md`, matching tests |
+| Agent 2: Agentic AI (Sonnet) | `AgriIntel-RAG`, `feat/agentic-rag` | `pipelines/public_data/`, `data/manifests/`, `rag/`, `mcp_server/`, `agents/`, `config/playbook.json`, `evaluation/`, `docs/rag/`, matching tests |
+| Agent 3: Product (Sonnet) | **New:** `AgriIntel-Product`, `feat/product-engineering` | `app.py`, `ui/`, `services/ops_store.py`, `automation/`, `.streamlit/`, `tests/e2e/`, matching tests |
+| Integration lead (Opus, on demand) | `AgriIntel-AI`, `main`; `AgriIntel-ML` for independent validation | `contracts/`, `validation/`, `tests/independent_validation/`, `scripts/`, `.claude/`, requirements files, Makefile, specs, README reconciliation, PROGRESS, CHANGELOG, merges |
+
+- **Why a new Product worktree:** no dashboard, UI, action store or Slack code exists on any branch. Putting it in the ML or RAG worktree would mix two owners in one branch. It should branch from `main` after the three merges.
+- **Why ML moves into the Data worktree:** one session can't work in two checkouts at once, and the models need the new snapshot straight away.
+- **`AgriIntel-ML` and `feat/ml-validation` are kept, not deleted.** The lead uses that checkout to validate Agent 1's builds. Agent 1 runs the validator but may not edit it ([ADR 0002](../adr/0002-ownership-and-independent-validation.md)).
+- **Numbering changed:** "Agent 1/2/3" in `docs/ml/` and `docs/rag/` mean the old data, ML and RAG streams.
+
+## Before launch (integration lead)
+Done on 2026-12-13: rulings C0.1 to C0.5, `contracts/models.py`, the shared dependency files, `libomp`, the live Gemini check and the gate skill. A scratch clone with all four branches merged had **no conflicts**: 119 tests passed, 4 were skipped (they need downloaded data) and 1 known defect failed as expected.
+
+**After the pull requests are approved,** run this from `~/Projects/AgriIntel-AI`:
+
+```bash
+# 1. Merge in order, with merge commits. Stop at the first problem.
+for pr in 1 2 3 4; do gh pr merge $pr --merge || break; done
+git fetch origin && git merge --ff-only origin/main
+
+# 2. Bring the merged baseline to each worktree and create the Product one.
+for d in Data ML RAG; do git -C ../AgriIntel-$d merge --ff-only main; done
+git worktree add ../AgriIntel-Product -b feat/product-engineering main
+
+# 3. One environment per worktree from the lock file; one shared key file; one shared artifact folder.
+mkdir -p data
+for d in Data ML RAG Product; do
+  [ -d ../AgriIntel-$d/.venv ] || /opt/homebrew/bin/python3.11 -m venv ../AgriIntel-$d/.venv
+  uv pip sync --python ../AgriIntel-$d/.venv/bin/python --require-hashes requirements.lock
+  ln -s ../AgriIntel-AI/.env ../AgriIntel-$d/.env
+done
+
+# 4. Confirm every worktree is green before launching.
+for d in Data ML RAG Product; do (cd ../AgriIntel-$d && .venv/bin/python -m pytest tests -q | tail -1); done
+```
+The link keeps one copy of the key, and `.env` is ignored in every worktree.
+
+## Minimum implementation for the slice
+| Link | Minimum | Deferred, still in scope |
+|---|---|---|
+| Dataset and metrics | Corrected dev build, then interview scale; DuckDB snapshot; 3 metric functions | Full marts, cache tuning |
+| ML | Dealer 3-month miss risk: logistic vs XGBoost. Dealer 3-month revenue forecast: seasonal naive vs XGBoost. SHAP | Propensity models, anomaly detection |
+| Impact ranking | Rank by projected shortfall in USD, with risk probability shown beside it | Cost and urgency weighting |
+| MCP | 7 tools over stdio | Other 4 tools, external client (P1) |
+| RAG | Hybrid search over the 21 cached documents, with date filters | Larger corpus, reranker |
+| LangGraph | Three agents, all routes, deterministic validator, abstention | Single-agent comparison |
+| Playbook | ACT-03 and ACT-10 | ACT-01, 02, 04 to 09 |
+| Chart | Actual vs target vs forecast line, with hover | Other chart types |
+| Human review | Approve, reject, modify or defer, saved in SQLite | Outcome tracking (P0.6) |
+
+**Scope gap found:** `docs/ml/ML_METHODOLOGY.md` section 3 forecasts *units by territory and family*. Ranking dealers by money at risk needs a *dealer-level revenue forecast*, so Agent 1 must add it.
+
+## Agent briefs
+Rules for all three:
+- Read `CLAUDE.md`, `docs/INTERFACE_CONTRACTS.md` and this file first.
+- The design is approved: implement test-first, without a new design or brainstorming phase, and don't spawn other agents.
+- Edit only the paths you own. If a contract or the validator must change, stop and ask the integration lead.
+- Run the `agriintel-gate` skill, targeted level, before each commit.
+- Import shared types from `contracts/models.py`.
+- Check current library docs with Context7 before using DuckDB, FastMCP, LangGraph, Streamlit, XGBoost or Gemini APIs. The pinned versions are new. Two traps already found: DuckDB 2.0 relations have no `fetchone()`, and a `genai.Client()` that isn't kept in a variable closes before its request is sent.
+- Test fixtures are invented data: name them `fixture_*`, keep them under `tests/`, and never load them from application code.
+- Never hardcode metrics, invent results or print secrets. Label synthetic data.
+- Commit locally after each numbered task. Don't push or merge.
+- Finish with a session report in `docs/sessions/` listing real commands and results.
+
+**Session 1 is tasks 1 to 3 for every agent.** The lead then integrates, and session 2 covers tasks 4 and 5, where the three streams meet in one real investigation.
+
+### Agent 1: Data and ML
+1. **Make the dev dataset pass the independent validator.**
+   - C0.2: give each unit one persistent usage rate so hours rise with age. Remove the `xfail` marker from `test_engine_hours_never_decrease_for_a_unit` once it passes.
+   - C0.3 to C0.5: add the manifest keys and the 2027-01 targets. Write a failing test first.
+   - Raise `GENERATOR_VERSION`, so the build ID changes.
+   - *Done when* all tests pass and `python -m validation.run` on the rebuilt dev data exits 0 **without any edit under `validation/`**.
+2. **Publish the first snapshot from dev.** Build `warehouse.duckdb` and `active.json` (C2). Keep an `is_historical_receipt` flag on the shipment fact. *Done when* row counts match the Parquet files, and rows, bytes, build time and peak memory are recorded. **Don't generate the interview profile in session 1.**
+3. **Metric service.** `get_sales_metrics`, `get_dealer_performance`, `get_inventory_health` (C4). *Done when* results match independently written SQL fixtures, zero or missing targets return null, and wholesale revenue equals `in_period_wholesale_usd`. **Stop and tell the lead: Agents 2 and 3 are waiting for it.**
+
+   *Session 2 starts here. First generate and validate the interview profile once, only if the lead confirms that dev passes. Never pad rows to hit planning counts.*
+4. **Risk and forecast models.** Point-in-time dealer-month features; use the splits in `validation/leakage.py`. Logistic vs XGBoost for risk; seasonal naive vs XGBoost for dealer revenue. *Done when* truncation-invariance checks pass and test metrics with row counts and both baselines are saved. Keep the simpler model if XGBoost doesn't win.
+5. **Explain and rank.** `predict_dealer_risk`, `explain_prediction`, `rank_risks`. *Done when* SHAP values add up to the model margin within 1e-4, and shortfall equals max(target − forecast, 0).
+
+### Agent 2: Agentic AI
+1. **Retrieval.** Chunk the 21 cached documents; build BM25, BGE vectors and rank fusion, with filters applied before ranking (C6). *Done when* tests prove that documents dated after `knowledge_as_of` are never returned and undated ones are flagged.
+2. **Retrieval evaluation.** At least 25 hand-written questions, including unanswerable ones. *Done when* Recall@5 and MRR are reported for BM25, vector and hybrid, whichever wins.
+3. **Typed MCP and LangGraph interfaces.** A FastMCP stdio server and client (C5) exposing `search_knowledge`; `InvestigationState`; and a graph that runs the knowledge-only and abstain routes end to end through `investigate()` (C7). Register metric tools only once the real service exists, with no stand-ins. *Done when* a test starts the server as a separate process, lists the tools and calls one, and the run without an API key is labelled `deterministic_fallback`.
+
+   *Session 2 starts here, with Agent 1's metric tools.*
+4. **Metric tools and playbook.** Wrap the C4 functions, and add `evaluate_action` for ACT-03 and ACT-10 (C10). *Done when* the MCP result equals the direct service result, and missing prerequisites return `conditional` or `infeasible`, never `verified`.
+5. **Full workflow:** all three agents, evidence validator, at most 2 retries. *Done when* tests cover all four routes, and every number in an answer traces to an `evidence_id`. Also time at least 10 live Gemini calls and compare `gemini-3.8-flash` with a Flash-Lite model: the single smoke call took 21.9 s.
+
+### Agent 3: Product
+1. **Chart engine** (C8): actual/target/forecast line and ranked bar. *Done when* tests compare plotted values with the source `ToolResult`, and bad columns, mixed builds and empty data are handled explicitly.
+2. **Decision store** (C9). *Done when* tests cover duplicate request IDs, illegal transitions and persistence after restart.
+3. **App shell and contract-compatible components:** three workspaces, shared filters, as-of date, prototype disclosure, KPI row, trend, priorities list, and the Copilot and review panels, all taking `contracts/models.py` types. Until a snapshot or `investigate()` exists, the running app shows "no snapshot published" or "Copilot not available", never sample numbers. *Done when* component tests pass with labelled fixtures, and a test proves the app loads no fixture.
+
+   *Session 2 starts here, with the real snapshot and Copilot.*
+4. **Connect real data:** the Command Center reads the metric service and the Copilot calls `investigate()`, showing the answer, chart, citations, `mode` and a collapsed trace. *Done when* KPIs match direct service calls, the dashboard works with no LLM key, and selecting a dealer carries its scope across.
+5. **End-to-end test:** recommendation to saved decision. *Done when* a browser test completes dashboard → dealer → investigation → chart → decision, and the decision survives an app restart.
+
+## Launch prompts
+Session 1. Run each command in its own terminal, then paste the prompt.
+
+**Agent 1**
+```bash
+cd ~/Projects/AgriIntel-Data && AGRIINTEL_DATA_ROOT=~/Projects/AgriIntel-AI/data claude --model sonnet --name agent1-data --add-dir ~/Projects/AgriIntel-AI/data
+```
+> You are Agent 1, Data and ML, for AgriIntel AI. Read CLAUDE.md, docs/INTERFACE_CONTRACTS.md and docs/plans/2026-12-13_parallel-launch.md, then complete tasks 1 to 3 of the Agent 1 brief, in order. Follow the rules for all agents and run the agriintel-gate skill before each commit. Fix the generator, never the validator. Do not generate the interview profile. Stop after task 3 with a session report.
+
+**Agent 2**
+```bash
+cd ~/Projects/AgriIntel-RAG && AGRIINTEL_DATA_ROOT=~/Projects/AgriIntel-AI/data claude --model sonnet --name agent2-rag --add-dir ~/Projects/AgriIntel-AI/data
+```
+> You are Agent 2, Agentic AI, for AgriIntel AI. Read CLAUDE.md, docs/INTERFACE_CONTRACTS.md and docs/plans/2026-12-13_parallel-launch.md, then complete tasks 1 to 3 of the Agent 2 brief, in order. Follow the rules for all agents and run the agriintel-gate skill before each commit. Do not wait for the warehouse, and do not create stand-in metric tools. Stop after task 3 with a session report.
+
+**Agent 3**
+```bash
+cd ~/Projects/AgriIntel-Product && AGRIINTEL_DATA_ROOT=~/Projects/AgriIntel-AI/data claude --model sonnet --name agent3-product --add-dir ~/Projects/AgriIntel-AI/data
+```
+> You are Agent 3, Product Engineering, for AgriIntel AI. Read CLAUDE.md, docs/INTERFACE_CONTRACTS.md and docs/plans/2026-12-13_parallel-launch.md, then complete tasks 1 to 3 of the Agent 3 brief, in order. Follow the rules for all agents and run the agriintel-gate skill before each commit. Build against contracts/models.py. Use fixtures only inside tests; the running app must show empty states until real data exists. Stop after task 3 with a session report.
+
+## Push and pull request sequence
+Merge commits only: squash or rebase merges would replace the recorded checkpoints.
+
+| Order | Pull request | Branch | Needs |
+|---|---|---|---|
+| 1 | [#1](https://github.com/kanishkagupta88666/AgriIntel-AI/pull/1) | `docs/p0.1-audit` (local `main`) | Nothing |
+| 2 | [#2](https://github.com/kanishkagupta88666/AgriIntel-AI/pull/2) | `feat/ml-validation` | #1, for the shared dependency files |
+| 3 | [#3](https://github.com/kanishkagupta88666/AgriIntel-AI/pull/3) | `feat/data-engineering` | #2, so the validator is there to judge it |
+| 4 | [#4](https://github.com/kanishkagupta88666/AgriIntel-AI/pull/4) | `feat/agentic-rag` | #1 |
+
+The earlier `requirements.txt` conflict is gone: `main`, Data and RAG now carry the same file. Until #1 is merged, #2 to #4 also show the shared configuration files in their diffs.
+
+## Schedule
+| Date | Target | Cut first if late |
+|---|---|---|
+| Sun 13 Dec | Merges and session 1: validated dev snapshot and metric service; retrieval and MCP; chart engine, decision store and app shell | App shell polish |
+| Mon 14 Dec | Session 2: interview build, models, MCP, LangGraph, Copilot: **vertical slice working (P0.4)** | XGBoost tuning, interview-scale build |
+| Tue 15 Dec | Full dashboard, wider playbook, outcomes (P0.5, P0.6) | Extra chart types, ACT-04 to ACT-09 |
+| Wed 16 Dec | One-shot monitoring run and briefing (P0.7), evaluation (P0.8); **feature freeze in the evening** | Scheduler, Slack, single-agent comparison |
+| Thu 17 Dec | Rehearsal, fixes, demonstration | None |

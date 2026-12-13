@@ -1,0 +1,104 @@
+# Interface contracts between workstreams
+Status: **C0 rulings decided and C3 implemented (2026-12-13); the other contracts are agreed but not built.** Owner: integration lead. Agents request changes; they don't edit this file.
+
+Each contract names one producer. Consumers code against the contract and never import another workstream's internals.
+
+## C0. Contract rulings
+P0.1 ran `validation.run` (ML branch) on the dev dataset (Data branch) for the first time. It failed 4 checks from 2 causes. Reasons and alternatives: [ADR 0001](adr/0001-data-contract-rulings.md).
+
+| # | Ruling | Approval | State |
+|---|---|---|---|
+| C0.1 | **Opening stock keeps its historical shipment row.** A *historical receipt* is a shipment of an `opening_stock` unit with `received_on` before `history_start`. It supplies the acquisition date for aging. It is linked to the `opening` movement, never has a `receipt` movement, and is excluded from in-period wholesale units and revenue | Project lead | Validator done (`feat/ml-validation`). Generator already complies (321 of 321 units) |
+| C0.2 | **Engine hours never decrease for a unit.** Meter resets are not modelled, so there is no exception today; adding one needs an explicit reset event in the contract and the validator first | Project lead | **Open defect:** 2,773 of 17,965 readings. Agent 1 fixes the generator; a strict xfail test guards it |
+| C0.3 | **The manifest declares what the validator needs:** `config_hash` (same value as `config_sha256`, which stays), `history_start`, `history_end`, `snapshot_weekday`, `inventory_age_basis: "original"` (a transfer does not reset age) | Lead clarification | Agent 1 |
+| C0.4 | **Targets extend to 2027-01 only.** Scoring at 2026-10-31 needs November 2026 to January 2027. January uses the existing rule: planned 2026-10-15 from sales through 2026-09-30. *Narrowed:* the P0.1 proposal said "the 2027 plan", but months after 2027-01 would fail the validator (rule R8) and nothing uses them | Lead; **changes data, for review** | Agent 1: 118 more rows, 7,080 to 7,198 |
+| C0.5 | **`retail_usd` is net of `discount_usd`**, and `target_retail_usd` uses the same basis. List value = `retail_usd + discount_usd`. Declared in the manifest | Lead clarification | Agent 1 declares it; the generator already works this way |
+
+**Wholesale revenue** = Σ `invoice_usd` of non-historical shipments, dated by `received_on`. On the current dev build that is $1,464,287,353.18. Including the 321 historical receipts ($64,337,355.67) would overstate it by 4.4%. Independent reference: `validation.checks.in_period_wholesale_usd`.
+
+**Who may edit the validator:** only the integration lead. Agent 1 builds the data that it judges.
+
+## C1. Shared artifact location
+- `AGRIINTEL_DATA_ROOT` points every worktree at one directory. Default: `data/` in the current checkout. For parallel work, set it to the main checkout's git-ignored `data/` folder.
+- The default is right for tests; the launch commands set the shared folder. Never publish a build there that failed validation.
+- Only Agent 1 publishes to `gold/` and `models/`; only Agent 2 publishes to `index/`; only Agent 3 writes `ops/`.
+
+## C2. Published snapshot (producer: Agent 1)
+```
+$AGRIINTEL_DATA_ROOT/gold/active.json            # atomically replaced pointer
+$AGRIINTEL_DATA_ROOT/gold/<data_build_id>/warehouse.duckdb   # immutable, opened read-only
+$AGRIINTEL_DATA_ROOT/gold/<data_build_id>/manifest.json
+```
+`active.json`: `data_build_id`, `as_of_date`, `risk_model_id`, `forecast_model_id`, `index_id`, `published_at`. Null IDs mean "not available yet", and consumers must handle that.
+
+## C3. Scope and evidence envelope (Pydantic, `contracts/models.py`: implemented, 18 tests)
+- **`Scope`**: `as_of_date`, `territory_id?`, `dealer_id?`, `product_family?`, `hp_band?`, `period_start?`, `period_end?`. Unknown IDs raise an error; they never return an empty success.
+- **`EvidenceRecord`**: `evidence_id`, `evidence_class`, `metric?`, `value?`, `unit?`, `scope`, `source_kind`, `data_build_id`, `model_id?`, `doc_id?`, `chunk_id?`.
+  - `evidence_class`: `observation`, `prediction`, `attribution`, `public_context`, `hypothesis`, `synthetic_policy`.
+  - `source_kind`: `synthetic`, `public`, `assumption`.
+  - `evidence_id` is deterministic: a hash of the whole record except value and unit, so two models never share an ID. The same question gives the same ID in the dashboard and the Copilot.
+- **`ToolResult`**: `rows`, `columns` (name, type, unit), `evidence[]`, `data_build_id`, `warnings[]`, `error?`.
+- **Also:** `Column`, `RetrievedPassage`, `ChartSpec`, `Recommendation`, `ValidationResult`, `TraceEvent`, `InvestigationResult`.
+- **Enforced by the types:** `evidence_id` is derived and can't be set by hand; model evidence needs a `model_id`; public context needs a document and chunk; rows match declared columns; one build per result; a `verified` recommendation has no open approvals; failed validation can't carry a recommendation.
+- `InvestigationState` is LangGraph's internal state, so Agent 2 defines it in `agents/`. A model prediction is a `ToolResult` whose evidence has class `prediction`.
+- Undefined ratios are null with a warning, never 0.
+
+## C4. Analytical service (producer: Agent 1, `services/metrics.py`)
+Called directly by the dashboard and wrapped by the MCP server. All functions take `Scope` and return `ToolResult`.
+
+| Function | First slice |
+|---|---|
+| `get_sales_metrics(scope, grain)` | Yes |
+| `get_dealer_performance(scope)` | Yes |
+| `get_inventory_health(scope)` | Yes |
+| `predict_dealer_risk(scope)` | Yes: probability, forecast revenue, target, projected shortfall |
+| `explain_prediction(prediction_id)` | Yes: top signed contributions |
+| `rank_risks(scope, limit)` | Yes: ordered by exposure |
+| `forecast_demand`, `compare_dealers`, `find_trade_candidates`, `simulate_scenario` | P0.5 to P0.6 |
+
+Definitions that must not be mixed:
+- **Headline risk:** rolling next 3 complete months after `as_of_date`. At 2026-10-31 that is Nov 2026 to Jan 2027. The UI must not call this "the quarter".
+- **Calendar-quarter attainment:** realized to date plus forecast for the remainder, shown under its own label.
+- **Projected shortfall** = max(target − point forecast, 0), in USD. Do not multiply it by the risk probability.
+
+## C5. MCP tools (producer: Agent 2, `mcp_server/`)
+- README section 14 names are final. First slice: `get_sales_metrics`, `get_dealer_performance`, `get_inventory_health`, `predict_dealer_risk`, `explain_prediction`, `search_knowledge`, `evaluate_action`.
+- Tools are thin wrappers over C4, retrieval and the playbook; they define no metrics of their own.
+- Transport is stdio. Agents call tools only through the protocol client.
+
+## C6. Retrieval (producer: Agent 2, `rag/`)
+`search_knowledge(query, knowledge_as_of, categories?, k=5)` returns `RetrievedPassage[]`.
+- **Filters run before ranking**, not after fusion as `docs/rag/RAG_DESIGN.md` currently says.
+- **`knowledge_as_of` defaults to `as_of_date`.** With a 2026-10-31 snapshot this excludes 2 of 21 documents (WASDE 2026-11-10 and Purdue 2026-11-03).
+- **8 of 21 documents have no publication date** (Fendt, Massey Ferguson and Precision Planting pages). They stay retrievable for product questions, flagged `date_not_stated`, and can't support a time-based claim.
+- **Simulated brands are fictional** (Fieldstar, Harvex, Terrafarm, Prairieline). Public Fendt, Massey Ferguson or PTx pages are context only and never prove compatibility for a simulated product.
+
+## C7. Copilot entry point (producer: Agent 2, `agents/workflow.py`)
+`investigate(question, scope, incident_id?) -> InvestigationResult`: `answer`, `route`, `evidence[]`, `passages[]`, `chart_specs[]`, `results{result_ref: ToolResult}`, `recommendation?`, `validation`, `trace[]`, `mode` (`llm` or `deterministic_fallback`).
+- The trace holds real tool names, sanitized arguments, durations and errors.
+- The UI must display `mode`.
+
+## C8. Chart engine (producer: Agent 3, `ui/charts.py`)
+`render(spec: ChartSpec, result: ToolResult) -> plotly Figure`
+- Validates columns, units, build ID and forecast/actual semantics before drawing.
+- Agent 2 emits `ChartSpec` only, with no Plotly code and no plotted values in the spec.
+
+## C9. Operational store (producer: Agent 3, `services/ops_store.py`, SQLite)
+- `record_decision(request_id, recommendation, decision, actor_role, reason, next_review_date?)`. The same `request_id` never creates a second action.
+- Decisions are append-only, and transitions follow README section 17.
+- Agent 2's code never writes to this store.
+
+## C10. Playbook (producer: Agent 2, `config/playbook.json`)
+- Versioned ACT-01 to ACT-10. First slice: ACT-03 (dealer performance discussion) and ACT-10 (review target or monitor). ACT-01 waits for `find_trade_candidates`.
+- `evaluate_action` returns `verified`, `conditional` or `infeasible`, plus unresolved approvals.
+
+## Order of dependency
+```
+C0 rulings + contracts/models.py + requirements   (integration lead, before launch)
+  -> C2 snapshot + C4 sales/performance/inventory (Agent 1, first deliverable)
+       -> C5 MCP wrappers                         (Agent 2; builds retrieval C6 meanwhile)
+       -> dashboard KPIs                          (Agent 3; builds C8 and C9 meanwhile)
+  -> C4 risk/explain/rank                         (Agent 1, second deliverable)
+       -> C7 full investigation                   (Agent 2)
+            -> Copilot chart + human review       (Agent 3)
+```
