@@ -1,0 +1,32 @@
+# AgriIntel AI: direct runtime dependencies. Owner: integration lead (docs/DEPENDENCIES.md).
+# Identical on every branch. Install from requirements.lock, not from this file.
+# Python 3.11, macOS arm64. XGBoost also needs: brew install libomp
+
+# Data and warehouse
+numpy==2.4.6
+pandas==3.1.1
+pyarrow==26.0.1
+duckdb==2.0.1
+
+# Machine learning
+scikit-learn==1.9.1
+xgboost==3.2.0
+shap==0.51.0
+
+# Documents and retrieval
+pypdf==5.9.0
+sentence-transformers==6.3.0
+rank-bm25==0.2.2
+
+# MCP, agents and runtime LLM
+pydantic==2.14.4
+fastmcp==4.2.9
+langgraph==1.3.3
+google-genai==3.9.0
+
+# User interface
+streamlit==1.68.0
+plotly==7.2.0
+
+# Local configuration (.env loading)
+python-dotenv==1.2.4
