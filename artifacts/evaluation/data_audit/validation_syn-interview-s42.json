@@ -19,12 +19,14 @@
     "service_record": 141934,
     "parts_transaction": 345906,
     "sales_target": 42822,
-    "product_compatibility": 1200
+    "product_compatibility": 1200,
+    "upgrade_purchase": 7245,
+    "synthetic_macro_scenario": 150
   },
-  "load_seconds": 0.179,
-  "total_seconds": 4.906,
+  "load_seconds": 0.168,
+  "total_seconds": 4.862,
   "summary": {
-    "pass": 189,
+    "pass": 208,
     "fail": 0,
     "warn": 0,
     "skip": 2
@@ -753,6 +755,90 @@
       "sample": []
     },
     {
+      "check": "schema.columns.upgrade_purchase",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.not_null.upgrade_purchase",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.type.upgrade_purchase",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.enum.upgrade_purchase",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.nonneg.upgrade_purchase",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "pk.unique.upgrade_purchase",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.columns.synthetic_macro_scenario",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.not_null.synthetic_macro_scenario",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.type.synthetic_macro_scenario",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.enum.synthetic_macro_scenario",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.nonneg.synthetic_macro_scenario",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "pk.unique.synthetic_macro_scenario",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
       "check": "fk.dealer.territory_id->territory.territory_id",
       "status": "pass",
       "n_violations": 0,
@@ -984,6 +1070,34 @@
       "sample": []
     },
     {
+      "check": "fk.upgrade_purchase.customer_id->customer.customer_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.upgrade_purchase.dealer_id->dealer.dealer_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.upgrade_purchase.unit_id->equipment_unit.unit_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.upgrade_purchase.upgrade_product_id->product.product_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
       "check": "dates.range.dealer.opened_on",
       "status": "pass",
       "n_violations": 0,
@@ -1069,6 +1183,13 @@
     },
     {
       "check": "dates.range.parts_transaction.transaction_date",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "dates.range.upgrade_purchase.purchase_date",
       "status": "pass",
       "n_violations": 0,
       "message": "",
@@ -1167,6 +1288,20 @@
     },
     {
       "check": "lifecycle.parts_within_ownership",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "lifecycle.upgrade_within_ownership",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "lifecycle.upgrade_compatible",
       "status": "pass",
       "n_violations": 0,
       "message": "",

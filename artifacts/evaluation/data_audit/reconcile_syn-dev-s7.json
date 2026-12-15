@@ -1,0 +1,63 @@
+{
+ "build_id": "syn-dev-s7-v1a.2-fc7f62f764",
+ "wholesale": {
+  "shipments": 7267,
+  "historical_receipts": 326,
+  "historical_receipts_usd": "60849217.36",
+  "in_period_usd": "1393716876.24",
+  "all_invoices_usd": "1454566093.60"
+ },
+ "retail": {
+  "sales": 7042,
+  "net_usd": "1619561916.56",
+  "discount_usd": "99101699.02",
+  "gross_usd": "1718663615.58",
+  "financed_share": 0.5277
+ },
+ "units": {
+  "entered_stock": 7267,
+  "shipped": 7267,
+  "sold": 7042,
+  "adjusted": 5,
+  "in_stock_at_end": 220,
+  "by_origin": {
+   "new": 6941,
+   "legacy_fleet": 6921,
+   "opening_stock": 326
+  }
+ },
+ "ledger": {
+  "opening": 326,
+  "receipt": 6941,
+  "retail": 7042,
+  "transfer": 472,
+  "adjustment": 5,
+  "closing": 220
+ },
+ "snapshot_vs_ledger": {
+  "date": "2026-10-25",
+  "units_snapshot": 235,
+  "units_ledger": 235,
+  "dealers_differing": 0
+ },
+ "ownership": {
+  "intervals": 13963,
+  "new_retail": 7042,
+  "open": 11471,
+  "closed_by_trade_in": 2492,
+  "legacy_opening": 6921
+ },
+ "identities": {
+  "wholesale_split": true,
+  "one_sale_per_unit": true,
+  "unit_conservation": true,
+  "new_units_shipped_once": true,
+  "portfolio_ledger": true,
+  "transfers_paired": true,
+  "snapshot_equals_ledger": true,
+  "sale_opens_one_ownership": true,
+  "one_open_interval_per_unit": true,
+  "ownership_count_identity": true
+ },
+ "passed": true
+}
