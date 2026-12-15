@@ -50,7 +50,7 @@ def fixture_recommendation(feasibility="verified", approvals=()):
                           feasibility=feasibility, unresolved_approvals=list(approvals), owner_role="regional_manager")
 
 
-def fixture_investigation(mode="llm"):
+def fixture_investigation(mode="deterministic_fallback"):
     from contracts.models import ChartSpec, InvestigationResult, RetrievedPassage, TraceEvent, ValidationResult
     return InvestigationResult(
         answer="Fixture answer: dealer D0001 is behind plan.", route="investigation", mode=mode,

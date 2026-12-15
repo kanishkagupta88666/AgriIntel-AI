@@ -214,16 +214,20 @@ def review_panel(rec: Recommendation | None, store: OpsStore | None, actor_role:
     if store is None:
         st.info("Decision store not available.")
     st.caption(f"State: {state or 'Proposed'}")
+    pending = bool(store and state and store.history(pid)[-1].needs_revalidation)
+    if pending:
+        st.warning("Approval locked until the modified proposal passes a fresh feasibility check.")
     open_ = store is not None and state in (None, "Proposed")
     reason = st.text_input("Reason", key=f"reason_{pid}")
     review = st.date_input("Next review (for Defer)", value=date.today() + timedelta(days=14), key=f"review_{pid}")
     nonce = st.session_state.setdefault(f"nonce_{pid}", uuid.uuid4().hex[:8])
     for col, (name, event) in zip(st.columns(4), (("Approve", "approve"), ("Reject", "reject"), ("Defer", "defer"), ("Modify", "modify"))):
-        blocked = not open_ or (event == "approve" and rec.feasibility == "infeasible")
+        blocked = not open_ or (event == "approve" and (pending or rec.feasibility == "infeasible"))
         if col.button(name, key=f"{event}_{pid}", disabled=blocked):
             try:
                 d = store.record_decision(f"ui-{pid}-{event}-{nonce}", rec, event, actor_role, reason,
                                           next_review_date=review if event == "defer" else None)
+                st.session_state[f"nonce_{pid}"] = uuid.uuid4().hex[:8]
                 st.success(f"Saved: {d.from_state} → {d.to_state}" + (" · revalidate before approval" if d.needs_revalidation else ""))
             except (ValueError, IllegalTransition, RequestConflict) as e:
                 st.error(str(e))

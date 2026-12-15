@@ -43,6 +43,7 @@ def test_sent_duplicate_escalation_and_failure(tmp_path):
     assert dispatch([w], store, webhook="https://hooks.invalid/x", transport=ok)["duplicate"] == 1
     c = dispatch([crit], store, webhook="https://hooks.invalid/x", transport=ok)
     assert c["sent"] == 1 and c["escalated"] == 1 and b"ESCALATED" in sent[-1]
+    assert len(sent) == 2
     def boom(u, b):
         raise OSError("down")
     assert dispatch([Alert("D2", "warning", 0.7, 1.0, "b1", "w")], store, webhook="https://hooks.invalid/x", transport=boom)["failed"] == 1

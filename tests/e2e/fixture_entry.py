@@ -17,7 +17,7 @@ def investigate(question, scope, incident_id=None):
                          feasibility="verified", owner_role="regional_manager")
     return InvestigationResult(
         answer=f"Fixture answer (invented, from the browser-test stand-in): dealer {dealer} is behind plan.",
-        route="investigation", mode="llm", validation=ValidationResult(passed=True), evidence=trend.evidence,
+        route="investigation", mode="deterministic_fallback", validation=ValidationResult(passed=True), evidence=trend.evidence,
         results={"r1": trend}, recommendation=rec,
         chart_specs=[ChartSpec(chart_type="line", title="Fixture trend", result_ref="r1", x="month",
                                y=["actual_usd", "target_usd"])],

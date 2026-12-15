@@ -64,6 +64,9 @@ def dispatch(alerts: list[Alert], store: OpsStore, *, webhook: str | None = None
     webhook = webhook if webhook is not None else os.environ.get("SLACK_WEBHOOK_URL")
     counts = {"sent": 0, "duplicate": 0, "escalated": 0, "failed": 0, "not_sent_no_webhook": 0}
     for a in alerts:
+        if not store.claim_delivery(a.key):
+            counts["duplicate"] += 1
+            continue
         prior = max((RANK[n["severity"]] for n in store.notifications(a.dealer_id)), default=0)
         escalated = 0 < prior < RANK[a.severity]
         if not webhook:

@@ -236,3 +236,25 @@ def test_outcome_and_feedback_tables_are_append_only(store):
     for sql in ("UPDATE outcomes SET note='x'", "DELETE FROM outcomes", "UPDATE feedback SET comment='x'", "DELETE FROM feedback"):
         with pytest.raises(sqlite3.DatabaseError, match="append-only"):
             con.execute(sql)
+
+
+def test_modified_requires_new_check_even_after_deferral(store):
+    change = store.record_decision("edit", rec(), "modify", "manager", "narrow to Q1")
+    store.record_decision("wait", rec(), "defer", "manager", "check", date(2026, 11, 20))
+    store.advance("back", change.proposal_id, "reassess", "manager", "ready")
+    with pytest.raises(IllegalTransition, match="fresh"):
+        store.record_decision("ok", rec(), "approve", "manager", "")
+    with pytest.raises(IllegalTransition):
+        store.revalidate("bad", change.proposal_id, lambda edit: rec(feasibility="conditional"))
+    checked = store.revalidate("check", change.proposal_id, lambda edit: rec(rationale=edit.reason))
+    assert checked.recommendation.rationale == "narrow to Q1"
+    with pytest.raises(IllegalTransition):
+        store.record_decision("old", rec(), "approve", "manager", "")
+    assert store.record_decision("ok", checked.recommendation, "approve", "manager", "").to_state == "Approved"
+
+
+def test_late_retry(store):
+    args = ("wait", rec(), "defer", "manager", "wait", date(2026, 11, 20))
+    first = store.record_decision(*args)
+    later = OpsStore(store.path, clock=lambda: NOW.replace(month=12))
+    assert later.record_decision(*args) == first

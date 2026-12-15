@@ -59,7 +59,7 @@ def test_selecting_a_dealer_carries_scope_to_the_copilot(root, monkeypatch):
     assert dealer in at.text_input(key="question").value
     at.button(key="ask").click().run()
     assert not at.exception and f"fixture for {dealer}" in texts(at)
-    assert "Route: investigation" in texts(at) and "Mode: llm" in texts(at)
+    assert "Route: investigation" in texts(at) and "Mode: deterministic_fallback" in texts(at)
 
 
 def test_copilot_states_unavailable_timeout_error_retry_and_stale(root, monkeypatch):

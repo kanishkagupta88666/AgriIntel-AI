@@ -40,6 +40,8 @@ def render_heatmap(result: ToolResult, x: str, y: str, z: str, title: str) -> go
     xs = list(dict.fromkeys(r[x] for r in result.rows))
     ys = list(dict.fromkeys(r[y] for r in result.rows))
     cell = {(r[x], r[y]): r[z] for r in result.rows}
+    if len(cell) != len(result.rows):
+        raise ChartError("duplicate heatmap cell")
     fig.add_trace(go.Heatmap(x=xs, y=ys, z=[[cell.get((a, b)) for a in xs] for b in ys], colorscale=[[0, "#F2F2F2"], [1, RED]],
                              hoverongaps=False, colorbar={"title": next(c.unit or z for c in result.columns if c.name == z)}))
     return fig
@@ -50,7 +52,7 @@ def render_funnel(result: ToolResult, stage: str, value: str, title: str) -> go.
     fig = _frame(title, result, stage, value)
     _num(result, value)
     vals = [r[value] for r in result.rows]
-    if any(v is None for v in vals) or any(b > a for a, b in zip(vals, vals[1:])):
+    if any(v is None or v < 0 for v in vals) or any(b > a for a, b in zip(vals, vals[1:])):
         raise ChartError("funnel values must be present and non-increasing")
     if result.rows:
         fig.add_trace(go.Funnel(y=[r[stage] for r in result.rows], x=vals, marker={"color": CHARCOAL}))
@@ -64,7 +66,7 @@ def render_contributions(result: ToolResult, label: str, value: str, title: str,
     _num(result, value)
     rows = [r for r in result.rows if r[value] is not None]
     if kind == "waterfall":
-        if total is None or abs(sum(r[value] for r in rows) - total) > max(tol, abs(total) * 1e-9):
+        if len(rows) != len(result.rows) or total is None or abs(sum(r[value] for r in rows) - total) > max(tol, abs(total) * 1e-9):
             raise ChartError("waterfall contributions do not add up to the stated total")
         if rows:
             fig.add_trace(go.Waterfall(x=[r[label] for r in rows] + ["total"], y=[r[value] for r in rows] + [0],

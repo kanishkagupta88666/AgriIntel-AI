@@ -27,6 +27,13 @@ def _check(spec: ChartSpec, result: ToolResult, expected_build_id: str | None) -
     for name in spec.y:
         if cols[name].type not in ("number", "integer"):
             raise ChartError(f"column '{name}' is {cols[name].type}, not a measure")
+    if not spec.y:
+        raise ChartError("at least one measure is required")
+    for col in spec.y:
+        if ("forecast" in col or col.startswith("projected_")) and col not in spec.forecast_columns:
+            raise ChartError("forecast measures must be marked")
+        if col in spec.forecast_columns and (col.startswith(("actual", "realized")) or _is_plan(col)):
+            raise ChartError("observations and plans cannot be marked as forecasts")
     stray = [c for c in spec.forecast_columns if c not in spec.y]
     if stray:
         raise ChartError(f"forecast columns {stray} are not plotted")
@@ -70,9 +77,9 @@ def render(spec: ChartSpec, result: ToolResult, expected_build_id: str | None = 
     if unit:
         fig.update_yaxes(title=f"{fig.layout.yaxis.title.text} ({unit})".strip())
 
-    groups = [(None, df)] if not spec.series else list(df.groupby(spec.series, sort=False))
+    groups = [(None, df)] if not spec.series else list(df.groupby(spec.series, sort=False, dropna=False))
     if spec.chart_type == "bar":
-        groups = [(k, g.sort_values(spec.y[0], ascending=False, na_position="last")) for k, g in groups]
+        groups = [(k, g.sort_values(spec.y[0], ascending=spec.y[0] == "retail_attainment", na_position="last")) for k, g in groups]
     elif spec.chart_type == "line":
         groups = [(k, g.sort_values(spec.x, kind="stable")) for k, g in groups]
     n = 0
@@ -80,6 +87,9 @@ def render(spec: ChartSpec, result: ToolResult, expected_build_id: str | None = 
         for col in spec.y:
             forecast = col in spec.forecast_columns
             name = _label(col, cols, forecast) if key is None else (str(key) if len(spec.y) == 1 else f"{key} · {_label(col, cols, forecast)}")
+            if key is not None:
+                group = "Unspecified" if pd.isna(key) else str(key)
+                name = group if len(spec.y) == 1 and not forecast and not _is_plan(col) else f"{group} · {_label(col, cols, forecast)}"
             colour = RED if forecast else PALETTE[n % len(PALETTE)]
             n += 1
             ys = [None if pd.isna(v) else float(v) for v in g[col]]
@@ -93,7 +103,7 @@ def render(spec: ChartSpec, result: ToolResult, expected_build_id: str | None = 
                 fig.add_trace(go.Scatter(x=xs, y=ys, name=name, mode="markers", marker={"color": colour},
                                          hovertemplate=hover))
             else:
-                fig.add_trace(go.Bar(x=xs, y=ys, name=name, marker={"color": CHARCOAL if n == 1 else colour,
+                fig.add_trace(go.Bar(x=xs, y=ys, name=name, marker={"color": colour,
                                                                        "pattern": {"shape": "/" if forecast else ""}},
                                      hovertemplate=hover))
     return fig

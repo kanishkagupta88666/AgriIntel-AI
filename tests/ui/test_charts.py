@@ -112,3 +112,17 @@ def test_series_column_splits_traces_and_keeps_rows():
 def test_table_fallback_returns_the_rows_with_units_in_headers():
     df = table_fallback(fixture_dealers())
     assert len(df) == 3 and "shortfall_usd (USD)" in df.columns
+
+
+def test_grouped_forecasts_keep_label_and_missing_group():
+    result = fixture_trend()
+    result.rows[0]["actual_usd"] = None
+    spec = TREND.model_copy(update={"series": "actual_usd", "y": ["forecast_usd"]})
+    traces = render(spec, result).data
+    assert sum(len(t.x) for t in traces) == len(result.rows)
+    assert all("forecast" in t.name for t in traces)
+
+
+def test_unlabelled_forecast_rejected():
+    with pytest.raises(ChartError):
+        render(TREND.model_copy(update={"forecast_columns": []}), fixture_trend())

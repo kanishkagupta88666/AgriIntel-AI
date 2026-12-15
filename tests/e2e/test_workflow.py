@@ -46,6 +46,7 @@ def test_full_workflow_and_persistence_across_reload_and_restart(page, root):
         page.get_by_text("dealer=D00").first.wait_for()                            # filter carried across
         page.get_by_role("button", name="Ask", exact=True).click()
         page.get_by_text("Fixture answer").wait_for()
+        page.get_by_text("Mode: deterministic_fallback").wait_for()
         page.locator(".js-plotly-plot").first.wait_for()                           # chart
         assert page.get_by_text("Recommendation", exact=True).count() >= 1
         trace = page.get_by_text("Execution trace")

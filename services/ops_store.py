@@ -22,6 +22,7 @@ TRANSITIONS: dict[str, tuple[tuple[str, ...], str]] = {
     "approve": (("Proposed",), "Approved"),
     "reject": (("Proposed",), "Rejected"),
     "defer": (("Proposed",), "Deferred"),
+    "revalidate": (("Proposed",), "Proposed"),
     "modify": (("Proposed",), "Proposed"),
     "reassess": (("Deferred",), "Proposed"),
     "assign_owner": (("Approved",), "InProgress"),
@@ -34,6 +35,7 @@ NEEDS_REASON = {"reject", "defer", "modify", "cancel"}
 HUMAN_DECISIONS = ("approve", "reject", "modify", "defer")
 
 _SCHEMA = """
+CREATE TABLE IF NOT EXISTS delivery_claims (key TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS decisions (
   seq INTEGER PRIMARY KEY AUTOINCREMENT,
   request_id TEXT NOT NULL UNIQUE,
@@ -210,8 +212,7 @@ class OpsStore:
         if next_review_at is not None:
             if next_review_at.utcoffset() is None:
                 raise ValueError("next_review_at must be timezone-aware")
-            if next_review_at <= now:
-                raise ValueError("the review time must be after the decision time")
+
         with self._tx() as con:
             fp = hashlib.sha256(repr((proposal_id, event, actor_role, reason, owner, str(next_review_at),
                                       rec.model_dump_json() if rec else None)).encode()).hexdigest()
@@ -220,6 +221,8 @@ class OpsStore:
                 if seen["fingerprint"] != fp:
                     raise RequestConflict(f"request_id {request_id} was already used for a different decision")
                 return _row(seen)
+            if next_review_at is not None and next_review_at <= now:
+                raise ValueError("the review time must be after the decision time")
             last = con.execute("SELECT * FROM decisions WHERE proposal_id=? ORDER BY seq DESC LIMIT 1",
                                (proposal_id,)).fetchone()
             if rec is None:
@@ -233,6 +236,16 @@ class OpsStore:
             if event == "close" and state == "OutcomeReview" and not con.execute(
                     "SELECT 1 FROM outcomes WHERE proposal_id=? LIMIT 1", (proposal_id,)).fetchone():
                 raise IllegalTransition("a measured outcome must be saved before closing from OutcomeReview")
+            check = con.execute(
+                "SELECT event, request_id, recommendation_json FROM decisions WHERE proposal_id=? "
+                "AND event IN ('modify','revalidate') ORDER BY seq DESC LIMIT 1", (proposal_id,)).fetchone()
+            pending = bool(check and check["event"] == "modify")
+            if event == "revalidate":
+                if not pending or reason != check["request_id"] or rec.feasibility != "verified" or proposal_id_for(rec) != proposal_id:
+                    raise IllegalTransition("fresh verified feasibility required for this modification")
+            if event == "approve" and check:
+                if pending or rec != Recommendation.model_validate_json(check["recommendation_json"]):
+                    raise IllegalTransition("a fresh feasibility check is required for the modified proposal")
             if event == "approve" and rec.feasibility == "infeasible":
                 raise IllegalTransition("cannot approve an infeasible recommendation")
             con.execute(
@@ -240,9 +253,17 @@ class OpsStore:
                 " reason, owner, next_review_at, needs_revalidation, data_build_id, recommendation_json, decided_at)"
                 " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (request_id, fp, proposal_id, event, state, to_state, actor_role, reason, owner,
-                 next_review_at.isoformat() if next_review_at else None, int(event == "modify"),
+                 next_review_at.isoformat() if next_review_at else None, int(event == "modify" or (pending and event in ("defer", "reassess"))),
                  rec.data_build_id, rec.model_dump_json(), now.isoformat()))
             return _row(con.execute("SELECT * FROM decisions WHERE request_id=?", (request_id,)).fetchone())
+
+    def revalidate(self, request_id: str, proposal_id: str, evaluate: Callable[[Decision], Recommendation]) -> Decision:
+        """Run the trusted evaluator outside the write lock, then bind its result to the exact edit."""
+        edit = next((d for d in reversed(self.history(proposal_id)) if d.event == "modify"), None)
+        if edit is None:
+            raise IllegalTransition("no modification to evaluate")
+        checked = Recommendation.model_validate(evaluate(edit).model_dump())
+        return self._append(request_id, proposal_id, "revalidate", checked, "feasibility_service", edit.request_id)
 
     def record_decision(self, request_id: str, recommendation: Recommendation, decision: str, actor_role: str,
                         reason: str, next_review_date: date | None = None,
@@ -267,7 +288,7 @@ class OpsStore:
 
     def advance(self, request_id: str, proposal_id: str, event: str, actor_role: str, reason: str,
                 owner: str | None = None) -> Decision:
-        if event in HUMAN_DECISIONS or event == "propose" or event not in TRANSITIONS:
+        if event in HUMAN_DECISIONS or event in ("propose", "revalidate") or event not in TRANSITIONS:
             raise ValueError(f"unknown lifecycle event {event}")
         return self._append(request_id, proposal_id, event, None, actor_role, reason, owner=owner)
 
@@ -353,6 +374,12 @@ class OpsStore:
             q, a = ("SELECT * FROM feedback WHERE proposal_id=? ORDER BY seq", (proposal_id,)) if proposal_id else \
                    ("SELECT * FROM feedback ORDER BY seq", ())
             return [self._feedback(r) for r in con.execute(q, a)]
+
+    def claim_delivery(self, key: str) -> bool:
+        """Reserve before sending. Never retry an ambiguous external write automatically."""
+        with self._tx() as con:
+            return con.execute("INSERT OR IGNORE INTO delivery_claims SELECT ? WHERE NOT EXISTS "
+                               "(SELECT 1 FROM notification_log WHERE idempotency_key=?)", (key, key)).rowcount == 1
 
     def log_notification(self, key: str, channel: str, subject: str, severity: str, status: str, detail: str,
                          data_build_id: str) -> tuple[dict, bool]:
