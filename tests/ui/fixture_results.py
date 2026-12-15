@@ -31,3 +31,34 @@ def fixture_dealers(build=FIXTURE_BUILD):
     return ToolResult(data_build_id=build, columns=[
         Column(name="dealer_id", type="string"), Column(name="shortfall_usd", type="number", unit="USD"),
         Column(name="risk", type="number", unit="probability")], rows=rows, evidence=[fixture_evidence(build)])
+
+
+def fixture_kpis(build=FIXTURE_BUILD):
+    from contracts.models import Column, ToolResult
+    return ToolResult(data_build_id=build, columns=[
+        Column(name="retail_revenue", type="number", unit="USD"), Column(name="target_attainment", type="number", unit="ratio"),
+        Column(name="projected_shortfall", type="number", unit="USD"), Column(name="dealers_at_risk", type="integer")],
+        rows=[{"retail_revenue": 24_800_000.0, "target_attainment": None, "projected_shortfall": 3_200_000.0,
+               "dealers_at_risk": 18}], warnings=["target_attainment is null: target is zero or missing"],
+        evidence=[fixture_evidence(build)])
+
+
+def fixture_recommendation(feasibility="verified", approvals=()):
+    from contracts.models import Recommendation
+    return Recommendation(action_id="ACT-03", playbook_version="fixture_v1", subject_ids=["D0001"],
+                          data_build_id=FIXTURE_BUILD, rationale="fixture rationale", evidence_ids=["ev_1"],
+                          feasibility=feasibility, unresolved_approvals=list(approvals), owner_role="regional_manager")
+
+
+def fixture_investigation(mode="llm"):
+    from contracts.models import ChartSpec, InvestigationResult, RetrievedPassage, TraceEvent, ValidationResult
+    return InvestigationResult(
+        answer="Fixture answer: dealer D0001 is behind plan.", route="investigation", mode=mode,
+        validation=ValidationResult(passed=True), evidence=fixture_trend().evidence,
+        passages=[RetrievedPassage(doc_id="doc1", chunk_id="c1", title="Fixture doc", publisher="Fixture publisher",
+                                   url="https://example.invalid/doc", text="fixture passage", published_on=None, score=0.5)],
+        results={"r1": fixture_trend()},
+        chart_specs=[ChartSpec(chart_type="line", title="Fixture trend", result_ref="r1", x="month",
+                               y=["actual_usd", "forecast_usd"], forecast_columns=["forecast_usd"])],
+        recommendation=fixture_recommendation(),
+        trace=[TraceEvent(tool="get_sales_metrics", arguments={"grain": "month"}, duration_ms=12.5)])

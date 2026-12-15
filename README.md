@@ -24,7 +24,8 @@
 | Chunking, embeddings, BM25, hybrid search | Missing: design document only | `docs/rag/RAG_DESIGN.md` |
 | MCP server and client, LangGraph, playbook | Missing | No code on any branch |
 | Live LLM answers | Missing: no Copilot yet. Gemini access is verified with one live call | `scripts/gemini_smoke.py` |
-| Dashboard, Copilot, charts, decisions, outcomes | Missing | No code on any branch |
+| Chart engine (line, bar, scatter), decision store, app shell with three workspaces and components | Implemented and verified on labelled fixtures (session 1, `feat/product-engineering`). The running app shows "No snapshot published" and "Copilot not available" until real data exists. Not yet connected to the metric service or `investigate()`; the other five chart types, outcomes, Decision & Impact tracker and exports are missing | `ui/`, `services/ops_store.py`, `app.py`; 50 tests, see [ui/README.md](ui/README.md) |
+| Dashboard on real data, Copilot, outcomes | Missing: waits for the snapshot and metric service (Agent 1) and `investigate()` (Agent 2) | No code yet |
 | Monitoring, Slack, deployment, CI | Missing | No code on any branch |
 
 Everything above is merged to `main` (`581099f`). Decisions: [docs/adr/](docs/adr/). Findings: [insights register](docs/INSIGHTS_REGISTER.md). Next step: [parallel launch plan](docs/plans/2026-12-13_parallel-launch.md).
