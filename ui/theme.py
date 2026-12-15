@@ -30,3 +30,17 @@ def navigation(items):
                 st.sidebar.warning("Authorized logo unavailable")
         st.html('<h1>AgriIntel <strong>AI</strong></h1>')
         return st.radio("Workspace", items, horizontal=True, key="workspace", label_visibility="collapsed")
+
+
+def chart_theme(fig):
+    """Use the same layout for browser and exported Plotly figures."""
+    fig.update_layout(
+        template="plotly_white", colorway=PALETTE, height=390,
+        title=dict(font=dict(size=15, color=CHARCOAL), x=.035, xanchor="left", y=.96),
+        font=dict(family="Roboto, Arial, sans-serif", size=12, color=COLORS["text"]),
+        hoverlabel=dict(bgcolor=CHARCOAL, font=dict(color="white", size=13), bordercolor=CHARCOAL),
+        margin=dict(t=85, b=110, l=56, r=24),
+        legend=dict(orientation="h", y=1.03, yanchor="bottom", font_size=11))
+    fig.update_xaxes(automargin=True, showgrid=False, linecolor=LIGHT)
+    fig.update_yaxes(automargin=True, gridcolor=LIGHT, zerolinecolor=GREY)
+    return fig

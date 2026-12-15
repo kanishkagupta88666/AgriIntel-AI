@@ -67,3 +67,17 @@
   .stApp:has([data-testid=stSidebar][data-collapsed=false]) .stMainBlockContainer {padding-top:0}
   .stApp:has([data-testid=stSidebar][data-collapsed=false]) .st-key-mast {padding-right:52px}
 }
+.st-key-kpis [data-testid=stHorizontalBlock] {gap:4px;flex-wrap:wrap}
+.st-key-kpis [data-testid=stColumn] {min-width:145px;flex:1 1 145px}
+.st-key-kpis [data-testid=stColumn]:first-child [data-testid=stMetric] {border-top:3px solid var(--ai-red);padding-top:10px}
+.stApp .st-key-priorities {padding:12px;background:white;border-left:4px solid var(--ai-red);box-shadow:var(--ai-shadow)}
+.stApp .st-key-priorities [data-testid=stHorizontalBlock] {align-items:center}
+.stApp .st-key-priorities h3 {font-size:17px;padding:0}
+.stApp .st-key-priorities [data-testid=stButton] button {width:100%}
+.stApp [data-testid=stPlotlyChart] {overflow:hidden}
+.stApp [data-testid=stDataFrame] {max-width:100%;overflow:auto}
+.stApp .st-key-forecast_status {background:var(--ai-rail);gap:12px;padding:6px 12px}
+.stApp .st-key-forecast_status [data-testid=stMetric] {display:flex;align-items:center;gap:12px;border:0;background:transparent;padding:0}
+.stApp .st-key-forecast_status [data-testid=stMetricValue] {font-size:15px;color:var(--ai-warning)}
+.stApp .st-key-forecast_status [data-testid=stElementContainer] {width:fit-content}
+.stApp .st-key-forecast_status [data-testid=stMetricLabel] {margin:0}

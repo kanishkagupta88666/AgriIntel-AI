@@ -41,6 +41,26 @@ def _scope_line(scope: Scope) -> str:
 
 
 # ------------------------------------------------------------------------------------------------ Command Center
+def territory_comparison(dealers):
+    """Keep one row per returned dealer. Do not average ratios or infer geography."""
+    if not dealers.rows:
+        empty_state("No territories in this scope.")
+        return
+    territories = sorted({r["territory_id"] for r in dealers.rows})
+    chosen = st.multiselect("Compare territories", territories, default=territories[:2])
+    rows = [r for r in dealers.rows if r["territory_id"] in chosen]
+    if not rows:
+        empty_state("Select at least one territory.")
+        return
+    result = dealers.model_copy(update={"rows": rows})
+    st.caption("Dealer attainment by territory · missing targets stay blank. Select a territory in Market filters to drill down.")
+    fig = render_heatmap(result, "territory_id", "dealer_id", "retail_attainment", "Territory attainment")
+    fig.update_traces(hovertemplate="%{y} · %{x}<br>Attainment %{z:.1%}<extra></extra>",
+                      colorbar=dict(tickformat=".0%", title="Plan"), reversescale=True)
+    st.plotly_chart(fig, theme=None, width="stretch")
+    export_buttons("territory", result, fig)
+
+
 def command_center(active, scope: Scope) -> None:
     build = active.data_build_id
     st.caption(_scope_line(scope))
@@ -57,27 +77,37 @@ def command_center(active, scope: Scope) -> None:
     k = _get("kpis", scope, build)
     if k is not None:
         kpi_row(k)
-    with st.expander("Forecasts and ranked risks", expanded=True):
-        outlook(active, scope)
+    d = _get("dealers", scope, build)
+    if d is not None:
+        with st.container(key="priorities"):
+            st.subheader("Top commercial priorities")
+            st.caption("Up to three dealers with the lowest observed attainment. Gaps are historical, not recoverable revenue.")
+            dealer_cards(d)
+    if active.risk_model_id and active.forecast_model_id:
+        with st.expander("Forecasts and ranked risks", expanded=True):
+            outlook(active, scope, d)
+    else:
+        with st.container(key="forecast_status", horizontal=True, vertical_alignment="center"):
+            outlook(active, scope, d)
     tr = _get("trend", scope, build)
     if tr is not None:
         st.subheader("Retail revenue: actual vs target")
-        spec = ChartSpec(chart_type="line", title="Monthly retail revenue (observed) vs target (plan)", result_ref="trend",
+        spec = ChartSpec(chart_type="line", title="Monthly retail · USD", result_ref="trend",
                          x="period_start", y=["retail_revenue_usd", "target_retail_usd"])
         trend_panel(spec, tr, build)
         st.caption("Future targets are plans. Dealer forecasts cover a rolling three-month window.")
-    d = _get("dealers", scope, build)
     if d is not None:
-        st.subheader("Dealers furthest behind target")
-        dealer_cards(d)
+        with st.expander("Territory comparison"):
+            territory_comparison(d)
         st.subheader("Dealer comparison")
         ranked = ToolResult(data_build_id=d.data_build_id, columns=[c for c in d.columns if c.name in ("dealer_id", "retail_attainment", "realized_gap_usd")],
                             rows=[], evidence=d.evidence)
-        metric = st.radio("Rank dealers by", ["realized_gap_usd", "retail_attainment"], horizontal=True, key="rank_by")
+        metric = st.radio("Rank dealers by", ["realized_gap_usd", "retail_attainment"], horizontal=True, key="rank_by",
+                          format_func=lambda name: "Revenue gap" if name == "realized_gap_usd" else "Attainment")
         pool = [r for r in d.rows if r[metric] is not None]       # worst first: largest gap, or lowest attainment
         pool.sort(key=lambda r: -r[metric] if metric == "realized_gap_usd" else r[metric])
         ranked = ranked.model_copy(update={"rows": [{k: r[k] for k in ("dealer_id", "retail_attainment", "realized_gap_usd")} for r in pool[:TOP_N]]})
-        bar = ChartSpec(chart_type="bar", title=f"{len(ranked.rows)} dealers · {metric.replace('_', ' ')} (observed)", result_ref="dealers",
+        bar = ChartSpec(chart_type="bar", title=f"{len(ranked.rows)} dealers · {metric.replace('_usd', '').replace('_', ' ')}", result_ref="dealers",
                         x="dealer_id", y=[metric])
         trend_panel(bar, ranked, build)
         with st.expander("Dealer detail and export"):
@@ -94,14 +124,18 @@ def command_center(active, scope: Scope) -> None:
                 heat = None
                 try:
                     heat = render_heatmap(inv, "product_family", "dealer_id", "aged_units", "Aged units by dealer and family")
-                    st.plotly_chart(heat, width="stretch")
+                    st.plotly_chart(heat, width="stretch", theme=None)
                 except ChartError as exc:
                     st.warning(f"Heatmap unavailable · {exc}")
-                trend_panel(ChartSpec(chart_type="scatter", title="Inventory age vs demand (observed; each point is a dealer and family)",
+                trend_panel(ChartSpec(chart_type="scatter", title="Inventory age vs demand",
                                       result_ref="inventory", x="avg_days_in_stock", y=["units_sold_trailing_3m"]), inv, build)
                 export_buttons("inventory", inv, heat)
     with st.expander("Other analyses and their status"):
         no_model = "not available: no risk model is published" if h is None or not h.models.get("risk model") else "see Forecasts and ranked risks"
+        st.caption("Customer growth · replacement, cross-sell and win-back scores await approved customer models.")
+        if st.button("Explore market and competitor evidence", key="market_question", on_click=lambda: st.session_state.update(
+                workspace="AI Copilot", question="What market and competitive signals have dated public evidence?")):
+            return
         st.markdown("- **Regional heatmap, inventory scatter, ranked bars, trend line:** shown above, from the metric service.\n"
                     "- **CRM funnel:** not available: no metric-service function exposes the CRM stage events yet.\n"
                     f"- **SHAP plot:** {no_model}.\n- **Revenue shortfall waterfall:** {no_model}; it is drawn only when the parts add up to the total.\n"
@@ -250,7 +284,7 @@ def decision_center(store: OpsStore | None, build_id=None) -> None:
         chart = ToolResult(data_build_id=rec.data_build_id, columns=[Column(name="phase", type="string"), Column(name="value", type="number", unit=outs[-1].unit or None)],
                            rows=[{"phase": "before", "value": outs[-1].baseline_value}, {"phase": "after", "value": outs[-1].follow_up_value}])
         fig = render_before_after(chart, "phase", "value", "Before and after (simulated observation)")
-        st.plotly_chart(fig, width="stretch")
+        st.plotly_chart(fig, width="stretch", theme=None)
         export_buttons("outcome", chart, fig)
     st.subheader("Feedback")
     rating = st.radio("Was this recommendation useful?", ["helpful", "not_helpful"], horizontal=True, key=f"rate_{pid}")

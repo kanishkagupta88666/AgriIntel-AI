@@ -7,7 +7,7 @@ import plotly.graph_objects as go
 
 from contracts.models import ToolResult
 from ui.charts import ChartError, _note
-from ui.theme import CHARCOAL, GREY, RED
+from ui.theme import CHARCOAL, GREY, RED, chart_theme
 
 
 def _frame(title: str, result: ToolResult, *cols: str) -> go.Figure:
@@ -17,10 +17,10 @@ def _frame(title: str, result: ToolResult, *cols: str) -> go.Figure:
     for c in cols:
         if c not in have:
             raise ChartError(f"column '{c}' is not in the result (has {sorted(have)})")
-    fig = go.Figure()
-    fig.update_layout(title=title, template="plotly_white", margin={"b": 90},
+    fig = chart_theme(go.Figure())
+    fig.update_layout(title=title,
                       meta={"data_build_id": result.data_build_id, "evidence_ids": [e.evidence_id for e in result.evidence]})
-    _note(fig, f"Data build {result.data_build_id}. Synthetic data; independent prototype.", -0.18)
+    _note(fig, f"Synthetic data · independent prototype<br>Build {result.data_build_id}", -0.25)
     if not result.rows:
         _note(fig, "No data for this scope.", 0.55)
     return fig
@@ -39,6 +39,7 @@ def render_heatmap(result: ToolResult, x: str, y: str, z: str, title: str) -> go
         return fig
     xs = list(dict.fromkeys(r[x] for r in result.rows))
     ys = list(dict.fromkeys(r[y] for r in result.rows))
+    fig.update_layout(height=max(390, 200 + 22 * len(ys)))
     cell = {(r[x], r[y]): r[z] for r in result.rows}
     if len(cell) != len(result.rows):
         raise ChartError("duplicate heatmap cell")
@@ -77,7 +78,7 @@ def render_contributions(result: ToolResult, label: str, value: str, title: str,
         if rows:
             fig.add_trace(go.Bar(y=[r[label] for r in rows], x=[r[value] for r in rows], orientation="h",
                                  marker={"color": [RED if r[value] > 0 else GREY for r in rows]}))
-        fig.update_xaxes(title="contribution to the model margin (signed)")
+        fig.update_xaxes(title="Signed contribution · log-odds")
     else:
         raise ChartError(f"unknown contribution chart '{kind}'")
     return fig
@@ -90,5 +91,6 @@ def render_before_after(result: ToolResult, phase: str, value: str, title: str, 
     if result.rows:
         fig.add_trace(go.Scatter(x=[r[phase] for r in result.rows], y=[None if r[value] is None else float(r[value]) for r in result.rows],
                                  mode="lines+markers", connectgaps=False, line={"color": CHARCOAL}))
-    _note(fig, "Simulated before/after observation; no comparison group, so not evidence of uplift." if scenario else "", -0.28)
+    if scenario:
+        _note(fig, "No control group · not evidence of uplift", -0.43)
     return fig

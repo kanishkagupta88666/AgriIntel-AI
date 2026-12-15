@@ -33,6 +33,8 @@ def fmt_value(value, unit: str | None) -> str:
 
 
 def label(name: str) -> str:
+    if name == "wholesale_revenue_usd":
+        return "Manufacturer wholesale"
     return name.removesuffix("_usd").replace("_", " ").capitalize()
 
 
@@ -87,7 +89,7 @@ def trend_panel(spec: ChartSpec, result: ToolResult, expected_build_id: str | No
         st.error(f"Chart not drawn: {e}")
         st.dataframe(table_fallback(result))
         return
-    st.plotly_chart(fig, width="stretch", key=key)
+    st.plotly_chart(fig, width="stretch", key=key, theme=None)
     if result.rows:
         with st.expander("Data table"):
             export_buttons(key or "chart_" + spec.result_ref, result, fig)
@@ -115,10 +117,10 @@ def dealer_cards(result: ToolResult, limit: int = 3) -> None:
         empty_state("No dealer with a usable target is below plan in this window.")
         return
     for i, r in enumerate(ranked, 1):
-        left, right = st.columns([5, 1])
-        left.markdown(f"**{i:02d} · {r['dealer_id']}** ({r['territory_id']}) · attainment "
-                      f"{fmt_value(r['retail_attainment'], 'ratio')} · gap {fmt_value(r['realized_gap_usd'], 'USD')}  \n"
-                      f"_Observed {r['period_start']} to {r['period_end']}, build `{result.data_build_id}`, synthetic_")
+        left, right = st.columns([3, 1], vertical_alignment="center")
+        left.markdown(f"**{i:02d}　{r['dealer_id']}** · {r['territory_id']}　"
+                      f"**{fmt_value(r['realized_gap_usd'], 'USD')}** gap · "
+                      f"{fmt_value(r['retail_attainment'], 'ratio')} of plan")
         right.button("Investigate", key=f"inv_{r['dealer_id']}", on_click=select_dealer, args=(r["dealer_id"],))
 
 

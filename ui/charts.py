@@ -8,7 +8,7 @@ import pandas as pd
 import plotly.graph_objects as go
 
 from contracts.models import ChartSpec, Column, ToolResult
-from ui.theme import CHARCOAL, GREY, PALETTE, RED
+from ui.theme import GREY, PALETTE, RED, chart_theme
 
 
 class ChartError(ValueError):
@@ -48,7 +48,7 @@ def _is_plan(name: str) -> bool:
 
 
 def _label(name: str, cols: dict[str, Column], forecast: bool) -> str:
-    return name.replace("_", " ") + (" (forecast)" if forecast else " (plan)" if _is_plan(name) else "")
+    return name.removesuffix("_usd").replace("_", " ") + (" (forecast)" if forecast else " (plan)" if _is_plan(name) else "")
 
 
 def _note(fig: go.Figure, text: str, y: float) -> None:
@@ -58,9 +58,9 @@ def _note(fig: go.Figure, text: str, y: float) -> None:
 
 def render(spec: ChartSpec, result: ToolResult, expected_build_id: str | None = None) -> go.Figure:
     cols = _check(spec, result, expected_build_id)
-    fig = go.Figure()
-    fig.update_layout(title=dict(text=spec.title, font_size=15, x=0.03), template="plotly_white", hovermode="x unified" if spec.chart_type == "line" else "closest",
-                      margin=dict(t=100, b=115, l=60, r=24), legend=dict(orientation="h", y=1.02, yanchor="bottom"), height=450,
+    fig = chart_theme(go.Figure())
+    fig.update_layout(title=dict(text=spec.title, font_size=15, x=0.03), hovermode="x unified" if spec.chart_type == "line" else "closest",
+
                       meta={"spec": spec.model_dump(), "data_build_id": result.data_build_id, "result_ref": spec.result_ref,
                             "evidence_ids": [e.evidence_id for e in result.evidence]})
     _note(fig, f"Synthetic data · independent prototype<br>Build {result.data_build_id}", -0.24)
@@ -77,7 +77,10 @@ def render(spec: ChartSpec, result: ToolResult, expected_build_id: str | None = 
     if unit and len(spec.y) == 1:
         fig.update_yaxes(title=f"{fig.layout.yaxis.title.text} ({unit})".strip())
 
-    fig.update_yaxes(automargin=True, gridcolor="#e6ebed")
+    if unit in ("ratio", "probability"):
+        fig.update_yaxes(tickformat=".0%")
+    elif unit == "USD":
+        fig.update_yaxes(tickprefix="$", tickformat=".3~s")
     groups = [(None, df)] if not spec.series else list(df.groupby(spec.series, sort=False, dropna=False))
     if spec.chart_type == "bar":
         groups = [(k, g.sort_values(spec.y[0], ascending=spec.y[0] == "retail_attainment", na_position="last")) for k, g in groups]
@@ -95,7 +98,9 @@ def render(spec: ChartSpec, result: ToolResult, expected_build_id: str | None = 
             n += 1
             ys = [None if pd.isna(v) else float(v) for v in g[col]]
             xs = list(g[spec.x])
-            hover = f"{name}<br>{spec.x}: %{{x}}<br>{col}: %{{y:,.2f}} {unit or ''}<extra></extra>"
+            precision = ".1%" if unit in ("ratio", "probability") else ",.0f" if cols[col].type == "integer" else ",.2f"
+            suffix = "" if precision == ".1%" else (unit or "")
+            hover = f"{name}<br>%{{x}} · %{{y:{precision}}} {suffix}<extra></extra>"
             if spec.chart_type == "scatter" and {"dealer_id", "product_family"} <= set(g.columns):
                 hover = "%{text}<br>" + hover
             if spec.chart_type == "line":

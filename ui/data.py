@@ -55,11 +55,13 @@ def kpis(scope: Scope, root: Path | None = None) -> ToolResult:
     tot = sales.rows[0] if sales.rows else {}
     with_target = [r for r in perf.rows if r["retail_attainment"] is not None]
     cols = [Column(name="retail_revenue_usd", type="number", unit="USD"),
+            Column(name="wholesale_revenue_usd", type="number", unit="USD"),
             Column(name="target_retail_usd", type="number", unit="USD"),
             Column(name="retail_attainment", type="number", unit="ratio"),
             Column(name="dealers_below_target", type="integer", unit="dealers"),
             Column(name="dealers_with_target", type="integer", unit="dealers")]
-    row = {"retail_revenue_usd": tot.get("retail_revenue_usd"), "target_retail_usd": tot.get("target_retail_usd"),
+    row = {"wholesale_revenue_usd": tot.get("wholesale_revenue_usd"),
+           "retail_revenue_usd": tot.get("retail_revenue_usd"), "target_retail_usd": tot.get("target_retail_usd"),
            "retail_attainment": tot.get("retail_attainment"),
            "dealers_below_target": sum(r["retail_attainment"] < 1 for r in with_target),
            "dealers_with_target": len(with_target)}
