@@ -46,9 +46,9 @@ def empty_state(message: str) -> None:
 
 def as_of_banner(build_id: str | None, as_of: date | None) -> None:
     if build_id is None:
-        st.caption("As of: no snapshot published")
+        st.caption("Independent prototype · As of: no snapshot published")
     else:
-        st.caption(f"As of {as_of} · data build `{build_id}` · synthetic enterprise data")
+        st.caption(f"As of {as_of} · data build `{build_id}` · synthetic enterprise data · independent prototype")
 
 
 def scope_filters(as_of: date, territories: list[str], dealers: list[str], families: list[str]) -> Scope:

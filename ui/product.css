@@ -1,0 +1,69 @@
+.stApp {background:var(--ai-canvas);color:var(--ai-text)}
+.stApp :is(p,button,input,textarea,label,h1,h2,h3,h4,summary,[data-baseweb=select],.stMetric) {
+  font-family:Roboto,Arial,sans-serif;letter-spacing:normal
+}
+.stApp p {font-size:var(--ai-body);line-height:1.5}
+.stApp [data-testid=stHeader] {height:40px!important;min-height:0;background:var(--ai-charcoal)}
+.stApp [data-testid=stHeader] button,.stApp [data-testid=stHeader] span {color:white}
+.stApp .stMainBlockContainer {max-width:1680px;padding:40px 24px 4rem}
+.stMainBlockContainer [data-testid=stVerticalBlock] {gap:var(--ai-space)}
+.stApp .st-key-mast {background:var(--ai-charcoal);color:white;min-height:var(--ai-bar);
+  padding:0 20px;box-shadow:var(--ai-shadow);gap:24px}
+.stApp .st-key-mast h1 {font:400 27.2px/1 "Roboto Condensed",Arial,sans-serif;color:white;padding:0;white-space:nowrap}
+.st-key-mast h1 strong {font-weight:700}
+.st-key-mast [data-testid=stElementContainer]:has(h1) {width:fit-content}
+.st-key-workspace [role=radiogroup] {gap:0;flex-wrap:nowrap;margin:0}
+.st-key-workspace label {height:var(--ai-bar);border-bottom:4px solid transparent;
+  padding:4px 16px 0;margin:0;position:relative;cursor:pointer}
+.st-key-workspace [data-testid=stRadioOption]>div>div:first-child {display:none}
+.st-key-workspace label p {font-size:15px;color:white;font-weight:500;white-space:nowrap}
+.st-key-workspace label:hover {background:#414141}
+.st-key-workspace label:has(input:checked) {background:var(--ai-ink);border-color:#ef425c}
+.stApp [data-testid=stSidebar] {background:var(--ai-rail);border-right:1px solid #bfbfbf}
+.stApp [data-testid=stSidebarUserContent] {padding:12px 18px}
+.stApp :is(h2,h3) {font-size:19px;line-height:1.25;font-weight:500;padding:7px 0;color:var(--ai-ink)}
+.stApp [data-testid=stCaptionContainer] p {font-size:13px;color:var(--ai-muted)}
+.stApp :is([data-baseweb=select]>div,[data-baseweb=input],[data-baseweb=base-input],textarea,button,details) {border-radius:var(--ai-radius)}
+.stApp :is([data-baseweb=select]>div,[data-baseweb=input],details) {background:white;border:1px solid #bfbfbf}
+.stApp button[kind=secondary],.stApp [data-testid=stDownloadButton] button {background:white;border-color:#aaa;color:var(--ai-charcoal)}
+.stApp button[kind=primary] {background:var(--ai-red);color:white;border:1px solid var(--ai-red)}
+.stApp button[kind=primary]:hover {background:var(--ai-hover)}
+.stApp button[kind=secondary]:hover {color:var(--ai-red);border-color:var(--ai-red)}
+.stApp button:disabled {opacity:.55}
+.stApp :is(button,summary,input,a):focus-visible,.stApp label:has(input:focus-visible) {
+  outline:3px solid var(--ai-focus);outline-offset:2px}
+.st-key-workspace label:has(input:focus-visible) {outline:2px solid white!important;outline-offset:-5px!important}
+.stApp :is([data-testid=stMetric],[data-testid=stPlotlyChart],[data-testid=stDataFrame]) {
+  background:white;border:1px solid var(--ai-line);border-radius:var(--ai-radius)}
+.stApp [data-testid=stMetric] {padding:12px;font-variant-numeric:tabular-nums}
+.stApp [data-testid=stMetricValue] {font:500 var(--ai-value)/1.35 Roboto,Arial,sans-serif;color:var(--ai-ink)}
+.stApp [data-testid=stMetricLabel] p {font-size:13px;font-weight:500}
+.stApp [data-testid=stAlertContainer] {padding:10px 12px;border-radius:var(--ai-radius)}
+.stApp [data-testid=stIconMaterial] {font-size:var(--ai-icon)}
+@media(min-width:1000px) {
+  .stApp [data-testid=stSidebar][data-collapsed=false] {width:var(--ai-railwidth)!important;min-width:var(--ai-railwidth)!important;max-width:var(--ai-railwidth)!important}
+}
+@media(max-width:1110px) {
+  .stApp .stMainBlockContainer {padding-inline:12px}
+  .st-key-workspace label {padding-inline:9px}
+  .st-key-workspace label p {font-size:14px}
+}
+@media(max-width:760px) {
+  .stApp .st-key-mast {padding:12px 8px 0;gap:8px}
+  .stApp .st-key-mast h1 {font-size:23px;padding-left:6px}
+  .st-key-workspace label {height:48px;padding:3px 5px 0;flex:1;text-align:center}
+  .st-key-workspace label p {font-size:13px;white-space:normal;line-height:1.2}
+  .st-key-kpis [data-testid=stColumn] {min-width:45%;flex:1 1 45%}
+}
+.stApp [data-testid=stToolbar] {height:40px;min-height:0;padding:0 12px}
+.stApp .stAppDeployButton {display:none}
+.st-key-mast [data-testid=stRadioOption] {display:flex;justify-content:center;align-items:center}
+.stApp [data-testid=stMetricValue] * {font-size:inherit;line-height:1.24}
+.stApp [data-testid=stCaptionContainer] {opacity:1}
+.stApp [data-testid=stCaptionContainer] p {color:var(--ai-text)!important}
+.stApp [data-testid=stSidebarContent] {width:100%}
+@media(min-width:1000px){
+  .stApp:has([data-testid=stSidebar][data-collapsed=false]) [data-testid=stHeader] {width:46px;left:auto;right:0}
+  .stApp:has([data-testid=stSidebar][data-collapsed=false]) .stMainBlockContainer {padding-top:0}
+  .stApp:has([data-testid=stSidebar][data-collapsed=false]) .st-key-mast {padding-right:52px}
+}
