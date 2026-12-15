@@ -126,8 +126,9 @@ def dealer_cards(result: ToolResult, limit: int = 3) -> None:
 
 def export_buttons(key: str, result: ToolResult, fig=None) -> None:
     """CSV of the table and HTML of the figure, both stamped with the build ID."""
+    sources = ", ".join(sorted({e.source_kind for e in result.evidence})) or "unspecified"
     cols = st.columns(2)
-    cols[0].download_button("Download data (CSV)", table_fallback(result).assign(data_build_id=result.data_build_id, source_kind="synthetic enterprise").to_csv(index=False),
+    cols[0].download_button("Download data (CSV)", table_fallback(result).assign(data_build_id=result.data_build_id, source_kind=sources).to_csv(index=False),
                             file_name=f"{key}_{result.data_build_id}.csv", mime="text/csv", key=f"csv_{key}")
     if fig is not None:
         cols[1].download_button("Download chart (HTML)", fig.to_html(include_plotlyjs="cdn"),
@@ -138,14 +139,26 @@ def health_panel(h) -> None:
     if h is None:
         empty_state("No snapshot published, so there is no data health to report.")
         return
+    st.markdown("**Active snapshot**")
+    st.code(h.build_id, language=None)
     a, b, c = st.columns(3)
-    a.metric("Data build", h.build_id)
+    a.metric("Dataset version", h.generator_version or "Unknown")
     b.metric("As of", str(h.as_of_date), help=f"{h.history_start} to {h.history_end}")
     b.caption(f"{h.freshness_days} days old" + (" · STALE" if h.stale else ""))
     c.metric("Independent validation", h.validation_status, help=h.validated_by or "")
+    st.caption(f"Coverage · {h.history_start or 'unknown'} to {h.history_end or 'unknown'} · "
+               f"published {h.published_at or 'unknown'} · checks {h.validation_checks or 'unknown'}")
+    if h.stale:
+        st.warning("Stale snapshot · review the reporting cutoff before using these observations.")
     st.markdown(f"**Source:** {h.source_kind or 'unknown'} commercial records ({h.profile or 'unknown'} profile), "
                 f"{h.total_rows if h.total_rows is not None else 'unknown'} rows; generated {h.generated_at or 'unknown'}.")
     st.markdown("**Models and index:** " + "; ".join(f"{k}: {v or 'not available'}" for k, v in h.models.items()))
+    st.markdown("**Model approval and statistical realism**")
+    st.info("Structural validation covers data integrity. It does not establish forecasting accuracy. "
+            "Synthetic CRM generation can encode later sales in earlier pipeline records. "
+            "Risk estimates are provisional. No commercial approval is established by the publication pointer.")
+    if h.public_documents is None:
+        st.caption("Public document manifest unavailable. Public coverage is unknown.")
     if h.row_counts:
         st.dataframe([{"Table": name, "Rows": count} for name, count in h.row_counts.items()], hide_index=True)
     if h.public_documents is not None:

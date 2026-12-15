@@ -15,8 +15,8 @@ from ui.components import (copilot_panel, dealer_cards, empty_state, export_butt
                            review_panel, trend_panel)
 
 TOP_N = 20
-SUGGESTED = ["Which dealers are furthest behind their sales target?", "What is the outlook for the tractor market?",
-             "Why is a dealer below target and what should we do?"]
+SUGGESTED = ["Which dealers are furthest behind plan?", "What is the outlook for the tractor market?",
+             "What could explain a dealer’s shortfall?"]
 
 
 @st.cache_data(show_spinner=False, max_entries=64)
@@ -72,6 +72,8 @@ def command_center(active, scope: Scope) -> None:
     except (OSError, ValueError, AttributeError):
         h = None
         st.warning("Provenance is unreadable. Validation status is unknown.")
+    if h and h.stale:
+        st.caption(f"Stale · {h.freshness_days} days since the snapshot cutoff")
     start, end = data.window(scope.as_of_date)
     st.subheader(f"Headline: {start:%b %Y} to {end:%b %Y} (last 3 complete months)")
     k = _get("kpis", scope, build)

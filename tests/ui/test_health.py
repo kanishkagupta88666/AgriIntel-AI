@@ -29,3 +29,12 @@ def test_health_uses_manifest_and_public_manifests_when_present(tmp_path):
     assert (h.validation_status, h.validation_checks, h.source_kind, h.stale) == ("passed", 3, "synthetic", False)
     assert (h.public_documents, h.public_documents_undated) == (3, 2)
     assert any("2 public documents state no publication date" in x for x in h.limitations)
+
+
+def test_build_identity_required_for_dataset_version(tmp_path):
+    root = fixture_snapshot.make(tmp_path)
+    manifest = root / "gold" / "fixture-build-001" / "manifest.json"
+    manifest.write_text(json.dumps({"data_build_id": "unrelated", "generator_version": "wrong"}))
+    assert health.load(root).generator_version is None
+    manifest.write_text(json.dumps({"data_build_id": "fixture-build-001", "generator_version": "test-only"}))
+    assert health.load(root).generator_version == "test-only"

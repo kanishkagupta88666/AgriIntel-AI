@@ -87,3 +87,31 @@
 .stApp [data-testid=stVerticalBlockBorderWrapper] {border-radius:var(--ai-radius)}
 .stApp .st-key-workflow_counts [data-testid=stMetric] {border-bottom:3px solid var(--ai-charcoal)}
 .stApp .st-key-workflow_counts [data-testid=stColumn]:first-child [data-testid=stMetric] {border-color:var(--ai-red)}
+.stApp [data-testid=stAlertContainer] p {font-size:14px}
+.stApp [data-testid=stAlertContainer]:has([data-testid=stAlertContentWarning]) {background:#ecdacc;color:#522300}
+.stApp [data-testid=stAlertContainer]:has([data-testid=stAlertContentSuccess]) {background:#d4e0cf;color:#143509}
+.stApp [data-testid=stAlertContainer]:has([data-testid=stAlertContentError]) {background:#efd0d4;color:#5a0a16}
+.stApp [data-testid=stMetricValue] {overflow-wrap:anywhere}
+.stApp [data-testid=stMetricValue] div {white-space:normal}
+@media(max-width:760px){
+  .st-key-workflow_counts [data-testid=stColumn] {min-width:45%;flex:1 1 45%}
+  .stApp .st-key-questions [data-testid=stColumn] button {min-height:44px}
+  .stApp button[kind=secondary],.stApp button[kind=primary] {min-height:44px}
+  .st-key-workspace [role=radiogroup] {width:100%}
+  .st-key-mast [data-testid=stElementContainer]:has([role=radiogroup]) {width:100%}
+}
+@media(max-width:760px){
+  .stApp .st-key-workspace [data-testid=stRadioOption] {min-height:48px;flex:1 1 0;min-width:0}
+  .stApp .st-key-workspace [role=radiogroup] {display:grid;grid-template-columns:1.25fr 1fr 1.3fr}
+  .stApp .st-key-workspace [data-testid=stRadioOption] p {white-space:normal;line-height:1.2}
+  .stApp .st-key-mast {gap:0}
+}
+@media(min-width:761px) and (max-width:1320px){
+  .stApp .st-key-kpis [data-testid=stColumn] {flex:1 1 30%;min-width:0}
+}
+.stApp .st-key-questions button p,.stApp [data-testid=stMetricLabel] p {
+  white-space:normal!important;overflow:visible!important;text-overflow:clip!important;
+  -webkit-line-clamp:unset!important;line-height:1.35
+}
+.stApp .st-key-questions button {height:auto;padding:10px}
+.stApp .st-key-kpis [data-testid=stMetric] {height:100%}

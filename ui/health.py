@@ -19,6 +19,7 @@ class Health:
     build_id: str
     as_of_date: date
     source_kind: str | None = None
+    generator_version: str | None = None
     profile: str | None = None
     history_start: date | None = None
     history_end: date | None = None
@@ -66,6 +67,10 @@ def load(root: Path | None = None, today: date | None = None) -> Health | None:
         m = None
         h.limitations.append("The build manifest is missing, so provenance and validation status are unknown.")
     if m:
+        if m.get("data_build_id", h.build_id) != h.build_id:
+            h.limitations.append("Manifest identity differs from the active snapshot. Metadata withheld.")
+            return h
+        h.generator_version = m.get("generator_version")
         h.source_kind, h.profile = m.get("source_kind"), m.get("profile")
         h.history_start, h.history_end = _d(m.get("history_start")), _d(m.get("history_end"))
         h.generated_at, h.total_rows = m.get("generated_at_utc"), m.get("total_rows")
