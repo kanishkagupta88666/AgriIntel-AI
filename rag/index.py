@@ -50,6 +50,29 @@ def index_root() -> Path:
     return Path(os.environ.get("AGRIINTEL_DATA_ROOT") or ROOT / "data") / "index"
 
 
+def current_index_dir(root: Path | None = None) -> Path:
+    """The published index to serve: AGRIINTEL_INDEX_ID, else the one named in index/current.json."""
+    root = root or index_root()
+    index_id = os.environ.get("AGRIINTEL_INDEX_ID")
+    if not index_id:
+        pointer = root / "current.json"
+        if not pointer.exists():
+            raise FileNotFoundError(f"no index published: run `python -m rag.build` ({pointer} missing)")
+        index_id = json.loads(pointer.read_text())["index_id"]
+    path = root / index_id
+    if not (path / "meta.json").exists():
+        raise FileNotFoundError(f"index {index_id} not found under {root}")
+    return path
+
+
+def publish_current(index_dir: Path) -> None:
+    """Atomically point index/current.json at an existing index directory."""
+    pointer = index_dir.parent / "current.json"
+    tmp = pointer.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps({"index_id": index_dir.name}))
+    os.replace(tmp, pointer)
+
+
 def build_index(docs: list[Document], embedder: Embedder, root: Path | None = None) -> Path:
     root = root or index_root()
     rows = []

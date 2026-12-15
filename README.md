@@ -22,8 +22,8 @@
 | Warehouse, Gold marts, shared metrics, cache | Missing | No code on any branch |
 | Features, risk model, forecasts, SHAP, impact ranking | Missing: methodology document only. XGBoost is installed and runs | `docs/ml/ML_METHODOLOGY.md` |
 | Chunking, embeddings, BM25, hybrid search | Implemented and verified on the 21 public documents: 1,190 chunks, BGE-small vectors, BM25, rank fusion, date and category filters applied before ranking. Measured on 25 answerable and 7 unanswerable hand-written questions: hybrid Recall@5 0.88, MRR 0.79 (BM25 0.80 / 0.76, vector 0.72 / 0.58), about 11 ms per search; score thresholds can't separate unanswerable questions ([evaluation](docs/rag/RETRIEVAL_EVALUATION.md)). No FAISS: exact NumPy search | `rag/`, `tests/rag/`; 23 tests; [rag/README.md](rag/README.md) |
-| MCP server and client, LangGraph, playbook | Missing | No code on any branch |
-| Live LLM answers | Missing: no Copilot yet. Gemini access is verified with one live call | `scripts/gemini_smoke.py` |
+| MCP server and client, LangGraph, playbook | Partially implemented: stdio server and client with one tool (`search_knowledge`), knowledge and abstain routes through `investigate()`, deterministic validator, labelled fallback. Metric tools, three agents, other routes and playbook are Missing. Real stdio test passes | `mcp_server/`, `agents/`; 16 tests; [latency](docs/rag/LATENCY_AND_MCP.md) |
+| Live LLM answers | Partially verified: `gemini-3.6-flash` answered and was validated end to end (12 timed calls, median 25 s warm on a slow day). **`gemini-3.8-flash`, the default, returned 503/504 on every call**, so it is unverified | `evaluation/results/llm_latency.jsonl`; [latency](docs/rag/LATENCY_AND_MCP.md) |
 | Dashboard, Copilot, charts, decisions, outcomes | Missing | No code on any branch |
 | Monitoring, Slack, deployment, CI | Missing | No code on any branch |
 

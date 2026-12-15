@@ -4,13 +4,14 @@ import resource
 import time
 
 from rag.corpus import load_documents
-from rag.index import BgeEmbedder, build_index, index_root
+from rag.index import BgeEmbedder, build_index, index_root, publish_current
 
 
 def main() -> None:
     t0 = time.perf_counter()
     docs = load_documents()
     path = build_index(docs, BgeEmbedder())
+    publish_current(path)
     meta = json.loads((path / "meta.json").read_text())
     size = sum(f.stat().st_size for f in path.iterdir())
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e6  # bytes on macOS
