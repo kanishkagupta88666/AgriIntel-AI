@@ -1,6 +1,10 @@
 # Changelog
 Maintained by the integration lead on `main` (see CLAUDE.md, Parallel ownership).
 
+## 2026-12-15 (interview snapshot)
+### Added
+- Interview-scale snapshot (Agent 1): 1,717,914 rows, validated on three seeds, now the active snapshot.
+
 ## 2026-12-15 (metric service)
 ### Added
 - Metric service (Agent 1): sales metrics, dealer performance and inventory health over the published snapshot.
