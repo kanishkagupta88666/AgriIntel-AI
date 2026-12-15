@@ -55,5 +55,9 @@
   "crm_slip_extra_days": [
     30,
     90
+  ],
+  "crm_expiry_days": [
+    120,
+    400
   ]
 }

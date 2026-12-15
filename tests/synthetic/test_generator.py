@@ -211,15 +211,15 @@ def test_other_seeds_build_and_pass_internal_validation(seed):
     assert t["inventory_movement"]["event_date"].max() <= d(cfg["end_date"])
 
 
-def test_generator_is_1a3_and_crm_is_created_before_outcomes(tables):
+def test_generator_is_1a4_and_crm_is_created_before_outcomes(tables):
     from pipelines.synthetic.generate import GENERATOR_VERSION
-    assert GENERATOR_VERSION == "1a.3"
+    assert GENERATOR_VERSION == "1a.4"
     ev = tables["crm_stage_event"].sort_values(["opportunity_id", "sequence"])
     last = ev.groupby("opportunity_id").tail(1)
     mix = last.stage.value_counts(normalize=True)
     # won is a minority; lost, stale and still-open opportunities all exist
     assert 0.05 < mix.get("won", 0) < 0.5 and mix.get("lost", 0) > 0.1
-    assert mix.get("lead", 0) + mix.get("quote", 0) + mix.get("negotiation", 0) > 0.1   # never closed or censored
+    assert mix.get("lead", 0) + mix.get("quote", 0) + mix.get("negotiation", 0) > 0.02   # still open at the end of history (censored)
     paths = ev.groupby("opportunity_id").stage.agg("->".join)
     assert paths[paths.str.endswith("won")].nunique() >= 2            # won paths vary (G-05)
     assert tables["retail_sale"].opportunity_id.isna().mean() < 0.4   # walk-ins and nothing more than that stay unlinked

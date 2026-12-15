@@ -27,7 +27,10 @@ import pyarrow.parquet as pq
 
 from pipelines.synthetic import inventory, validation
 
-GENERATOR_VERSION = "1a.3"
+GENERATOR_VERSION = "1a.4"
+# default synthetic macro path (knots: months from history start). Overridable in configuration (G-14).
+MACRO_RATE_KNOTS = {"t": [-3, 0, 18, 31, 48, 72], "v": [0.1, 0.1, 5.3, 5.3, 3.6, 3.4]}
+MACRO_CROP_KNOTS = {"t": [-3, 6, 24, 36, 72], "v": [1.05, 1.35, 1.0, 0.92, 0.95]}
 
 
 def day(s: str) -> int:
@@ -248,8 +251,14 @@ def build(cfg: dict) -> dict:
     mo0, mo1 = int(months_of([day("2021-10-01")])[0][0]), int(months_of([day("2027-12-01")])[0][0])
     mos = np.arange(mo0, mo1 + 1)
     tt = (mos - months_of([START])[0][0]).astype(float)
-    rate = np.clip(np.interp(tt, [-3, 0, 18, 31, 48, 72], [0.1, 0.1, 5.3, 5.3, 3.6, 3.4]) + g.normal(0, 0.05, len(mos)), 0.05, None)
-    crop_idx = np.interp(tt, [-3, 6, 24, 36, 72], [1.05, 1.35, 1.0, 0.92, 0.95]) * np.exp(np.cumsum(g.normal(0, 0.015, len(mos))))
+    rk, ck = cfg.get("macro_rate_knots", MACRO_RATE_KNOTS), cfg.get("macro_crop_knots", MACRO_CROP_KNOTS)
+    rate = np.clip(np.interp(tt, rk["t"], rk["v"]) + g.normal(0, cfg.get("macro_rate_noise", 0.05), len(mos)), 0.05, None)
+    crop_idx = np.interp(tt, ck["t"], ck["v"]) * np.exp(np.cumsum(g.normal(0, cfg.get("macro_crop_noise", 0.015), len(mos))))
+    for sh in cfg.get("macro_shocks", []):   # scenario overlays (S1, S2, S8): applied after the random draws, so streams do not move
+        m0, m1 = (int(months_of([day(sh[k] + "-01")])[0][0]) for k in ("start", "end"))
+        sel = (mos >= m0) & (mos <= m1)
+        rate = np.where(sel, np.clip(rate + sh.get("rate_add", 0.0), 0.05, None), rate)
+        crop_idx = np.where(sel, crop_idx * sh.get("crop_mult", 1.0), crop_idx)
     macro_mult = dict(zip(mos, np.exp(0.6 * (crop_idx - 1) - 0.04 * (rate - 2))))
     macro_rate = dict(zip(mos, rate))
     synthetic_macro = pd.DataFrame({"month": np.repeat(mos, 2), "series_id": ["synthetic_interest_rate_pct", "synthetic_crop_price_index"] * len(mos),
@@ -383,13 +392,17 @@ def build(cfg: dict) -> dict:
                     path = ["lead"] + (["quote"] if gc.random() < 0.8 else []) + (["negotiation"] if gc.random() < 0.4 else [])
                     write_events(oid, created, path, created + int(gc.integers(14, 150)), "lost")
                     opp_outcome["lost"] += 1
-                elif v < mix_lost + mix_stale:
-                    last = created + int(gc.integers(5, 60))
-                    write_events(oid, created, ["lead"] + (["quote"] if gc.random() < 0.6 else []), last)
-                    opp_outcome["stale"] += 1
                 else:
-                    write_events(oid, created, ["lead", "quote", "negotiation"], created + int(gc.integers(30, 200)))
-                    opp_outcome["open"] += 1
+                    stale = v < mix_lost + mix_stale
+                    path = ["lead"] + (["quote"] if gc.random() < 0.6 else []) if stale else ["lead", "quote", "negotiation"]
+                    last_day = created + int(gc.integers(5, 60)) if stale else created + int(gc.integers(30, 200))
+                    write_events(oid, created, path, last_day)
+                    # CRM hygiene: a stalled opportunity is auto-closed as lost after an expiry period; those that would expire
+                    # after the end of history are still open (censored)
+                    expiry = max(created + int(gc.integers(*cfg["crm_expiry_days"])), last_day + 1)
+                    if expiry <= END:
+                        stages.append((oid, expiry, "lost", len(path) + 1))
+                    opp_outcome["stale" if stale else "open"] += 1
 
     for w in range(W):
         ws = int(wk_start[w])
