@@ -160,4 +160,8 @@ def test_chart_hover_export_and_provenance(page, root):
         assert "fixture-build-001" in download.path().read_text()
         page.get_by_text("Data health and provenance", exact=True).click()
         page.get_by_text("Independent validation", exact=True).first.wait_for()
+        panel = page.locator("details", has_text="Data health and provenance").first
+        panel.get_by_text("Model approval and statistical realism", exact=True).wait_for()
+        page.wait_for_timeout(350)
+        panel.evaluate("el=>el.scrollIntoView({block: \"center\"})")
         shot(page, "09_provenance_fixture")

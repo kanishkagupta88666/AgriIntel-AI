@@ -15,3 +15,7 @@ Run `python -m streamlit run app.py` from the repository root with the project e
 Only one immutable Gold build is allowed per request. No physical storage partitions, labels, model splits or publication responsibilities change here. CSV, figures and notifications are outputs for inspection. The application never trains models or writes analytical data.
 
 Decision & Impact also replays the proposal ledger through a UTC date. It filters on record time, completion, measurement date and elapsed horizon. A late entry is invisible at earlier cutoffs. This view is separate from the dashboard's commercial replay.
+
+## Presentation and visual checks
+
+See [design system and research](../docs/UI_DESIGN_SYSTEM.md) for measured references, optional authorized logo configuration and comparisons. Edit colors and spacing in tokens.py, component styles in product.css, chart styling and navigation in theme.py. The fonts folder contains licensed Latin subsets and notices. Browser runs now save new evidence in docs/screenshots/design/after and leave earlier captures intact. Run `python -m pytest tests/e2e/test_design.py -q` to exercise desktop, tablet and phone sizes. The optional progress callback forwards backend status only. Use session history to re-open questions, and confirm the current filters before asking again.

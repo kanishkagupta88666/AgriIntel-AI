@@ -24,3 +24,32 @@ The public guide uses WordPress. Connect itself ships scoped component CSS, Boot
 Compared the 1200 × 800 dealer reference with the running application and earlier captures 01, 02, 03, 07, 08 and 09. The reference artwork embeds a roughly 1110px screen with a 44px masthead, 180px navigation and two compact overview panels above a large map. These are image estimates, not CSS dimensions. Sampled header approximately #2A2A2A (42,42,42). Fleet training shows a left entity list and central map. Alarm training shows narrow status columns, alternating rows and red selections. Older imagery may differ from current deployments.
 
 AgriIntel previously used Source Sans, a 300px filter rail, a tall white title area, radio pills, card shadows and a large unavailable tile above the trend. Small screens wrapped navigation. Preserve useful dealer handoff, units and audit trails. Compress the top stack, anchor navigation in charcoal, group labelled controls, surface observed priorities first and move details behind disclosure. Use a territory matrix in the spatial panel because the service provides identifiers without coordinates. Never infer boundaries or plot fabricated locations.
+
+## Implementation
+
+- `ui/tokens.py` holds color and size tokens, font embedding and CSS variables. `ui/fonts/` contains Latin Roboto and Roboto Condensed, upstream @fontsource-variable 5.3.1 releases verified against npm SHA-512 integrity values, with both OFL notices. No external font requests. The local fallback is Arial and then sans-serif. Native Streamlit configuration mirrors the palette before the stylesheet loads.
+- `ui/product.css` sets 12px spacing, 2px radius, 18px icon size, a subtle 0 1px 3px shadow and a 248px desktop filter rail. The dark masthead has a 56px minimum, white controls and a selected underline. We kept the three keyboard-operable workspace choices across the top to leave the rail for filters. Header type is 27.2px condensed on desktop. KPI values are 24px/29.76px at weight 500 with tabular numbers. Three columns at 1024px and two at 390px avoid truncation. Form controls keep native semantics. Cards use borders and text status. Operational screens retain named actions and append-only audit history.
+- `ui/theme.py` applies shared Plotly defaults in the app and HTML exports. Observations use charcoal, plans dotted red, forecasts explicitly labelled and dashed, uncertainty shown at its original horizon. A dealer forecast compares the prior complete window with next-window target and point estimate. No monthly values are interpolated. Signed SHAP excludes base and margin rows. The shortfall waterfall is an arithmetic reconciliation only. The inventory scatter adds dealer and family on hover. Sampled dealer activity markers in official artwork are approximately blue #427CC1 (66,124,193) and green #73B839 (115,184,57). We use darker supporting colors #236893 and #266611 for contrast. Map marker colors are not evidence of the private chart palette.
+- No logo is bundled. Only where rights have been confirmed, point AGRIINTEL_AUTHORIZED_LOGO to an approved local PNG or JPEG and set AGRIINTEL_LOGO_PLACEMENT to header, sidebar or off. The supplied file is rendered proportionally. Keep independent disclosure and avoid logo placement inconsistent with the permission.
+- C7 remains a completed InvestigationResult. A compatible provider may explicitly declare an on_progress keyword for sanitized text updates. The existing three-argument provider receives no additional parameter. No inferred tool trace or generated interim response. Session recall restores a question for review without repeating an operation.
+- Health uses active pointer IDs and matching manifests. Dataset version is generator_version. Structural checks, stale cutoff, missing public manifests and commercial model approval have separate labels. Approval cannot be inferred from a file or a structural pass.
+
+## Browser evidence
+
+The following are Chromium captures of an isolated invented test warehouse. Baseline 62badf9 was captured before modifying the interface. No production data or private AGCO screenshots are included.
+
+| Viewport | Original | Refined |
+|---|---|---|
+| 1920 × 1080 | [Before](screenshots/design/before/1920.png) | [After](screenshots/design/after/1920.png) |
+| 1440 × 900 | [Before](screenshots/design/before/1440.png) | [After](screenshots/design/after/1440.png) |
+| 1280 × 800 | [Before](screenshots/design/before/1280.png) | [After](screenshots/design/after/1280.png) |
+| 1024 × 768 | [Before](screenshots/design/before/1024.png) | [After](screenshots/design/after/1024.png) |
+| 390 × 844 | [Before](screenshots/design/before/390.png) | [After](screenshots/design/after/390.png) |
+
+[Phone chart](screenshots/design/after/mobile_chart.png) · [Phone Copilot](screenshots/design/after/mobile_copilot.png) · [Investigation](screenshots/design/after/02_copilot_answer_fixture.png) · [Decision](screenshots/design/after/03_decision_saved_fixture.png) · [Provenance](screenshots/design/after/09_provenance_fixture.png)
+
+### Accessibility and limitations
+
+Playwright checks both loaded fonts, masthead color, visible hit targets, keyboard switching with ArrowRight, page overflow and table containment. The phone grid measured 1127px of internal content in a 330px scroller. The initial 23px phone radio hit box grew to 48px. The 1024px KPI layout originally clipped wholesale and orphaned a count. The revised grid uses two equal rows. Plotly keeps underlying data tables. Mode and approval status use words alongside color.
+
+Computed relative-luminance contrast ratios are 7.18 to 1 for white on brand red, 14.94 to 1 for white on charcoal, 8.37 to 1 for body text on canvas and 7.31 to 1 for blue focus on white. These are sampled checks, not a full WCAG audit. Screen-reader use, native mobile browsers, authorized logo variants, actual service latency and current private Connect styling remain unverified.

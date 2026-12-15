@@ -26,7 +26,7 @@
 | Chunking, embeddings, BM25, hybrid search | Missing: design document only | `docs/rag/RAG_DESIGN.md` |
 | MCP server and client, LangGraph, playbook | Missing | No code on any branch |
 | Live LLM answers | Missing: no Copilot yet. Gemini access is verified with one live call | `scripts/gemini_smoke.py` |
-| Product workspaces, charts, decisions and exports | Implemented and verified on labelled fixtures. All eight chart renderers are tested. CRM stage counts and the live feasibility evaluator remain blocked. See [product verification](ui/README.md). | `app.py`, `ui/`, `services/ops_store.py` |
+| Product workspaces, charts, decisions and exports | Implemented and verified on labelled fixtures. All eight chart renderers are tested. CRM stage counts and the live feasibility evaluator remain blocked. See [product verification](ui/README.md) and [Connect-inspired design measurements and screenshots](docs/UI_DESIGN_SYSTEM.md). | `app.py`, `ui/`, `services/ops_store.py` |
 | Forecasts, Copilot, Data Health and monitoring | Partially implemented. Public C4 interface exercised with invented model artifacts. Published models and live C7 answers await integration verification. Read-only dealer and decision replay, locked scheduled briefing and local alert recovery implemented. Slack tested with a transport double. | [Operations](automation/README.md), [browser evidence](docs/screenshots/) |
 | Monitoring, Slack, deployment, CI | Missing | No code on any branch |
 
@@ -949,7 +949,7 @@ AgriIntel-AI/
 ├── rag/                    # ingestion, indexing, retrieval, citations
 ├── mcp_server/             # standalone server, typed tools, protocol client
 ├── agents/                 # state, router, three agents, validators, workflow
-├── ui/                     # dashboard, copilot, decisions, shared Plotly charts
+├── ui/                     # dashboard, Copilot, decisions, shared Plotly charts, tokens and licensed fonts
 ├── automation/             # scheduler, alerts, notifications, workflow history
 ├── evaluation/             # ML, retrieval, copilot and performance benchmarks
 ├── tests/                  # fixtures, unit, contract and end-to-end tests
