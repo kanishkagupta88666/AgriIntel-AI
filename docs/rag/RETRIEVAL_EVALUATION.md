@@ -22,3 +22,33 @@ Latency is one `search()` call including query embedding: 125 calls per method (
 - 25 answerable questions, written by the implementer, from documents the implementer read: optimistic. Several questions quote the document's own wording.
 - Single run, single machine; latency excludes network and generation.
 - Public documents only. Simulated policy documents do not exist yet, so retrieval over them is untested.
+
+---
+# Update 2026-12-15 (session 2): 27 documents, strict historical replay, held-out questions
+The tables above are the **session-1 baseline** (index `idx_d0a3b968a3e3`, 21 documents) and are kept unchanged. Everything below uses index `idx_1360bcb78f03`: 27 documents, 2,065 chunks, 4,855,692 bytes, built in 62 s (peak RSS about 730 MB). Raw files: `evaluation/results/retrieval_idx_1360bcb78f03.json` and `heldout_questions_idx_1360bcb78f03.json`.
+
+## What changed
+- **Six real filings added** (public, SEC EDGAR): Deere 10-Q for the quarters ended 2026-08-02 and 2026-05-03, Deere 10-K FY2025; CNH 10-Q for the quarters ended 2026-09-30 and 2026-06-30, CNH 10-K FY2025. Periods: CNH reports calendar quarters like AGCO (directly comparable); Deere's fiscal quarters end about a month later, so figures are not period-aligned. CNH's Q3 10-Q was filed 2026-11-09, after the 2026-10-31 snapshot, so it is correctly invisible there.
+- **Undated documents no longer leak into replay.** Policy `strict` (default): an undated document is eligible only from the date its copy was retrieved (all 8 were retrieved 2026-11-30). Policy `allow` is the old behaviour. Over 32 questions x 3 methods, `allow` returned **201** results from documents dated or retrieved after the question date; `strict` returned **0**. Consequence: at the 2026-10-31 snapshot the 8 Fendt, Massey Ferguson and Precision Planting pages are unavailable. **C6 (which said they stay retrievable) needs the lead's amendment.**
+
+## Original 32 questions on the larger corpus (hybrid / BM25 / vector)
+| Policy | Method | Recall@5 | MRR |
+|---|---|---:|---:|
+| strict | Hybrid | 0.84 | 0.733 |
+| strict | BM25 | 0.80 | 0.760 |
+| strict | Vector | 0.72 | 0.583 |
+(Questions answerable only from undated pages are asked as of 2026-11-30 under strict.) Hybrid fell from 0.88 to 0.84 when 6 long filings joined the corpus (q14 is now missed): more near-duplicate competition.
+
+## Held-out set (`heldout_questions.json`: 15 answerable, 8 unanswerable in 7 categories)
+Written after the first set, from facts not used there, before any tuning. **Same author as the first set, so not independent.**
+
+| Method | Recall@5 | MRR | Missed |
+|---|---:|---:|---|
+| BM25 | 0.667 | 0.483 | h03, h04, h05, h11, h14 |
+| Vector | 0.600 | 0.382 | h01, h03, h05, h06, h10, h14 |
+| Hybrid | 0.533 | 0.447 | h01, h03, h04, h05, h06, h10, h14 |
+
+**The hybrid advantage was not reproduced.** On unseen questions BM25 alone was best and hybrid worst. Most misses are Deere and CNH questions: the three CNH and three Deere filings share vocabulary across quarters ("Agriculture's net sales were $X million" appears in every filing), so the right period is outranked. Hypotheses not yet tested: a reranker, period-aware filtering (the question's quarter against `coverage_end`), a larger candidate pool. Treat the session-1 claim "hybrid wins" as unproven.
+
+## Still not done
+Independent authorship, citation-support checks beyond number and citation validation, an abstention study with a live model across the 7 unanswerable categories, and a comparison of answer correctness (as opposed to retrieval relevance) against the 50-question Copilot benchmark.

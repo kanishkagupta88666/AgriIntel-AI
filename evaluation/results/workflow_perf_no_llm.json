@@ -1,0 +1,501 @@
+{
+  "run_at": "2026-12-15T15:07:56+00:00",
+  "model": "none (deterministic)",
+  "n_runs": 18,
+  "failed": 0,
+  "mode_counts": {
+    "llm": 0,
+    "deterministic_fallback": 18
+  },
+  "wall_ms_warm_median": 26,
+  "wall_ms_warm_max": 63,
+  "step_ms": {
+    "evaluate_action": {
+      "n": 12,
+      "median": 11.9,
+      "max": 17.6
+    },
+    "get_dealer_performance": {
+      "n": 9,
+      "median": 12.4,
+      "max": 34.6
+    },
+    "get_inventory_health": {
+      "n": 3,
+      "median": 20.7,
+      "max": 26.0
+    },
+    "mcp.start_server": {
+      "n": 1,
+      "median": 3432.1,
+      "max": 3432.1
+    },
+    "router.classify": {
+      "n": 18,
+      "median": 0.0,
+      "max": 0.0
+    },
+    "search_knowledge": {
+      "n": 12,
+      "median": 16.5,
+      "max": 261.7
+    }
+  },
+  "runs": [
+    {
+      "pass": 1,
+      "q": "What net farm income did USDA forecast for 2026?",
+      "route": "knowledge",
+      "mode": "deterministic_fallback",
+      "ok": true,
+      "steps": [
+        [
+          "mcp.start_server",
+          3432.1,
+          false
+        ],
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "search_knowledge",
+          261.7,
+          false
+        ]
+      ],
+      "wall_ms": 3704
+    },
+    {
+      "pass": 1,
+      "q": "How did the Farm Capital Investment Index move in October?",
+      "route": "knowledge",
+      "mode": "deterministic_fallback",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "search_knowledge",
+          27.3,
+          false
+        ]
+      ],
+      "wall_ms": 31
+    },
+    {
+      "pass": 1,
+      "q": "Which dealers have the lowest sales attainment?",
+      "route": "data",
+      "mode": "deterministic_fallback",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "get_dealer_performance",
+          34.6,
+          false
+        ]
+      ],
+      "wall_ms": 40
+    },
+    {
+      "pass": 1,
+      "q": "Which dealers have aged inventory?",
+      "route": "data",
+      "mode": "deterministic_fallback",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "get_inventory_health",
+          26.0,
+          false
+        ]
+      ],
+      "wall_ms": 30
+    },
+    {
+      "pass": 1,
+      "q": "Why is D0049 missing its target and what should we do?",
+      "route": "investigation",
+      "mode": "deterministic_fallback",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "get_dealer_performance",
+          12.8,
+          false
+        ],
+        [
+          "search_knowledge",
+          28.1,
+          false
+        ],
+        [
+          "evaluate_action",
+          13.4,
+          false
+        ],
+        [
+          "evaluate_action",
+          12.2,
+          false
+        ]
+      ],
+      "wall_ms": 72
+    },
+    {
+      "pass": 1,
+      "q": "Why is D0037 missing its target and what should we do?",
+      "route": "investigation",
+      "mode": "deterministic_fallback",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "get_dealer_performance",
+          12.1,
+          false
+        ],
+        [
+          "search_knowledge",
+          16.6,
+          false
+        ],
+        [
+          "evaluate_action",
+          12.3,
+          false
+        ],
+        [
+          "evaluate_action",
+          11.5,
+          false
+        ]
+      ],
+      "wall_ms": 57
+    },
+    {
+      "pass": 2,
+      "q": "What net farm income did USDA forecast for 2026?",
+      "route": "knowledge",
+      "mode": "deterministic_fallback",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "search_knowledge",
+          15.1,
+          false
+        ]
+      ],
+      "wall_ms": 19
+    },
+    {
+      "pass": 2,
+      "q": "How did the Farm Capital Investment Index move in October?",
+      "route": "knowledge",
+      "mode": "deterministic_fallback",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "search_knowledge",
+          14.4,
+          false
+        ]
+      ],
+      "wall_ms": 18
+    },
+    {
+      "pass": 2,
+      "q": "Which dealers have the lowest sales attainment?",
+      "route": "data",
+      "mode": "deterministic_fallback",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "get_dealer_performance",
+          22.9,
+          false
+        ]
+      ],
+      "wall_ms": 28
+    },
+    {
+      "pass": 2,
+      "q": "Which dealers have aged inventory?",
+      "route": "data",
+      "mode": "deterministic_fallback",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "get_inventory_health",
+          20.7,
+          false
+        ]
+      ],
+      "wall_ms": 25
+    },
+    {
+      "pass": 2,
+      "q": "Why is D0049 missing its target and what should we do?",
+      "route": "investigation",
+      "mode": "deterministic_fallback",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "get_dealer_performance",
+          12.3,
+          false
+        ],
+        [
+          "search_knowledge",
+          16.8,
+          false
+        ],
+        [
+          "evaluate_action",
+          12.0,
+          false
+        ],
+        [
+          "evaluate_action",
+          11.4,
+          false
+        ]
+      ],
+      "wall_ms": 57
+    },
+    {
+      "pass": 2,
+      "q": "Why is D0037 missing its target and what should we do?",
+      "route": "investigation",
+      "mode": "deterministic_fallback",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "get_dealer_performance",
+          11.4,
+          false
+        ],
+        [
+          "search_knowledge",
+          16.1,
+          false
+        ],
+        [
+          "evaluate_action",
+          11.8,
+          false
+        ],
+        [
+          "evaluate_action",
+          11.1,
+          false
+        ]
+      ],
+      "wall_ms": 55
+    },
+    {
+      "pass": 3,
+      "q": "What net farm income did USDA forecast for 2026?",
+      "route": "knowledge",
+      "mode": "deterministic_fallback",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "search_knowledge",
+          14.5,
+          false
+        ]
+      ],
+      "wall_ms": 18
+    },
+    {
+      "pass": 3,
+      "q": "How did the Farm Capital Investment Index move in October?",
+      "route": "knowledge",
+      "mode": "deterministic_fallback",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "search_knowledge",
+          14.2,
+          false
+        ]
+      ],
+      "wall_ms": 18
+    },
+    {
+      "pass": 3,
+      "q": "Which dealers have the lowest sales attainment?",
+      "route": "data",
+      "mode": "deterministic_fallback",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "get_dealer_performance",
+          23.2,
+          false
+        ]
+      ],
+      "wall_ms": 28
+    },
+    {
+      "pass": 3,
+      "q": "Which dealers have aged inventory?",
+      "route": "data",
+      "mode": "deterministic_fallback",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "get_inventory_health",
+          19.7,
+          false
+        ]
+      ],
+      "wall_ms": 24
+    },
+    {
+      "pass": 3,
+      "q": "Why is D0049 missing its target and what should we do?",
+      "route": "investigation",
+      "mode": "deterministic_fallback",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "get_dealer_performance",
+          12.4,
+          false
+        ],
+        [
+          "search_knowledge",
+          16.7,
+          false
+        ],
+        [
+          "evaluate_action",
+          17.6,
+          false
+        ],
+        [
+          "evaluate_action",
+          11.3,
+          false
+        ]
+      ],
+      "wall_ms": 63
+    },
+    {
+      "pass": 3,
+      "q": "Why is D0037 missing its target and what should we do?",
+      "route": "investigation",
+      "mode": "deterministic_fallback",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "get_dealer_performance",
+          11.2,
+          false
+        ],
+        [
+          "search_knowledge",
+          16.4,
+          false
+        ],
+        [
+          "evaluate_action",
+          12.2,
+          false
+        ],
+        [
+          "evaluate_action",
+          11.2,
+          false
+        ]
+      ],
+      "wall_ms": 56
+    }
+  ]
+}

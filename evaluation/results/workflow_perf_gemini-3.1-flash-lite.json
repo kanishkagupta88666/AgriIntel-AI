@@ -1,0 +1,661 @@
+{
+  "run_at": "2026-12-15T15:12:30+00:00",
+  "model": "gemini-3.1-flash-lite",
+  "n_runs": 18,
+  "failed": 0,
+  "mode_counts": {
+    "llm": 18,
+    "deterministic_fallback": 0
+  },
+  "wall_ms_warm_median": 4294,
+  "wall_ms_warm_max": 36334,
+  "step_ms": {
+    "evaluate_action": {
+      "n": 12,
+      "median": 13.3,
+      "max": 15.8
+    },
+    "gemini.generate": {
+      "n": 18,
+      "median": 3975.0,
+      "max": 36264.7
+    },
+    "get_dealer_performance": {
+      "n": 9,
+      "median": 35.6,
+      "max": 63.7
+    },
+    "get_inventory_health": {
+      "n": 3,
+      "median": 47.8,
+      "max": 59.8
+    },
+    "mcp.start_server": {
+      "n": 1,
+      "median": 3130.7,
+      "max": 3130.7
+    },
+    "router.classify": {
+      "n": 18,
+      "median": 0.0,
+      "max": 0.1
+    },
+    "search_knowledge": {
+      "n": 12,
+      "median": 84.9,
+      "max": 253.0
+    },
+    "validator.answer": {
+      "n": 12,
+      "median": 0.8,
+      "max": 1.4
+    }
+  },
+  "runs": [
+    {
+      "pass": 1,
+      "q": "What net farm income did USDA forecast for 2026?",
+      "route": "knowledge",
+      "mode": "llm",
+      "ok": true,
+      "steps": [
+        [
+          "mcp.start_server",
+          3130.7,
+          false
+        ],
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "search_knowledge",
+          170.5,
+          false
+        ],
+        [
+          "gemini.generate",
+          1734.1,
+          false
+        ],
+        [
+          "validator.answer",
+          0.4,
+          false
+        ]
+      ],
+      "wall_ms": 5049
+    },
+    {
+      "pass": 1,
+      "q": "How did the Farm Capital Investment Index move in October?",
+      "route": "abstain",
+      "mode": "llm",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "search_knowledge",
+          74.0,
+          false
+        ],
+        [
+          "gemini.generate",
+          1556.2,
+          false
+        ]
+      ],
+      "wall_ms": 1645
+    },
+    {
+      "pass": 1,
+      "q": "Which dealers have the lowest sales attainment?",
+      "route": "data",
+      "mode": "llm",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "get_dealer_performance",
+          43.0,
+          false
+        ],
+        [
+          "gemini.generate",
+          9377.9,
+          false
+        ],
+        [
+          "validator.answer",
+          0.9,
+          false
+        ]
+      ],
+      "wall_ms": 9441
+    },
+    {
+      "pass": 1,
+      "q": "Which dealers have aged inventory?",
+      "route": "abstain",
+      "mode": "llm",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "get_inventory_health",
+          47.8,
+          false
+        ],
+        [
+          "gemini.generate",
+          4459.9,
+          false
+        ]
+      ],
+      "wall_ms": 4526
+    },
+    {
+      "pass": 1,
+      "q": "Why is D0049 missing its target and what should we do?",
+      "route": "investigation",
+      "mode": "llm",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "get_dealer_performance",
+          34.4,
+          false
+        ],
+        [
+          "search_knowledge",
+          80.9,
+          false
+        ],
+        [
+          "evaluate_action",
+          13.4,
+          false
+        ],
+        [
+          "evaluate_action",
+          11.6,
+          false
+        ],
+        [
+          "gemini.generate",
+          2363.6,
+          false
+        ],
+        [
+          "validator.answer",
+          1.4,
+          false
+        ]
+      ],
+      "wall_ms": 2523
+    },
+    {
+      "pass": 1,
+      "q": "Why is D0037 missing its target and what should we do?",
+      "route": "investigation",
+      "mode": "llm",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "get_dealer_performance",
+          32.0,
+          false
+        ],
+        [
+          "search_knowledge",
+          45.9,
+          false
+        ],
+        [
+          "evaluate_action",
+          13.6,
+          false
+        ],
+        [
+          "evaluate_action",
+          11.7,
+          false
+        ],
+        [
+          "gemini.generate",
+          4832.0,
+          false
+        ],
+        [
+          "validator.answer",
+          0.8,
+          false
+        ]
+      ],
+      "wall_ms": 4951
+    },
+    {
+      "pass": 2,
+      "q": "What net farm income did USDA forecast for 2026?",
+      "route": "knowledge",
+      "mode": "llm",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "search_knowledge",
+          51.2,
+          false
+        ],
+        [
+          "gemini.generate",
+          1375.3,
+          false
+        ],
+        [
+          "validator.answer",
+          0.2,
+          false
+        ]
+      ],
+      "wall_ms": 1441
+    },
+    {
+      "pass": 2,
+      "q": "How did the Farm Capital Investment Index move in October?",
+      "route": "abstain",
+      "mode": "llm",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "search_knowledge",
+          52.2,
+          false
+        ],
+        [
+          "gemini.generate",
+          6605.6,
+          false
+        ]
+      ],
+      "wall_ms": 6673
+    },
+    {
+      "pass": 2,
+      "q": "Which dealers have the lowest sales attainment?",
+      "route": "data",
+      "mode": "llm",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "get_dealer_performance",
+          52.6,
+          false
+        ],
+        [
+          "gemini.generate",
+          1922.4,
+          false
+        ],
+        [
+          "validator.answer",
+          0.3,
+          false
+        ]
+      ],
+      "wall_ms": 1996
+    },
+    {
+      "pass": 2,
+      "q": "Which dealers have aged inventory?",
+      "route": "abstain",
+      "mode": "llm",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "get_inventory_health",
+          46.5,
+          false
+        ],
+        [
+          "gemini.generate",
+          36264.7,
+          false
+        ]
+      ],
+      "wall_ms": 36334
+    },
+    {
+      "pass": 2,
+      "q": "Why is D0049 missing its target and what should we do?",
+      "route": "investigation",
+      "mode": "llm",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "get_dealer_performance",
+          40.7,
+          false
+        ],
+        [
+          "search_knowledge",
+          253.0,
+          false
+        ],
+        [
+          "evaluate_action",
+          15.8,
+          false
+        ],
+        [
+          "evaluate_action",
+          11.9,
+          false
+        ],
+        [
+          "gemini.generate",
+          3368.7,
+          false
+        ],
+        [
+          "validator.answer",
+          1.0,
+          false
+        ]
+      ],
+      "wall_ms": 3710
+    },
+    {
+      "pass": 2,
+      "q": "Why is D0037 missing its target and what should we do?",
+      "route": "investigation",
+      "mode": "llm",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "get_dealer_performance",
+          33.6,
+          false
+        ],
+        [
+          "search_knowledge",
+          69.7,
+          false
+        ],
+        [
+          "evaluate_action",
+          14.6,
+          false
+        ],
+        [
+          "evaluate_action",
+          12.3,
+          false
+        ],
+        [
+          "gemini.generate",
+          4850.9,
+          false
+        ],
+        [
+          "validator.answer",
+          0.9,
+          false
+        ]
+      ],
+      "wall_ms": 5008
+    },
+    {
+      "pass": 3,
+      "q": "What net farm income did USDA forecast for 2026?",
+      "route": "knowledge",
+      "mode": "llm",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "search_knowledge",
+          88.9,
+          false
+        ],
+        [
+          "gemini.generate",
+          10040.8,
+          false
+        ],
+        [
+          "validator.answer",
+          0.2,
+          false
+        ]
+      ],
+      "wall_ms": 10147
+    },
+    {
+      "pass": 3,
+      "q": "How did the Farm Capital Investment Index move in October?",
+      "route": "abstain",
+      "mode": "llm",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "search_knowledge",
+          111.2,
+          false
+        ],
+        [
+          "gemini.generate",
+          1728.3,
+          false
+        ]
+      ],
+      "wall_ms": 1856
+    },
+    {
+      "pass": 3,
+      "q": "Which dealers have the lowest sales attainment?",
+      "route": "data",
+      "mode": "llm",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "get_dealer_performance",
+          63.7,
+          false
+        ],
+        [
+          "gemini.generate",
+          7627.8,
+          false
+        ],
+        [
+          "validator.answer",
+          0.2,
+          false
+        ]
+      ],
+      "wall_ms": 7713
+    },
+    {
+      "pass": 3,
+      "q": "Which dealers have aged inventory?",
+      "route": "abstain",
+      "mode": "llm",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "get_inventory_health",
+          59.8,
+          false
+        ],
+        [
+          "gemini.generate",
+          1207.1,
+          false
+        ]
+      ],
+      "wall_ms": 1285
+    },
+    {
+      "pass": 3,
+      "q": "Why is D0049 missing its target and what should we do?",
+      "route": "investigation",
+      "mode": "llm",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.0,
+          false
+        ],
+        [
+          "get_dealer_performance",
+          35.6,
+          false
+        ],
+        [
+          "search_knowledge",
+          218.7,
+          false
+        ],
+        [
+          "evaluate_action",
+          15.8,
+          false
+        ],
+        [
+          "evaluate_action",
+          12.2,
+          false
+        ],
+        [
+          "gemini.generate",
+          4559.1,
+          false
+        ],
+        [
+          "validator.answer",
+          0.8,
+          false
+        ]
+      ],
+      "wall_ms": 4862
+    },
+    {
+      "pass": 3,
+      "q": "Why is D0037 missing its target and what should we do?",
+      "route": "investigation",
+      "mode": "llm",
+      "ok": true,
+      "steps": [
+        [
+          "router.classify",
+          0.1,
+          false
+        ],
+        [
+          "get_dealer_performance",
+          31.1,
+          false
+        ],
+        [
+          "search_knowledge",
+          152.1,
+          false
+        ],
+        [
+          "evaluate_action",
+          14.3,
+          false
+        ],
+        [
+          "evaluate_action",
+          13.2,
+          false
+        ],
+        [
+          "gemini.generate",
+          3490.2,
+          false
+        ],
+        [
+          "validator.answer",
+          0.9,
+          false
+        ]
+      ],
+      "wall_ms": 3725
+    }
+  ]
+}

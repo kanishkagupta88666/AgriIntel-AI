@@ -27,3 +27,6 @@ Four consecutive `scripts/gemini_smoke.py` and workflow calls returned 503 UNAVA
 - "What net farm income did USDA forecast for 2026?": route `knowledge`, mode `llm`, validator passed, answer quoted $158.4 billion and cited `usda_ers_farm_income_forecast#0000`.
 - "What was John Deere's third quarter 2026 revenue?": the model set `answerable=false`, giving route `abstain` with no evidence. A score threshold could not have done this (see the retrieval evaluation).
 Two questions are an existence check, not an accuracy result.
+
+## Update 2026-12-15 (session 2): persistent connection and end-to-end timings
+One shared server process (`mcp_server/client.py`, `ToolService`) replaces a server per investigation. No-LLM runs: warm wall median 26 ms, start-up 3.4 s once. Live `gemini-3.1-flash-lite`, 18 runs: warm median 4.3 s, max 36.3 s, model call over 99% of the time. Files: `evaluation/results/workflow_perf_*.json`. Lifecycle tests: reuse, cleanup, SIGKILL reconnect, concurrency, tool-error handling.
