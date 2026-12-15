@@ -55,3 +55,20 @@ def test_brief_uses_service_numbers_and_says_what_is_unavailable(root):
     text = morning_brief(SCOPE, root)
     assert "fixture-build-001" in text and "no forecast model published" in text
     assert f"{want['below']} of {want['with_target']} dealers" in text
+
+
+def test_hourly_tick_once_per_day_without_delivery(root, monkeypatch):
+    from automation.schedule import tick
+    from services.ops_store import default_path
+
+    monkeypatch.setenv("AGRIINTEL_DATA_ROOT", str(root))
+    tick(NOW.replace(hour=12))
+    assert not list((root / "ops").glob("brief-*"))
+    tick(NOW.replace(hour=15))
+    store = OpsStore(default_path())
+    history = store.notifications()
+    tick(NOW.replace(hour=16))
+    assert history == store.notifications()
+    assert all(n["channel"] == "local" for n in history)
+    brief, = (root / "ops").glob("brief-*")
+    assert "fixture-build-001" in brief.read_text() and "09:00:00" in brief.read_text()

@@ -91,7 +91,9 @@ def test_recommendation_is_withheld_when_validation_failed(root, monkeypatch):
 
 
 def test_a_validated_recommendation_goes_to_the_queue_and_is_decided_and_survives_restart(root, monkeypatch):
-    monkeypatch.setattr(copilot, "load_investigate", lambda: (lambda q, s, i: fixture_investigation()))
+    from tests.e2e.fixture_entry import investigate
+    current = investigate("review", Scope(as_of_date=date(2026, 10, 31)))
+    monkeypatch.setattr(copilot, "load_investigate", lambda: (lambda q, s, i: current))
     at = start(); at.radio[0].set_value("AI Copilot").run()
     at.text_input(key="question").set_value("q").run(); at.button(key="ask").click().run()
     at.button(key="send").click().run()
@@ -115,3 +117,35 @@ def test_inventory_charts_and_unavailable_analyses_are_shown_honestly(root):
     assert len(at.get("plotly_chart")) >= 4        # trend, ranking bar, heatmap, scatter
     out = " ".join(m.value for m in at.markdown)
     assert "CRM funnel:** not available" in out and "SHAP plot:** not available" in out
+
+
+def test_damaged_pointer_recovery(root):
+    pointer = root / "gold" / "active.json"
+    saved = pointer.read_text()
+    pointer.write_text('{"data_build_id":"broken","as_of_date":"bad"}')
+    app = start()
+    assert "snapshot pointer" in texts(app)
+    pointer.write_text(saved)
+    app.button[0].click().run()
+    assert not app.exception and metrics(app)["Retail revenue"]
+
+
+def test_previous_snapshot_cannot_enter_queue(root, monkeypatch):
+    monkeypatch.setattr(copilot, "load_investigate", lambda: lambda q, s, i: fixture_investigation())
+    at = start()
+    at.radio[0].set_value("AI Copilot").run()
+    at.text_input(key="question").set_value("review").run()
+    at.button(key="ask").click().run()
+    assert not at.exception and not any(b.key == "send" for b in at.button)
+
+
+def test_modified_proposal_is_locked_in_decision_center(root):
+    from services.ops_store import OpsStore
+    from tests.e2e.fixture_entry import investigate
+
+    rec = investigate("review", Scope(as_of_date=date(2026, 10, 31))).recommendation
+    OpsStore().record_decision("edit", rec, "modify", "manager", "change scope")
+    at = start()
+    at.radio[0].set_value("Decision & Impact").run()
+    assert not at.exception and "Approval locked" in texts(at)
+    assert next(b for b in at.button if b.label == "Approve").disabled

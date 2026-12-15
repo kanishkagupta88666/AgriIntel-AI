@@ -1,17 +1,15 @@
-# ui/ and the product layer (Agent 3)
-Purpose: the three workspaces (Command Center, AI Copilot, Decision & Impact) over one published snapshot. **Status: shell and components verified on labelled fixtures; not yet connected to real data.**
+# Commercial product workspaces
 
-| File | Role |
-|---|---|
-| `../app.py` | Streamlit entry. Three tabs, prototype disclosure, as-of line. Empty states until a snapshot and `investigate()` exist |
-| `charts.py` | C8 `render(ChartSpec, ToolResult) -> Figure`, `table_fallback`, `ChartError`. Line, bar (ranked) and scatter. The other five types in README section 15 are not built |
-| `components.py` | `kpi_row`, `trend_panel`, `priorities`, `copilot_panel`, `review_panel`, `scope_filters`, `fmt_value`. All take `contracts/models.py` types and compute no business number |
-| `snapshot.py` | Reads `gold/active.json` (C2), read-only. Null IDs or a missing file mean "not published" |
-| `theme.py` | Red/charcoal/neutral palette and the independent-prototype disclosure |
-| `../services/ops_store.py` | C9 decision store: SQLite at `$AGRIINTEL_DATA_ROOT/ops/ops.sqlite`, append-only, idempotent on `request_id`, README section 17 state machine |
-| `../.streamlit/config.toml` | Theme, usage statistics off |
+Run `python -m streamlit run app.py` from the repository root with the project environment active. Set `AGRIINTEL_DATA_ROOT` to the existing publication root. Use `python -m pytest tests/ui tests/services tests/contracts tests/e2e -q -rs` with Playwright and Chromium. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` for a system browser. Browser captures 01–09 in docs/screenshots use invented test records or empty states. Files 10–12 are earlier session evidence.
 
-**Inputs:** `ToolResult`, `ChartSpec`, `Recommendation`, `InvestigationResult`, `active.json`. **Outputs:** pages, Plotly figures, `ops.sqlite` rows.
-**Rules the tests enforce:** plotted values equal the result's rows; nulls stay gaps; forecasts are dashed and labelled; mixed units, wrong build, bad columns and tool errors are refused with a table fallback; no application file imports `tests/` or mentions `fixture_`; decisions can't be edited or deleted; a retry never makes a second action.
-**Verify:** `.venv/bin/python -m pytest tests/ui -q`; `AGRIINTEL_DATA_ROOT=$(mktemp -d) .venv/bin/streamlit run app.py` shows the empty states.
-**Fixtures:** `tests/ui/fixture_results.py` only (invented data, never loaded by the app).
+| Module | Responsibility and verification |
+| --- | --- |
+| app.py, theme.py, components.py | Shared filters, navigation, disclosure, KPI layout, exports and review controls. Check desktop and phone widths in tests/e2e. |
+| snapshot.py, data.py, health.py | Read active.json, read-only dimensions, C4 results and public manifests. Compare the last three completed months to independent SQL in tests/ui/test_data.py. A missing validation manifest means unknown status. |
+| pages.py, outlook.py | Observed commercial metrics and separate provisional dealer forecasts. Ranking uses C4 projected shortfall. The waterfall reconciles target less forecast to positive shortfall within cent rounding. SHAP excludes margin and base summary rows. Check model IDs and build before display. |
+| charts.py, charts_extra.py | Line, ranked bar, scatter, heatmap, funnel, SHAP, waterfall and before/after renderers. Shared ChartSpec accepts the first three. The others consume named columns. CRM still needs approved stage counts. CSV carries build identity. HTML requires Plotly CDN access. |
+| copilot.py | Discover agents.workflow.investigate, enforce timeout and label fallback. Unset AGRIINTEL_INVESTIGATE_ENTRY outside controlled tests. The invented browser answer exercises navigation only. |
+| services/ops_store.py | Append-only decisions, outcomes, feedback and notifications in ops/ops.sqlite. A modified decision stays locked across deferral until OpsStore.revalidate receives a verified result from a trusted evaluator for that edit. C5 evaluator wiring is pending. Feedback remains pending review. |
+| automation/ | Morning observations, policy alerts and scheduled runs. See [operations](../automation/README.md). Historical replay reads dealer aggregates with an earlier cutoff. It never dispatches or estimates causal uplift. |
+
+Only one immutable Gold build is allowed per request. No physical storage partitions, labels, model splits or publication responsibilities change here. CSV, figures and notifications are outputs for inspection. The application never trains models or writes analytical data.

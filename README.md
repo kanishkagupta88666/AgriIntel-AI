@@ -26,8 +26,8 @@
 | Chunking, embeddings, BM25, hybrid search | Missing: design document only | `docs/rag/RAG_DESIGN.md` |
 | MCP server and client, LangGraph, playbook | Missing | No code on any branch |
 | Live LLM answers | Missing: no Copilot yet. Gemini access is verified with one live call | `scripts/gemini_smoke.py` |
-| Chart engine (line, bar, scatter), decision store, app shell with three workspaces and components | Implemented and verified on labelled fixtures (session 1, `feat/product-engineering`). The running app shows "No snapshot published" and "Copilot not available" until real data exists. Not yet connected to the metric service or `investigate()`; the other five chart types, outcomes, Decision & Impact tracker and exports are missing | `ui/`, `services/ops_store.py`, `app.py`; 50 tests, see [ui/README.md](ui/README.md) |
-| Dashboard on real data, Decision & Impact, data health, alerts | Implemented and verified against independent SQL and in a browser (Playwright); Copilot waits for `investigate()` on `main`; forecasts, SHAP and funnel unavailable until their data exists. See `docs/sessions/2026-12-15_agent3_feat-product-engineering_session2-live-app.md` | `ui/`, `automation/`, `tests/e2e/` |
+| Product workspaces, charts, decisions and exports | Implemented and verified on labelled fixtures. All eight chart renderers are tested. CRM stage counts and the live feasibility evaluator remain blocked. See [product verification](ui/README.md). | `app.py`, `ui/`, `services/ops_store.py` |
+| Forecasts, Copilot, Data Health and monitoring | Partially implemented. Public C4 interface exercised with invented model artifacts. Published models and live C7 answers await integration verification. Read-only replay, scheduled briefing and local alerts implemented. Slack tested with a transport double. | [Operations](automation/README.md), [browser evidence](docs/screenshots/) |
 | Monitoring, Slack, deployment, CI | Missing | No code on any branch |
 
 Everything above is merged to `main` (`581099f`). Decisions: [docs/adr/](docs/adr/). Findings: [insights register](docs/INSIGHTS_REGISTER.md). Next step: [parallel launch plan](docs/plans/2026-12-13_parallel-launch.md).
@@ -1016,7 +1016,7 @@ The actual launch/build/test commands are intentionally not guessed. After audit
 
 Typical configuration categories include data/artifact paths, authorized LLM API credentials and model ID, cache limits/TTL, scheduler timezone and enablement, and optional Slack webhook URL. Confirm exact variable names from the implementation; never expose secrets in examples. Public data API keys are optional unless a selected source requires them.
 
-If the actual entry point is `app.py` and the relevant packages are installed, the conventional Streamlit launch is `python -m streamlit run app.py`. If the existing suite uses pytest, run `python -m pytest`. These are conditional examples, not verified launch instructions for the current checkout.
+Run `python -m streamlit run app.py` with the existing project environment and publication root. Verify with `python -m pytest tests/ui tests/services tests/contracts tests/e2e -q -rs`. Browser checks require Playwright and Chromium. Published-data checks skip explicitly when the snapshot is missing. See [product instructions](ui/README.md) and [scheduled monitoring and recovery](automation/README.md).
 
 **Verified commands (2026-12-13):**
 

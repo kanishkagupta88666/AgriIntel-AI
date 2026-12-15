@@ -54,9 +54,12 @@ def as_of_banner(build_id: str | None, as_of: date | None) -> None:
 def scope_filters(as_of: date, territories: list[str], dealers: list[str], families: list[str]) -> Scope:
     """Shared filters. Options come from the snapshot; 'All' means unfiltered."""
     pick = lambda title, opts, key: (None if (v := st.sidebar.selectbox(title, ["All", *opts], key=key)) == "All" else v)
+    st.sidebar.subheader("Market filters")
+    st.sidebar.caption("Apply across dashboard and Copilot")
     territory = pick("Territory", territories, "f_territory")
     dealer = pick("Dealer", dealers, "f_dealer")
     family = pick("Product family", families, "f_family")
+    st.sidebar.button("Reset filters", on_click=lambda: st.session_state.update(f_dealer="All", f_territory="All", f_family="All"))
     return Scope(as_of_date=as_of, territory_id=territory, dealer_id=dealer, product_family=family)
 
 
@@ -68,22 +71,27 @@ def kpi_row(result: ToolResult) -> None:
         empty_state("No data for this scope.")
         return
     row, cols = result.rows[0], result.columns
-    for st_col, col in zip(st.columns(len(cols)), cols):
-        st_col.metric(label(col.name), fmt_value(row[col.name], col.unit))
-    for w in result.warnings:
-        st.caption(f"⚠ {w}")
+    with st.container(key="kpis"):
+        for st_col, col in zip(st.columns(len(cols)), cols):
+            st_col.metric(label(col.name), fmt_value(row[col.name], col.unit))
+    if result.warnings:
+        with st.expander(f"Coverage notes ({len(result.warnings)})"):
+            for w in result.warnings:
+                st.caption(w)
 
 
-def trend_panel(spec: ChartSpec, result: ToolResult, expected_build_id: str | None = None) -> None:
+def trend_panel(spec: ChartSpec, result: ToolResult, expected_build_id: str | None = None, *, key=None) -> None:
     try:
         fig = render(spec, result, expected_build_id)
     except ChartError as e:
         st.error(f"Chart not drawn: {e}")
         st.dataframe(table_fallback(result))
         return
-    st.plotly_chart(fig, width="stretch")
+    st.plotly_chart(fig, width="stretch", key=key)
     if result.rows:
         with st.expander("Data table"):
+            export_buttons(key or "chart_" + spec.result_ref, result, fig)
+            st.json(spec.model_dump(), expanded=False)
             st.dataframe(table_fallback(result))
 
 
@@ -102,9 +110,9 @@ def select_dealer(dealer_id: str) -> None:
 
 def dealer_cards(result: ToolResult, limit: int = 3) -> None:
     """The dealers furthest behind target in the window: observations, not recommendations."""
-    ranked = [r for r in result.rows if r.get("retail_attainment") is not None][:limit]
+    ranked = [r for r in result.rows if r.get("retail_attainment") is not None and r["retail_attainment"] < 1][:limit]
     if not ranked:
-        empty_state("No dealer has a target in this window.")
+        empty_state("No dealer with a usable target is below plan in this window.")
         return
     for i, r in enumerate(ranked, 1):
         left, right = st.columns([5, 1])
@@ -117,7 +125,7 @@ def dealer_cards(result: ToolResult, limit: int = 3) -> None:
 def export_buttons(key: str, result: ToolResult, fig=None) -> None:
     """CSV of the table and HTML of the figure, both stamped with the build ID."""
     cols = st.columns(2)
-    cols[0].download_button("Download data (CSV)", table_fallback(result).to_csv(index=False),
+    cols[0].download_button("Download data (CSV)", table_fallback(result).assign(data_build_id=result.data_build_id, source_kind="synthetic enterprise").to_csv(index=False),
                             file_name=f"{key}_{result.data_build_id}.csv", mime="text/csv", key=f"csv_{key}")
     if fig is not None:
         cols[1].download_button("Download chart (HTML)", fig.to_html(include_plotlyjs="cdn"),
@@ -136,6 +144,8 @@ def health_panel(h) -> None:
     st.markdown(f"**Source:** {h.source_kind or 'unknown'} commercial records ({h.profile or 'unknown'} profile), "
                 f"{h.total_rows if h.total_rows is not None else 'unknown'} rows; generated {h.generated_at or 'unknown'}.")
     st.markdown("**Models and index:** " + "; ".join(f"{k}: {v or 'not available'}" for k, v in h.models.items()))
+    if h.row_counts:
+        st.dataframe([{"Table": name, "Rows": count} for name, count in h.row_counts.items()], hide_index=True)
     if h.public_documents is not None:
         st.markdown(f"**Genuine public sources:** {h.public_documents} documents"
                     + (f" ({h.public_documents_undated} undated)" if h.public_documents_undated else "")
@@ -177,12 +187,12 @@ def copilot_panel(res: InvestigationResult | None, stale: str | None = None) -> 
     st.markdown(res.answer)
     if not res.validation.passed:
         st.error("Evidence validation failed: " + "; ".join(res.validation.failures) + " The recommendation is withheld.")
-    for spec in res.chart_specs:
+    for i, spec in enumerate(res.chart_specs):
         source = res.results.get(spec.result_ref)
         if source is None:
             st.error(f"Chart '{spec.title}' needs result '{spec.result_ref}', which the answer does not include.")
             continue
-        trend_panel(spec, source)
+        trend_panel(spec, source, key=f"copilot_chart_{i}")
     if res.passages:
         st.subheader("Citations")
         for p in res.passages:
@@ -191,7 +201,7 @@ def copilot_panel(res: InvestigationResult | None, stale: str | None = None) -> 
     if res.evidence:
         with st.expander(f"Evidence ({len(res.evidence)})"):
             st.code("\n".join(f"{e.evidence_id}  {e.evidence_class}  {e.metric}  {e.source_kind}" for e in res.evidence))
-    if res.recommendation and res.validation.passed:
+    if res.recommendation and res.validation.passed and not stale:
         r = res.recommendation
         st.subheader("Recommendation")
         st.markdown(f"**{r.action_id}** for {', '.join(r.subject_ids)}: {r.rationale}  \nFeasibility: **{r.feasibility}** · "

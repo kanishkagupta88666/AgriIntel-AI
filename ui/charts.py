@@ -59,11 +59,11 @@ def _note(fig: go.Figure, text: str, y: float) -> None:
 def render(spec: ChartSpec, result: ToolResult, expected_build_id: str | None = None) -> go.Figure:
     cols = _check(spec, result, expected_build_id)
     fig = go.Figure()
-    fig.update_layout(title=spec.title, template="plotly_white", hovermode="x unified" if spec.chart_type == "line" else "closest",
-                      margin={"b": 90}, legend={"orientation": "h", "y": 1.1},
-                      meta={"data_build_id": result.data_build_id, "result_ref": spec.result_ref,
+    fig.update_layout(title=dict(text=spec.title, font_size=15, x=0.03), template="plotly_white", hovermode="x unified" if spec.chart_type == "line" else "closest",
+                      margin=dict(t=100, b=115, l=60, r=24), legend=dict(orientation="h", y=1.02, yanchor="bottom"), height=450,
+                      meta={"spec": spec.model_dump(), "data_build_id": result.data_build_id, "result_ref": spec.result_ref,
                             "evidence_ids": [e.evidence_id for e in result.evidence]})
-    _note(fig, f"Data build {result.data_build_id}. Synthetic data; independent prototype.", -0.18)
+    _note(fig, f"Synthetic data · independent prototype<br>Build {result.data_build_id}", -0.24)
     if not result.rows:
         _note(fig, "No data for this scope.", 0.55)
         fig.update_xaxes(visible=False)
@@ -72,11 +72,12 @@ def render(spec: ChartSpec, result: ToolResult, expected_build_id: str | None = 
 
     df = pd.DataFrame(result.rows, columns=[c.name for c in result.columns])
     unit = cols[spec.y[0]].unit
-    fig.update_xaxes(title=spec.x.replace("_", " "))
+    fig.update_xaxes(automargin=True, showgrid=False)
     fig.update_yaxes(title=spec.y[0].replace("_", " ") if len(spec.y) == 1 else (unit or ""))
-    if unit:
+    if unit and len(spec.y) == 1:
         fig.update_yaxes(title=f"{fig.layout.yaxis.title.text} ({unit})".strip())
 
+    fig.update_yaxes(automargin=True, gridcolor="#e6ebed")
     groups = [(None, df)] if not spec.series else list(df.groupby(spec.series, sort=False, dropna=False))
     if spec.chart_type == "bar":
         groups = [(k, g.sort_values(spec.y[0], ascending=spec.y[0] == "retail_attainment", na_position="last")) for k, g in groups]
@@ -86,7 +87,7 @@ def render(spec: ChartSpec, result: ToolResult, expected_build_id: str | None = 
     for key, g in groups:
         for col in spec.y:
             forecast = col in spec.forecast_columns
-            name = _label(col, cols, forecast) if key is None else (str(key) if len(spec.y) == 1 else f"{key} · {_label(col, cols, forecast)}")
+            name = _label(col, cols, forecast)
             if key is not None:
                 group = "Unspecified" if pd.isna(key) else str(key)
                 name = group if len(spec.y) == 1 and not forecast and not _is_plan(col) else f"{group} · {_label(col, cols, forecast)}"
@@ -95,12 +96,15 @@ def render(spec: ChartSpec, result: ToolResult, expected_build_id: str | None = 
             ys = [None if pd.isna(v) else float(v) for v in g[col]]
             xs = list(g[spec.x])
             hover = f"{name}<br>{spec.x}: %{{x}}<br>{col}: %{{y:,.2f}} {unit or ''}<extra></extra>"
+            if spec.chart_type == "scatter" and {"dealer_id", "product_family"} <= set(g.columns):
+                hover = "%{text}<br>" + hover
             if spec.chart_type == "line":
                 fig.add_trace(go.Scatter(x=xs, y=ys, name=name, mode="lines+markers", connectgaps=False,
                                          line={"color": colour, "dash": "dash" if forecast else "dot" if _is_plan(col) else "solid"},
                                          hovertemplate=hover))
             elif spec.chart_type == "scatter":
-                fig.add_trace(go.Scatter(x=xs, y=ys, name=name, mode="markers", marker={"color": colour},
+                fig.add_trace(go.Scatter(x=xs, y=ys, name=name, mode="markers",
+                                         text=(g.dealer_id + " · " + g.product_family).tolist() if {"dealer_id", "product_family"} <= set(g.columns) else None, marker={"color": colour},
                                          hovertemplate=hover))
             else:
                 fig.add_trace(go.Bar(x=xs, y=ys, name=name, marker={"color": colour,

@@ -71,6 +71,8 @@ def stale_reason(result: InvestigationResult, active_build_id: str | None) -> st
     if not active_build_id:
         return None
     builds = {r.data_build_id for r in result.results.values()}
+    if result.recommendation:
+        builds.add(result.recommendation.data_build_id)
     builds |= {e.data_build_id for e in result.evidence if not e.data_build_id.startswith("index:")}
     old = sorted(b for b in builds if b != active_build_id)
     return f"This answer used data build {', '.join(old)}; the published build is {active_build_id}. Re-run it." if old else None

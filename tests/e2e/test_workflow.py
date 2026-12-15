@@ -48,8 +48,10 @@ def test_full_workflow_and_persistence_across_reload_and_restart(page, root):
         page.get_by_text("Fixture answer").wait_for()
         page.get_by_text("Mode: deterministic_fallback").wait_for()
         page.locator(".js-plotly-plot").first.wait_for()                           # chart
+        page.get_by_text("Recommendation", exact=True).first.wait_for()
         assert page.get_by_text("Recommendation", exact=True).count() >= 1
         trace = page.get_by_text("Execution trace")
+        trace.first.wait_for()
         assert trace.count() == 1
         assert page.locator("details", has_text="Execution trace").first.get_attribute("open") is None   # collapsed
         shot(page, "02_copilot_answer_fixture")
@@ -83,12 +85,17 @@ def test_filters_are_consistent_across_panels_and_navigation(page, root):
         page.get_by_label("Territory").click()
         page.get_by_role("option", name="T02").click()
         page.get_by_text("territory=T02").first.wait_for()
+        from playwright.sync_api import expect
+        revenue = page.locator('[data-testid="stMetric"]', has_text="Retail revenue").first.locator('[data-testid="stMetricValue"]')
+        expect(revenue).not_to_have_text(before)
+        expect(revenue).not_to_be_empty()
         after = kpi(page, "Retail revenue")
         assert after != before and before == fmt_value(want["rev"], "USD")
         go(page, "AI Copilot")
         page.get_by_text("territory=T02").first.wait_for()                         # same scope in the Copilot
         go(page, "Command Center")
         page.get_by_text("territory=T02").first.wait_for()
+        expect(revenue).to_have_text(after)
         assert kpi(page, "Retail revenue") == after
 
 
@@ -113,3 +120,42 @@ def test_no_snapshot_shows_empty_states_in_every_workspace(page, tmp_path):
         page.get_by_text("Decision store not available").wait_for()
         assert "$" not in page.locator('[data-testid="stMain"]').inner_text()
         shot(page, "06_no_snapshot")
+
+
+def test_monitoring_replay_and_mobile(page, root):
+    with server(root) as url:
+        page.goto(url)
+        page.locator(".js-plotly-plot").first.wait_for()
+        page.get_by_text("Morning briefing and alerts", exact=True).click()
+        page.get_by_role("button", name="Prepare scoped briefing").click()
+        page.get_by_text("AgriIntel AI morning brief").first.wait_for()
+        page.get_by_text("Historical replay · observations only", exact=True).click()
+        page.get_by_role("button", name="Replay period").click()
+        page.get_by_text("Simulated history through").wait_for()
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.locator('[data-testid="stMain"]').evaluate("el => el.scrollTop = 0")
+        page.wait_for_timeout(700)
+        assert page.locator('[data-testid="stMain"]').evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        assert not page.locator('[data-testid="stException"]').count()
+        shot(page, "07_mobile_fixture")
+
+
+def test_chart_hover_export_and_provenance(page, root):
+    with server(root) as url:
+        page.goto(url)
+        plot = page.locator(".js-plotly-plot").first
+        plot.scroll_into_view_if_needed()
+        point = plot.locator(".scatterlayer .point").first
+        point.wait_for()
+        point.hover(force=True)
+        plot.locator(".hoverlayer").get_by_text("USD", exact=False).first.wait_for(timeout=5000)
+        shot(page, "08_hover_fixture")
+        page.get_by_text("Data table", exact=True).first.click()
+        with page.expect_download() as capture:
+            page.get_by_text("Download data (CSV)", exact=True).first.click()
+        download = capture.value
+        assert "fixture-build-001" in download.suggested_filename
+        assert "fixture-build-001" in download.path().read_text()
+        page.get_by_text("Data health and provenance", exact=True).click()
+        page.get_by_text("Independent validation", exact=True).first.wait_for()
+        shot(page, "09_provenance_fixture")

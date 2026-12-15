@@ -52,17 +52,17 @@ Last updated: 2026-12-15, after integrating the generator fix.
 ## Product and operations
 | ID | Requirement | Gate | Owner | Source | Status and evidence | Blocker |
 |---|---|---|---|---|---|---|
-| P-01 | Commercial Command Center, works without the LLM (5) | P0.5 | A3 | *`app.py`*, *`ui/`* | Missing | D-07 for real numbers |
-| P-02 | Chart engine, all eight chart types (15) | P0.4 first, P0.5 all | A3 | *`ui/charts.py`* | Missing | None |
-| P-03 | Copilot workspace with live charts and trace (5, 15) | P0.5 | A3 | *`ui/`* | Missing | A-05 |
-| P-04 | Decision & Impact Center (5) | P0.6 | A3 | *`ui/`* | Missing | P-05 |
-| P-05 | Human decisions and state machine (17) | P0.4 first, P0.6 all | A3 | *`services/ops_store.py`* | Missing | None |
-| P-06 | Outcomes and controlled feedback (18) | P0.6 | A3 | *`services/ops_store.py`* | Missing | P-05 |
-| P-07 | Historical replay (18, 19) | P1 | A3 with A1 | *`automation/`* | Missing | D-06 |
-| P-08 | Morning briefing and monitoring (19) | P0.7 | A3 | *`automation/`* | Missing | M-07, A-05 |
-| P-09 | Alerts: deduplication, escalation, history (19) | P0.7 | A3 | *`automation/`* | Missing | P-08 |
-| P-10 | Slack notifications (19) | P0.7 code, P1 live | A3 | *`automation/`* | Missing | **Project lead:** test workspace and webhook |
-| P-11 | Chart and data export (15) | P0.5 | A3 | *`ui/`* | Missing | P-02 |
+| P-01 | Commercial Command Center, works without the LLM (5) | P0.5 | A3 | `app.py`, `ui/` | UI tests and Playwright against independent fixture SQL | Recheck published build |
+| P-02 | Chart engine, all eight chart types (15) | P0.4 first, P0.5 all | A3 | `ui/charts.py` | Eight renderers tested in tests/ui/test_charts*.py | CRM stage counts and shared ChartSpec extension |
+| P-03 | Copilot workspace with live charts and trace (5, 15) | P0.5 | A3 | `ui/` | Fallback, trace, retry and stale checks tested | A-05 live workflow |
+| P-04 | Decision & Impact Center (5) | P0.6 | A3 | `ui/` | Queue, assignment, outcomes and history implemented | Live recommendation workflow |
+| P-05 | Human decisions and state machine (17) | P0.4 first, P0.6 all | A3 | `services/ops_store.py` | Fresh edit check and late retries tested in test_ops_store.py | A-09 trusted evaluator wiring |
+| P-06 | Outcomes and controlled feedback (18) | P0.6 | A3 | `services/ops_store.py` | Measured outcomes and pending-review feedback tested | No automatic retraining |
+| P-07 | Historical replay (18, 19) | P1 | A3 with A1 | `automation/` | Read-only as-of dealer replay verified in Chromium | Full outcome replay pending |
+| P-08 | Morning briefing and monitoring (19) | P0.7 | A3 | `automation/` | Hourly entry point and daily observation brief tested | Host scheduling and live investigations |
+| P-09 | Alerts: deduplication, escalation, history (19) | P0.7 | A3 | `automation/` | Local alerts, escalation and delivery ledger tested | Resolution lifecycle pending |
+| P-10 | Slack notifications (19) | P0.7 code, P1 live | A3 | `automation/` | At-most-once dispatch tested with transport doubles | Authorized test workspace and webhook |
+| P-11 | Chart and data export (15) | P0.5 | A3 | `ui/` | CSV download verified in Chromium, Plotly HTML generated | CRM result pending |
 | O-01 | Hosted deployment and durable storage (20) | P1 | Lead | *to decide* | Missing | **Project lead:** provider and budget |
 | O-02 | GitHub Actions CI (20, 23) | P0.8 | Lead | *`.github/workflows/`* | Missing | Linux lock file |
 | O-03 | Reliability: restart, failure and stale-data tests (20, 21.3) | P0.8 | All | *`tests/e2e/`* | Missing | P-01 |

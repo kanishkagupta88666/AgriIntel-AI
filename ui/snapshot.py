@@ -25,7 +25,7 @@ def load_active(root: Path | None = None) -> ActivePointer | None:
     path = (root or data_root()) / "gold" / "active.json"
     try:
         raw = json.loads(path.read_text())
-    except (FileNotFoundError, json.JSONDecodeError):
+    except FileNotFoundError:
         return None
     if not raw.get("data_build_id") or not raw.get("as_of_date"):
         return None

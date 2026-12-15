@@ -46,10 +46,12 @@ def with_window(scope: Scope) -> Scope:
 
 def kpis(scope: Scope, root: Path | None = None) -> ToolResult:
     """One row: retail revenue, target, attainment and dealer counts for the window. Projected shortfall is not here:
-    it needs the forecast model, which is not published."""
+    it belongs to the separate rolling forecast window."""
     scope = with_window(scope)
     sales = metrics.get_sales_metrics(scope, "total", root=root)
     perf = metrics.get_dealer_performance(scope, root=root)
+    if sales.data_build_id != perf.data_build_id:
+        raise ValueError("Published snapshot changed during KPI calculation")
     tot = sales.rows[0] if sales.rows else {}
     with_target = [r for r in perf.rows if r["retail_attainment"] is not None]
     cols = [Column(name="retail_revenue_usd", type="number", unit="USD"),
@@ -68,7 +70,7 @@ def kpis(scope: Scope, root: Path | None = None) -> ToolResult:
 
 def trend(scope: Scope, root: Path | None = None) -> ToolResult:
     """Monthly retail revenue and target: 12 complete months, then the target months after as_of. Months after as_of have
-    a target and a null actual; there is no forecast series until a forecast model is published."""
+    a target and a null actual; dealer forecasts use a separate three-month horizon."""
     end = last_complete_month_end(scope.as_of_date)
     start = add_months(end.replace(day=1), -(TREND_MONTHS - 1))
     stop = _month_end(add_months(scope.as_of_date.replace(day=1), HORIZON_MONTHS))
