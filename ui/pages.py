@@ -147,25 +147,35 @@ def command_center(active, scope: Scope) -> None:
 # ------------------------------------------------------------------------------------------------ Copilot
 def copilot_workspace(active, scope: Scope, store: OpsStore | None) -> None:
     invest = copilot.load_investigate()
+    st.caption(_scope_line(scope))
+    with st.container(key="questions"):
+        st.subheader("Start an investigation")
+        for i, (slot, q) in enumerate(zip(st.columns(3), SUGGESTED)):
+            slot.button(q, key=f"sugg_{i}", width="stretch", on_click=lambda q=q: st.session_state.update(question=q))
+        question = st.text_input("Ask a question", key="question", placeholder="Ask about a dealer, territory or market signal")
+        submit = st.button("Ask", key="ask", type="primary", disabled=invest is None)
     if invest is None:
         copilot_panel(None)
         return
-    st.caption(_scope_line(scope))
-    st.caption("Routes that need company metrics may abstain in this build; an abstention states why. The backend returns "
-               "finished answers (no token streaming), so progress is shown from the returned trace.")
-    for i, q in enumerate(SUGGESTED):
-        st.button(q, key=f"sugg_{i}", on_click=lambda q=q: st.session_state.update(question=q))
-    question = st.text_input("Ask a question", key="question")
-    outcome = None
-    if st.button("Ask", key="ask") or st.session_state.pop("retry", False):
-        with st.status("Running the workflow: route, retrieve, answer, validate", expanded=True) as status:
-            outcome = copilot.run(question, scope)
+    retry = st.session_state.pop("retry", False)
+    if submit or retry:
+        with st.status("Investigation in progress", expanded=True) as status:
+            progress = st.empty()
+            outcome = copilot.run(question, scope, investigate=invest, on_progress=progress.text)
+            progress.empty()
             status.update(label={"ok": f"Finished in {outcome.elapsed_s:.1f} s", "timeout": "Timed out",
                                  "error": "Failed", "unavailable": "Unavailable"}[outcome.status],
                           state="complete" if outcome.status == "ok" else "error")
         st.session_state["last_outcome"] = (question, scope.model_dump_json(), outcome)
         if outcome.status == "ok":
-            st.session_state.setdefault("history", []).append((question, outcome.result.route, outcome.result.mode))
+            st.session_state.setdefault("history", []).append((question, outcome.result, scope.model_dump_json()))
+    if st.session_state.get("history"):
+        with st.expander("Conversation history · this session"):
+            for i, (query, answer, filters) in reversed(list(enumerate(st.session_state["history"]))):
+                st.button(query, key=f"recall_{i}", on_click=lambda q=query: st.session_state.update(question=q))
+                st.caption(f"{answer.mode} · {answer.route} · {_scope_line(Scope.model_validate_json(filters))}")
+                if answer is not st.session_state["last_outcome"][2].result:
+                    st.write(answer.answer)
     last = st.session_state.get("last_outcome")
     if last is None:
         empty_state("Ask a question to start an investigation.")
@@ -188,16 +198,12 @@ def copilot_workspace(active, scope: Scope, store: OpsStore | None) -> None:
             and scope_json == scope.model_dump_json() and res.recommendation.data_build_id == active.data_build_id):
         pid = proposal_id_for(res.recommendation)
         nonce = st.session_state.setdefault(f"sub_{pid}", uuid.uuid4().hex[:8])
-        if st.button("Send to Decision & Impact", key="send"):
+        if st.button("Send to Decision & Impact", key="send", type="primary"):
             try:
                 store.submit(f"ui-submit-{pid}-{nonce}", res.recommendation, "copilot")
                 st.success("Added to the approval queue.")
             except (IllegalTransition, ValueError) as e:
                 st.info(str(e))
-    if st.session_state.get("history"):
-        with st.expander("Saved investigations (this session)"):
-            for h in st.session_state["history"]:
-                st.markdown(f"- {h[0]} · route {h[1]} · mode {h[2]}")
 
 
 # ------------------------------------------------------------------------------------------------ Decision & Impact
@@ -214,6 +220,11 @@ def decision_center(store: OpsStore | None, build_id=None) -> None:
     if not props:
         empty_state("No proposals yet. A validated Copilot recommendation can be sent here.")
         return
+    with st.container(key="workflow_counts"):
+        for slot, (name, states) in zip(st.columns(4), [
+                ("Awaiting review", {"Proposed"}), ("Deferred", {"Deferred"}),
+                ("Assigned or approved", {"Approved", "InProgress"}), ("Outcome review", {"Completed", "OutcomeReview"})]):
+            slot.metric(name, sum(p.to_state in states for p in props))
     st.subheader("Approval queue and action tracker")
     if message := st.session_state.pop("decision_saved", None):
         st.success(message)
@@ -298,6 +309,13 @@ def decision_center(store: OpsStore | None, build_id=None) -> None:
             st.error(str(e))
     for f in store.feedback(pid):
         st.caption(f"Feedback ({f.status}) {f.rating}: {f.comment}" + (f" · proposed: {f.proposed_change}" if f.proposed_change else ""))
+    with st.expander("Related alerts and notifications"):
+        notices = [n for subject in rec.subject_ids for n in store.notifications(subject)
+                   if n["data_build_id"] == rec.data_build_id]
+        if notices:
+            st.dataframe(notices, hide_index=True)
+        else:
+            st.caption("No alerts for these subjects on this build.")
     st.subheader("Decision history")
     for h in store.history(pid):
         st.markdown(f"- {h.decided_at.isoformat(timespec='seconds')} · **{h.event}** {h.from_state} → {h.to_state} · {h.actor_role}"

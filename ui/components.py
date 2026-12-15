@@ -201,11 +201,20 @@ def copilot_panel(res: InvestigationResult | None, stale: str | None = None) -> 
             when = p.published_on.isoformat() if p.published_on else "date not stated"
             st.markdown(f"- [{p.title}]({p.url}), {p.publisher}, {when} (public source)")
     if res.evidence:
+        st.subheader("Supporting evidence")
+        for card, record in zip(st.columns(min(3, len(res.evidence))), res.evidence):
+            with card.container(border=True):
+                st.caption(f"{record.evidence_class} · {record.source_kind}")
+                st.write((record.metric or record.doc_id or "Source").replace("_", " "))
+                if record.value is not None:
+                    st.write(fmt_value(record.value, record.unit) if isinstance(record.value, (int, float)) else str(record.value))
+                st.caption(f"{record.scope.as_of_date} · {record.model_id or record.data_build_id}")
         with st.expander(f"Evidence ({len(res.evidence)})"):
             st.code("\n".join(f"{e.evidence_id}  {e.evidence_class}  {e.metric}  {e.source_kind}" for e in res.evidence))
     if res.recommendation and res.validation.passed and not stale:
         r = res.recommendation
         st.subheader("Recommendation")
+        st.caption("Human review required · no action has been executed")
         st.markdown(f"**{r.action_id}** for {', '.join(r.subject_ids)}: {r.rationale}  \nFeasibility: **{r.feasibility}** · "
                     f"owner role: {r.owner_role}" + (f" · unresolved approvals: {', '.join(r.unresolved_approvals)}"
                                                       if r.unresolved_approvals else ""))
@@ -235,7 +244,7 @@ def review_panel(rec: Recommendation | None, store: OpsStore | None, actor_role:
     nonce = st.session_state.setdefault(f"nonce_{pid}", uuid.uuid4().hex[:8])
     for col, (name, event) in zip(st.columns(4), (("Approve", "approve"), ("Reject", "reject"), ("Defer", "defer"), ("Modify", "modify"))):
         blocked = not open_ or (event == "approve" and (pending or rec.feasibility == "infeasible"))
-        if col.button(name, key=f"{event}_{pid}", disabled=blocked):
+        if col.button(name, type="primary" if event == "approve" else "secondary", width="stretch", key=f"{event}_{pid}", disabled=blocked):
             try:
                 d = store.record_decision(f"ui-{pid}-{event}-{nonce}", rec, event, actor_role, reason,
                                           next_review_date=review if event == "defer" else None)

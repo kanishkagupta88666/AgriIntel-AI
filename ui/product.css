@@ -81,3 +81,9 @@
 .stApp .st-key-forecast_status [data-testid=stMetricValue] {font-size:15px;color:var(--ai-warning)}
 .stApp .st-key-forecast_status [data-testid=stElementContainer] {width:fit-content}
 .stApp .st-key-forecast_status [data-testid=stMetricLabel] {margin:0}
+.stApp .st-key-questions {padding:16px;background:white;border:1px solid var(--ai-line)}
+.st-key-questions [data-testid=stColumn] button {height:100%;min-height:64px;text-align:left;justify-content:start}
+.stApp [data-testid=stStatusWidget] {font-family:Roboto,Arial,sans-serif}
+.stApp [data-testid=stVerticalBlockBorderWrapper] {border-radius:var(--ai-radius)}
+.stApp .st-key-workflow_counts [data-testid=stMetric] {border-bottom:3px solid var(--ai-charcoal)}
+.stApp .st-key-workflow_counts [data-testid=stColumn]:first-child [data-testid=stMetric] {border-color:var(--ai-red)}

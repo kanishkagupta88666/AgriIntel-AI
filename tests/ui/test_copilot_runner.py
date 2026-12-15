@@ -46,3 +46,16 @@ def test_entry_point_comes_from_the_environment_and_a_missing_one_is_none(monkey
     assert copilot.load_investigate().__name__ == "join"
     monkeypatch.setenv("AGRIINTEL_INVESTIGATE_ENTRY", "os.path:nothing_here")
     assert copilot.load_investigate() is None
+
+
+def test_progress_uses_only_emitted_messages_and_retains_final_contract():
+    received = []
+
+    def backend(q, scope, incident, *, on_progress):
+        on_progress("Fetching evidence")
+        return fixture_investigation()
+
+    out = copilot.run("why", SCOPE, investigate=backend, on_progress=received.append)
+    assert received == ["Fetching evidence"] and out.result == fixture_investigation()
+    copilot.run("why", SCOPE, investigate=lambda *args: fixture_investigation(), on_progress=received.append)
+    assert received == ["Fetching evidence"]
