@@ -1,6 +1,10 @@
 # Changelog
 Maintained by the integration lead on `main` (see CLAUDE.md, Parallel ownership).
 
+## 2026-12-15 (snapshot publisher)
+### Added
+- Gold DuckDB snapshot publisher (Agent 1): validates first, read-only build folder, atomic `active.json`, `is_historical_receipt` flag.
+
 ## 2026-12-15 (generator fix)
 ### Fixed
 - Synthetic generator 1a.2 (Agent 1): persistent engine-hour usage, held transfers, `days_at_dealer`, targets through the forecast horizon. Dev build passes validation on three seeds.

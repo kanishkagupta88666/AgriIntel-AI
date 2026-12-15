@@ -51,6 +51,13 @@ The 2 skips are the optional public market table, which is not part of a synthet
 - **Agent 3, decision store `d15b3f6`:** a modified proposal can be approved without the fresh feasibility check README section 17 requires; a retried deferral fails after its review date.
 - **Agent 2, retrieval `87d6965`:** works on the real corpus (20 of 20 tests), and the index rebuilds to the same ID. But 6 real-corpus tests fail or error in any checkout without the downloaded documents, which would break the suite on `main`. Exact NumPy search instead of FAISS is allowed by README "FAISS or exact cosine".
 
+## Second integration: snapshot publisher (`87f35ae`)
+- **Logic:** the validator must exit 0 first. Then tables load into a staging warehouse, row counts are reconciled with the Parquet files and the manifest, files are made read-only, the folder is moved into place, and `active.json` is replaced atomically. A published build ID is never overwritten.
+- **Independent check:** opened the published warehouse read-only. 0 rows differ from my own seed-42 build across all 19 tables. `is_historical_receipt` marks exactly the 321 pre-history receipts ($64,337,355.67), in-period wholesale is $1,446,324,363.21, and a write attempt is refused.
+- **Agent's measurements:** 276,683 rows, 8,663,040 bytes, 1.33 s, 120 MB peak.
+- **Tests after merge:** 154 passed, 4 skipped; 158 passed with the downloaded files.
+- **Open, lead:** `active.json` has no route for Agent 2's `index_id`, and the manifest doesn't record the validator's commit.
+
 ## Next steps
 1. Agent 1: merge `main`, then generate and validate the interview profile (session 2).
 2. Agents 2 and 3: fix the findings above; the lead then reviews again for merge.
