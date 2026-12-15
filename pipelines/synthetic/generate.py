@@ -27,7 +27,7 @@ import pyarrow.parquet as pq
 
 from pipelines.synthetic import inventory, validation
 
-GENERATOR_VERSION = "1a.2"
+GENERATOR_VERSION = "1a.3"
 
 
 def day(s: str) -> int:
@@ -319,16 +319,19 @@ def build(cfg: dict) -> dict:
     members = [[d for d in range(D) if d_terr[d] == tr] for tr in range(len(TERRITORIES))]
     sold_hist = np.zeros((W, D, F))  # retail units per week, dealer and family: the transfer trigger
 
-    def add_opp(c, d, p, created, close_day, won):
-        oid = len(opps)
+    def new_opp(c, d, p, created):
         opps.append((c, d, p, created, int(round(list_cents[p] * esc(created) * gc.uniform(0.97, 1.06)))))
-        path = ["lead", "quote", "negotiation"] if won else ["lead"] + (["quote"] if gc.random() < 0.8 else []) + (["negotiation"] if gc.random() < 0.4 else [])
-        inner = np.sort(gc.integers(created, max(close_day, created + 1), len(path) - 1)) if len(path) > 1 else []
-        for seq, (stg, dt) in enumerate(zip(path + ["won" if won else "lost"], [created, *inner, close_day]), 1):
+        return len(opps) - 1
+
+    def write_events(oid, created, path, last_day, terminal=None):
+        """Stage events from `created` to `last_day`; `terminal` ('won' or 'lost') is written on `last_day`.
+        Events after the end of history are not recorded: the opportunity is still open (censored)."""
+        inner = np.sort(gc.integers(created, max(last_day, created + 1), len(path) - 1)) if len(path) > 1 else []
+        names, days = (path + [terminal], [created, *inner, last_day]) if terminal else (path, [created, *inner])
+        for seq, (stg, dt) in enumerate(zip(names, days), 1):
             if dt > END:
-                break  # still open at the end of history (censored)
+                break
             stages.append((oid, int(dt), stg, seq))
-        return oid
 
     def pick_customer(d, f, t):
         pool = cust_by_dealer[d] if gs.random() < 0.9 else cust_by_terr[d_terr[d]]
@@ -337,6 +340,56 @@ def build(cfg: dict) -> dict:
             return None
         w = c_acres[pool] * c_aff[pool, f]
         return int(gs.choice(pool, p=w / w.sum()))
+
+    # --- CRM first: opportunities are created going forward, with outcomes unknown at creation (generator 1a.3).
+    # Latent outcome per opportunity: won (a purchase attempt at the close day), lost, stale (stops moving, never
+    # closes) or open (negotiating at the end of history). A won opportunity may slip: its close day is pushed out.
+    # Sales volume stays calibrated to `lam` because creation rate = demand `lag` weeks ahead / win probability.
+    lag, burn = cfg["crm_demand_lag_weeks"], cfg["crm_burn_in_weeks"]
+    p_win = cfg["crm_win_probability"]
+    mix_lost, mix_stale = cfg["crm_nonwin_mix"]["lost"], cfg["crm_nonwin_mix"]["stale"]
+    scheduled = [[] for _ in range(W)]   # close week -> won-intent opportunities
+    opp_outcome = {"won_intent": 0, "lost": 0, "stale": 0, "open": 0, "slipped": 0}
+    for cw in range(-burn, W):
+        cs = START + 7 * cw
+        rate = lam[min(max(cw + lag, 0), W - 1)] * (1 - cfg["walk_in_sale_fraction"]) / p_win
+        cnt = gc.poisson(rate * gc.gamma(4, 0.25, (D, F)))
+        for d, f in zip(*np.nonzero(cnt)):
+            for _ in range(cnt[d, f]):
+                created = max(cs + int(gc.integers(0, 7)), START)
+                if created > END:
+                    continue
+                c = pick_customer(d, f, created)
+                if c is None:
+                    continue
+                ids, pw = dprod[d, f]
+                p = int(gc.choice(ids, p=pw))
+                oid = new_opp(c, d, p, created)
+                u = gc.random()
+                if u < p_win:
+                    cycle = int(np.clip(14 + gc.gamma(2.5, 22), 14, 220))
+                    if gc.random() < cfg["crm_slip_probability"]:
+                        cycle += int(gc.integers(*cfg["crm_slip_extra_days"]))
+                        opp_outcome["slipped"] += 1
+                    close = created + cycle
+                    opp_outcome["won_intent"] += 1
+                    if close > END:  # won after the end of history: open now
+                        write_events(oid, created, ["lead", "quote"] + (["negotiation"] if gc.random() < 0.85 else []), END)
+                    else:
+                        scheduled[(close - START) // 7].append((oid, c, d, f, p, close, created))
+                    continue
+                v = gc.random()
+                if v < mix_lost:
+                    path = ["lead"] + (["quote"] if gc.random() < 0.8 else []) + (["negotiation"] if gc.random() < 0.4 else [])
+                    write_events(oid, created, path, created + int(gc.integers(14, 150)), "lost")
+                    opp_outcome["lost"] += 1
+                elif v < mix_lost + mix_stale:
+                    last = created + int(gc.integers(5, 60))
+                    write_events(oid, created, ["lead"] + (["quote"] if gc.random() < 0.6 else []), last)
+                    opp_outcome["stale"] += 1
+                else:
+                    write_events(oid, created, ["lead", "quote", "negotiation"], created + int(gc.integers(30, 200)))
+                    opp_outcome["open"] += 1
 
     for w in range(W):
         ws = int(wk_start[w])
@@ -373,44 +426,53 @@ def build(cfg: dict) -> dict:
                     hold_until[u] = t_tr + int(gt.integers(hold_lo, hold_hi + 1))
                     moves.append((u, t_tr, "transfer", src, dst, ("TR", n_transfer)))
                     n_transfer += 1
-        # demand and retail
-        counts = gs.poisson(lam[w] * gs.gamma(4, 0.25, (D, F)))
-        for d, f in zip(*np.nonzero(counts)):
-            for _ in range(counts[d, f]):
-                t = int(min(ws + gs.integers(0, 7), we))
-                c = pick_customer(d, f, t)
-                if c is None:
+        # demand and retail: purchase attempts come from won-intent opportunities closing this week, plus walk-ins
+        intents = [("opp", x) for x in scheduled[w]]
+        walk = gs.poisson(lam[w] * cfg["walk_in_sale_fraction"] * gs.gamma(4, 0.25, (D, F)))
+        for d, f in zip(*np.nonzero(walk)):
+            for _ in range(walk[d, f]):
+                tw = int(min(ws + gs.integers(0, 7), we))
+                c = pick_customer(d, f, tw)
+                if c is not None:
+                    intents.append(("walk", (-1, c, d, f, None, tw, None)))
+        for kind, (oid, c, d, f, want_p, t, created) in intents:
+            if kind == "opp":
+                t = min(t, we)
+                if not active(np.array([c]), t)[0]:  # customer churned before the deal closed
+                    write_events(oid, created, ["lead", "quote"], t, "lost")
                     continue
-                for _ in range(gs.poisson(cfg["lost_opportunities_per_demand"])):
-                    cr = max(t - int(gc.integers(7, 90)), START, int(c_reg[c]))
-                    ids, pw = dprod[d, f]
-                    add_opp(c, d, int(gc.choice(ids, p=pw)), cr, cr + int(gc.integers(14, 120)), False)
-                avail = [u for u in stock[d, f] if U_recv[u] < ws and hold_until.get(u, 0) <= t]
-                if not avail:  # stockout: demand becomes a lost opportunity
-                    ids, pw = dprod[d, f]
-                    add_opp(c, d, int(gc.choice(ids, p=pw)), max(t - int(gc.integers(7, 60)), START, int(c_reg[c])), t, False)
-                    continue
-                u = min(avail, key=lambda u: U_recv[u]) if gs.random() < 0.4 else avail[gs.integers(len(avail))]
-                stock[d, f].remove(u)
-                p = U_prod[u]
-                price = int(round(list_cents[p] * esc(t)))
-                disc = int(round(price * min(0.22, gs.uniform(0.02, 0.07) + 0.025 * (t - U_recv[u]) / 180)))
-                fin = bool(gs.random() < np.clip(0.6 - 0.04 * (macro_rate[w_mo[w]] - 2), 0.2, 0.8))
-                opp = -1
-                if gs.random() >= cfg["walk_in_sale_fraction"]:
-                    cr = max(t - int(gc.integers(14, 120)), START, int(c_reg[c]))
-                    opp = add_opp(c, d, p, cr, t, True)
-                sold_hist[w, d, f] += 1
-                sales.append((u, d, c, t, price - disc, disc, fin, opp))
-                moves.append((u, t, "retail", d, None, ("RS", len(sales) - 1)))
-                # optional trade-in of the customer's oldest active same-family unit (leaves the dataset)
-                same = [o for o in cust_owned[c] if fam_idx[U_prod[own[o][0]]] == f and own[o][2] < t]
-                if same and gs.random() < cfg["trade_in_probability"]:
-                    o = min(same, key=lambda o: own[o][2])
-                    own[o][3] = t
-                    cust_owned[c].remove(o)
-                own.append([u, c, t, -1, "new_retail"])
-                cust_owned[c].append(len(own) - 1)
+            avail = [u for u in stock[d, f] if U_recv[u] < ws and hold_until.get(u, 0) <= t]
+            exact = [u for u in avail if U_prod[u] == want_p] if kind == "opp" else []
+            link = oid
+            if kind == "opp" and not avail:     # stockout: the opportunity is lost
+                write_events(oid, created, ["lead", "quote", "negotiation"], t, "lost")
+                continue
+            pool = exact or avail
+            if kind == "walk" and not pool:
+                continue
+            u = min(pool, key=lambda u: U_recv[u]) if gs.random() < 0.4 else pool[gs.integers(len(pool))]
+            stock[d, f].remove(u)
+            p = U_prod[u]
+            price = int(round(list_cents[p] * esc(t)))
+            disc = int(round(price * min(0.22, gs.uniform(0.02, 0.07) + 0.025 * (t - U_recv[u]) / 180)))
+            fin = bool(gs.random() < np.clip(0.6 - 0.04 * (macro_rate[w_mo[w]] - 2), 0.2, 0.8))
+            if kind == "opp":
+                if U_prod[u] != want_p:        # the customer changed specification: the CRM record follows the unit sold
+                    o_ = opps[oid]
+                    opps[oid] = (o_[0], o_[1], U_prod[u], o_[3], o_[4])
+                    opp_outcome["product_changed"] = opp_outcome.get("product_changed", 0) + 1
+                write_events(oid, created, ["lead", "quote"] + (["negotiation"] if gc.random() < 0.85 else []), t, "won")
+            sold_hist[w, d, f] += 1
+            sales.append((u, d, c, t, price - disc, disc, fin, link))
+            moves.append((u, t, "retail", d, None, ("RS", len(sales) - 1)))
+            # optional trade-in of the customer's oldest active same-family unit (leaves the dataset)
+            same = [o for o in cust_owned[c] if fam_idx[U_prod[own[o][0]]] == f and own[o][2] < t]
+            if same and gs.random() < cfg["trade_in_probability"]:
+                o = min(same, key=lambda o: own[o][2])
+                own[o][3] = t
+                cust_owned[c].remove(o)
+            own.append([u, c, t, -1, "new_retail"])
+            cust_owned[c].append(len(own) - 1)
         # replenishment orders (planning view, capacity and supply constrained)
         need = np.ceil(planned_8wk(w) * d_cover[:, None] - np.array([[len(stock[d, f]) for f in range(F)] for d in range(D)]))
         need = np.where(carried, np.maximum(need, 0), 0)

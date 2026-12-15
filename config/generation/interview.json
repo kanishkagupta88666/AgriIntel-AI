@@ -24,7 +24,10 @@
     "2026": 0.97
   },
   "transfer_probability": 0.3,
-  "transfer_hold_days": [4, 21],
+  "transfer_hold_days": [
+    4,
+    21
+  ],
   "transfer_dest_cover_weeks": 6,
   "transfer_target_cover_weeks": 10,
   "transfer_source_cover_weeks": 20,
@@ -33,12 +36,24 @@
   "adjustment_rate_per_unit_year": 0.004,
   "trade_in_probability": 0.5,
   "walk_in_sale_fraction": 0.08,
-  "lost_opportunities_per_demand": 0.6,
   "service_visits_per_unit_year": 0.5,
   "parts_lines_per_service": 1.6,
   "counter_parts_per_unit_year": 0.35,
   "shop_supply_purchases_per_customer_year": 0.4,
   "upgrade_purchases_per_unit_year": 0.03,
   "annual_price_escalation": 0.04,
-  "forecast_horizon_months": 3
+  "forecast_horizon_months": 3,
+  "crm_win_probability": 0.3,
+  "crm_demand_lag_weeks": 9,
+  "crm_burn_in_weeks": 24,
+  "crm_nonwin_mix": {
+    "lost": 0.5,
+    "stale": 0.3,
+    "open": 0.2
+  },
+  "crm_slip_probability": 0.25,
+  "crm_slip_extra_days": [
+    30,
+    90
+  ]
 }
