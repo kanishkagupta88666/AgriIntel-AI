@@ -92,8 +92,9 @@ def check_label_windows(df: pd.DataFrame, horizon_months: int, label_col: str,
 def check_split_assignment(df: pd.DataFrame, horizon_months: int, split_col: str = "split",
                            as_of_col: str = "as_of", partitions=DEFAULT_PARTITIONS,
                            data_end: str = HISTORY_END) -> CheckResult:
-    expected = assign_split(df[as_of_col], horizon_months, partitions, data_end)
-    bad = df[df[split_col] != expected].assign(expected_split=expected)
+    expected = pd.Series(assign_split(df[as_of_col], horizon_months, partitions, data_end).to_numpy(), index=df.index)
+    wrong = df[split_col].to_numpy() != expected.to_numpy()
+    bad = df[wrong].assign(expected_split=expected.to_numpy()[wrong])
     return _res("leakage.split_purged_by_outcome_window", bad,
                 "split must be determined by the full outcome window; crossing windows purged")
 

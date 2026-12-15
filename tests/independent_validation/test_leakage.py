@@ -123,3 +123,13 @@ def test_unplanned_target_detected_by_truncation_and_target_check(tables):
     assert k.status == "fail" and k.n_violations == 1
     assert check_targets_known_at_origin(rows.assign(as_of=pd.Timestamp("2022-01-31")),
                                          t["sales_target"]).status == "pass"
+
+
+@pytest.mark.parametrize("index", [None, [10, 11, 12, 13]])
+def test_split_check_passes_a_correct_frame(index):
+    # Regression: under pandas 3 an empty selection .assign(Series) adopted the Series index and false-failed.
+    as_of = pd.to_datetime(["2023-03-31", "2024-06-30", "2025-03-31", "2026-06-30"])
+    df = pd.DataFrame({"as_of": as_of}, index=index)
+    df["split"] = assign_split(df["as_of"], 3).to_numpy()
+    r = check_split_assignment(df, 3)
+    assert r.status == "pass", r.message
