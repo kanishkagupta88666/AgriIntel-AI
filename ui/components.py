@@ -4,6 +4,7 @@ Empty or failed inputs render an explicit state: no snapshot, no result, no data
 """
 import json
 import uuid
+from typing import Callable
 from datetime import date, timedelta
 
 import streamlit as st
@@ -32,7 +33,7 @@ def fmt_value(value, unit: str | None) -> str:
 
 
 def label(name: str) -> str:
-    return name.replace("_", " ").capitalize()
+    return name.removesuffix("_usd").replace("_", " ").capitalize()
 
 
 def disclosure() -> None:
@@ -54,13 +55,9 @@ def scope_filters(as_of: date, territories: list[str], dealers: list[str], famil
     """Shared filters. Options come from the snapshot; 'All' means unfiltered."""
     pick = lambda title, opts, key: (None if (v := st.sidebar.selectbox(title, ["All", *opts], key=key)) == "All" else v)
     territory = pick("Territory", territories, "f_territory")
-    selected = st.session_state.get("selected_subject")
-    dealer_opts = ["All", *dealers]
-    dealer = st.sidebar.selectbox("Dealer", dealer_opts, key="f_dealer",
-                                  index=dealer_opts.index(selected) if selected in dealer_opts else 0)
+    dealer = pick("Dealer", dealers, "f_dealer")
     family = pick("Product family", families, "f_family")
-    return Scope(as_of_date=as_of, territory_id=territory, dealer_id=None if dealer == "All" else dealer,
-                 product_family=family)
+    return Scope(as_of_date=as_of, territory_id=territory, dealer_id=dealer, product_family=family)
 
 
 def kpi_row(result: ToolResult) -> None:
@@ -90,6 +87,64 @@ def trend_panel(spec: ChartSpec, result: ToolResult, expected_build_id: str | No
             st.dataframe(table_fallback(result))
 
 
+def unavailable_tile(label_: str, reason: str) -> None:
+    st.metric(label_, "Unavailable", help=reason)
+    st.caption(f"{label_}: {reason}")
+
+
+def select_dealer(dealer_id: str) -> None:
+    """Callback: carry a dealer into the shared filters and open the Copilot with a question about it."""
+    st.session_state["selected_subject"] = dealer_id
+    st.session_state["f_dealer"] = dealer_id
+    st.session_state["workspace"] = "AI Copilot"
+    st.session_state["question"] = f"Why is dealer {dealer_id} below its sales target and what should we do?"
+
+
+def dealer_cards(result: ToolResult, limit: int = 3) -> None:
+    """The dealers furthest behind target in the window: observations, not recommendations."""
+    ranked = [r for r in result.rows if r.get("retail_attainment") is not None][:limit]
+    if not ranked:
+        empty_state("No dealer has a target in this window.")
+        return
+    for i, r in enumerate(ranked, 1):
+        left, right = st.columns([5, 1])
+        left.markdown(f"**{i:02d} · {r['dealer_id']}** ({r['territory_id']}) · attainment "
+                      f"{fmt_value(r['retail_attainment'], 'ratio')} · gap {fmt_value(r['realized_gap_usd'], 'USD')}  \n"
+                      f"_Observed {r['period_start']} to {r['period_end']}, build `{result.data_build_id}`, synthetic_")
+        right.button("Investigate", key=f"inv_{r['dealer_id']}", on_click=select_dealer, args=(r["dealer_id"],))
+
+
+def export_buttons(key: str, result: ToolResult, fig=None) -> None:
+    """CSV of the table and HTML of the figure, both stamped with the build ID."""
+    cols = st.columns(2)
+    cols[0].download_button("Download data (CSV)", table_fallback(result).to_csv(index=False),
+                            file_name=f"{key}_{result.data_build_id}.csv", mime="text/csv", key=f"csv_{key}")
+    if fig is not None:
+        cols[1].download_button("Download chart (HTML)", fig.to_html(include_plotlyjs="cdn"),
+                                file_name=f"{key}_{result.data_build_id}.html", mime="text/html", key=f"html_{key}")
+
+
+def health_panel(h) -> None:
+    if h is None:
+        empty_state("No snapshot published, so there is no data health to report.")
+        return
+    a, b, c = st.columns(3)
+    a.metric("Data build", h.build_id)
+    b.metric("As of", str(h.as_of_date), help=f"{h.history_start} to {h.history_end}")
+    b.caption(f"{h.freshness_days} days old" + (" · STALE" if h.stale else ""))
+    c.metric("Independent validation", h.validation_status, help=h.validated_by or "")
+    st.markdown(f"**Source:** {h.source_kind or 'unknown'} commercial records ({h.profile or 'unknown'} profile), "
+                f"{h.total_rows if h.total_rows is not None else 'unknown'} rows; generated {h.generated_at or 'unknown'}.")
+    st.markdown("**Models and index:** " + "; ".join(f"{k}: {v or 'not available'}" for k, v in h.models.items()))
+    if h.public_documents is not None:
+        st.markdown(f"**Genuine public sources:** {h.public_documents} documents"
+                    + (f" ({h.public_documents_undated} undated)" if h.public_documents_undated else "")
+                    + (f", {h.public_series} market series" if h.public_series is not None else "")
+                    + ". Kept separate from the synthetic records above.")
+    for lim in h.limitations:
+        st.caption(f"Limitation: {lim}")
+
+
 def priorities(recs: list[Recommendation]) -> None:
     """Ranked priority cards. Clicking one stores its subject so the other workspaces inherit the scope."""
     if not recs:
@@ -106,7 +161,7 @@ def priorities(recs: list[Recommendation]) -> None:
         st.caption(f"Selected: {s}. Filters and the Copilot start from this subject.")
 
 
-def copilot_panel(res: InvestigationResult | None) -> None:
+def copilot_panel(res: InvestigationResult | None, stale: str | None = None) -> None:
     if res is None:
         empty_state("Copilot not available: no investigation has run (it needs a published snapshot and the agent workflow).")
         return
@@ -114,9 +169,14 @@ def copilot_panel(res: InvestigationResult | None) -> None:
         st.warning("Mode: deterministic_fallback. No live model answered this; it is not an AI result.")
     else:
         st.caption("Mode: llm")
+    st.caption(f"Route: {res.route}")
+    if stale:
+        st.warning(stale)
+    if res.route == "abstain":
+        st.info("This build could not answer the question, and says why:")
     st.markdown(res.answer)
     if not res.validation.passed:
-        st.error("Validation failed: " + "; ".join(res.validation.failures))
+        st.error("Evidence validation failed: " + "; ".join(res.validation.failures) + " The recommendation is withheld.")
     for spec in res.chart_specs:
         source = res.results.get(spec.result_ref)
         if source is None:
@@ -131,6 +191,12 @@ def copilot_panel(res: InvestigationResult | None) -> None:
     if res.evidence:
         with st.expander(f"Evidence ({len(res.evidence)})"):
             st.code("\n".join(f"{e.evidence_id}  {e.evidence_class}  {e.metric}  {e.source_kind}" for e in res.evidence))
+    if res.recommendation and res.validation.passed:
+        r = res.recommendation
+        st.subheader("Recommendation")
+        st.markdown(f"**{r.action_id}** for {', '.join(r.subject_ids)}: {r.rationale}  \nFeasibility: **{r.feasibility}** · "
+                    f"owner role: {r.owner_role}" + (f" · unresolved approvals: {', '.join(r.unresolved_approvals)}"
+                                                      if r.unresolved_approvals else ""))
     with st.expander(f"Execution trace ({len(res.trace)} calls)", expanded=False):
         st.code(json.dumps([t.model_dump() for t in res.trace], indent=2, default=str), language="json")
 

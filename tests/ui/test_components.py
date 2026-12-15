@@ -117,14 +117,16 @@ def test_snapshot_pointer_with_null_ids_or_missing_file_is_not_available(tmp_pat
     assert load_active(tmp_path).data_build_id == "b1"
 
 
-def test_the_app_with_no_snapshot_says_so_and_shows_no_numbers(tmp_path, monkeypatch):
+def test_the_app_with_no_snapshot_says_so_in_every_workspace_and_shows_no_numbers(tmp_path, monkeypatch):
     monkeypatch.setenv("AGRIINTEL_DATA_ROOT", str(tmp_path))
     at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
     assert not at.exception
-    out = texts(at)
-    assert "No snapshot published" in out and "Copilot not available" in out
-    assert "Independent prototype" in out and not at.metric
-    assert len(at.tabs) == 3
+    assert "No snapshot published" in texts(at) and "Independent prototype" in texts(at)
+    assert at.radio[0].options == ["Command Center", "AI Copilot", "Decision & Impact"]
+    for name, expect in (("AI Copilot", "Copilot not available"), ("Decision & Impact", "Decision store not available")):
+        at.radio[0].set_value(name).run()
+        assert not at.exception and expect in texts(at)
+    assert not at.metric
 
 
 def test_application_code_never_imports_tests_or_fixtures():

@@ -36,8 +36,12 @@ def _check(spec: ChartSpec, result: ToolResult, expected_build_id: str | None) -
     return cols
 
 
+def _is_plan(name: str) -> bool:
+    return "target" in name
+
+
 def _label(name: str, cols: dict[str, Column], forecast: bool) -> str:
-    return name.replace("_", " ") + (" (forecast)" if forecast else "")
+    return name.replace("_", " ") + (" (forecast)" if forecast else " (plan)" if _is_plan(name) else "")
 
 
 def _note(fig: go.Figure, text: str, y: float) -> None:
@@ -83,7 +87,7 @@ def render(spec: ChartSpec, result: ToolResult, expected_build_id: str | None = 
             hover = f"{name}<br>{spec.x}: %{{x}}<br>{col}: %{{y:,.2f}} {unit or ''}<extra></extra>"
             if spec.chart_type == "line":
                 fig.add_trace(go.Scatter(x=xs, y=ys, name=name, mode="lines+markers", connectgaps=False,
-                                         line={"color": colour, "dash": "dash" if forecast else "solid"},
+                                         line={"color": colour, "dash": "dash" if forecast else "dot" if _is_plan(col) else "solid"},
                                          hovertemplate=hover))
             elif spec.chart_type == "scatter":
                 fig.add_trace(go.Scatter(x=xs, y=ys, name=name, mode="markers", marker={"color": colour},

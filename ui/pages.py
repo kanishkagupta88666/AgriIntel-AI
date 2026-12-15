@@ -1,0 +1,217 @@
+"""The three workspaces. Each function renders one page from shared services; none computes a business number."""
+import uuid
+from datetime import date, datetime, timezone
+
+import streamlit as st
+
+from contracts.models import ChartSpec, Column, Scope, ToolResult
+from services.metrics import ScopeError, SnapshotUnavailable
+from services.ops_store import IllegalTransition, OpsStore, RequestConflict, proposal_id_for
+from ui import copilot, data, health
+from ui.charts import ChartError, render
+from ui.components import (copilot_panel, dealer_cards, empty_state, export_buttons, fmt_value, health_panel, kpi_row,
+                           review_panel, trend_panel, unavailable_tile)
+
+SUGGESTED = ["Which dealers are furthest behind their sales target?", "What is the outlook for the tractor market?",
+             "Why is a dealer below target and what should we do?"]
+
+
+@st.cache_data(show_spinner=False, max_entries=64)
+def _cached(fn_name: str, scope_json: str, build_id: str):
+    return getattr(data, fn_name)(Scope.model_validate_json(scope_json))
+
+
+def _get(fn_name: str, scope: Scope, build_id: str) -> ToolResult | None:
+    try:
+        return _cached(fn_name, scope.model_dump_json(), build_id)
+    except (ScopeError, SnapshotUnavailable, ValueError) as e:
+        st.error(f"{fn_name} unavailable for this scope: {e}")
+        return None
+
+
+def _scope_line(scope: Scope) -> str:
+    parts = [f"{k.replace('_id', '')}={v}" for k, v in scope.model_dump(exclude={"as_of_date"}).items() if v]
+    return f"Scope: US · as of {scope.as_of_date} · " + (", ".join(parts) or "all dealers and products")
+
+
+# ------------------------------------------------------------------------------------------------ Command Center
+def command_center(active, scope: Scope) -> None:
+    build = active.data_build_id
+    st.caption(_scope_line(scope))
+    start, end = data.window(scope.as_of_date)
+    st.subheader(f"Headline: {start:%b %Y} to {end:%b %Y} (last 3 complete months)")
+    k = _get("kpis", scope, build)
+    if k is not None:
+        kpi_row(k)
+        unavailable_tile("Projected shortfall", "no forecast model is published, so no forecast or shortfall is shown")
+    tr = _get("trend", scope, build)
+    if tr is not None:
+        st.subheader("Retail revenue: actual vs target")
+        spec = ChartSpec(chart_type="line", title="Monthly retail revenue (observed) vs target (plan)", result_ref="trend",
+                         x="period_start", y=["retail_revenue_usd", "target_retail_usd"])
+        trend_panel(spec, tr, build)
+        try:
+            export_buttons("trend", tr, render(spec, tr, build))
+        except ChartError:
+            pass
+        st.caption("Months after the as-of date show the target only: targets are plans, not results. "
+                   "Forecast: unavailable until a forecast model is published.")
+    d = _get("dealers", scope, build)
+    if d is not None:
+        st.subheader("Dealers furthest behind target")
+        dealer_cards(d)
+        st.subheader("Dealer comparison")
+        ranked = ToolResult(data_build_id=d.data_build_id, columns=[c for c in d.columns if c.name in ("dealer_id", "retail_attainment", "realized_gap_usd")],
+                            rows=[{k: r[k] for k in ("dealer_id", "retail_attainment", "realized_gap_usd")} for r in d.rows],
+                            evidence=d.evidence)
+        metric = st.radio("Rank dealers by", ["realized_gap_usd", "retail_attainment"], horizontal=True, key="rank_by")
+        bar = ChartSpec(chart_type="bar", title=f"Dealers by {metric.replace('_', ' ')} (observed)", result_ref="dealers",
+                        x="dealer_id", y=[metric])
+        trend_panel(bar, ranked, build)
+        export_buttons("dealers", d)
+    inv = _get("inventory", scope, build)
+    with st.expander("Inventory health"):
+        if inv is not None:
+            from ui.charts import table_fallback
+            st.dataframe(table_fallback(inv))
+            for w in inv.warnings:
+                st.caption(f"⚠ {w}")
+            export_buttons("inventory", inv)
+    with st.expander("Data health and provenance"):
+        health_panel(health.load())
+
+
+# ------------------------------------------------------------------------------------------------ Copilot
+def copilot_workspace(active, scope: Scope, store: OpsStore | None) -> None:
+    invest = copilot.load_investigate()
+    if invest is None:
+        copilot_panel(None)
+        return
+    st.caption(_scope_line(scope))
+    st.caption("Routes that need company metrics may abstain in this build; an abstention states why. The backend returns "
+               "finished answers (no token streaming), so progress is shown from the returned trace.")
+    for i, q in enumerate(SUGGESTED):
+        st.button(q, key=f"sugg_{i}", on_click=lambda q=q: st.session_state.update(question=q))
+    question = st.text_input("Ask a question", key="question")
+    outcome = None
+    if st.button("Ask", key="ask") or st.session_state.pop("retry", False):
+        with st.status("Running the workflow: route, retrieve, answer, validate", expanded=True) as status:
+            outcome = copilot.run(question, scope)
+            status.update(label={"ok": f"Finished in {outcome.elapsed_s:.1f} s", "timeout": "Timed out",
+                                 "error": "Failed", "unavailable": "Unavailable"}[outcome.status],
+                          state="complete" if outcome.status == "ok" else "error")
+        st.session_state["last_outcome"] = (question, scope.model_dump_json(), outcome)
+        if outcome.status == "ok":
+            st.session_state.setdefault("history", []).append((question, outcome.result.route, outcome.result.mode))
+    last = st.session_state.get("last_outcome")
+    if last is None:
+        empty_state("Ask a question to start an investigation.")
+        return
+    q, scope_json, out = last
+    if out.status in ("timeout", "error", "unavailable"):
+        st.error(out.message)
+        st.button("Retry", key="retry_btn", on_click=lambda: st.session_state.update(retry=True))
+        return
+    if scope_json != scope.model_dump_json():
+        st.warning("The filters changed after this answer was produced. Ask again to use the new scope.")
+    res = out.result
+    st.markdown(f"**Question:** {q}")
+    with st.expander("Workflow progress", expanded=False):
+        for t in res.trace:
+            st.markdown(f"- `{t.tool}` {t.duration_ms:.0f} ms" + (f" · error: {t.error}" if t.error else ""))
+    copilot_panel(res, copilot.stale_reason(res, active.data_build_id))
+    if res.recommendation and res.validation.passed and store is not None:
+        pid = proposal_id_for(res.recommendation)
+        nonce = st.session_state.setdefault(f"sub_{pid}", uuid.uuid4().hex[:8])
+        if st.button("Send to Decision & Impact", key="send"):
+            try:
+                store.submit(f"ui-submit-{pid}-{nonce}", res.recommendation, "copilot")
+                st.success("Added to the approval queue.")
+            except (IllegalTransition, ValueError) as e:
+                st.info(str(e))
+    if st.session_state.get("history"):
+        with st.expander("Saved investigations (this session)"):
+            for h in st.session_state["history"]:
+                st.markdown(f"- {h[0]} · route {h[1]} · mode {h[2]}")
+
+
+# ------------------------------------------------------------------------------------------------ Decision & Impact
+LIFECYCLE = {"Approved": [("assign_owner", "Assign owner and start")], "InProgress": [("complete", "Record simulated completion"), ("cancel", "Cancel")],
+             "Completed": [("review_outcome", "Open outcome review")], "OutcomeReview": [("close", "Close")],
+             "Rejected": [("close", "Close")], "Cancelled": [("close", "Close")], "Deferred": [("reassess", "Reassess")]}
+
+
+def decision_center(store: OpsStore | None) -> None:
+    if store is None:
+        empty_state("Decision store not available: no snapshot is published, so no recommendation can be reviewed.")
+        return
+    props = store.proposals()
+    if not props:
+        empty_state("No proposals yet. A validated Copilot recommendation can be sent here.")
+        return
+    st.subheader("Approval queue and action tracker")
+    st.dataframe([{"proposal": p.proposal_id, "action": p.recommendation.action_id, "subjects": ", ".join(p.recommendation.subject_ids),
+                   "state": p.to_state, "owner": p.owner or "", "last change": p.decided_at.isoformat(timespec="minutes"),
+                   "build": p.data_build_id} for p in props])
+    pick = st.selectbox("Proposal", [p.proposal_id for p in props], key="proposal",
+                        format_func=lambda i: next(f"{p.recommendation.action_id} · {', '.join(p.recommendation.subject_ids)} · {p.to_state}"
+                                                   for p in props if p.proposal_id == i))
+    cur = next(p for p in props if p.proposal_id == pick)
+    rec, pid, state = cur.recommendation, cur.proposal_id, cur.to_state
+    if state in ("Proposed",):
+        review_panel(rec, store, "regional_manager")
+    else:
+        st.markdown(f"**{rec.action_id}** for {', '.join(rec.subject_ids)} · state **{state}** · feasibility {rec.feasibility}  \n{rec.rationale}")
+    nonce = st.session_state.setdefault(f"nonce_{pid}", uuid.uuid4().hex[:8])
+    owner = why = ""
+    if LIFECYCLE.get(state):
+        if state == "Approved":
+            owner = st.text_input("Owner (for assignment)", key=f"owner_{pid}")
+        why = st.text_input("Note", key=f"why_{pid}")
+    for event, label in LIFECYCLE.get(state, []):
+        if st.button(label, key=f"{event}_{pid}"):
+            try:
+                store.advance(f"ui-{pid}-{event}-{nonce}", pid, event, "regional_manager", why or label, owner=owner or None)
+                st.rerun()
+            except (IllegalTransition, ValueError, RequestConflict) as e:
+                st.error(str(e))
+    if state == "OutcomeReview":
+        st.markdown("**Record the measured outcome** (simulated before/after observation)")
+        c = st.columns(4)
+        metric = c[0].text_input("Metric", key=f"om_{pid}", value=rec.outcome_metric or "")
+        base = c[1].number_input("Baseline", key=f"ob_{pid}", value=0.0, format="%.4f")
+        follow = c[2].number_input("Follow-up", key=f"of_{pid}", value=0.0, format="%.4f")
+        unit = c[3].text_input("Unit", key=f"ou_{pid}")
+        if st.button("Save outcome", key=f"osave_{pid}"):
+            try:
+                store.record_outcome(f"ui-out-{pid}-{nonce}", pid, metric, base, follow, unit, date.today(),
+                                     rec.outcome_horizon_days or 30, "analyst", why or "recorded in the UI")
+                st.rerun()
+            except (IllegalTransition, ValueError, RequestConflict) as e:
+                st.error(str(e))
+    outs = store.outcomes(pid)
+    if outs:
+        st.subheader("Outcomes (before / after)")
+        for o in outs:
+            st.markdown(f"{o.metric}: {o.baseline_value:g} → {o.follow_up_value:g} {o.unit} (change {o.change:+g}) · observed "
+                        f"{o.observed_on} · horizon {o.horizon_days} days  \n_{o.basis}_")
+        chart = ToolResult(data_build_id=rec.data_build_id, columns=[Column(name="phase", type="string"), Column(name="value", type="number", unit=outs[0].unit or None)],
+                           rows=[{"phase": "before", "value": outs[-1].baseline_value}, {"phase": "after", "value": outs[-1].follow_up_value}])
+        trend_panel(ChartSpec(chart_type="bar", title="Before and after (simulated observation)", result_ref="outcome", x="phase", y=["value"]), chart)
+    st.subheader("Feedback")
+    rating = st.radio("Was this recommendation useful?", ["helpful", "not_helpful"], horizontal=True, key=f"rate_{pid}")
+    comment = st.text_input("Why", key=f"fc_{pid}")
+    change = st.text_input("Proposed ranking change (optional; reviewed before any use)", key=f"fch_{pid}")
+    if st.button("Submit feedback", key=f"fsave_{pid}"):
+        try:
+            store.record_feedback(f"ui-fb-{pid}-{nonce}", pid, "regional_manager", rating, comment, change or None)
+            st.success("Saved for review. It does not change any ranking by itself.")
+        except (IllegalTransition, ValueError, RequestConflict) as e:
+            st.error(str(e))
+    for f in store.feedback(pid):
+        st.caption(f"Feedback ({f.status}) {f.rating}: {f.comment}" + (f" · proposed: {f.proposed_change}" if f.proposed_change else ""))
+    st.subheader("Decision history")
+    for h in store.history(pid):
+        st.markdown(f"- {h.decided_at.isoformat(timespec='seconds')} · **{h.event}** {h.from_state} → {h.to_state} · {h.actor_role}"
+                    + (f" · {h.reason}" if h.reason else "") + (f" · review at {h.next_review_at.isoformat(timespec='minutes')}" if h.next_review_at else "")
+                    + (f" · owner {h.owner}" if h.owner else ""))
