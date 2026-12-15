@@ -13,6 +13,6 @@ Contract: C6 in [docs/INTERFACE_CONTRACTS.md](../docs/INTERFACE_CONTRACTS.md). D
 
 **Current build** (2026-12-15, this machine): `idx_d0a3b968a3e3`, 1,190 chunks, 21 documents, 384 dimensions, 2,762,673 bytes, 41.9 s, peak RSS about 570 MB.
 
-**Verify:** `.venv/bin/python -m pytest tests/rag -q` (20 tests; 8 use invented `fixture_*` data and an offline fixture embedder, 6 use the real corpus and BGE).
+**Verify:** `.venv/bin/python -m pytest tests/rag -q` (23 tests; 8 use invented `fixture_*` data and an offline fixture embedder, 6 use the real corpus and BGE).
 
-**Not yet built:** abstention threshold and evaluation (task 2), MCP wrapper (task 3).
+**Evaluation:** [docs/rag/RETRIEVAL_EVALUATION.md](../docs/rag/RETRIEVAL_EVALUATION.md). **Abstention:** deliberately not a score threshold in `search()` (scores overlap). **Not yet built:** MCP wrapper (task 3).

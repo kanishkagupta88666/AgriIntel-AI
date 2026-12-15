@@ -83,6 +83,15 @@ class KnowledgeIndex:
         return [{"row": r, "score": fused[r], "cosine": cosine.get(r), "bm25": bm25_score.get(r)}
                 for r in ordered]
 
+    def published_on(self, doc_id: str) -> date | None:
+        row = int(np.flatnonzero(self.frame["doc_id"].to_numpy() == doc_id)[0])
+        return self._published[row]
+
+    def vector_top_cosine(self, query: str, knowledge_as_of: date, categories=None) -> float:
+        """Highest cosine between the query and any eligible chunk; 0.0 if none is eligible."""
+        rows = self._eligible(knowledge_as_of, categories)
+        return float((self.vectors[rows] @ self.embedder.encode_query(query)).max()) if len(rows) else 0.0
+
     def search(self, query: str, knowledge_as_of: date, categories=None, k: int = 5,
                mode: str = "hybrid") -> list[RetrievedPassage]:
         if k < 1:
