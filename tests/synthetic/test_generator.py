@@ -106,8 +106,6 @@ def test_seasonality_and_supply_constraint_present(tables):
 
 # --- regression tests for the first independent validation run (P0.1, docs/INTERFACE_CONTRACTS.md C0)
 
-@pytest.mark.xfail(strict=True, reason="known defect C0.2: hours are drawn independently per visit. "
-                   "strict: once the generator is fixed this must be un-marked")
 def test_engine_hours_never_decrease_for_a_unit(tables):
     s = tables["service_record"].dropna(subset=["engine_hours"])
     s = s.sort_values(["unit_id", "service_date"], kind="stable")

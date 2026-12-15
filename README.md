@@ -825,12 +825,12 @@ Small test sets have coarse resolution: e.g., 15/15 is needed to meet a 98% targ
 
 ### 22.3 Verified results
 
-Measured on 2026-12-13 (Apple M4, 16 GB, Python 3.11.15). Details: [audit](docs/sessions/2026-12-13_integration-lead_main_p0.1-audit.md) [integration launch](docs/sessions/2026-12-13_integration-lead_main_integration-launch.md), [baseline](docs/sessions/2026-12-13_integration-lead_main_integrated-baseline.md) and [validator approval](docs/sessions/2026-12-15_integration-lead_main_validator-approval.md) reports.
+Measured on 2026-12-13 (Apple M4, 16 GB, Python 3.11.15). Details: [audit](docs/sessions/2026-12-13_integration-lead_main_p0.1-audit.md) [integration launch](docs/sessions/2026-12-13_integration-lead_main_integration-launch.md), [baseline](docs/sessions/2026-12-13_integration-lead_main_integrated-baseline.md), [validator approval](docs/sessions/2026-12-15_integration-lead_main_validator-approval.md) and [generator fix integration](docs/sessions/2026-12-15_integration-lead_main_generator-fix-integration.md) reports.
 
 | Measurement | Status |
 | --- | --- |
-| Integration suite on `main` (`581099f`) | 138 passed, 4 skipped (they need downloaded files), 1 expected failure (engine hours) |
-| Same suite where the files are present (`AgriIntel-RAG`) | 142 passed, **0 skipped**, 1 expected failure |
+| Integration suite on `main` (generator fix integrated, 2026-12-15) | 148 passed, 4 skipped (they need downloaded files), 0 expected failures |
+| Same suite where the files are present | 152 passed, **0 skipped** |
 | Actual generated row counts and historical coverage | Dev only: 276,683 rows, 2022-01-01 to 2026-10-31 (targets to 2027-01-01). Build `syn-dev-s42-v1a.2-7ed5833cc9`, written and checked 2026-12-15 |
 | Generation reproducibility | Same seed and config gave identical checksums for 19 of 19 tables |
 | Independent validation of the dev dataset | **Passed** 2026-12-15 on generator 1a.2: 189 passed, 0 failed, 0 warnings, 2 skipped, for seeds 42, 7 and 2026 (earlier build 1a.1: 184 passed, 4 failed) |
@@ -998,7 +998,7 @@ If the actual entry point is `app.py` and the relevant packages are installed, t
 **Verified commands (2026-12-13):**
 
 ```bash
-.venv/bin/python -m pytest tests -q -rxs     # 138 passed, 4 skipped, 1 xfailed; in AgriIntel-RAG: 142 passed, 1 xfailed
+.venv/bin/python -m pytest tests -q -rxs     # 148 passed, 4 skipped; 152 passed where the downloaded files are present
 .venv/bin/python scripts/gemini_smoke.py     # one live call; exits 2 if no key
 .venv/bin/python -m validation.run --data-dir ../AgriIntel-Data/data/bronze/synthetic/dev   # exits 1: the dataset is not validated
 ```
