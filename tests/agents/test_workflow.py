@@ -80,7 +80,12 @@ class NoKeyTests(unittest.TestCase):
         self.assertEqual(tools.count("evaluate_action"), 2)       # ACT-03 and ACT-10 are compared
         self.assertEqual(r.recommendation.subject_ids, ["D0049"])
         self.assertIn(r.recommendation.action_id, ("ACT-03", "ACT-10"))
-        self.assertTrue(set(r.recommendation.evidence_ids) <= {e.evidence_id for e in r.results["get_dealer_performance"].evidence})
+        from services import metrics
+        dealer = SCOPE.model_copy(update={"dealer_id": "D0049"})
+        known = {e.evidence_id for res in (metrics.get_dealer_performance(dealer), metrics.predict_dealer_risk(dealer))
+                 for e in res.evidence if e.scope.dealer_id == "D0049"}
+        self.assertTrue(r.recommendation.evidence_ids)
+        self.assertTrue(set(r.recommendation.evidence_ids) <= known)  # every cited ID is a real service evidence ID
         self.assertNotEqual(r.recommendation.feasibility, "infeasible")
 
     def test_unknown_dealer_is_an_error_not_a_made_up_answer(self):

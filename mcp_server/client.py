@@ -141,6 +141,11 @@ class ToolSession:
         self.data_build_id = self.data_build_id or result.data_build_id
         return result
 
+    async def explain(self, prediction_id: str, top: int = 5) -> ToolResult:
+        out = await self.call("explain_prediction", prediction_id=prediction_id, top=top,
+                              expected_build_id=self.data_build_id)
+        return ToolResult.model_validate(out)
+
     async def evaluate_action(self, action_id: str, scope: Scope) -> dict:
         return await self.call("evaluate_action", action_id=action_id, scope=scope.model_dump(mode="json"),
                                expected_build_id=self.data_build_id)

@@ -2,8 +2,8 @@
 
 Thin wrappers only: tools call the retriever, the metric service and the playbook and define no metrics
 of their own. Registered: search_knowledge, get_sales_metrics, get_dealer_performance, get_inventory_health,
-evaluate_action. NOT registered (their services don't exist yet, stand-ins are not allowed):
-predict_dealer_risk, explain_prediction, rank_risks and the P0.5 to P0.6 tools.
+predict_dealer_risk, rank_risks, explain_prediction, evaluate_action. NOT registered (no service yet, stand-ins
+are not allowed): forecast_demand, compare_dealers, find_trade_candidates, simulate_scenario.
 """
 from datetime import date
 
@@ -71,6 +71,28 @@ def get_inventory_health(scope: dict, aging_days: int = 180, floorplan_days: int
     """Latest weekly stock per dealer and family: aged and floorplan-exposed units, months-of-supply proxy."""
     return _service_call(metrics.get_inventory_health, scope, expected_build_id, aging_days=aging_days,
                          floorplan_days=floorplan_days)
+
+
+@mcp.tool
+def predict_dealer_risk(scope: dict, expected_build_id: str | None = None) -> dict:
+    """Per dealer: 3-month miss-risk probability, forecast revenue with an 80% interval, target, projected shortfall
+    (max(target - point forecast, 0)) and expected shortfall. Model output on synthetic data, not an observed result."""
+    return _service_call(metrics.predict_dealer_risk, scope, expected_build_id)
+
+
+@mcp.tool
+def rank_risks(scope: dict, limit: int = 10, expected_build_id: str | None = None) -> dict:
+    """Dealers ordered by projected shortfall in USD (largest first), risk probability shown beside it."""
+    return _service_call(metrics.rank_risks, scope, expected_build_id, limit=limit)
+
+
+@mcp.tool
+def explain_prediction(prediction_id: str, top: int = 5, expected_build_id: str | None = None) -> dict:
+    """Top signed feature contributions (log-odds) behind one prediction_id. Explains the model, not real-world causes."""
+    result = metrics.explain_prediction(prediction_id, top=top)
+    if expected_build_id and result.data_build_id != expected_build_id:
+        raise RuntimeError(f"snapshot_changed: expected {expected_build_id}, service used {result.data_build_id}")
+    return result.model_dump(mode="json")
 
 
 @mcp.tool

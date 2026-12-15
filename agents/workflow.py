@@ -32,10 +32,15 @@ def _event(tool: str, started: float, error: str | None = None, **args) -> Trace
                       error=error)
 
 
+_KIND = {"observation": "observed result", "prediction": "MODEL PREDICTION, not an observed result",
+         "attribution": "model explanation (contribution to the model's log-odds), not a real-world cause"}
+
+
 def _fact_line(e: EvidenceRecord) -> str:
     s = e.scope
     return (f"[{e.evidence_id}] {e.metric}={e.value} {e.unit or ''} dealer={s.dealer_id} "
-            f"window={s.period_start}..{s.period_end} (observed, synthetic data, build {e.data_build_id})")
+            f"window={s.period_start}..{s.period_end} ({_KIND.get(e.evidence_class, e.evidence_class)}; "
+            f"synthetic data, build {e.data_build_id}{', model ' + e.model_id if e.model_id else ''})")
 
 
 def _worst_dealers(result: ToolResult, n: int = WORST_N) -> list[dict]:
@@ -54,27 +59,47 @@ def build_graph(session: ToolSession, generate: Generate | None, progress: Progr
                 "trace": [_event("router.classify", t, route=intent.route, dealer=intent.dealer_id)]}
 
     async def query_agent(state: InvestigationState):
-        progress("query_agent", "calling metric tools")
+        progress("query_agent", "calling metric and prediction tools")
         intent, scope = state["intent"], state["scope"]
         scope = scope.model_copy(update={k: v for k, v in (("dealer_id", intent.dealer_id),
                                                            ("territory_id", intent.territory_id)) if v})
         before = len(session.trace)
-        tool = "get_inventory_health" if intent.inventory else "get_dealer_performance"
-        results = {tool: await session.metric(tool, scope)}
+        results: dict[str, ToolResult] = {}
         evidence, chart, subjects = [], [], []
-        res = results[tool]
-        if tool == "get_dealer_performance":
-            worst = _worst_dealers(res)
-            subjects = [r["dealer_id"] for r in worst] if not intent.dealer_id else [intent.dealer_id]
+        if intent.inventory:
+            results["get_inventory_health"] = await session.metric("get_inventory_health", scope)
+            evidence = results["get_inventory_health"].evidence[:30]
+            tool = "get_inventory_health"
+        elif intent.predictive:
+            # Verified models: ranking is by projected shortfall in USD, risk probability beside it (C4).
+            if intent.dealer_id:
+                pred = results["predict_dealer_risk"] = await session.metric("predict_dealer_risk", scope)
+                tool = "predict_dealer_risk"
+                subjects = [intent.dealer_id]
+                if intent.wants_action and pred.rows:
+                    results["explain_prediction"] = await session.explain(pred.rows[0]["prediction_id"], top=5)
+                results["get_dealer_performance"] = await session.metric("get_dealer_performance", scope)
+            else:
+                ranked = results["rank_risks"] = await session.metric("rank_risks", scope, limit=WORST_N)
+                tool = "rank_risks"
+                subjects = [r["dealer_id"] for r in ranked.rows]
+                chart = [ChartSpec(chart_type="bar", title="Projected 3-month shortfall in USD (model forecast)",
+                                   result_ref="rank_risks", x="dealer_id", y=["projected_shortfall_usd"])]
+                results["get_dealer_performance"] = await session.metric("get_dealer_performance", scope)
             keep = set(subjects)
-            evidence = [e for e in res.evidence if e.scope.dealer_id in keep]
+            for name, res in results.items():
+                evidence += [e for e in res.evidence if e.scope.dealer_id in keep]
+        else:
+            results["get_dealer_performance"] = await session.metric("get_dealer_performance", scope)
+            tool = "get_dealer_performance"
+            subjects = [r["dealer_id"] for r in _worst_dealers(results[tool])] if not intent.dealer_id \
+                else [intent.dealer_id]
+            keep = set(subjects)
+            evidence = [e for e in results[tool].evidence if e.scope.dealer_id in keep]
             chart = [ChartSpec(chart_type="bar", title="Retail attainment by dealer, last 3 complete months",
                                result_ref=tool, x="dealer_id", y=["retail_attainment"])]
-        else:
-            evidence = res.evidence[:30]
-        sufficient = bool(evidence)
         return {"scope": scope, "results": results, "evidence": evidence, "subjects": subjects, "charts": chart,
-                "sufficient": sufficient, "tool_name": tool, "trace": session.trace[before:]}
+                "sufficient": bool(evidence), "tool_name": tool, "trace": session.trace[before:]}
 
     async def context_agent(state: InvestigationState):
         progress("context_agent", "retrieving dated public passages")
@@ -104,6 +129,14 @@ def build_graph(session: ToolSession, generate: Generate | None, progress: Progr
             return {"mode": "deterministic_fallback", "attempt": state["attempt"]}
         t = time.perf_counter()
         facts = [_fact_line(e) for e in evidence]
+        chosen = state.get("chosen")
+        if chosen:
+            facts.append(f"[playbook:{chosen['action_id']}] PLAYBOOK DECISION (deterministic, SYNTHETIC SAMPLE POLICY): {chosen['action_id']} "
+                         f"{chosen['name'] if 'name' in chosen else ''} for {chosen['dealer_id']} is "
+                         f"{chosen['feasibility']}; {' '.join(chosen['reasons'])}; owner {chosen['owner_role']}; "
+                         f"unresolved approvals: {chosen['unresolved_approvals'] or 'none'}. Mention this decision; "
+                         "do not invent other actions.")
+        facts += [f"NOTE ({name}): {w}" for name, res in state.get("results", {}).items() for w in res.warnings]
         try:
             a, meta = await generate(state["question"], state["scope"].as_of_date, passages, state.get("failures"),
                                      facts=facts, on_text=lambda _: progress("answer", "streaming"))
@@ -120,10 +153,13 @@ def build_graph(session: ToolSession, generate: Generate | None, progress: Progr
             return {"passed": True, "failures": []}
         progress("validate", "numbers and citations")
         t = time.perf_counter()
+        chosen = state.get("chosen") or {}
         v = validate_answer(state["answer"], state["citations"], state.get("passages", []),
-                            state.get("evidence", []), state["question"])
+                            state.get("evidence", []), state["question"],
+                            policy_text=" ".join(chosen.get("reasons", [])) + f" {chosen.get('threshold', '')}",
+                            extra_ids=frozenset({f"playbook:{chosen['action_id']}"}) if chosen else frozenset())
         return {"passed": v.passed, "failures": v.failures,
-                "trace": [_event("validator.answer", t, passed=v.passed, failures=len(v.failures))]}
+                "trace": [_event("validator.answer", t, passed=v.passed, failures=[f[:120] for f in v.failures[:3]])]}
 
     def after_route(state):
         return "knowledge" if state["route"] == "knowledge" else "query"
@@ -198,8 +234,21 @@ def _to_result(state: InvestigationState) -> InvestigationResult:
         text = state["answer"]
     else:
         parts = [f"{why}No generated answer (deterministic_fallback: no language model wrote this)."]
-        res = next(iter(results.values()), None)
-        if res is not None and state.get("tool_name") == "get_dealer_performance":
+        res = results.get(state.get("tool_name", ""))
+        if res is not None and state.get("tool_name") == "rank_risks":
+            parts.append(f"Dealers ranked by MODEL-PROJECTED 3-month shortfall (not observed results; {res.data_build_id}, "
+                         "synthetic; risk_probability shown beside it, not multiplied in):\n" + "\n".join(
+                f"- {r['rank']}. {r['dealer_id']} ({r['territory_id']}): projected shortfall ${r['projected_shortfall_usd']:,.0f}, "
+                f"risk probability {r['risk_probability']:.0%}, forecast ${r['forecast_revenue_usd']:,.0f} vs target "
+                f"${r['target_usd']:,.0f}" for r in res.rows))
+            parts.extend(f"Note: {w}" for w in res.warnings[:2])
+        elif res is not None and state.get("tool_name") == "predict_dealer_risk":
+            parts.append("Model prediction for the next 3 months (not an observed result):\n" + "\n".join(
+                f"- {r['dealer_id']}: risk probability {r['risk_probability']:.0%}, forecast ${r['forecast_revenue_usd']:,.0f} "
+                f"vs target ${r['target_usd'] or 0:,.0f}, projected shortfall ${r['projected_shortfall_usd'] or 0:,.0f}"
+                for r in res.rows))
+            parts.extend(f"Note: {w}" for w in res.warnings[:2])
+        elif res is not None and state.get("tool_name") == "get_dealer_performance":
             rows = [r for r in res.rows if r["dealer_id"] in set(state["subjects"])]
             parts.append(f"Observed retail attainment, last 3 complete months ({res.data_build_id}, synthetic):\n"
                          + _table(res, rows))

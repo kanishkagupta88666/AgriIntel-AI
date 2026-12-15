@@ -23,9 +23,11 @@ class ServerProcessTests(unittest.TestCase):
                 index_id, passages = await s.search_knowledge("AGCO third quarter 2026 net sales", date(2026, 10, 31))
                 return tools, index_id, passages, s.trace, s.startup_ms
         tools, index_id, passages, trace, startup = asyncio.run(run())
-        # Only tools backed by a real service. The risk and explanation tools are absent until Agent 1 ships them.
-        self.assertEqual(tools, ["evaluate_action", "get_dealer_performance", "get_inventory_health",
-                                 "get_sales_metrics", "search_knowledge"])
+        # Only tools backed by a real service. forecast_demand, compare_dealers, find_trade_candidates and
+        # simulate_scenario stay unregistered until their services exist.
+        self.assertEqual(tools, ["evaluate_action", "explain_prediction", "get_dealer_performance",
+                                 "get_inventory_health", "get_sales_metrics", "predict_dealer_risk", "rank_risks",
+                                 "search_knowledge"])
         self.assertEqual(len(passages), 5)
         self.assertEqual(trace[0].tool, "search_knowledge")
         self.assertIsNone(trace[0].error)

@@ -8,14 +8,24 @@ from datetime import date
 from pathlib import Path
 
 from contracts.models import Scope, ToolResult
-from services.metrics import get_dealer_performance
+from services.metrics import get_dealer_performance, predict_dealer_risk
 
 PLAYBOOK = json.loads((Path(__file__).parents[1] / "config" / "playbook.json").read_text())
 SUPPORTED = ("ACT-03", "ACT-10")
 
 
-def judge(action_id: str, row: dict | None) -> dict:
-    """Pure decision over one dealer-performance row (or None if the dealer has none)."""
+RISK_THRESHOLD = 0.5  # assumption: a model risk probability at or above this counts as a forecast trigger
+
+
+def _forecast_trigger(pred: dict | None) -> bool:
+    return bool(pred and pred.get("risk_probability") is not None and pred["risk_probability"] >= RISK_THRESHOLD
+                and (pred.get("projected_shortfall_usd") or 0) > 0)
+
+
+def judge(action_id: str, row: dict | None, pred: dict | None = None) -> dict:
+    """Pure decision over one dealer-performance row (or None if the dealer has none) and, optionally, the
+    dealer's model prediction. Either an observed attainment below the threshold or a forecast trigger
+    (risk >= 0.5 with a positive projected shortfall) counts as a trigger; the basis is reported."""
     if action_id not in SUPPORTED:
         raise ValueError(f"{action_id} is not implemented; supported: {SUPPORTED}")
     spec = PLAYBOOK["actions"][action_id]
@@ -28,24 +38,31 @@ def judge(action_id: str, row: dict | None) -> dict:
         out["reasons"].append("prerequisite missing: the dealer has no performance row in the window")
         return out
     att = row.get("retail_attainment")
+    forecast = _forecast_trigger(pred)
+    out["trigger_basis"] = [b for b, hit in (("observed_attainment", att is not None and att < threshold),
+                                             ("model_forecast", forecast)) if hit]
     if action_id == "ACT-03":
-        if att is None:
+        if att is None and not forecast:
             out.update(feasibility="conditional")
             out["reasons"].append("prerequisite missing: attainment is undefined (no non-zero retail target)")
-        elif att >= threshold:
-            out["reasons"].append(f"trigger not met: attainment {att:.3f} is not below {threshold}")
+        elif not out["trigger_basis"]:
+            out["reasons"].append(f"trigger not met: attainment {att:.3f} is not below {threshold} and no forecast trigger")
         else:
             out.update(feasibility="verified")
-            out["reasons"].append(f"trigger met: attainment {att:.3f} is below {threshold}")
+            out["reasons"].append("trigger met by " + " and ".join(out["trigger_basis"]) + (
+                f": attainment {att:.3f} vs {threshold}" if att is not None else "")
+                + (f"; model risk {pred['risk_probability']:.2f}, projected shortfall ${pred['projected_shortfall_usd']:,.0f}"
+                   if forecast else ""))
         return out
-    if att is not None and att >= threshold:
+    if att is not None and att >= threshold and not forecast:
         out.update(variant="monitor", feasibility="verified")
-        out["reasons"].append(f"attainment {att:.3f} is at or above {threshold}: monitor")
+        out["reasons"].append(f"attainment {att:.3f} is at or above {threshold} and no forecast trigger: monitor")
     else:
         approvals = spec["variants"]["review_target"]["required_approvals"]
         out.update(variant="review_target", feasibility="conditional", unresolved_approvals=list(approvals))
         out["reasons"].append("attainment is undefined" if att is None else
-                              f"attainment {att:.3f} is below {threshold}: review the target")
+                              f"attainment {att:.3f} vs {threshold}" + (", model forecast trigger" if forecast else "")
+                              + ": review the target")
         out["reasons"].append("approval required before a target can change: " + ", ".join(approvals))
     return out
 
@@ -56,10 +73,18 @@ def evaluate_action(action_id: str, scope: Scope, *, root: Path | None = None) -
         raise ValueError("evaluate_action needs scope.dealer_id")
     result = get_dealer_performance(scope, root=root)
     row = next((r for r in result.rows if r["dealer_id"] == scope.dealer_id), None)
-    decision = judge(action_id, row)
+    try:
+        pred_result = predict_dealer_risk(scope, root=root)
+        pred = next((r for r in pred_result.rows if r["dealer_id"] == scope.dealer_id), None)
+    except Exception:  # no model for this snapshot or date: judge on observed data only, and say so
+        pred_result, pred = None, None
+    decision = judge(action_id, row, pred)
+    decision["model_considered"] = pred is not None
     decision.update(dealer_id=scope.dealer_id, data_build_id=result.data_build_id,
                     window={"period_start": row["period_start"].isoformat(), "period_end": row["period_end"].isoformat()}
                     if row else None,
                     attainment=row.get("retail_attainment") if row else None,
-                    evidence_ids=[e.evidence_id for e in result.evidence if e.scope.dealer_id == scope.dealer_id])
+                    evidence_ids=[e.evidence_id for e in result.evidence if e.scope.dealer_id == scope.dealer_id]
+                    + ([e.evidence_id for e in pred_result.evidence if e.scope.dealer_id == scope.dealer_id]
+                       if pred is not None else []))
     return decision, result
