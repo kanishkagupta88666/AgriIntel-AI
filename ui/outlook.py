@@ -15,7 +15,7 @@ def checked(result, active):
     return result
 
 
-def outlook(active, scope, observed=None):
+def outlook(active, scope, observed=None, *, summary=None):
     if not (active.risk_model_id and active.forecast_model_id):
         unavailable_tile("Projected shortfall", "No forecast model is published for this snapshot.")
         return
@@ -40,6 +40,10 @@ def outlook(active, scope, observed=None):
         detail = checked(metrics.predict_dealer_risk(scope.model_copy(update={"dealer_id": dealer})), active)
         row = next(r for r in detail.rows if r["prediction_id"] == selected["prediction_id"])
         st.caption(f'{row["window_start"]} to {row["window_end"]} · {row["evaluation_role"]}')
+        if summary is not None:
+            amount = fmt_value(row["projected_shortfall_usd"], "USD")
+            summary.caption(f"Provisional forecast · {dealer} · projected shortfall {amount} · "
+                            f'{row["window_start"]} to {row["window_end"]} · see Forecasts for uncertainty')
         for tile, (label, key, unit) in zip(st.columns(3), [
                 ("Miss probability", "risk_probability", "probability"),
                 ("Forecast revenue", "forecast_revenue_usd", "USD"),

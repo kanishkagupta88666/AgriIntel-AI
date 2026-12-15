@@ -11,6 +11,7 @@ from ui.snapshot import load_active
 
 st.set_page_config(page_title="AgriIntel AI", layout="wide")
 apply_theme()
+workspace = navigation()
 
 try:
     active = load_active()
@@ -18,15 +19,12 @@ except (OSError, ValueError, AttributeError):
     st.error("The snapshot pointer cannot be read. Restore a verified publication and retry.")
     st.button("Retry publication")
     st.stop()
-WORKSPACES = ["Command Center", "AI Copilot", "Decision & Impact"]
-workspace = navigation(WORKSPACES)
 as_of_banner(active.data_build_id if active else None, active.as_of_date if active else None)
 
-st.subheader(["Commercial Command Center", "AI Copilot", "Decision and Impact Center"][WORKSPACES.index(workspace)])
 if active is None:
-    if workspace == WORKSPACES[0]:
+    if workspace not in ("AI Copilot", "Decision & Impact"):
         empty_state("No snapshot published. Run the data build to publish one; the dashboard shows only published metrics.")
-    elif workspace == WORKSPACES[1]:
+    elif workspace == "AI Copilot":
         copilot_panel(None)
     else:
         pages.decision_center(None)
@@ -39,18 +37,20 @@ except Exception:  # noqa: BLE001
     st.button("Retry snapshot")
     st.stop()
 scope = scope_filters(active.as_of_date, opts["territory"], opts["dealer"], opts["family"])
-with st.sidebar:
-    disclosure()
+
 try:
     store = OpsStore(default_path())
 except (OSError, sqlite3.Error):
     store = None
     st.warning("Operational storage offline. Decision writes are disabled.")
     st.button("Retry storage")
-if workspace == WORKSPACES[0]:
-    pages.command_center(active, scope)
-    pages.monitoring(active, scope, store)
-elif workspace == WORKSPACES[1]:
+if workspace not in ("AI Copilot", "Decision & Impact"):
+    if workspace != "Alerts and Monitoring":
+        pages.command_center(active, scope, workspace)
+    if workspace in ("Command Center", "Alerts and Monitoring"):
+        pages.monitoring(active, scope, store, expanded=workspace == "Alerts and Monitoring")
+elif workspace == "AI Copilot":
     pages.copilot_workspace(active, scope, store)
 else:
     pages.decision_center(store, active.data_build_id)
+disclosure()

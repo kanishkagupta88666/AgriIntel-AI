@@ -42,7 +42,7 @@ def test_command_center_kpis_equal_independent_sql(root):
 
 def test_filters_change_every_panel_consistently_and_unknown_state_is_not_shown(root):
     at = start()
-    at.sidebar.selectbox(key="f_territory").select("T02").run()
+    at.selectbox(key="f_territory").select("T02").run()
     assert not at.exception
     only = data.kpis(Scope(as_of_date=date(2026, 10, 31), territory_id="T02"), root).rows[0]
     from ui.components import fmt_value
@@ -53,8 +53,8 @@ def test_filters_change_every_panel_consistently_and_unknown_state_is_not_shown(
 def test_selecting_a_dealer_carries_scope_to_the_copilot(root, monkeypatch):
     monkeypatch.setattr(copilot, "load_investigate", lambda: (lambda q, s, i: fixture_investigation().model_copy(update={"answer": f"fixture for {s.dealer_id}"})))
     at = start()
-    at.button(key="inv_D0001").click().run() if any(b.key == "inv_D0001" for b in at.button) else at.button[0].click().run()
-    assert at.radio[0].value == "AI Copilot" and at.session_state["f_dealer"].startswith("D")
+    next(b for b in at.button if (b.key or "").startswith("inv_")).click().run()
+    assert at.session_state["workspace"] == "AI Copilot" and at.session_state["f_dealer"].startswith("D")
     dealer = at.session_state["f_dealer"]
     assert dealer in at.text_input(key="question").value
     at.button(key="ask").click().run()
@@ -64,13 +64,13 @@ def test_selecting_a_dealer_carries_scope_to_the_copilot(root, monkeypatch):
 
 def test_copilot_states_unavailable_timeout_error_retry_and_stale(root, monkeypatch):
     monkeypatch.setattr(copilot, "load_investigate", lambda: None)
-    at = start(); at.radio[0].set_value("AI Copilot").run()
+    at = start(); at.button(key="nav_AI Copilot").click().run()
     assert "Copilot not available" in texts(at)
 
     def boom(q, s, i):
         raise RuntimeError("backend down")
     monkeypatch.setattr(copilot, "load_investigate", lambda: boom)
-    at = start(); at.radio[0].set_value("AI Copilot").run()
+    at = start(); at.button(key="nav_AI Copilot").click().run()
     at.text_input(key="question").set_value("hello").run(); at.button(key="ask").click().run()
     assert any("backend down" in e.value for e in at.error) and any(b.key == "retry_btn" for b in at.button)
 
@@ -84,7 +84,7 @@ def test_recommendation_is_withheld_when_validation_failed(root, monkeypatch):
     from contracts.models import ValidationResult
     bad = fixture_investigation().model_copy(update={"recommendation": None, "validation": ValidationResult(passed=False, failures=["number x has no evidence"])})
     monkeypatch.setattr(copilot, "load_investigate", lambda: (lambda q, s, i: bad))
-    at = start(); at.radio[0].set_value("AI Copilot").run()
+    at = start(); at.button(key="nav_AI Copilot").click().run()
     at.text_input(key="question").set_value("q").run(); at.button(key="ask").click().run()
     out = texts(at)
     assert "withheld" in out and "Recommendation" not in [s.value for s in at.subheader]
@@ -94,15 +94,15 @@ def test_a_validated_recommendation_goes_to_the_queue_and_is_decided_and_survive
     from tests.e2e.fixture_entry import investigate
     current = investigate("review", Scope(as_of_date=date(2026, 10, 31)))
     monkeypatch.setattr(copilot, "load_investigate", lambda: (lambda q, s, i: current))
-    at = start(); at.radio[0].set_value("AI Copilot").run()
+    at = start(); at.button(key="nav_AI Copilot").click().run()
     at.text_input(key="question").set_value("q").run(); at.button(key="ask").click().run()
     at.button(key="send").click().run()
-    at.radio[0].set_value("Decision & Impact").run()
+    at.button(key="nav_Decision & Impact").click().run()
     assert not at.exception and "ACT-03" in texts(at)
     at.text_input[0].set_value("numbers verified").run()
     [b for b in at.button if b.label == "Approve"][0].click().run()
     # a brand-new session (an app restart) still shows the decision
-    again = start(); again.radio[0].set_value("Decision & Impact").run()
+    again = start(); again.button(key="nav_Decision & Impact").click().run()
     assert "Approved" in texts(again) and "numbers verified" in texts(again)
 
 
@@ -133,7 +133,7 @@ def test_damaged_pointer_recovery(root):
 def test_previous_snapshot_cannot_enter_queue(root, monkeypatch):
     monkeypatch.setattr(copilot, "load_investigate", lambda: lambda q, s, i: fixture_investigation())
     at = start()
-    at.radio[0].set_value("AI Copilot").run()
+    at.button(key="nav_AI Copilot").click().run()
     at.text_input(key="question").set_value("review").run()
     at.button(key="ask").click().run()
     assert not at.exception and not any(b.key == "send" for b in at.button)
@@ -146,6 +146,6 @@ def test_modified_proposal_is_locked_in_decision_center(root):
     rec = investigate("review", Scope(as_of_date=date(2026, 10, 31))).recommendation
     OpsStore().record_decision("edit", rec, "modify", "manager", "change scope")
     at = start()
-    at.radio[0].set_value("Decision & Impact").run()
+    at.button(key="nav_Decision & Impact").click().run()
     assert not at.exception and "Approval locked" in texts(at)
     assert next(b for b in at.button if b.label == "Approve").disabled

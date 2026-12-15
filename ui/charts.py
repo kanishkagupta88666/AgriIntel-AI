@@ -105,7 +105,7 @@ def render(spec: ChartSpec, result: ToolResult, expected_build_id: str | None = 
                 hover = "%{text}<br>" + hover
             if spec.chart_type == "line":
                 fig.add_trace(go.Scatter(x=xs, y=ys, name=name, mode="lines+markers", connectgaps=False,
-                                         line={"color": colour, "dash": "dash" if forecast else "dot" if _is_plan(col) else "solid"},
+                                         line={"color": colour, "width": 2, "dash": "dash" if forecast else "dot" if _is_plan(col) else "solid"},
                                          hovertemplate=hover))
             elif spec.chart_type == "scatter":
                 fig.add_trace(go.Scatter(x=xs, y=ys, name=name, mode="markers",

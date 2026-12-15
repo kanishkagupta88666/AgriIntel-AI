@@ -61,9 +61,16 @@ def territory_comparison(dealers):
     export_buttons("territory", result, fig)
 
 
-def command_center(active, scope: Scope) -> None:
+def drill_down(rows):
+    selection = st.session_state.dealer_grid.selection.rows
+    if selection:
+        row = rows[selection[0]]
+        st.session_state.update(f_dealer=row["dealer_id"], f_territory=row["territory_id"],
+                                workspace="Dealer Performance")
+
+
+def command_center(active, scope: Scope, workspace: str) -> None:
     build = active.data_build_id
-    st.caption(_scope_line(scope))
     try:
         h = health.load()
         if h and h.build_id != build:
@@ -72,66 +79,119 @@ def command_center(active, scope: Scope) -> None:
     except (OSError, ValueError, AttributeError):
         h = None
         st.warning("Provenance is unreadable. Validation status is unknown.")
-    if h and h.stale:
-        st.caption(f"Stale · {h.freshness_days} days since the snapshot cutoff")
+    freshness = f" · Stale · {h.freshness_days} days since cutoff" if h and h.stale else ""
+    st.caption(_scope_line(scope) + freshness)
+    if workspace == "Data Health":
+        health_panel(h)
+        return
+    if workspace == "Market Intelligence":
+        st.caption("Investigate dated public evidence separately from synthetic sales records.")
+        st.button("Ask about competitive signals", on_click=lambda: st.session_state.update(
+            workspace="AI Copilot", question="What market and competitive signals have dated public evidence?"))
+        return
     start, end = data.window(scope.as_of_date)
-    st.subheader(f"Headline: {start:%b %Y} to {end:%b %Y} (last 3 complete months)")
+    st.caption(f"Headline: {start:%b %Y} to {end:%b %Y} (last 3 complete months)")
     k = _get("kpis", scope, build)
     if k is not None:
         kpi_row(k)
     d = _get("dealers", scope, build)
-    if d is not None:
-        with st.container(key="priorities"):
-            st.subheader("Top commercial priorities")
-            st.caption("Up to three dealers with the lowest observed attainment. Gaps are historical, not recoverable revenue.")
-            dealer_cards(d)
-    if active.risk_model_id and active.forecast_model_id:
-        with st.expander("Forecasts and ranked risks", expanded=True):
-            outlook(active, scope, d)
-    else:
+    defaults = {"Inventory Intelligence": "Inventory", "Dealer Performance": "Dealers",
+                "Growth Opportunities": "Growth", "Sales Intelligence": "Sales"}
+    summary = st.empty()
+    if not (active.risk_model_id and active.forecast_model_id):
         with st.container(key="forecast_status", horizontal=True, vertical_alignment="center"):
             outlook(active, scope, d)
-    tr = _get("trend", scope, build)
-    if tr is not None:
-        st.subheader("Retail revenue: actual vs target")
-        spec = ChartSpec(chart_type="line", title="Monthly retail · USD", result_ref="trend",
-                         x="period_start", y=["retail_revenue_usd", "target_retail_usd"])
-        trend_panel(spec, tr, build)
-        st.caption("Future targets are plans. Dealer forecasts cover a rolling three-month window.")
+    else:
+        summary.caption("Projected shortfall unavailable · check Forecasts for coverage.")
+    sales, risks, ranking, stock, growth = st.tabs(
+        ["Sales", "Forecasts", "Dealers", "Inventory", "Growth"], default=defaults.get(workspace, "Sales"),
+        key="analysis_" + workspace)
+    with sales:
+        chart, priorities = st.columns([3, 2])
+        with chart:
+            tr = _get("trend", scope, build)
+            if tr is not None:
+                with st.container(horizontal=True, vertical_alignment="center", key="range"):
+                    st.subheader("Retail revenue: actual vs target")
+                    period = st.segmented_control("Completed months or full series including plans",
+                                                  ["3m", "6m", "12m", "All"], default="All",
+                                                  label_visibility="collapsed", key="sales_period")
+                window = None
+                if period and period != "All":
+                    first = data.add_months(end.replace(day=1), 1 - int(period[:-1]))
+                    window = [first, end]
+                spec = ChartSpec(chart_type="line", title="Monthly retail · USD", result_ref="trend",
+                                 x="period_start", y=["retail_revenue_usd", "target_retail_usd"])
+                trend_panel(spec, tr, build, date_range=window)
+                st.caption("Future targets are plans. Dealer forecasts cover a rolling three-month window.")
+        with priorities:
+            if d is not None:
+                with st.container(key="priorities"):
+                    st.subheader("Top commercial priorities")
+                    st.caption("Up to three dealers with the lowest observed attainment. Gaps are historical, not recoverable revenue.")
+                    dealer_cards(d)
+            st.caption("Growth potential · unavailable until approved customer scores are published.")
+    with risks:
+        if active.risk_model_id and active.forecast_model_id:
+            outlook(active, scope, d, summary=summary)
+        else:
+            st.info("Rankings, forecast bands and explanations require published risk and revenue models.")
+    with ranking:
+        if d is not None:
+            with st.expander("Territory comparison"):
+                territory_comparison(d)
+            if scope.dealer_id and len(d.rows) == 1:
+                row = d.rows[0]
+                with st.container(key="dealer_summary", horizontal=True, vertical_alignment="center"):
+                    st.subheader(f"{row['territory_id']}  ›  {row['dealer_id']}")
+                    st.caption(f"Observed gap {fmt_value(row['realized_gap_usd'], 'USD')} · "
+                               f"{fmt_value(row['retail_attainment'], 'ratio')} of plan")
+                    st.button("Review with Copilot", icon=":material/forum:", on_click=st.session_state.update,
+                              kwargs=dict(workspace="AI Copilot",
+                                          question=f"Explain performance and next steps for dealer {scope.dealer_id}."))
+                if tr is not None:
+                    trend_panel(spec, tr, build, key="dealer_history")
+                st.caption("Review Forecasts for model evidence and Inventory for stock. CRM stage counts are unavailable.")
+            else:
+                st.subheader("Dealer comparison")
+                ranked = ToolResult(data_build_id=d.data_build_id, columns=[c for c in d.columns if c.name in ("dealer_id", "retail_attainment", "realized_gap_usd")],
+                                    rows=[], evidence=d.evidence)
+                metric = st.radio("Rank dealers by", ["realized_gap_usd", "retail_attainment"], horizontal=True, key="rank_by",
+                                  format_func=lambda name: "Revenue gap" if name == "realized_gap_usd" else "Attainment")
+                pool = [r for r in d.rows if r[metric] is not None]       # worst first: largest gap, or lowest attainment
+                pool.sort(key=lambda r: -r[metric] if metric == "realized_gap_usd" else r[metric])
+                ranked = ranked.model_copy(update={"rows": [{k: r[k] for k in ("dealer_id", "retail_attainment", "realized_gap_usd")} for r in pool[:TOP_N]]})
+                bar = ChartSpec(chart_type="bar", title=f"{len(ranked.rows)} dealers · {metric.replace('_usd', '').replace('_', ' ')}", result_ref="dealers",
+                                x="dealer_id", y=[metric])
+                trend_panel(bar, ranked, build)
+
+    with stock:
+        inv = _get("inventory", scope, build)
+        with st.expander("Inventory health", expanded=True):
+            if inv is not None:
+                from ui.charts import table_fallback
+                st.dataframe(table_fallback(inv))
+                for w in inv.warnings:
+                    st.caption(f"⚠ {w}")
+                if inv.rows:
+                    heat = None
+                    try:
+                        heat = render_heatmap(inv, "product_family", "dealer_id", "aged_units", "Aged units by dealer and family")
+                        st.plotly_chart(heat, width="stretch", theme=None)
+                    except ChartError as exc:
+                        st.warning(f"Heatmap unavailable · {exc}")
+                    trend_panel(ChartSpec(chart_type="scatter", title="Inventory age vs demand",
+                                          result_ref="inventory", x="avg_days_in_stock", y=["units_sold_trailing_3m"]), inv, build)
+                    export_buttons("inventory", inv, heat)
+    with growth:
+        st.info("Growth potential unavailable. No approved replacement, cross-sell or win-back scores.")
+        st.caption("Observed shortfalls identify review candidates only. They do not measure potential growth.")
     if d is not None:
-        with st.expander("Territory comparison"):
-            territory_comparison(d)
-        st.subheader("Dealer comparison")
-        ranked = ToolResult(data_build_id=d.data_build_id, columns=[c for c in d.columns if c.name in ("dealer_id", "retail_attainment", "realized_gap_usd")],
-                            rows=[], evidence=d.evidence)
-        metric = st.radio("Rank dealers by", ["realized_gap_usd", "retail_attainment"], horizontal=True, key="rank_by",
-                          format_func=lambda name: "Revenue gap" if name == "realized_gap_usd" else "Attainment")
-        pool = [r for r in d.rows if r[metric] is not None]       # worst first: largest gap, or lowest attainment
-        pool.sort(key=lambda r: -r[metric] if metric == "realized_gap_usd" else r[metric])
-        ranked = ranked.model_copy(update={"rows": [{k: r[k] for k in ("dealer_id", "retail_attainment", "realized_gap_usd")} for r in pool[:TOP_N]]})
-        bar = ChartSpec(chart_type="bar", title=f"{len(ranked.rows)} dealers · {metric.replace('_usd', '').replace('_', ' ')}", result_ref="dealers",
-                        x="dealer_id", y=[metric])
-        trend_panel(bar, ranked, build)
-        with st.expander("Dealer detail and export"):
-            st.dataframe(d.rows, hide_index=True)
+        with st.expander("Dealer detail and export", expanded=workspace == "Dealer Performance"):
+            st.caption("Select a dealer to scope the workspace. Review Sales, Inventory and Forecasts for this dealer.")
+            st.dataframe(d.rows, hide_index=True, row_height=32, key="dealer_grid", selection_mode="single-row",
+                         on_select=lambda: drill_down(d.rows))
             export_buttons("dealers", d)
-    inv = _get("inventory", scope, build)
-    with st.expander("Inventory health"):
-        if inv is not None:
-            from ui.charts import table_fallback
-            st.dataframe(table_fallback(inv))
-            for w in inv.warnings:
-                st.caption(f"⚠ {w}")
-            if inv.rows:
-                heat = None
-                try:
-                    heat = render_heatmap(inv, "product_family", "dealer_id", "aged_units", "Aged units by dealer and family")
-                    st.plotly_chart(heat, width="stretch", theme=None)
-                except ChartError as exc:
-                    st.warning(f"Heatmap unavailable · {exc}")
-                trend_panel(ChartSpec(chart_type="scatter", title="Inventory age vs demand",
-                                      result_ref="inventory", x="avg_days_in_stock", y=["units_sold_trailing_3m"]), inv, build)
-                export_buttons("inventory", inv, heat)
     with st.expander("Other analyses and their status"):
         no_model = "not available: no risk model is published" if h is None or not h.models.get("risk model") else "see Forecasts and ranked risks"
         st.caption("Customer growth · replacement, cross-sell and win-back scores await approved customer models.")
@@ -154,8 +214,9 @@ def copilot_workspace(active, scope: Scope, store: OpsStore | None) -> None:
         st.subheader("Start an investigation")
         for i, (slot, q) in enumerate(zip(st.columns(3), SUGGESTED)):
             slot.button(q, key=f"sugg_{i}", width="stretch", on_click=lambda q=q: st.session_state.update(question=q))
-        question = st.text_input("Ask a question", key="question", placeholder="Ask about a dealer, territory or market signal")
-        submit = st.button("Ask", key="ask", type="primary", disabled=invest is None)
+        composer, action = st.columns([6, 1], vertical_alignment="bottom")
+        question = composer.text_input("Ask a question", key="question", placeholder="Ask about a dealer, territory or market signal")
+        submit = action.button("Ask", width="stretch", key="ask", type="primary", disabled=invest is None)
     if invest is None:
         copilot_panel(None)
         return
@@ -191,9 +252,6 @@ def copilot_workspace(active, scope: Scope, store: OpsStore | None) -> None:
         st.warning("The filters changed after this answer was produced. Ask again to use the new scope.")
     res = out.result
     st.markdown(f"**Question:** {q}")
-    with st.expander("Workflow progress", expanded=False):
-        for t in res.trace:
-            st.markdown(f"- `{t.tool}` {t.duration_ms:.0f} ms" + (f" · error: {t.error}" if t.error else ""))
     stale = copilot.stale_reason(res, active.data_build_id)
     copilot_panel(res, stale)
     if (res.recommendation and res.validation.passed and store is not None and not stale
@@ -232,7 +290,7 @@ def decision_center(store: OpsStore | None, build_id=None) -> None:
         st.success(message)
     st.dataframe([{"proposal": p.proposal_id, "action": p.recommendation.action_id, "subjects": ", ".join(p.recommendation.subject_ids),
                    "state": p.to_state, "owner": p.owner or "", "last change": p.decided_at.isoformat(timespec="minutes"),
-                   "build": p.data_build_id} for p in props])
+                   "build": p.data_build_id} for p in props], hide_index=True, row_height=32)
     pick = st.selectbox("Proposal", [p.proposal_id for p in props], key="proposal",
                         format_func=lambda i: next(f"{p.recommendation.action_id} · {', '.join(p.recommendation.subject_ids)} · {p.data_build_id}"
                                                    for p in props if p.proposal_id == i))
@@ -288,48 +346,56 @@ def decision_center(store: OpsStore | None, build_id=None) -> None:
                 st.rerun()
             except (IllegalTransition, ValueError, RequestConflict) as e:
                 st.error(str(e))
-    outs = store.outcomes(pid)
-    if outs:
-        st.subheader("Outcomes (before / after)")
-        for o in outs:
-            st.markdown(f"{o.metric}: {o.baseline_value:g} → {o.follow_up_value:g} {o.unit} (change {o.change:+g}) · observed "
-                        f"{o.observed_on} · horizon {o.horizon_days} days  \n_{o.basis}_")
-        chart = ToolResult(data_build_id=rec.data_build_id, columns=[Column(name="phase", type="string"), Column(name="value", type="number", unit=outs[-1].unit or None)],
-                           rows=[{"phase": "before", "value": outs[-1].baseline_value}, {"phase": "after", "value": outs[-1].follow_up_value}])
-        fig = render_before_after(chart, "phase", "value", "Before and after (simulated observation)")
-        st.plotly_chart(fig, width="stretch", theme=None)
-        export_buttons("outcome", chart, fig)
-    st.subheader("Feedback")
-    rating = st.radio("Was this recommendation useful?", ["helpful", "not_helpful"], horizontal=True, key=f"rate_{pid}")
-    comment = st.text_input("Why", key=f"fc_{pid}")
-    change = st.text_input("Proposed ranking change (optional; reviewed before any use)", key=f"fch_{pid}")
-    if st.button("Submit feedback", key=f"fsave_{pid}"):
-        try:
-            store.record_feedback(f"ui-fb-{pid}-{nonce}", pid, "regional_manager", rating, comment, change or None)
-            st.success("Saved for review. It does not change any ranking by itself.")
-        except (IllegalTransition, ValueError, RequestConflict) as e:
-            st.error(str(e))
-    for f in store.feedback(pid):
-        st.caption(f"Feedback ({f.status}) {f.rating}: {f.comment}" + (f" · proposed: {f.proposed_change}" if f.proposed_change else ""))
-    with st.expander("Related alerts and notifications"):
+    ledger, impact, feedback, notices_tab = st.tabs(
+        ["History", "Impact", "Feedback", "Alerts"], key=f"decision_tabs_{pid}")
+    with ledger:
+        st.subheader("Decision history")
+        for h in store.history(pid):
+            st.markdown(f"- {h.decided_at.isoformat(timespec='seconds')} · **{h.event}** {h.from_state} → {h.to_state} · {h.actor_role}"
+                        + (f" · {h.reason}" if h.reason else "") + (f" · review at {h.next_review_at.isoformat(timespec='minutes')}" if h.next_review_at else "")
+                        + (f" · owner {h.owner}" if h.owner else ""))
+    with impact:
+        outs = store.outcomes(pid)
+        if outs:
+            st.subheader("Outcomes (before / after)")
+            for o in outs:
+                st.markdown(f"{o.metric}: {o.baseline_value:g} → {o.follow_up_value:g} {o.unit} (change {o.change:+g}) · observed "
+                            f"{o.observed_on} · horizon {o.horizon_days} days  \n_{o.basis}_")
+            chart = ToolResult(data_build_id=rec.data_build_id, columns=[Column(name="phase", type="string"), Column(name="value", type="number", unit=outs[-1].unit or None)],
+                               rows=[{"phase": "before", "value": outs[-1].baseline_value}, {"phase": "after", "value": outs[-1].follow_up_value}])
+            fig = render_before_after(chart, "phase", "value", "Before and after (simulated observation)")
+            st.plotly_chart(fig, width="stretch", theme=None)
+            export_buttons("outcome", chart, fig)
+        else:
+            st.caption("No measured outcome has been recorded for this proposal.")
+    with feedback:
+        st.subheader("Feedback")
+        rating = st.radio("Was this recommendation useful?", ["helpful", "not_helpful"], horizontal=True, key=f"rate_{pid}")
+        comment = st.text_input("Why", key=f"fc_{pid}")
+        change = st.text_input("Proposed ranking change (optional; reviewed before any use)", key=f"fch_{pid}")
+        if st.button("Submit feedback", key=f"fsave_{pid}"):
+            try:
+                store.record_feedback(f"ui-fb-{pid}-{nonce}", pid, "regional_manager", rating, comment, change or None)
+                st.success("Saved for review. It does not change any ranking by itself.")
+            except (IllegalTransition, ValueError, RequestConflict) as e:
+                st.error(str(e))
+        for f in store.feedback(pid):
+            st.caption(f"Feedback ({f.status}) {f.rating}: {f.comment}" + (f" · proposed: {f.proposed_change}" if f.proposed_change else ""))
+    with notices_tab:
+        st.subheader("Related alerts and notifications")
         notices = [n for subject in rec.subject_ids for n in store.notifications(subject)
                    if n["data_build_id"] == rec.data_build_id]
         if notices:
             st.dataframe(notices, hide_index=True)
         else:
             st.caption("No alerts for these subjects on this build.")
-    st.subheader("Decision history")
-    for h in store.history(pid):
-        st.markdown(f"- {h.decided_at.isoformat(timespec='seconds')} · **{h.event}** {h.from_state} → {h.to_state} · {h.actor_role}"
-                    + (f" · {h.reason}" if h.reason else "") + (f" · review at {h.next_review_at.isoformat(timespec='minutes')}" if h.next_review_at else "")
-                    + (f" · owner {h.owner}" if h.owner else ""))
 
 
-def monitoring(active, scope, store):
+def monitoring(active, scope, store, expanded=False):
     from automation.alerts import detect
     from automation.briefing import morning_brief
 
-    with st.expander("Morning briefing and alerts"):
+    with st.expander("Morning briefing and alerts", expanded=expanded):
         if st.button("Prepare scoped briefing"):
             try:
                 brief = morning_brief(scope, expected_build=active.data_build_id)

@@ -55,13 +55,13 @@ def as_of_banner(build_id: str | None, as_of: date | None) -> None:
 
 def scope_filters(as_of: date, territories: list[str], dealers: list[str], families: list[str]) -> Scope:
     """Shared filters. Options come from the snapshot; 'All' means unfiltered."""
-    pick = lambda title, opts, key: (None if (v := st.sidebar.selectbox(title, ["All", *opts], key=key)) == "All" else v)
-    st.sidebar.subheader("Market filters")
-    st.sidebar.caption("Apply across dashboard and Copilot")
-    territory = pick("Territory", territories, "f_territory")
-    dealer = pick("Dealer", dealers, "f_dealer")
-    family = pick("Product family", families, "f_family")
-    st.sidebar.button("Reset filters", on_click=lambda: st.session_state.update(f_dealer="All", f_territory="All", f_family="All"))
+    pick = lambda title, opts, key: (None if (v := st.selectbox(title, ["All", *opts], key=key)) == "All" else v)
+    with st.container(key="filters", horizontal=True, vertical_alignment="bottom"):
+        territory = pick("Territory", territories, "f_territory")
+        dealer = pick("Dealer", dealers, "f_dealer")
+        family = pick("Product family", families, "f_family")
+        st.button("Reset filters", icon=":material/restart_alt:",
+                  on_click=lambda: st.session_state.update(f_dealer="All", f_territory="All", f_family="All"))
     return Scope(as_of_date=as_of, territory_id=territory, dealer_id=dealer, product_family=family)
 
 
@@ -82,14 +82,16 @@ def kpi_row(result: ToolResult) -> None:
                 st.caption(w)
 
 
-def trend_panel(spec: ChartSpec, result: ToolResult, expected_build_id: str | None = None, *, key=None) -> None:
+def trend_panel(spec: ChartSpec, result: ToolResult, expected_build_id: str | None = None, *, key=None, date_range=None) -> None:
     try:
         fig = render(spec, result, expected_build_id)
     except ChartError as e:
         st.error(f"Chart not drawn: {e}")
         st.dataframe(table_fallback(result))
         return
-    st.plotly_chart(fig, width="stretch", key=key, theme=None)
+    if date_range:
+        fig.update_xaxes(type="date", range=date_range)
+    st.plotly_chart(fig, width="stretch", key=key, theme=None, config={"displaylogo": False})
     if result.rows:
         with st.expander("Data table"):
             export_buttons(key or "chart_" + spec.result_ref, result, fig)
@@ -116,11 +118,17 @@ def dealer_cards(result: ToolResult, limit: int = 3) -> None:
     if not ranked:
         empty_state("No dealer with a usable target is below plan in this window.")
         return
-    for i, r in enumerate(ranked, 1):
-        left, right = st.columns([3, 1], vertical_alignment="center")
-        left.markdown(f"**{i:02d}　{r['dealer_id']}** · {r['territory_id']}　"
-                      f"**{fmt_value(r['realized_gap_usd'], 'USD')}** gap · "
-                      f"{fmt_value(r['retail_attainment'], 'ratio')} of plan")
+    for r in ranked:
+        left, right = st.columns([2, 1], vertical_alignment="center")
+        dealer = r["dealer_id"]
+        left.button(f"{dealer}  ·  {r['territory_id']}", key=f"detail_{dealer}", type="tertiary",
+                    on_click=lambda d=dealer, t=r["territory_id"]: st.session_state.update(
+                        workspace="Dealer Performance", f_dealer=d, f_territory=t))
+        attainment = r["retail_attainment"]
+        left.caption(f"{fmt_value(r['realized_gap_usd'], 'USD')} gap · {fmt_value(attainment, 'ratio')} of plan")
+        filled = max(0, min(10, int(attainment * 10)))
+        left.html(f'<div class="plan" role="img" aria-label="{attainment:.1%} of target">'
+                  + '<i></i>' * filled + '<b></b>' * (10 - filled) + '</div>')
         right.button("Investigate", key=f"inv_{r['dealer_id']}", on_click=select_dealer, args=(r["dealer_id"],))
 
 
@@ -194,11 +202,11 @@ def copilot_panel(res: InvestigationResult | None, stale: str | None = None) -> 
         st.warning("Mode: deterministic_fallback. No live model answered this; it is not an AI result.")
     else:
         st.caption("Mode: llm")
-    st.caption(f"Route: {res.route}")
     if stale:
         st.warning(stale)
     if res.route == "abstain":
         st.info("This build could not answer the question, and says why:")
+    st.subheader("Executive summary")
     st.markdown(res.answer)
     if not res.validation.passed:
         st.error("Evidence validation failed: " + "; ".join(res.validation.failures) + " The recommendation is withheld.")
@@ -232,6 +240,7 @@ def copilot_panel(res: InvestigationResult | None, stale: str | None = None) -> 
                     f"owner role: {r.owner_role}" + (f" · unresolved approvals: {', '.join(r.unresolved_approvals)}"
                                                       if r.unresolved_approvals else ""))
     with st.expander(f"Execution trace ({len(res.trace)} calls)", expanded=False):
+        st.caption(f"Route: {res.route}")
         st.code(json.dumps([t.model_dump() for t in res.trace], indent=2, default=str), language="json")
 
 

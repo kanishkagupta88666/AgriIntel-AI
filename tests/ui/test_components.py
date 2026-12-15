@@ -122,9 +122,9 @@ def test_the_app_with_no_snapshot_says_so_in_every_workspace_and_shows_no_number
     at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
     assert not at.exception
     assert "No snapshot published" in texts(at) and "Independent prototype" in texts(at)
-    assert at.radio[0].options == ["Command Center", "AI Copilot", "Decision & Impact"]
+    assert len([b for b in at.button if (b.key or "").startswith("nav_")]) == 10
     for name, expect in (("AI Copilot", "Copilot not available"), ("Decision & Impact", "Decision store not available")):
-        at.radio[0].set_value(name).run()
+        at.button(key="nav_" + name).click().run()
         assert not at.exception and expect in texts(at)
     assert not at.metric
 

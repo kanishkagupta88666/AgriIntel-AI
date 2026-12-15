@@ -1,30 +1,12 @@
 .stApp {background:var(--ai-canvas);color:var(--ai-text)}
-.stApp :is(p,button,input,textarea,label,h1,h2,h3,h4,summary,[data-baseweb=select],.stMetric) {
+.stApp :is(p,button,input,textarea,label,h1,h2,h3,h4,summary,[data-testid=stSelectbox],.stMetric) {
   font-family:Roboto,Arial,sans-serif;letter-spacing:normal
 }
 .stApp p {font-size:var(--ai-body);line-height:1.5}
-.stApp [data-testid=stHeader] {height:40px!important;min-height:0;background:var(--ai-charcoal)}
-.stApp [data-testid=stHeader] button,.stApp [data-testid=stHeader] span {color:white}
-.stApp .stMainBlockContainer {max-width:1680px;padding:40px 24px 4rem}
-.stMainBlockContainer [data-testid=stVerticalBlock] {gap:var(--ai-space)}
-.stApp .st-key-mast {background:var(--ai-charcoal);color:white;min-height:var(--ai-bar);
-  padding:0 20px;box-shadow:var(--ai-shadow);gap:24px}
-.stApp .st-key-mast h1 {font:400 27.2px/1 "Roboto Condensed",Arial,sans-serif;color:white;padding:0;white-space:nowrap}
-.st-key-mast h1 strong {font-weight:700}
-.st-key-mast [data-testid=stElementContainer]:has(h1) {width:fit-content}
-.st-key-workspace [role=radiogroup] {gap:0;flex-wrap:nowrap;margin:0}
-.st-key-workspace label {height:var(--ai-bar);border-bottom:4px solid transparent;
-  padding:4px 16px 0;margin:0;position:relative;cursor:pointer}
-.st-key-workspace [data-testid=stRadioOption]>div>div:first-child {display:none}
-.st-key-workspace label p {font-size:15px;color:white;font-weight:500;white-space:nowrap}
-.st-key-workspace label:hover {background:#414141}
-.st-key-workspace label:has(input:checked) {background:var(--ai-ink);border-color:#ef425c}
-.stApp [data-testid=stSidebar] {background:var(--ai-rail);border-right:1px solid #bfbfbf}
-.stApp [data-testid=stSidebarUserContent] {padding:12px 18px}
-.stApp :is(h2,h3) {font-size:19px;line-height:1.25;font-weight:500;padding:7px 0;color:var(--ai-ink)}
-.stApp [data-testid=stCaptionContainer] p {font-size:13px;color:var(--ai-muted)}
-.stApp :is([data-baseweb=select]>div,[data-baseweb=input],[data-baseweb=base-input],textarea,button,details) {border-radius:var(--ai-radius)}
-.stApp :is([data-baseweb=select]>div,[data-baseweb=input],details) {background:white;border:1px solid #bfbfbf}
+.stApp :is(h2,h3) {font-size:16px;line-height:1.25;font-weight:500;padding:7px 0;color:var(--ai-ink)}
+.stApp [data-testid=stCaptionContainer] p {font-size:12px;color:var(--ai-muted)!important}
+.stApp :is([data-testid=stSelectbox]>div,[data-baseweb=input],[data-baseweb=base-input],textarea,button,details) {border-radius:var(--ai-radius)}
+.stApp :is([data-testid=stSelectbox]>div,[data-baseweb=input],details) {background:white;border:1px solid #bfbfbf}
 .stApp button[kind=secondary],.stApp [data-testid=stDownloadButton] button {background:white;border-color:#aaa;color:var(--ai-charcoal)}
 .stApp button[kind=primary] {background:var(--ai-red);color:white;border:1px solid var(--ai-red)}
 .stApp button[kind=primary]:hover {background:var(--ai-hover)}
@@ -32,57 +14,19 @@
 .stApp button:disabled {opacity:.55}
 .stApp :is(button,summary,input,a):focus-visible,.stApp label:has(input:focus-visible) {
   outline:3px solid var(--ai-focus);outline-offset:2px}
-.st-key-workspace label:has(input:focus-visible) {outline:2px solid white!important;outline-offset:-5px!important}
 .stApp :is([data-testid=stMetric],[data-testid=stPlotlyChart],[data-testid=stDataFrame]) {
   background:white;border:1px solid var(--ai-line);border-radius:var(--ai-radius)}
-.stApp [data-testid=stMetric] {padding:12px;font-variant-numeric:tabular-nums}
+.stApp [data-testid=stMetric] {padding:7px 10px;font-variant-numeric:tabular-nums}
 .stApp [data-testid=stMetricValue] {font:500 var(--ai-value)/1.35 Roboto,Arial,sans-serif;color:var(--ai-ink)}
-.stApp [data-testid=stMetricLabel] p {font-size:13px;font-weight:500}
+.stApp [data-testid=stMetricLabel] p {font-size:12px;font-weight:500}
 .stApp [data-testid=stAlertContainer] {padding:10px 12px;border-radius:var(--ai-radius)}
 .stApp [data-testid=stIconMaterial] {font-size:var(--ai-icon)}
-@media(min-width:1000px) {
-  .stApp [data-testid=stSidebar][data-collapsed=false] {width:var(--ai-railwidth)!important;min-width:var(--ai-railwidth)!important;max-width:var(--ai-railwidth)!important}
-}
-@media(max-width:1110px) {
-  .stApp .stMainBlockContainer {padding-inline:12px}
-  .st-key-workspace label {padding-inline:9px}
-  .st-key-workspace label p {font-size:14px}
-}
-@media(max-width:760px) {
-  .stApp .st-key-mast {padding:12px 8px 0;gap:8px}
-  .stApp .st-key-mast h1 {font-size:23px;padding-left:6px}
-  .st-key-workspace label {height:48px;padding:3px 5px 0;flex:1;text-align:center}
-  .st-key-workspace label p {font-size:13px;white-space:normal;line-height:1.2}
-  .st-key-kpis [data-testid=stColumn] {min-width:45%;flex:1 1 45%}
-}
-.stApp [data-testid=stToolbar] {height:40px;min-height:0;padding:0 12px}
-.stApp .stAppDeployButton {display:none}
-.st-key-mast [data-testid=stRadioOption] {display:flex;justify-content:center;align-items:center}
-.stApp [data-testid=stMetricValue] * {font-size:inherit;line-height:1.24}
-.stApp [data-testid=stCaptionContainer] {opacity:1}
-.stApp [data-testid=stCaptionContainer] p {color:var(--ai-text)!important}
-.stApp [data-testid=stSidebarContent] {width:100%}
-@media(min-width:1000px){
-  .stApp:has([data-testid=stSidebar][data-collapsed=false]) [data-testid=stHeader] {width:46px;left:auto;right:0}
-  .stApp:has([data-testid=stSidebar][data-collapsed=false]) .stMainBlockContainer {padding-top:0}
-  .stApp:has([data-testid=stSidebar][data-collapsed=false]) .st-key-mast {padding-right:52px}
-}
-.st-key-kpis [data-testid=stHorizontalBlock] {gap:4px;flex-wrap:wrap}
-.st-key-kpis [data-testid=stColumn] {min-width:145px;flex:1 1 145px}
-.st-key-kpis [data-testid=stColumn]:first-child [data-testid=stMetric] {border-top:3px solid var(--ai-red);padding-top:10px}
-.stApp .st-key-priorities {padding:12px;background:white;border-left:4px solid var(--ai-red);box-shadow:var(--ai-shadow)}
-.stApp .st-key-priorities [data-testid=stHorizontalBlock] {align-items:center}
-.stApp .st-key-priorities h3 {font-size:17px;padding:0}
-.stApp .st-key-priorities [data-testid=stButton] button {width:100%}
-.stApp [data-testid=stPlotlyChart] {overflow:hidden}
-.stApp [data-testid=stDataFrame] {max-width:100%;overflow:auto}
 .stApp .st-key-forecast_status {background:var(--ai-rail);gap:12px;padding:6px 12px}
 .stApp .st-key-forecast_status [data-testid=stMetric] {display:flex;align-items:center;gap:12px;border:0;background:transparent;padding:0}
 .stApp .st-key-forecast_status [data-testid=stMetricValue] {font-size:15px;color:var(--ai-warning)}
 .stApp .st-key-forecast_status [data-testid=stElementContainer] {width:fit-content}
 .stApp .st-key-forecast_status [data-testid=stMetricLabel] {margin:0}
-.stApp .st-key-questions {padding:16px;background:white;border:1px solid var(--ai-line)}
-.st-key-questions [data-testid=stColumn] button {height:100%;min-height:64px;text-align:left;justify-content:start}
+.st-key-questions [data-testid=stColumn] button {height:100%;min-height:38px;text-align:left;justify-content:start}
 .stApp [data-testid=stStatusWidget] {font-family:Roboto,Arial,sans-serif}
 .stApp [data-testid=stVerticalBlockBorderWrapper] {border-radius:var(--ai-radius)}
 .stApp .st-key-workflow_counts [data-testid=stMetric] {border-bottom:3px solid var(--ai-charcoal)}
@@ -93,25 +37,85 @@
 .stApp [data-testid=stAlertContainer]:has([data-testid=stAlertContentError]) {background:#efd0d4;color:#5a0a16}
 .stApp [data-testid=stMetricValue] {overflow-wrap:anywhere}
 .stApp [data-testid=stMetricValue] div {white-space:normal}
-@media(max-width:760px){
-  .st-key-workflow_counts [data-testid=stColumn] {min-width:45%;flex:1 1 45%}
-  .stApp .st-key-questions [data-testid=stColumn] button {min-height:44px}
-  .stApp button[kind=secondary],.stApp button[kind=primary] {min-height:44px}
-  .st-key-workspace [role=radiogroup] {width:100%}
-  .st-key-mast [data-testid=stElementContainer]:has([role=radiogroup]) {width:100%}
+/* Keyed application regions, independent of the Streamlit sidebar. */
+.stApp {--rail:var(--ai-railwidth);--rule:1px solid var(--ai-line)}
+.stApp:has(.st-key-compact) {--rail:var(--ai-compact)}
+.stApp [data-testid=stHeader] {height:0;background:transparent}
+.stApp .stMainBlockContainer {max-width:none;padding:calc(var(--ai-bar) + 6px) 14px 60px calc(var(--rail) + 14px)}
+.stApp [data-testid=stMain] {scroll-padding-top:70px}
+.stMainBlockContainer [data-testid=stVerticalBlock] {gap:8px}
+.stApp .st-key-mast {position:fixed;inset:0 0 auto;z-index:100;height:var(--ai-bar);width:100%;
+  background:var(--ai-charcoal);color:white;gap:0;box-shadow:var(--ai-shadow)}
+.st-key-mast h1 {font:400 23px/1 Roboto,sans-serif;color:white;padding:0 12px;white-space:nowrap}
+.st-key-mast [data-testid=stElementContainer]:has(h1) {flex:1;min-width:0}
+.stApp .st-key-mast button {color:white;border:0;border-radius:0;background:black;height:var(--ai-bar);padding:0 16px}
+.stApp .st-key-mast button:hover {background:var(--ai-hover);color:white}
+.stApp :is(.st-key-navigation,.st-key-compact) {position:fixed;inset:var(--ai-bar) auto 0 0;
+  background:var(--ai-rail);width:var(--rail);border-right:var(--rule);z-index:90;overflow:auto;gap:0}
+.stApp [class*="st-key-nav_"] button {border:0;border-bottom:var(--rule);min-height:50px;
+  justify-content:start;text-align:left;gap:12px;padding:8px 14px;border-radius:0;background:transparent}
+.stApp [class*="st-key-nav_"] button p {font-size:13px;line-height:1.3;font-weight:var(--ai-weight)}
+.stApp [class*="st-key-nav_"] button:hover {background:white;color:var(--ai-red)}
+.stApp [class*="st-key-nav_"] button[kind=primary] {background:var(--ai-charcoal);color:white}
+.stApp :is(.st-key-compact,.st-key-toggle) button p {position:absolute;clip-path:inset(50%);width:1px}
+.stApp :is(.st-key-mast,[class*="st-key-nav_"]) button:focus-visible {outline:3px solid #358ad8;outline-offset:-4px}
+.stApp .st-key-crumb {background:var(--ai-rail);padding:3px 12px;gap:10px}
+.st-key-crumb button p {color:var(--ai-red)}
+.stApp .st-key-crumb h3 {font-size:21px;padding:0}
+.stApp :is(.st-key-dealer_summary,.st-key-filters,.st-key-kpis,.st-key-workflow_counts,.st-key-priorities,.st-key-questions) {
+  padding:8px 12px;background:white;border:var(--rule);gap:6px}
+.stApp .st-key-filters [data-testid=stElementContainer]:has([data-testid=stSelectbox]) {flex:1;min-width:118px}
+.stApp .st-key-filters label p {font-size:12px;font-weight:500}
+.stApp :is(.st-key-kpis,.st-key-workflow_counts) [data-testid=stHorizontalBlock] {gap:0}
+.stApp :is(.st-key-kpis,.st-key-workflow_counts) [data-testid=stColumn] {min-width:0;flex:1}
+.stApp :is(.st-key-kpis,.st-key-workflow_counts) [data-testid=stMetric] {border:0;border-left:var(--rule);padding:2px 10px}
+.stApp [data-testid=stMetricLabel] p,.stApp .st-key-questions button p {white-space:normal!important;line-height:1.3;-webkit-line-clamp:unset!important}
+.stApp [role=tablist] {background:var(--ai-rail);gap:0;border-bottom:var(--rule)}
+.stApp [role=tab] {padding:0 16px;height:38px;color:var(--ai-red)}
+.stApp [role=tab][aria-selected=true] {background:white;color:var(--ai-charcoal)}
+.stApp [role=tabpanel] {padding-top:8px}
+.stApp .st-key-priorities [data-testid=stHorizontalBlock] {border-top:var(--rule);padding-top:4px}
+.stApp .st-key-priorities button {width:100%}
+.stApp [data-testid=stDataFrame] {max-width:100%;overflow:auto}
+.stApp [data-testid=stAlertContainer],.stApp details {border-radius:var(--ai-radius)}
+[data-baseweb=popover], [role=tooltip], [role=dialog] {font:14px Roboto,sans-serif}
+.stApp [class*="st-key-nav_"] button>div {width:100%;justify-content:flex-start;gap:10px}
+.stApp .st-key-priorities button[kind=tertiary] {color:var(--ai-red);justify-content:start}
+.plan {display:flex;gap:2px;height:6px}
+.plan>* {flex:1;background:var(--ai-line)}
+.plan i {background:var(--ai-warning)}
+.stApp .st-key-filters [data-testid=stSelectbox] div:has(>input) {background:white;border:var(--rule)}
+.stApp .st-key-filters [data-testid=stSelectbox] {width:100%}
+.stApp [data-testid=stMetricValue] > div {font:inherit}
+.stApp [data-testid=stMetricValue] p {font:inherit}
+.stApp [data-testid=stCaptionContainer] {color:var(--ai-muted)}
+.stApp [data-testid=stSelectbox] input {background:white}
+.stApp [data-testid=stSelectbox] div:has(>input):focus-within {outline:2px solid var(--ai-focus)}
+.stApp .st-key-range {justify-content:space-between;gap:4px}
+.stApp .st-key-range [data-testid=stElementContainer] {width:fit-content}
+.stApp .st-key-range button {border-radius:2px}
+.stApp .st-key-mast img {max-height:46px;object-fit:contain}
+@media(max-width:1250px){
+ .stApp .st-key-kpis [data-testid=stColumn] {flex:1 1 33%}
+}
+@media(max-width:1100px){
+ .stApp [data-testid=stHorizontalBlock]:has(>.stColumn .st-key-priorities)>.stColumn {flex:1 1 100%;width:100%}
 }
 @media(max-width:760px){
-  .stApp .st-key-workspace [data-testid=stRadioOption] {min-height:48px;flex:1 1 0;min-width:0}
-  .stApp .st-key-workspace [role=radiogroup] {display:grid;grid-template-columns:1.25fr 1fr 1.3fr}
-  .stApp .st-key-workspace [data-testid=stRadioOption] p {white-space:normal;line-height:1.2}
-  .stApp .st-key-mast {gap:0}
+ .stApp {--rail:var(--ai-compact)}
+ .stApp:has(.st-key-compact) .st-key-compact {width:min(260px,80vw);box-shadow:var(--ai-shadow)}
+ .stApp .st-key-compact button p {position:static;clip-path:none;width:auto}
+ .stApp :is(.st-key-navigation,.st-key-mast) button p {position:absolute;clip-path:inset(50%);width:1px}
+ .stApp .stMainBlockContainer {padding-inline:calc(var(--rail) + 6px) 6px}
+ .stApp .st-key-crumb h3 {font-size:17px}
+ .stApp .st-key-mast button {padding:0 12px}
+ .st-key-mast h1 {font-size:18px;padding:0 5px}
+ .stApp :is(.st-key-kpis,.st-key-workflow_counts) [data-testid=stColumn] {flex:1 1 50%;width:50%}
+ .stApp [data-testid=stMetricValue] {font-size:21px}
+ .stApp .st-key-filters [data-testid=stElementContainer] {flex:1 1 45%!important;min-width:0}
+ .stApp .st-key-filters .stButton button {width:100%}
+ .stApp .st-key-forecast_status {gap:2px}
+ .stApp [role=tab] {padding:0 6px}
+ .stApp [role=tab] p {font-size:12px}
+ .stApp .st-key-mast img {max-width:58px}
 }
-@media(min-width:761px) and (max-width:1320px){
-  .stApp .st-key-kpis [data-testid=stColumn] {flex:1 1 30%;min-width:0}
-}
-.stApp .st-key-questions button p,.stApp [data-testid=stMetricLabel] p {
-  white-space:normal!important;overflow:visible!important;text-overflow:clip!important;
-  -webkit-line-clamp:unset!important;line-height:1.35
-}
-.stApp .st-key-questions button {height:auto;padding:10px}
-.stApp .st-key-kpis [data-testid=stMetric] {height:100%}
