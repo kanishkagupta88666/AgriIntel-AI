@@ -1,0 +1,103 @@
+"""Hybrid retrieval (C6): BM25 + dense vectors fused by reciprocal rank, filtered BEFORE ranking.
+
+`knowledge_as_of` removes every document published after that date. Undated documents stay
+retrievable and come back with published_on=None, which callers must treat as "date not stated":
+they can't support a time-based claim.
+"""
+import re
+from datetime import date
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from rank_bm25 import BM25Okapi
+
+from contracts.models import RetrievedPassage
+from rag.index import Embedder
+
+RRF_K = 60
+CANDIDATES = 50
+MAX_PER_DOC = 2
+MODES = ("bm25", "vector", "hybrid")
+_TOKEN = re.compile(r"[a-z0-9]+")
+
+
+def tokenize(text: str) -> list[str]:
+    return _TOKEN.findall(text.lower())
+
+
+class KnowledgeIndex:
+    def __init__(self, frame: pd.DataFrame, vectors: np.ndarray, embedder: Embedder, index_id: str):
+        self.frame, self.vectors, self.embedder, self.index_id = frame, vectors, embedder, index_id
+        self._published = [None if pd.isna(v) else date.fromisoformat(v) for v in frame["published_on"]]
+        self._tokens = [tokenize(t) for t in frame["text"]]
+        self._bm25_cache: dict[tuple, tuple[np.ndarray, BM25Okapi]] = {}
+
+    @classmethod
+    def load(cls, directory: Path, embedder: Embedder) -> "KnowledgeIndex":
+        import json
+        meta = json.loads((directory / "meta.json").read_text())
+        if meta["embedding_model"] != embedder.model_id:
+            raise ValueError(f"index built with {meta['embedding_model']}, not {embedder.model_id}")
+        return cls(pd.read_parquet(directory / "chunks.parquet"), np.load(directory / "embeddings.npy"),
+                   embedder, meta["index_id"])
+
+    def _eligible(self, knowledge_as_of: date, categories) -> np.ndarray:
+        ok = np.array([p is None or p <= knowledge_as_of for p in self._published])
+        if categories:
+            ok &= self.frame["category"].isin(list(categories)).to_numpy()
+        return np.flatnonzero(ok)
+
+    def _bm25(self, rows: np.ndarray) -> BM25Okapi:
+        # Built over eligible chunks only, so excluded documents don't influence IDF statistics.
+        key = tuple(rows.tolist())
+        if key not in self._bm25_cache:
+            self._bm25_cache[key] = BM25Okapi([self._tokens[i] for i in rows], k1=1.5, b=0.75)
+        return self._bm25_cache[key]
+
+    def ranked(self, query: str, knowledge_as_of: date, mode: str = "hybrid", categories=None):
+        """Eligible chunk row numbers, best first, with per-ranker diagnostics."""
+        if mode not in MODES:
+            raise ValueError(f"mode must be one of {MODES}")
+        rows = self._eligible(knowledge_as_of, categories)
+        if len(rows) == 0:
+            return []
+        ranks: dict[str, dict[int, int]] = {}
+        cosine = {}
+        bm25_score = {}
+        if mode in ("bm25", "hybrid"):
+            scores = self._bm25(rows).get_scores(tokenize(query))
+            bm25_score = dict(zip(rows.tolist(), scores.tolist()))
+            order = [i for i in np.argsort(-scores, kind="stable")[:CANDIDATES] if scores[i] > 0]
+            ranks["bm25"] = {int(rows[i]): r for r, i in enumerate(order, 1)}
+        if mode in ("vector", "hybrid"):
+            sims = self.vectors[rows] @ self.embedder.encode_query(query)
+            cosine = dict(zip(rows.tolist(), sims.tolist()))
+            order = np.argsort(-sims, kind="stable")[:CANDIDATES]
+            ranks["vector"] = {int(rows[i]): r for r, i in enumerate(order, 1)}
+        fused: dict[int, float] = {}
+        for table in ranks.values():
+            for row, r in table.items():
+                fused[row] = fused.get(row, 0.0) + 1.0 / (RRF_K + r)
+        ordered = sorted(fused, key=lambda r: (-fused[r], r))
+        return [{"row": r, "score": fused[r], "cosine": cosine.get(r), "bm25": bm25_score.get(r)}
+                for r in ordered]
+
+    def search(self, query: str, knowledge_as_of: date, categories=None, k: int = 5,
+               mode: str = "hybrid") -> list[RetrievedPassage]:
+        if k < 1:
+            raise ValueError("k must be at least 1")
+        per_doc: dict[str, int] = {}
+        out = []
+        for hit in self.ranked(query, knowledge_as_of, mode, categories):
+            r = self.frame.iloc[hit["row"]]
+            if per_doc.get(r["doc_id"], 0) >= MAX_PER_DOC:
+                continue
+            per_doc[r["doc_id"]] = per_doc.get(r["doc_id"], 0) + 1
+            out.append(RetrievedPassage(
+                doc_id=r["doc_id"], chunk_id=r["chunk_id"], title=r["title"], publisher=r["publisher"],
+                url=r["url"], text=r["text"], score=hit["score"],
+                published_on=self._published[hit["row"]]))
+            if len(out) == k:
+                break
+        return out

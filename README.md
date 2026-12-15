@@ -21,7 +21,7 @@
 | Public market data and document corpus | Implemented and verified: 2,794 observations, 21 documents, checksums match | `pipelines/public_data/`; 6/6 tests where the files are present |
 | Warehouse, Gold marts, shared metrics, cache | Missing | No code on any branch |
 | Features, risk model, forecasts, SHAP, impact ranking | Missing: methodology document only. XGBoost is installed and runs | `docs/ml/ML_METHODOLOGY.md` |
-| Chunking, embeddings, BM25, hybrid search | Missing: design document only | `docs/rag/RAG_DESIGN.md` |
+| Chunking, embeddings, BM25, hybrid search | Implemented and verified on the 21 public documents: 1,190 chunks, BGE-small vectors, BM25, rank fusion, date and category filters applied before ranking. Retrieval quality is not yet measured (task 2). No FAISS: exact NumPy search | `rag/`, `tests/rag/`; 20 tests; [rag/README.md](rag/README.md) |
 | MCP server and client, LangGraph, playbook | Missing | No code on any branch |
 | Live LLM answers | Missing: no Copilot yet. Gemini access is verified with one live call | `scripts/gemini_smoke.py` |
 | Dashboard, Copilot, charts, decisions, outcomes | Missing | No code on any branch |
