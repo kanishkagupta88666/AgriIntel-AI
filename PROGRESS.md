@@ -89,3 +89,9 @@ Configuration only. **P0.1 is not started, and no application feature is complet
 - Agent 1's `87f35ae` merged. The published dev snapshot equals the lead's independent seed-42 build in every row of all 19 tables. It flags the 321 historical receipts ($64.3M), gives $1,446.3M in-period wholesale, and refuses writes.
 - Tests: 154 passed, 4 skipped; 158 passed with the downloaded files.
 - **Open, lead:** `active.json` keeps `index_id` null although Agent 2 has published `idx_d0a3b968a3e3`. Only Agent 1 writes `gold/`, so the contract needs a way to record it. The manifest also records "validated_by" without the validator's commit.
+
+## 2026-12-15 — Metric service integrated (integration lead, main)
+- Agent 1's `208e06e` merged: `get_sales_metrics`, `get_dealer_performance`, `get_inventory_health`, with Agent 1's session report.
+- Lead's independent SQL on the published snapshot gives the same total retail ($1,671,351,206.60), total wholesale ($1,446,324,363.21), Q3 2026 attainment (110.42%), all 20 dealers' revenue and targets, 245 units on hand and 44 aged over 180 days.
+- **Latent issue (minor):** a period with targets for only some of its months would compute attainment against the partial target instead of returning null. No such gaps exist in this build (0 missing dealer-family-months).
+- Tests: 171 passed, 4 skipped; 175 passed with the downloaded files. Agents 2 and 3 can now use the metric service.

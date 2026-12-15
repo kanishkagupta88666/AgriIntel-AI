@@ -14,7 +14,7 @@ Last updated: 2026-12-15, after integrating the generator fix.
 | D-04 | Public market data and documents (8.2) | P0.2 | A2 | `pipelines/public_data/`, `data/manifests/` | Verified: 6 of 6 tests with the files present | USDA NASS API key absent; one source paywalled |
 | D-05 | Bronze, Silver, Gold, lineage and partitions (8.3) | P0.2 | A1 | `pipelines/gold/`, `database/` | Partial: Bronze, public Silver, and a Gold DuckDB snapshot of the Bronze tables. No marts or physical partitions yet | Marts (Agent 1) |
 | D-06 | DuckDB warehouse, versioned snapshots (8.3, 20) | P0.2 | A1 | `pipelines/gold/publish.py` | Verified: dev snapshot `syn-dev-s42-v1a.2-7ed5833cc9` published read-only; equals the lead's independent build row for row; 276,683 rows, 8.7 MB, 1.3 s | `active.json` has no way to record Agent 2's `index_id` (contract gap, lead) |
-| D-07 | Shared metrics service (9.1, 9.2) | P0.2 | A1 | *`services/metrics.py`* | Missing | D-06 |
+| D-07 | Shared metrics service (9.1, 9.2) | P0.2 | A1 | `services/metrics.py` | Partial: sales, dealer performance and inventory health verified against the lead's independent SQL on the dev snapshot. Risk, explanation, ranking and the P0.5 to P0.6 functions are missing | Models (M-01, M-02) |
 | D-08 | Shared cache, warming, hit rate (9.3) | P0.5, tuned P1 | A1 | *`services/cache.py`* | Missing | D-07 |
 | D-09 | Optional stress mode, five million records (8.1, 25) | P2 | A1 | *config* | Missing | D-02 |
 

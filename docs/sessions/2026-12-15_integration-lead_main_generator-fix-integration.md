@@ -58,6 +58,12 @@ The 2 skips are the optional public market table, which is not part of a synthet
 - **Tests after merge:** 154 passed, 4 skipped; 158 passed with the downloaded files.
 - **Open, lead:** `active.json` has no route for Agent 2's `index_id`, and the manifest doesn't record the validator's commit.
 
+## Third integration: metric service (`208e06e`)
+- **Logic:** point in time (no sales after `as_of_date`, targets only if planned by then), historical receipts excluded, undefined ratios are null with a warning, unknown IDs raise `ScopeError`. Total stock age and time at dealer are reported separately.
+- **Independent check:** my SQL on the published snapshot matches the service for total retail and wholesale, Q3 2026 attainment (110.42%), all 20 dealers, units on hand (245) and aged units (44).
+- **Latent issue, minor:** a period where only some months have targets would get attainment against the partial target. None occur in this build.
+- **Tests after merge:** 171 passed, 4 skipped; 175 passed with the downloaded files.
+
 ## Next steps
 1. Agent 1: merge `main`, then generate and validate the interview profile (session 2).
 2. Agents 2 and 3: fix the findings above; the lead then reviews again for merge.
