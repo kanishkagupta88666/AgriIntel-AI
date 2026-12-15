@@ -38,7 +38,12 @@ class Alert:
 
 
 def detect(scope: Scope, root: Path | None = None) -> list[Alert]:
-    perf = data.dealers(scope, root)
+    return from_performance(data.dealers(scope, root))
+
+
+def from_performance(perf) -> list[Alert]:
+    if perf.error:
+        raise ValueError("Dealer metrics unavailable")
     window = f"{perf.rows[0]['period_start']} to {perf.rows[0]['period_end']}" if perf.rows else ""
     out = []
     for r in perf.rows:
@@ -48,6 +53,22 @@ def detect(scope: Scope, root: Path | None = None) -> list[Alert]:
         out.append(Alert(r["dealer_id"], "critical" if a < CRITICAL_BELOW else "warning", a, r["realized_gap_usd"],
                          perf.data_build_id, window))
     return sorted(out, key=lambda x: (-RANK[x.severity], x.attainment))
+
+
+def record_monitoring(store: OpsStore, perf, alerts: list[Alert]) -> None:
+    """Resolve only on a measured recovery. Missing dealers or unknown attainment are inconclusive."""
+    previous = {n["subject"]: n for n in store.notifications() if n["channel"] == "local"}
+    for alert in alerts:
+        prior = previous.get(alert.dealer_id)
+        escalated = bool(prior and prior["status"] != "resolved" and RANK[alert.severity] > RANK[prior["severity"]])
+        store.log_notification("local:" + alert.key, "local", alert.dealer_id, alert.severity,
+                               "escalated" if escalated else "detected", alert.text(escalated), alert.data_build_id)
+    for row in perf.rows:
+        dealer, value = row["dealer_id"], row["retail_attainment"]
+        prior = previous.get(dealer)
+        if prior and prior["status"] != "resolved" and value is not None and value >= WARNING_BELOW:
+            store.log_notification(f"resolved:{perf.data_build_id}:{dealer}", "local", dealer,
+                                   prior["severity"], "resolved", f"Attainment recovered to {value:.1%}", perf.data_build_id)
 
 
 Transport = Callable[[str, bytes], int]
@@ -67,7 +88,7 @@ def dispatch(alerts: list[Alert], store: OpsStore, *, webhook: str | None = None
         if not store.claim_delivery(a.key):
             counts["duplicate"] += 1
             continue
-        prior = max((RANK[n["severity"]] for n in store.notifications(a.dealer_id)), default=0)
+        prior = max((RANK[n["severity"]] for n in store.notifications(a.dealer_id) if n["channel"] == "slack"), default=0)
         escalated = 0 < prior < RANK[a.severity]
         if not webhook:
             status, detail = "not_sent_no_webhook", "SLACK_WEBHOOK_URL is not configured"

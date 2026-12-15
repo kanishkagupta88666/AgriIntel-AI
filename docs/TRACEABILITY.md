@@ -58,9 +58,9 @@ Last updated: 2026-12-15, after integrating the generator fix.
 | P-04 | Decision & Impact Center (5) | P0.6 | A3 | `ui/` | Queue, assignment, outcomes and history implemented | Live recommendation workflow |
 | P-05 | Human decisions and state machine (17) | P0.4 first, P0.6 all | A3 | `services/ops_store.py` | Fresh edit check and late retries tested in test_ops_store.py | A-09 trusted evaluator wiring |
 | P-06 | Outcomes and controlled feedback (18) | P0.6 | A3 | `services/ops_store.py` | Measured outcomes and pending-review feedback tested | No automatic retraining |
-| P-07 | Historical replay (18, 19) | P1 | A3 with A1 | `automation/` | Read-only as-of dealer replay verified in Chromium | Full outcome replay pending |
+| P-07 | Historical replay (18, 19) | P1 | A3 with A1 | `automation/` | Dealer replay in Chromium and cutoff-aware decision ledger tested | Independent historical model replay pending |
 | P-08 | Morning briefing and monitoring (19) | P0.7 | A3 | `automation/` | Hourly entry point and daily observation brief tested | Host scheduling and live investigations |
-| P-09 | Alerts: deduplication, escalation, history (19) | P0.7 | A3 | `automation/` | Local alerts, escalation and delivery ledger tested | Resolution lifecycle pending |
+| P-09 | Alerts: deduplication, escalation, history (19) | P0.7 | A3 | `automation/` | Local alerts, escalation and delivery ledger tested | Measured recovery tested, external delivery pending |
 | P-10 | Slack notifications (19) | P0.7 code, P1 live | A3 | `automation/` | At-most-once dispatch tested with transport doubles | Authorized test workspace and webhook |
 | P-11 | Chart and data export (15) | P0.5 | A3 | `ui/` | CSV download verified in Chromium, Plotly HTML generated | CRM result pending |
 | O-01 | Hosted deployment and durable storage (20) | P1 | Lead | *to decide* | Missing | **Project lead:** provider and budget |

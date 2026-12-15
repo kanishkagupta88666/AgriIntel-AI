@@ -72,3 +72,34 @@ def test_hourly_tick_once_per_day_without_delivery(root, monkeypatch):
     assert all(n["channel"] == "local" for n in history)
     brief, = (root / "ops").glob("brief-*")
     assert "fixture-build-001" in brief.read_text() and "09:00:00" in brief.read_text()
+
+
+def test_job_lock_and_redacted_failure_log(tmp_path, monkeypatch):
+    import fcntl
+    import json
+    from automation.schedule import tick
+
+    monkeypatch.setenv("AGRIINTEL_DATA_ROOT", str(tmp_path))
+    with pytest.raises(RuntimeError, match="No snapshot"):
+        tick(NOW)
+    ops = tmp_path / "ops"
+    records = [json.loads(line) for line in (ops / "runs.jsonl").read_text().splitlines()]
+    assert [r["status"] for r in records] == ["started", "failed"]
+    assert records[0]["run_id"] == records[1]["run_id"] and records[1]["error"] == "RuntimeError"
+    with (ops / "scheduler.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        with pytest.raises(BlockingIOError):
+            tick(NOW)
+
+
+def test_measured_recovery_and_escalation(root):
+    from automation.alerts import from_performance, record_monitoring
+    from ui import data
+
+    store = OpsStore(root / "alerts.sqlite")
+    perf = data.dealers(SCOPE, root)
+    for i, value in enumerate([0.7, 0.4, None, 0.85, 0.9]):
+        row = dict(perf.rows[0], retail_attainment=value)
+        update = perf.model_copy(update={"data_build_id": str(i), "rows": [row]})
+        record_monitoring(store, update, from_performance(update))
+    assert [n["status"] for n in store.notifications()] == ["detected", "escalated", "resolved"]

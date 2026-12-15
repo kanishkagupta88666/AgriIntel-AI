@@ -181,20 +181,35 @@ def decision_center(store: OpsStore | None, build_id=None) -> None:
         empty_state("No proposals yet. A validated Copilot recommendation can be sent here.")
         return
     st.subheader("Approval queue and action tracker")
+    if message := st.session_state.pop("decision_saved", None):
+        st.success(message)
     st.dataframe([{"proposal": p.proposal_id, "action": p.recommendation.action_id, "subjects": ", ".join(p.recommendation.subject_ids),
                    "state": p.to_state, "owner": p.owner or "", "last change": p.decided_at.isoformat(timespec="minutes"),
                    "build": p.data_build_id} for p in props])
     pick = st.selectbox("Proposal", [p.proposal_id for p in props], key="proposal",
-                        format_func=lambda i: next(f"{p.recommendation.action_id} · {', '.join(p.recommendation.subject_ids)} · {p.to_state}"
+                        format_func=lambda i: next(f"{p.recommendation.action_id} · {', '.join(p.recommendation.subject_ids)} · {p.data_build_id}"
                                                    for p in props if p.proposal_id == i))
     cur = next(p for p in props if p.proposal_id == pick)
     rec, pid, state = cur.recommendation, cur.proposal_id, cur.to_state
+    with st.expander("Replay decision history"):
+        now = datetime.now(timezone.utc)
+        day = st.date_input("Ledger date (UTC)", value=now.date(), max_value=now.date())
+        cutoff = min(now, datetime.combine(day, datetime.max.time(), tzinfo=timezone.utc))
+        events, measured = store.replay(pid, cutoff)
+        st.caption(f"Read-only through {cutoff.isoformat()} · only mature, recorded outcomes")
+        if events:
+            st.dataframe([{"When": e.decided_at, "Event": e.event, "State": e.to_state,
+                           "Build": e.data_build_id} for e in events], hide_index=True)
+        else:
+            st.info("No events recorded by this cutoff.")
+        if measured:
+            st.dataframe([m.model_dump(mode="json") for m in measured], hide_index=True)
     if build_id and rec.data_build_id != build_id:
         st.warning("Earlier snapshot · read-only decision history")
         st.dataframe([d.model_dump(mode="json", exclude={"recommendation"}) for d in store.history(pid)])
         return
     if state in ("Proposed",):
-        review_panel(rec, store, "regional_manager")
+        review_panel(rec, store, "regional_manager", refresh=True)
     else:
         st.markdown(f"**{rec.action_id}** for {', '.join(rec.subject_ids)} · state **{state}** · feasibility {rec.feasibility}  \n{rec.rationale}")
     nonce = st.session_state.setdefault(f"nonce_{pid}", uuid.uuid4().hex[:8])

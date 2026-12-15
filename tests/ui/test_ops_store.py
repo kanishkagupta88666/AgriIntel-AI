@@ -258,3 +258,15 @@ def test_late_retry(store):
     first = store.record_decision(*args)
     later = OpsStore(store.path, clock=lambda: NOW.replace(month=12))
     assert later.record_decision(*args) == first
+
+
+def test_replay_hides_late_and_immature_measurements(store):
+    from datetime import timedelta
+
+    pid = _to_review(store)
+    assert store.replay(pid, NOW - timedelta(days=1)) == ([], [])
+    later = OpsStore(store.path, clock=lambda: NOW + timedelta(days=35))
+    for n in (5, 30):
+        later.record_outcome(str(n), pid, "rate", 1., 2., "ratio", NOW.date() + timedelta(days=n), 30, "analyst", "test")
+    assert not store.replay(pid, NOW + timedelta(days=31))[1]
+    assert [o.request_id for o in store.replay(pid, NOW + timedelta(days=36))[1]] == ["30"]

@@ -62,6 +62,8 @@ def test_full_workflow_and_persistence_across_reload_and_restart(page, root):
         page.get_by_label("Reason", exact=True).fill("numbers verified")
         page.get_by_role("button", name="Approve", exact=True).click()
         page.get_by_text("Saved: Proposed → Approved").wait_for()
+        page.get_by_role("button", name="Assign owner and start").wait_for()
+        page.get_by_role("button", name="Approve", exact=True).wait_for(state="detached")
         shot(page, "03_decision_saved_fixture")
 
         page.reload()                                                              # reload keeps the decision

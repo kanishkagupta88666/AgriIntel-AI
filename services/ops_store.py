@@ -297,6 +297,23 @@ class OpsStore:
             return [_row(r) for r in con.execute("SELECT * FROM decisions WHERE proposal_id=? ORDER BY seq",
                                                  (proposal_id,))]
 
+    def replay(self, proposal_id: str, cutoff: datetime) -> tuple[list[Decision], list[Outcome]]:
+        """Replay events known at cutoff. Suppress future observations and unfinished horizons."""
+        if cutoff.utcoffset() is None:
+            raise ValueError("replay cutoff must be timezone-aware")
+        from datetime import timedelta
+
+        with self._tx() as con:
+            events = [_row(r) for r in con.execute(
+                "SELECT * FROM decisions WHERE proposal_id=? ORDER BY seq", (proposal_id,))]
+            outcomes = [self._outcome(r) for r in con.execute(
+                "SELECT * FROM outcomes WHERE proposal_id=? ORDER BY seq", (proposal_id,))]
+        events = [e for e in events if e.decided_at <= cutoff]
+        completed = next((e.decided_at for e in events if e.event == "complete"), None)
+        return events, [o for o in outcomes if completed and o.recorded_at <= cutoff
+                        and completed.date() + timedelta(days=o.horizon_days) <= o.observed_on
+                        and o.observed_on <= cutoff.astimezone(timezone.utc).date()]
+
     def proposals(self) -> list[Decision]:
         """The latest decision row of every proposal, newest first."""
         with self._tx() as con:

@@ -13,3 +13,5 @@ Run `python -m streamlit run app.py` from the repository root with the project e
 | automation/ | Morning observations, policy alerts and scheduled runs. See [operations](../automation/README.md). Historical replay reads dealer aggregates with an earlier cutoff. It never dispatches or estimates causal uplift. |
 
 Only one immutable Gold build is allowed per request. No physical storage partitions, labels, model splits or publication responsibilities change here. CSV, figures and notifications are outputs for inspection. The application never trains models or writes analytical data.
+
+Decision & Impact also replays the proposal ledger through a UTC date. It filters on record time, completion, measurement date and elapsed horizon. A late entry is invisible at earlier cutoffs. This view is separate from the dashboard's commercial replay.

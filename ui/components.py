@@ -211,7 +211,7 @@ def copilot_panel(res: InvestigationResult | None, stale: str | None = None) -> 
         st.code(json.dumps([t.model_dump() for t in res.trace], indent=2, default=str), language="json")
 
 
-def review_panel(rec: Recommendation | None, store: OpsStore | None, actor_role: str) -> None:
+def review_panel(rec: Recommendation | None, store: OpsStore | None, actor_role: str, *, refresh=False) -> None:
     """Approve, reject, modify or defer. Saved through the decision store; a retry is idempotent."""
     if rec is None:
         empty_state("No recommendation to review.")
@@ -238,6 +238,10 @@ def review_panel(rec: Recommendation | None, store: OpsStore | None, actor_role:
                 d = store.record_decision(f"ui-{pid}-{event}-{nonce}", rec, event, actor_role, reason,
                                           next_review_date=review if event == "defer" else None)
                 st.session_state[f"nonce_{pid}"] = uuid.uuid4().hex[:8]
-                st.success(f"Saved: {d.from_state} → {d.to_state}" + (" · revalidate before approval" if d.needs_revalidation else ""))
+                message = f"Saved: {d.from_state} → {d.to_state}" + (" · revalidate before approval" if d.needs_revalidation else "")
+                if refresh:
+                    st.session_state["decision_saved"] = message
+                    st.rerun()
+                st.success(message)
             except (ValueError, IllegalTransition, RequestConflict) as e:
                 st.error(str(e))

@@ -27,7 +27,7 @@
 | MCP server and client, LangGraph, playbook | Missing | No code on any branch |
 | Live LLM answers | Missing: no Copilot yet. Gemini access is verified with one live call | `scripts/gemini_smoke.py` |
 | Product workspaces, charts, decisions and exports | Implemented and verified on labelled fixtures. All eight chart renderers are tested. CRM stage counts and the live feasibility evaluator remain blocked. See [product verification](ui/README.md). | `app.py`, `ui/`, `services/ops_store.py` |
-| Forecasts, Copilot, Data Health and monitoring | Partially implemented. Public C4 interface exercised with invented model artifacts. Published models and live C7 answers await integration verification. Read-only replay, scheduled briefing and local alerts implemented. Slack tested with a transport double. | [Operations](automation/README.md), [browser evidence](docs/screenshots/) |
+| Forecasts, Copilot, Data Health and monitoring | Partially implemented. Public C4 interface exercised with invented model artifacts. Published models and live C7 answers await integration verification. Read-only dealer and decision replay, locked scheduled briefing and local alert recovery implemented. Slack tested with a transport double. | [Operations](automation/README.md), [browser evidence](docs/screenshots/) |
 | Monitoring, Slack, deployment, CI | Missing | No code on any branch |
 
 Everything above is merged to `main` (`581099f`). Decisions: [docs/adr/](docs/adr/). Findings: [insights register](docs/INSIGHTS_REGISTER.md). Next step: [parallel launch plan](docs/plans/2026-12-13_parallel-launch.md).

@@ -20,6 +20,14 @@ Continue the three Streamlit workspaces under P-01–11, using the existing serv
 
 ## Remaining dependencies
 
-Recheck with the signed-off publication, validated model versions and actual C7 workflow. Request approved C4 CRM stage counts, five shared ChartSpec extensions and the trusted C5 edit evaluator. Do not substitute mock approvals. Full outcome replay, alert resolution, scheduled agent investigations, live Slack and hosted recovery exercises remain open. No Copilot approval assumed.
+Recheck with the signed-off publication, validated model versions and actual C7 workflow. Request approved C4 CRM stage counts, five shared ChartSpec extensions and the trusted C5 edit evaluator. Do not substitute mock approvals. Independent historical model replay, scheduled agent investigations, live Slack and hosted recovery exercises remain open. No Copilot approval assumed.
 
 Combined gate · python -m pytest tests/ui tests/services tests/contracts tests/e2e -q -rs · 138 passed, 2 skipped in 53.78 s. Both skips require the published warehouse. All six Playwright fixture and empty-state tests passed.
+
+## Follow-up checkpoint
+
+Scheduler runs now hold a host lock and append correlated sanitized start and finish events. Local monitoring records escalation and resolves only on measured recovery, including when Slack is disabled. The ledger replay shows events known through the UTC cutoff and suppresses late or immature outcomes. No change to model evaluation. The same combined command passed 141 tests with two published-data skips, including all six browser flows.
+
+Visual review of the approval capture found a stale queue until reload. Refresh on save, persist the confirmation once and use a stable proposal label with the build ID. Browser verification now requires the assignment action and the absence of the previous Approve button before capture.
+
+Final focused run · python -m pytest tests/ui/test_app_live.py tests/e2e/test_workflow.py -k "validated_recommendation or full_workflow or modified_proposal" -q · 3 passed, 14 deselected. Inspected capture 03 for consistent approved state.
