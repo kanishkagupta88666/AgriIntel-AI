@@ -30,3 +30,18 @@ Two questions are an existence check, not an accuracy result.
 
 ## Update 2026-12-15 (session 2): persistent connection and end-to-end timings
 One shared server process (`mcp_server/client.py`, `ToolService`) replaces a server per investigation. No-LLM runs: warm wall median 26 ms, start-up 3.4 s once. Live `gemini-3.1-flash-lite`, 18 runs: warm median 4.3 s, max 36.3 s, model call over 99% of the time. Files: `evaluation/results/workflow_perf_*.json`. Lifecycle tests: reuse, cleanup, SIGKILL reconnect, concurrency, tool-error handling.
+
+## Update 2026-12-15 (session 3): with the real prediction tools
+7 questions x 3 passes through `investigate()` (2 knowledge, 2 data, 3 investigation; the risk-ranking and dealer-risk investigations call `rank_risks`, `predict_dealer_risk`, `explain_prediction`). Files: `evaluation/results/workflow_perf_no_llm.json`, `workflow_perf_gemini-3.1-flash-lite.json` (overwritten from the earlier 6-question run).
+
+| | No model | `gemini-3.1-flash-lite` |
+|---|---:|---:|
+| Runs, failed | 21, 0 | 21, 0 (all 21 ended in `llm` mode) |
+| Warm wall time, median / max | 30 ms / 105 ms | 4.4 s / 17.0 s |
+| Server start-up (once) | 4.2 s | 5.6 s |
+| `predict_dealer_risk` / `rank_risks` / `explain_prediction`, median | 11 / 12 / 3 ms | 29 / 31 / 6 ms |
+| `get_dealer_performance` / `evaluate_action`, median | 18 / 22 ms | 32 / 22 ms |
+| `search_knowledge`, median (max) | 19 ms (323 ms) | 64 ms (907 ms) |
+| `gemini.generate`, median (max), 24 calls | n/a | 3.6 s (20.4 s) |
+
+The model call is still over 99% of the time. 24 generation calls for 21 runs means 3 answers failed the validator and were regenerated; none exhausted the 2 retries. Quality of these answers beyond validation (numbers and citations) has not been scored: that needs the 50-question benchmark, which is not on this branch. One sample set, one afternoon, one model.

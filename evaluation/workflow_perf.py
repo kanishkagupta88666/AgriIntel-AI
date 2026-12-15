@@ -1,6 +1,6 @@
 """End-to-end workflow timings: GEMINI_MODEL=<id> python -m evaluation.workflow_perf [--no-llm]
 
-Runs 6 questions (2 knowledge, 2 data, 2 investigation) x 3 passes through investigate() on the shared MCP
+Runs 7 questions (2 knowledge, 2 data, 3 investigation, 2 of them using the risk, ranking and explanation tools) x 3 passes through investigate() on the shared MCP
 connection, and reports wall time and per-step durations from the real trace. Pass 1 includes server start-up.
 Results: evaluation/results/workflow_perf_<model|no_llm>.json. A failed or fallback run is counted, not hidden.
 """
@@ -23,7 +23,8 @@ QUESTIONS = ["What net farm income did USDA forecast for 2026?",
              "Which dealers have the lowest sales attainment?",
              "Which dealers have aged inventory?",
              "Why is D0049 missing its target and what should we do?",
-             "Why is D0037 missing its target and what should we do?"]
+             "Which dealerships are likely to miss their targets, and what should management do?",
+             "Why is D0116 at risk of missing its target and what should we do?"]
 
 
 def main(no_llm: bool, passes: int = 3):
