@@ -23,7 +23,8 @@ def root(tmp_path):
 
 
 def go(page, label):
-    page.get_by_role("radio", name=label).check(force=True) if False else page.locator("label", has_text=label).first.click()
+    title = {"Decision & Impact": "Decision and Impact Center", "Command Center": "Commercial Command Center"}.get(label, label)
+    page.get_by_role("button", name=title, exact=True).click()
 
 
 def kpi(page, label):
@@ -64,6 +65,11 @@ def test_full_workflow_and_persistence_across_reload_and_restart(page, root):
         page.get_by_text("Saved: Proposed → Approved").wait_for()
         page.get_by_role("button", name="Assign owner and start").wait_for()
         page.get_by_role("button", name="Approve", exact=True).wait_for(state="detached")
+        page.get_by_role("tab", name="Impact").click()
+        page.get_by_text("No measured outcome", exact=False).wait_for()
+        page.get_by_role("tab", name="History").click()
+        page.locator('[data-testid="stMain"]').evaluate("el=>el.scrollTop=0")
+        page.wait_for_timeout(400)
         shot(page, "03_decision_saved_fixture")
 
         page.reload()                                                              # reload keeps the decision

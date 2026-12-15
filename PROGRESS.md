@@ -107,3 +107,7 @@ Configuration only. **P0.1 is not started, and no application feature is complet
 - **Direct counts:** 0 engine-hour decreases; 3,617 transfers, 2,707 sold after transfer, 0 the same day; ages exact; 702 of 702 January 2027 targets.
 - **Totals:** 1,961 historical receipts ($379,981,686.92) excluded; in-period wholesale $8,906,719,574.95; retail $10,330,159,836.05 over 44,186 sales. The metric service gives the same totals.
 - Tests: 171 passed, 4 skipped.
+
+## 2026-12-15 · Connect shell on design/connect-product
+
+The design branch now uses full-width navigation, scoped dealer history and tabbed decision evidence. The [visual review](docs/UI_DESIGN_SYSTEM.md#connect-shell-review) distinguishes public reference measurements from design choices. The previous design images and functional PR #16 remain available. Commercial figures in new browser captures are invented for isolated tests. Published readiness, official logo permission and exact reference approval remain open.
