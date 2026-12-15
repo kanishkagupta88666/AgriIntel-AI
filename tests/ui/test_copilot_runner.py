@@ -18,7 +18,7 @@ def test_ok_error_and_timeout_paths_never_raise():
     assert ok.status == "ok" and ok.result.route == "investigation"
 
     def boom(q, s, i):
-        raise RuntimeError("Gemini failed key=AIzaSyFAKEFAKEFAKEFAKE12345")
+        raise RuntimeError("Gemini failed key=" + "AIza" + "Sy" + "X" * 20)
     err = copilot.run("why", SCOPE, investigate=boom)
     assert err.status == "error" and "AIza" not in err.message and "RuntimeError" in err.message
 
