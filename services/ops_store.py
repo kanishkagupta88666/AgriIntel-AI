@@ -5,19 +5,20 @@ Only Agent 3 writes here (`$AGRIINTEL_DATA_ROOT/ops/ops.sqlite`). Every change i
 decision and never creates a second action. A simulated work item only: nothing here executes a real transaction.
 """
 import hashlib
-import os
 import sqlite3
 from contextlib import contextmanager
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timezone
 from pathlib import Path
 from typing import Callable
 
 from pydantic import BaseModel, ConfigDict
 
 from contracts.models import Recommendation
+from database import paths
 
 # (event) -> (allowed from-states, to-state). Human decisions on a proposal come first.
 TRANSITIONS: dict[str, tuple[tuple[str, ...], str]] = {
+    "propose": (("(new)",), "Proposed"),
     "approve": (("Proposed",), "Approved"),
     "reject": (("Proposed",), "Rejected"),
     "defer": (("Proposed",), "Deferred"),
@@ -44,12 +45,29 @@ CREATE TABLE IF NOT EXISTS decisions (
   actor_role TEXT NOT NULL,
   reason TEXT NOT NULL,
   owner TEXT,
-  next_review_date TEXT,
+  next_review_at TEXT,
   needs_revalidation INTEGER NOT NULL,
   data_build_id TEXT NOT NULL,
   recommendation_json TEXT NOT NULL,
   decided_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS outcomes (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT, request_id TEXT NOT NULL UNIQUE, fingerprint TEXT NOT NULL,
+  proposal_id TEXT NOT NULL, metric TEXT NOT NULL, baseline_value REAL NOT NULL, follow_up_value REAL NOT NULL,
+  unit TEXT NOT NULL, observed_on TEXT NOT NULL, horizon_days INTEGER NOT NULL, actor_role TEXT NOT NULL,
+  note TEXT NOT NULL, recorded_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS feedback (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT, request_id TEXT NOT NULL UNIQUE, fingerprint TEXT NOT NULL,
+  proposal_id TEXT NOT NULL, actor_role TEXT NOT NULL, rating TEXT NOT NULL, comment TEXT NOT NULL,
+  proposed_change TEXT, status TEXT NOT NULL, recorded_at TEXT NOT NULL);
+CREATE TRIGGER IF NOT EXISTS outcomes_no_update BEFORE UPDATE ON outcomes
+  BEGIN SELECT RAISE(ABORT, 'outcomes is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS outcomes_no_delete BEFORE DELETE ON outcomes
+  BEGIN SELECT RAISE(ABORT, 'outcomes is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS feedback_no_update BEFORE UPDATE ON feedback
+  BEGIN SELECT RAISE(ABORT, 'feedback is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS feedback_no_delete BEFORE DELETE ON feedback
+  BEGIN SELECT RAISE(ABORT, 'feedback is append-only'); END;
 CREATE INDEX IF NOT EXISTS decisions_proposal ON decisions(proposal_id, seq);
 CREATE TRIGGER IF NOT EXISTS decisions_no_update BEFORE UPDATE ON decisions
   BEGIN SELECT RAISE(ABORT, 'decisions is append-only'); END;
@@ -76,16 +94,53 @@ class Decision(BaseModel):
     actor_role: str
     reason: str
     owner: str | None = None
-    next_review_date: date | None = None
+    next_review_at: datetime | None = None
     needs_revalidation: bool = False
     data_build_id: str
     recommendation: Recommendation
     decided_at: datetime
 
+    @property
+    def next_review_date(self) -> date | None:
+        return self.next_review_at.date() if self.next_review_at else None
+
+
+class Outcome(BaseModel):
+    """A before/after observation after an action. It is not evidence of uplift without a comparison group."""
+    model_config = ConfigDict(frozen=True)
+    request_id: str
+    proposal_id: str
+    metric: str
+    baseline_value: float
+    follow_up_value: float
+    unit: str
+    observed_on: date
+    horizon_days: int
+    actor_role: str
+    note: str
+    recorded_at: datetime
+
+    @property
+    def change(self) -> float:
+        return self.follow_up_value - self.baseline_value
+
+    basis: str = "simulated before/after observation; no comparison group, so not evidence of uplift"
+
+
+class Feedback(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    request_id: str
+    proposal_id: str
+    actor_role: str
+    rating: str
+    comment: str
+    proposed_change: str | None = None
+    status: str
+    recorded_at: datetime
+
 
 def default_path() -> Path:
-    root = Path(os.environ.get("AGRIINTEL_DATA_ROOT") or "data")
-    return root / "ops" / "ops.sqlite"
+    return paths.data_root() / "ops" / "ops.sqlite"
 
 
 def proposal_id_for(rec: Recommendation) -> str:
@@ -96,7 +151,7 @@ def proposal_id_for(rec: Recommendation) -> str:
 def _row(r: sqlite3.Row) -> Decision:
     return Decision(request_id=r["request_id"], proposal_id=r["proposal_id"], event=r["event"],
                     from_state=r["from_state"], to_state=r["to_state"], actor_role=r["actor_role"], reason=r["reason"],
-                    owner=r["owner"], next_review_date=r["next_review_date"],
+                    owner=r["owner"], next_review_at=r["next_review_at"],
                     needs_revalidation=bool(r["needs_revalidation"]), data_build_id=r["data_build_id"],
                     recommendation=Recommendation.model_validate_json(r["recommendation_json"]),
                     decided_at=datetime.fromisoformat(r["decided_at"]))
@@ -131,7 +186,7 @@ class OpsStore:
             con.close()
 
     def _append(self, request_id: str, proposal_id: str, event: str, rec: Recommendation | None, actor_role: str,
-                reason: str, owner: str | None = None, next_review_date: date | None = None) -> Decision:
+                reason: str, owner: str | None = None, next_review_at: datetime | None = None) -> Decision:
         if not request_id.strip():
             raise ValueError("request_id is required")
         if not actor_role.strip():
@@ -140,13 +195,18 @@ class OpsStore:
             raise ValueError(f"a reason is required to {event}")
         if event == "assign_owner" and not (owner and owner.strip()):
             raise ValueError("an owner is required to assign_owner")
-        if event == "defer" and next_review_date is None:
-            raise ValueError("next_review_date is required to defer")
+        if event == "defer" and next_review_at is None:
+            raise ValueError("next_review_date or next_review_at is required to defer")
         now = self._clock()
-        if next_review_date is not None and next_review_date <= now.date():
-            raise ValueError("next_review_date must be after today")
+        if now.utcoffset() is None:
+            raise ValueError("the store clock must be timezone-aware")
+        if next_review_at is not None:
+            if next_review_at.utcoffset() is None:
+                raise ValueError("next_review_at must be timezone-aware")
+            if next_review_at <= now:
+                raise ValueError("the review time must be after the decision time")
         with self._tx() as con:
-            fp = hashlib.sha256(repr((proposal_id, event, actor_role, reason, owner, str(next_review_date),
+            fp = hashlib.sha256(repr((proposal_id, event, actor_role, reason, owner, str(next_review_at),
                                       rec.model_dump_json() if rec else None)).encode()).hexdigest()
             seen = con.execute("SELECT * FROM decisions WHERE request_id=?", (request_id,)).fetchone()
             if seen:
@@ -159,31 +219,48 @@ class OpsStore:
                 if last is None:
                     raise IllegalTransition(f"unknown proposal {proposal_id}")
                 rec = Recommendation.model_validate_json(last["recommendation_json"])
-            state = last["to_state"] if last else "Proposed"
+            state = last["to_state"] if last else ("(new)" if event == "propose" else "Proposed")
             allowed, to_state = TRANSITIONS[event]
             if state not in allowed:
                 raise IllegalTransition(f"cannot {event} from {state}")
+            if event == "close" and state == "OutcomeReview" and not con.execute(
+                    "SELECT 1 FROM outcomes WHERE proposal_id=? LIMIT 1", (proposal_id,)).fetchone():
+                raise IllegalTransition("a measured outcome must be saved before closing from OutcomeReview")
             if event == "approve" and rec.feasibility == "infeasible":
                 raise IllegalTransition("cannot approve an infeasible recommendation")
             con.execute(
                 "INSERT INTO decisions (request_id, fingerprint, proposal_id, event, from_state, to_state, actor_role,"
-                " reason, owner, next_review_date, needs_revalidation, data_build_id, recommendation_json, decided_at)"
+                " reason, owner, next_review_at, needs_revalidation, data_build_id, recommendation_json, decided_at)"
                 " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (request_id, fp, proposal_id, event, state, to_state, actor_role, reason, owner,
-                 next_review_date.isoformat() if next_review_date else None, int(event == "modify"),
+                 next_review_at.isoformat() if next_review_at else None, int(event == "modify"),
                  rec.data_build_id, rec.model_dump_json(), now.isoformat()))
             return _row(con.execute("SELECT * FROM decisions WHERE request_id=?", (request_id,)).fetchone())
 
     def record_decision(self, request_id: str, recommendation: Recommendation, decision: str, actor_role: str,
-                        reason: str, next_review_date: date | None = None) -> Decision:
+                        reason: str, next_review_date: date | None = None,
+                        next_review_at: datetime | None = None) -> Decision:
+        """`next_review_at` is an aware timestamp (same-day review is fine if it is after the decision time).
+        A bare `next_review_date` means the end of that day in UTC."""
         if decision not in HUMAN_DECISIONS:
             raise ValueError(f"decision must be one of {HUMAN_DECISIONS}")
+        if next_review_at is None and next_review_date is not None:
+            next_review_at = datetime.combine(next_review_date, time(23, 59, 59), tzinfo=timezone.utc)
         return self._append(request_id, proposal_id_for(recommendation), decision, recommendation, actor_role,
-                            reason, next_review_date=next_review_date)
+                            reason, next_review_at=next_review_at)
+
+    def submit(self, request_id: str, recommendation: Recommendation, actor_role: str) -> Decision:
+        """Put a validated recommendation in the approval queue. Once per proposal."""
+        pid = proposal_id_for(recommendation)
+        with self._tx() as con:
+            seen = con.execute("SELECT 1 FROM decisions WHERE proposal_id=? AND request_id<>?", (pid, request_id)).fetchone()
+        if seen:
+            raise IllegalTransition("this proposal is already in the queue or decided")
+        return self._append(request_id, pid, "propose", recommendation, actor_role, "")
 
     def advance(self, request_id: str, proposal_id: str, event: str, actor_role: str, reason: str,
                 owner: str | None = None) -> Decision:
-        if event in HUMAN_DECISIONS or event not in TRANSITIONS:
+        if event in HUMAN_DECISIONS or event == "propose" or event not in TRANSITIONS:
             raise ValueError(f"unknown lifecycle event {event}")
         return self._append(request_id, proposal_id, event, None, actor_role, reason, owner=owner)
 
@@ -191,6 +268,84 @@ class OpsStore:
         with self._tx() as con:
             return [_row(r) for r in con.execute("SELECT * FROM decisions WHERE proposal_id=? ORDER BY seq",
                                                  (proposal_id,))]
+
+    def proposals(self) -> list[Decision]:
+        """The latest decision row of every proposal, newest first."""
+        with self._tx() as con:
+            return [_row(r) for r in con.execute(
+                "SELECT * FROM decisions WHERE seq IN (SELECT max(seq) FROM decisions GROUP BY proposal_id) ORDER BY seq DESC")]
+
+    def record_outcome(self, request_id: str, proposal_id: str, metric: str, baseline: float, follow_up: float, unit: str,
+                       observed_on: date, horizon_days: int, actor_role: str, note: str) -> Outcome:
+        if not (request_id.strip() and actor_role.strip() and metric.strip()):
+            raise ValueError("request_id, actor_role and metric are required")
+        if horizon_days <= 0:
+            raise ValueError("horizon_days must be positive")
+        now = self._clock()
+        fp = hashlib.sha256(repr((proposal_id, metric, baseline, follow_up, unit, str(observed_on), horizon_days,
+                                  actor_role, note)).encode()).hexdigest()
+        with self._tx() as con:
+            seen = con.execute("SELECT * FROM outcomes WHERE request_id=?", (request_id,)).fetchone()
+            if seen:
+                if seen["fingerprint"] != fp:
+                    raise RequestConflict(f"request_id {request_id} was already used for a different outcome")
+                return self._outcome(seen)
+            last = con.execute("SELECT to_state FROM decisions WHERE proposal_id=? ORDER BY seq DESC LIMIT 1",
+                               (proposal_id,)).fetchone()
+            if not last or last["to_state"] != "OutcomeReview":
+                raise IllegalTransition("an outcome can only be saved in the OutcomeReview state")
+            con.execute("INSERT INTO outcomes (request_id, fingerprint, proposal_id, metric, baseline_value, follow_up_value,"
+                        " unit, observed_on, horizon_days, actor_role, note, recorded_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                        (request_id, fp, proposal_id, metric, baseline, follow_up, unit, observed_on.isoformat(),
+                         horizon_days, actor_role, note, now.isoformat()))
+            return self._outcome(con.execute("SELECT * FROM outcomes WHERE request_id=?", (request_id,)).fetchone())
+
+    @staticmethod
+    def _outcome(r) -> Outcome:
+        return Outcome(request_id=r["request_id"], proposal_id=r["proposal_id"], metric=r["metric"],
+                       baseline_value=r["baseline_value"], follow_up_value=r["follow_up_value"], unit=r["unit"],
+                       observed_on=r["observed_on"], horizon_days=r["horizon_days"], actor_role=r["actor_role"],
+                       note=r["note"], recorded_at=datetime.fromisoformat(r["recorded_at"]))
+
+    def outcomes(self, proposal_id: str | None = None) -> list[Outcome]:
+        with self._tx() as con:
+            q, a = ("SELECT * FROM outcomes WHERE proposal_id=? ORDER BY seq", (proposal_id,)) if proposal_id else \
+                   ("SELECT * FROM outcomes ORDER BY seq", ())
+            return [self._outcome(r) for r in con.execute(q, a)]
+
+    def record_feedback(self, request_id: str, proposal_id: str, actor_role: str, rating: str, comment: str,
+                        proposed_change: str | None = None) -> Feedback:
+        """Reviewed feedback only: it is stored as `pending_review` and never changes a ranking by itself."""
+        if rating not in ("helpful", "not_helpful"):
+            raise ValueError("rating must be 'helpful' or 'not_helpful'")
+        if not (request_id.strip() and actor_role.strip() and comment.strip()):
+            raise ValueError("request_id, actor_role and comment are required")
+        now = self._clock()
+        fp = hashlib.sha256(repr((proposal_id, actor_role, rating, comment, proposed_change)).encode()).hexdigest()
+        with self._tx() as con:
+            seen = con.execute("SELECT * FROM feedback WHERE request_id=?", (request_id,)).fetchone()
+            if seen:
+                if seen["fingerprint"] != fp:
+                    raise RequestConflict(f"request_id {request_id} was already used for different feedback")
+                return self._feedback(seen)
+            if not con.execute("SELECT 1 FROM decisions WHERE proposal_id=? LIMIT 1", (proposal_id,)).fetchone():
+                raise IllegalTransition(f"unknown proposal {proposal_id}")
+            con.execute("INSERT INTO feedback (request_id, fingerprint, proposal_id, actor_role, rating, comment, proposed_change,"
+                        " status, recorded_at) VALUES (?,?,?,?,?,?,?,?,?)",
+                        (request_id, fp, proposal_id, actor_role, rating, comment, proposed_change, "pending_review", now.isoformat()))
+            return self._feedback(con.execute("SELECT * FROM feedback WHERE request_id=?", (request_id,)).fetchone())
+
+    @staticmethod
+    def _feedback(r) -> Feedback:
+        return Feedback(request_id=r["request_id"], proposal_id=r["proposal_id"], actor_role=r["actor_role"],
+                        rating=r["rating"], comment=r["comment"], proposed_change=r["proposed_change"], status=r["status"],
+                        recorded_at=datetime.fromisoformat(r["recorded_at"]))
+
+    def feedback(self, proposal_id: str | None = None) -> list[Feedback]:
+        with self._tx() as con:
+            q, a = ("SELECT * FROM feedback WHERE proposal_id=? ORDER BY seq", (proposal_id,)) if proposal_id else \
+                   ("SELECT * FROM feedback ORDER BY seq", ())
+            return [self._feedback(r) for r in con.execute(q, a)]
 
     def state_of(self, proposal_id: str) -> str | None:
         h = self.history(proposal_id)

@@ -50,7 +50,7 @@ def test_reject_and_defer_need_their_fields(store):
 
 def test_defer_then_reassess_returns_to_proposed(store):
     d = store.record_decision("r1", rec(), "defer", "regional_manager", "wait", next_review_date=date(2026, 11, 20))
-    assert d.to_state == "Deferred" and d.next_review_date == date(2026, 11, 20)
+    assert d.to_state == "Deferred" and d.next_review_date == date(2026, 11, 20) and d.next_review_at.utcoffset() is not None
     store.advance("r2", d.proposal_id, "reassess", "regional_manager", "new data")
     assert state_of(store, d.proposal_id) == "Proposed"
 
@@ -65,6 +65,7 @@ def test_full_lifecycle_to_closed(store):
     store.advance("r2", p, "assign_owner", "regional_manager", "assigned", owner="sales_ops_lead")
     store.advance("r3", p, "complete", "sales_ops_lead", "simulated execution recorded")
     store.advance("r4", p, "review_outcome", "analyst", "horizon mature")
+    store.record_outcome("o1", p, "retail_attainment", 0.8, 0.9, "ratio", date(2026, 11, 2), 30, "analyst", "simulated")
     store.advance("r5", p, "close", "analyst", "outcome saved")
     assert [h.to_state for h in history(store, p)] == ["Approved", "InProgress", "Completed", "OutcomeReview", "Closed"]
 
@@ -141,3 +142,97 @@ def test_concurrent_retries_of_one_request_create_one_row(tmp_path):
     with ThreadPoolExecutor(6) as ex:
         ids = set(ex.map(go, range(6)))
     assert len(ids) == 1 and len(OpsStore(path).history(ids.pop())) == 1
+
+
+# ---------------------------------------------------------------- session 2: review time, submit, outcomes, feedback
+from datetime import timedelta  # noqa: E402
+
+
+def test_same_day_review_is_allowed_with_an_aware_timestamp_later_than_the_decision(store):
+    later = NOW + timedelta(hours=4)
+    d = store.record_decision("r1", rec(), "defer", "m", "revisit after lunch", next_review_at=later)
+    assert d.next_review_at == later and d.next_review_at.utcoffset() is not None
+    assert d.next_review_date == later.date()
+
+
+def test_review_time_must_be_aware_and_after_the_decision_time(store):
+    with pytest.raises(ValueError, match="timezone"):
+        store.record_decision("r1", rec(), "defer", "m", "w", next_review_at=datetime(2026, 11, 2, 15, 0))
+    for bad in (NOW, NOW - timedelta(minutes=1)):
+        with pytest.raises(ValueError, match="after the decision time"):
+            store.record_decision("r2", rec(), "defer", "m", "w", next_review_at=bad)
+
+
+def test_a_date_review_today_is_allowed_and_yesterday_is_not(store):
+    d = store.record_decision("r1", rec(), "defer", "m", "w", next_review_date=NOW.date())
+    assert d.next_review_at > NOW and d.next_review_at.date() == NOW.date()
+    with pytest.raises(ValueError, match="after the decision time"):
+        store.record_decision("r2", rec(), "defer", "m", "w", next_review_date=NOW.date() - timedelta(days=1))
+
+
+def test_review_is_required_to_defer_either_way(store):
+    with pytest.raises(ValueError, match="next_review"):
+        store.record_decision("r1", rec(), "defer", "m", "w")
+
+
+def test_submit_puts_a_proposal_in_the_queue_once(store):
+    a = store.submit("s1", rec(), "copilot")
+    b = store.submit("s1", rec(), "copilot")
+    assert a == b and a.to_state == "Proposed" and a.event == "propose"
+    assert [p.proposal_id for p in store.proposals()] == [a.proposal_id]
+    store.record_decision("r1", rec(), "approve", "m", "ok")
+    assert [(p.proposal_id, p.to_state) for p in store.proposals()] == [(a.proposal_id, "Approved")]
+    with pytest.raises(IllegalTransition):
+        store.submit("s2", rec(), "copilot")  # already decided
+
+
+def _to_review(store):
+    p = store.record_decision("r1", rec(), "approve", "m", "ok").proposal_id
+    store.advance("r2", p, "assign_owner", "m", "x", owner="o")
+    store.advance("r3", p, "complete", "o", "simulated execution recorded")
+    store.advance("r4", p, "review_outcome", "analyst", "horizon mature")
+    return p
+
+
+def test_close_after_review_requires_a_saved_outcome(store):
+    p = _to_review(store)
+    with pytest.raises(IllegalTransition, match="outcome"):
+        store.advance("r5", p, "close", "analyst", "done")
+    o = store.record_outcome("o1", p, "retail_attainment", baseline=0.80, follow_up=0.92, unit="ratio",
+                             observed_on=date(2026, 11, 2), horizon_days=30, actor_role="analyst", note="simulated")
+    assert o.change == pytest.approx(0.12) and "simulated" in o.basis
+    store.advance("r5", p, "close", "analyst", "done")
+    assert store.state_of(p) == "Closed"
+
+
+def test_outcomes_need_the_outcome_review_state_and_are_idempotent(store):
+    p = store.record_decision("r1", rec(), "approve", "m", "ok").proposal_id
+    with pytest.raises(IllegalTransition, match="OutcomeReview"):
+        store.record_outcome("o1", p, "m", 1.0, 2.0, "x", date(2026, 11, 2), 30, "analyst", "n")
+    p = _to_review(store.__class__(store.path.parent / "second.sqlite", clock=lambda: NOW))
+    # same request twice from the first store
+    s2 = OpsStore(store.path.parent / "second.sqlite", clock=lambda: NOW)
+    a = s2.record_outcome("o1", p, "m", 1.0, 2.0, "x", date(2026, 11, 2), 30, "analyst", "n")
+    assert a == s2.record_outcome("o1", p, "m", 1.0, 2.0, "x", date(2026, 11, 2), 30, "analyst", "n")
+    with pytest.raises(RequestConflict):
+        s2.record_outcome("o1", p, "m", 1.0, 3.0, "x", date(2026, 11, 2), 30, "analyst", "n")
+
+
+def test_feedback_is_stored_for_review_and_never_changes_state(store):
+    p = store.record_decision("r1", rec(), "approve", "m", "ok").proposal_id
+    f = store.record_feedback("f1", p, "regional_manager", "not_helpful", "ignored a stock constraint",
+                              proposed_change="rank stock-constrained dealers lower")
+    assert f.status == "pending_review" and store.state_of(p) == "Approved"
+    assert [x.request_id for x in store.feedback(p)] == ["f1"]
+    with pytest.raises(ValueError, match="rating"):
+        store.record_feedback("f2", p, "m", "great", "x")
+
+
+def test_outcome_and_feedback_tables_are_append_only(store):
+    p = _to_review(store)
+    store.record_outcome("o1", p, "m", 1.0, 2.0, "x", date(2026, 11, 2), 30, "analyst", "n")
+    store.record_feedback("f1", p, "m", "helpful", "good")
+    con = sqlite3.connect(store.path, isolation_level=None)
+    for sql in ("UPDATE outcomes SET note='x'", "DELETE FROM outcomes", "UPDATE feedback SET comment='x'", "DELETE FROM feedback"):
+        with pytest.raises(sqlite3.DatabaseError, match="append-only"):
+            con.execute(sql)

@@ -1,10 +1,10 @@
 """Reads the published-snapshot pointer (C2). Read-only: the app never writes to gold/."""
 import json
-import os
 from datetime import date
 from pathlib import Path
 
 from contracts.models import Contract
+from database import paths
 
 
 class ActivePointer(Contract):
@@ -17,7 +17,7 @@ class ActivePointer(Contract):
 
 
 def data_root() -> Path:
-    return Path(os.environ.get("AGRIINTEL_DATA_ROOT") or "data")
+    return paths.data_root()
 
 
 def load_active(root: Path | None = None) -> ActivePointer | None:
