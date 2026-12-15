@@ -2,15 +2,26 @@
 import operator
 from typing import Annotated, Literal, TypedDict
 
-from contracts.models import RetrievedPassage, Scope, TraceEvent
+from typing import Any
+
+from contracts.models import ChartSpec, EvidenceRecord, RetrievedPassage, Scope, ToolResult, TraceEvent
 
 
 class InvestigationState(TypedDict, total=False):
     question: str
     scope: Scope
     incident_id: str | None
+    intent: Any                                    # agents.router.Intent
     route: Literal["data", "knowledge", "investigation", "abstain"]
     abstain_reason: str
+    results: dict[str, ToolResult]
+    evidence: list[EvidenceRecord]
+    subjects: list[str]
+    charts: list[ChartSpec]
+    sufficient: bool
+    tool_name: str
+    decisions: list[dict]
+    chosen: dict
     index_id: str
     passages: list[RetrievedPassage]
     answerable: bool

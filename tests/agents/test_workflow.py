@@ -58,12 +58,34 @@ class NoKeyTests(unittest.TestCase):
         self.assertNotIn("gemini.generate", tools)
         self.assertTrue(all(p.published_on is None or p.published_on <= SCOPE.as_of_date for p in r.passages))
 
-    def test_metric_question_abstains_without_inventing_numbers(self):
-        r = self.run_no_key("Which dealers are likely to miss their sales targets?")
-        self.assertEqual(r.route, "abstain")
-        self.assertEqual(r.evidence, [])
-        self.assertNotIn("search_knowledge", [t.tool for t in r.trace])
-        self.assertIn("not part of this build", r.answer)
+    def test_data_route_calls_the_real_metric_tool_and_labels_the_fallback(self):
+        r = self.run_no_key("Which dealers have the lowest sales attainment?")
+        self.assertEqual((r.route, r.mode), ("data", "deterministic_fallback"))
+        tools = [t.tool for t in r.trace]
+        self.assertIn("get_dealer_performance", tools)
+        self.assertNotIn("search_knowledge", tools)               # a data-only question does not need RAG
+        self.assertNotIn("evaluate_action", tools)
+        self.assertIsNone(r.recommendation)
+        res = r.results["get_dealer_performance"]
+        self.assertTrue(r.evidence and all(e.data_build_id == res.data_build_id for e in r.evidence))
+        self.assertEqual(len(r.chart_specs), 1)
+        self.assertIn(res.data_build_id, r.answer)
+
+    def test_investigation_route_uses_all_three_agents_and_ends_in_a_playbook_recommendation(self):
+        r = self.run_no_key("Why is D0049 missing its target and what should we do?")
+        self.assertEqual(r.route, "investigation")
+        tools = [t.tool for t in r.trace]
+        for needed in ("get_dealer_performance", "search_knowledge", "evaluate_action"):
+            self.assertIn(needed, tools)
+        self.assertEqual(tools.count("evaluate_action"), 2)       # ACT-03 and ACT-10 are compared
+        self.assertEqual(r.recommendation.subject_ids, ["D0049"])
+        self.assertIn(r.recommendation.action_id, ("ACT-03", "ACT-10"))
+        self.assertTrue(set(r.recommendation.evidence_ids) <= {e.evidence_id for e in r.results["get_dealer_performance"].evidence})
+        self.assertNotEqual(r.recommendation.feasibility, "infeasible")
+
+    def test_unknown_dealer_is_an_error_not_a_made_up_answer(self):
+        with self.assertRaises(Exception):
+            self.run_no_key("Why is D9999 missing its target?")
 
 
 class FixtureLlmTests(unittest.TestCase):
@@ -73,7 +95,7 @@ class FixtureLlmTests(unittest.TestCase):
     def fixture_generator(replies):
         calls = []
 
-        async def gen(question, as_of, passages, failures=None):
+        async def gen(question, as_of, passages, failures=None, **kw):
             calls.append(failures)
             a = replies[min(len(calls) - 1, len(replies) - 1)]
             a = a(passages) if callable(a) else a
@@ -122,3 +144,42 @@ class FixtureLlmTests(unittest.TestCase):
         r = investigate(self.Q, SCOPE, generate=broken)
         self.assertEqual(r.mode, "deterministic_fallback")
         self.assertTrue(any(t.tool == "gemini.generate" and t.error for t in r.trace))
+
+
+class EvidenceValidatorTests(unittest.TestCase):
+    """Numbers traced to evidence values, with scaling and rounding (invented fixture_* evidence)."""
+
+    @staticmethod
+    def fixture_evidence(metric, value, unit):
+        from contracts.models import EvidenceRecord
+        return EvidenceRecord(evidence_class="observation", metric=metric, value=value, unit=unit,
+                              scope=SCOPE.model_copy(update={"dealer_id": "fixture_d1"}), source_kind="synthetic",
+                              data_build_id="fixture_build")
+
+    def check(self, answer, *evs, question=""):
+        from agents.validator import validate_answer
+        return validate_answer(answer, [e.evidence_id for e in evs], [], list(evs), question)
+
+    def test_percent_and_scaled_money_formats_are_supported(self):
+        att = self.fixture_evidence("retail_attainment", 0.2787, "ratio")
+        rev = self.fixture_evidence("retail_revenue_usd", 564594.94, "USD")
+        self.assertTrue(self.check("Attainment was 27.9% on $564,595 of revenue ($0.56 million, or $564.6K).", att, rev).passed)
+
+    def test_unsupported_number_and_uncited_evidence_fail(self):
+        att = self.fixture_evidence("retail_attainment", 0.2787, "ratio")
+        rev = self.fixture_evidence("retail_revenue_usd", 564594.94, "USD")
+        self.assertFalse(self.check("Attainment was 31.0%.", att).passed)
+        self.assertFalse(self.check("Revenue was $564,595.", att).passed)   # revenue evidence not cited
+        self.assertTrue(self.check("Revenue was $564,595.", att, rev).passed)
+
+    def test_dealer_ids_and_evidence_ids_are_not_treated_as_numbers(self):
+        att = self.fixture_evidence("retail_attainment", 0.2787, "ratio")
+        self.assertTrue(self.check(f"D0049 and D0037 are low; attainment 27.9% ({att.evidence_id}).", att).passed)
+
+    def test_unknown_citation_fails(self):
+        from agents.validator import validate_answer
+        self.assertFalse(validate_answer("Fine.", ["ev_deadbeefdeadbeef"], [], []).passed)
+
+    def test_dates_and_years_are_not_checked(self):
+        att = self.fixture_evidence("retail_attainment", 0.2787, "ratio")
+        self.assertTrue(self.check("Between 2026-08-01 and 2026-10-31 attainment was 27.9%.", att).passed)

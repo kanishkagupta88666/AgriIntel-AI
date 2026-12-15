@@ -1,14 +1,34 @@
-"""Deterministic first-slice router. A model-based router belongs to the full three-agent workflow."""
+"""Deterministic router and entity resolution for the first slice. IDs are matched, never guessed."""
 import re
+from dataclasses import dataclass
 
-_METRIC = re.compile(r"\b(dealers?|territor\w+|sales|sold|targets?|attainment|inventory|stock|shortfall|"
-                     r"risk|forecast|revenue|retail|wholesale|units?)\b", re.I)
-_ABOUT_DEALERS = re.compile(r"\b(dealers?|territor\w+|our|my)\b|\bFieldstar|Harvex|Terrafarm|Prairieline", re.I)
-_WHY = re.compile(r"\b(why|should|what (can|do)|recommend|action|intervene)\b", re.I)
+_METRIC = re.compile(r"\b(sales|sold|targets?|attainment|inventory|stock|shortfall|risk|revenue|retail|wholesale|"
+                     r"units?|miss(es|ed)?|performance|aging|aged|supply)\b", re.I)
+_ABOUT_DEALERS = re.compile(r"\b(dealers?\w*|territor\w+|our|my)\b|\bD\d{3,4}\b|\bT\d{2}\b", re.I)
+_WHY = re.compile(r"\b(why|should|what (can|do)|recommend\w*|action|intervene|next step|discuss)\b", re.I)
+_INVENTORY = re.compile(r"\b(inventory|stock|aging|aged|floorplan|supply)\b", re.I)
+_DEALER = re.compile(r"\bD\d{3,4}\b")
+_TERRITORY = re.compile(r"\bT\d{2}\b")
+
+
+@dataclass(frozen=True)
+class Intent:
+    route: str                    # knowledge | data | investigation
+    dealer_id: str | None = None
+    territory_id: str | None = None
+    inventory: bool = False       # the data question is about stock rather than sales
+    wants_action: bool = False
 
 
 def classify(question: str) -> str:
-    """'knowledge' unless the question needs the company's own (simulated) metrics."""
+    return parse(question).route
+
+
+def parse(question: str) -> Intent:
+    dealer = _DEALER.search(question)
+    territory = _TERRITORY.search(question)
     if _ABOUT_DEALERS.search(question) and _METRIC.search(question):
-        return "investigation" if _WHY.search(question) else "data"
-    return "knowledge"
+        why = bool(_WHY.search(question))
+        return Intent("investigation" if why else "data", dealer.group(0) if dealer else None,
+                      territory.group(0) if territory else None, bool(_INVENTORY.search(question)), why)
+    return Intent("knowledge")
