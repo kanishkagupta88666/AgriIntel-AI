@@ -108,3 +108,10 @@ def test_health_panel_shows_the_actual_build_and_flags_missing_pieces(root):
     at = start()
     out = " ".join(m.value for m in at.markdown) + " ".join(c.value for c in at.caption) + " ".join(str(m.value) for m in at.metric)
     assert "fixture-build-001" in out and "No forecast model is published" in out
+
+
+def test_inventory_charts_and_unavailable_analyses_are_shown_honestly(root):
+    at = start()
+    assert len(at.get("plotly_chart")) >= 4        # trend, ranking bar, heatmap, scatter
+    out = " ".join(m.value for m in at.markdown)
+    assert "CRM funnel:** not available" in out and "SHAP plot:** not available" in out

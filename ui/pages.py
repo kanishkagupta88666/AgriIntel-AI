@@ -9,9 +9,11 @@ from services.metrics import ScopeError, SnapshotUnavailable
 from services.ops_store import IllegalTransition, OpsStore, RequestConflict, proposal_id_for
 from ui import copilot, data, health
 from ui.charts import ChartError, render
+from ui.charts_extra import render_before_after, render_heatmap
 from ui.components import (copilot_panel, dealer_cards, empty_state, export_buttons, fmt_value, health_panel, kpi_row,
                            review_panel, trend_panel, unavailable_tile)
 
+TOP_N = 20
 SUGGESTED = ["Which dealers are furthest behind their sales target?", "What is the outlook for the tractor market?",
              "Why is a dealer below target and what should we do?"]
 
@@ -62,10 +64,12 @@ def command_center(active, scope: Scope) -> None:
         dealer_cards(d)
         st.subheader("Dealer comparison")
         ranked = ToolResult(data_build_id=d.data_build_id, columns=[c for c in d.columns if c.name in ("dealer_id", "retail_attainment", "realized_gap_usd")],
-                            rows=[{k: r[k] for k in ("dealer_id", "retail_attainment", "realized_gap_usd")} for r in d.rows],
-                            evidence=d.evidence)
+                            rows=[], evidence=d.evidence)
         metric = st.radio("Rank dealers by", ["realized_gap_usd", "retail_attainment"], horizontal=True, key="rank_by")
-        bar = ChartSpec(chart_type="bar", title=f"Dealers by {metric.replace('_', ' ')} (observed)", result_ref="dealers",
+        pool = [r for r in d.rows if r[metric] is not None]       # worst first: largest gap, or lowest attainment
+        pool.sort(key=lambda r: -r[metric] if metric == "realized_gap_usd" else r[metric])
+        ranked = ranked.model_copy(update={"rows": [{k: r[k] for k in ("dealer_id", "retail_attainment", "realized_gap_usd")} for r in pool[:TOP_N]]})
+        bar = ChartSpec(chart_type="bar", title=f"{TOP_N} weakest dealers by {metric.replace('_', ' ')} (observed)", result_ref="dealers",
                         x="dealer_id", y=[metric])
         trend_panel(bar, ranked, build)
         export_buttons("dealers", d)
@@ -76,7 +80,19 @@ def command_center(active, scope: Scope) -> None:
             st.dataframe(table_fallback(inv))
             for w in inv.warnings:
                 st.caption(f"⚠ {w}")
-            export_buttons("inventory", inv)
+            if inv.rows:
+                heat = render_heatmap(inv, "product_family", "dealer_id", "aged_units", "Aged units by dealer and product family (observed)")
+                st.plotly_chart(heat, width="stretch")
+                trend_panel(ChartSpec(chart_type="scatter", title="Inventory age vs demand (observed; each point is a dealer and family)",
+                                      result_ref="inventory", x="avg_days_in_stock", y=["units_sold_trailing_3m"]), inv, build)
+                export_buttons("inventory", inv, heat)
+    with st.expander("Other analyses and their status"):
+        h = health.load()
+        no_model = "not available: no risk model is published" if h is None or not h.models.get("risk model") else "needs the model service"
+        st.markdown("- **Regional heatmap, inventory scatter, ranked bars, trend line:** shown above, from the metric service.\n"
+                    "- **CRM funnel:** not available: no metric-service function exposes the CRM stage events yet.\n"
+                    f"- **SHAP plot:** {no_model}.\n- **Revenue shortfall waterfall:** {no_model}; it is drawn only when the parts add up to the total.\n"
+                    "- **Before/after action trend:** shown in Decision & Impact once an outcome is recorded.")
     with st.expander("Data health and provenance"):
         health_panel(health.load())
 
@@ -197,7 +213,7 @@ def decision_center(store: OpsStore | None) -> None:
                         f"{o.observed_on} · horizon {o.horizon_days} days  \n_{o.basis}_")
         chart = ToolResult(data_build_id=rec.data_build_id, columns=[Column(name="phase", type="string"), Column(name="value", type="number", unit=outs[0].unit or None)],
                            rows=[{"phase": "before", "value": outs[-1].baseline_value}, {"phase": "after", "value": outs[-1].follow_up_value}])
-        trend_panel(ChartSpec(chart_type="bar", title="Before and after (simulated observation)", result_ref="outcome", x="phase", y=["value"]), chart)
+        st.plotly_chart(render_before_after(chart, "phase", "value", "Before and after (simulated observation)"), width="stretch")
     st.subheader("Feedback")
     rating = st.radio("Was this recommendation useful?", ["helpful", "not_helpful"], horizontal=True, key=f"rate_{pid}")
     comment = st.text_input("Why", key=f"fc_{pid}")

@@ -60,6 +60,13 @@ CREATE TABLE IF NOT EXISTS feedback (
   seq INTEGER PRIMARY KEY AUTOINCREMENT, request_id TEXT NOT NULL UNIQUE, fingerprint TEXT NOT NULL,
   proposal_id TEXT NOT NULL, actor_role TEXT NOT NULL, rating TEXT NOT NULL, comment TEXT NOT NULL,
   proposed_change TEXT, status TEXT NOT NULL, recorded_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS notification_log (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT, idempotency_key TEXT NOT NULL UNIQUE, channel TEXT NOT NULL, subject TEXT NOT NULL,
+  severity TEXT NOT NULL, status TEXT NOT NULL, detail TEXT NOT NULL, data_build_id TEXT NOT NULL, recorded_at TEXT NOT NULL);
+CREATE TRIGGER IF NOT EXISTS notification_no_update BEFORE UPDATE ON notification_log
+  BEGIN SELECT RAISE(ABORT, 'notification_log is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS notification_no_delete BEFORE DELETE ON notification_log
+  BEGIN SELECT RAISE(ABORT, 'notification_log is append-only'); END;
 CREATE TRIGGER IF NOT EXISTS outcomes_no_update BEFORE UPDATE ON outcomes
   BEGIN SELECT RAISE(ABORT, 'outcomes is append-only'); END;
 CREATE TRIGGER IF NOT EXISTS outcomes_no_delete BEFORE DELETE ON outcomes
@@ -346,6 +353,24 @@ class OpsStore:
             q, a = ("SELECT * FROM feedback WHERE proposal_id=? ORDER BY seq", (proposal_id,)) if proposal_id else \
                    ("SELECT * FROM feedback ORDER BY seq", ())
             return [self._feedback(r) for r in con.execute(q, a)]
+
+    def log_notification(self, key: str, channel: str, subject: str, severity: str, status: str, detail: str,
+                         data_build_id: str) -> tuple[dict, bool]:
+        """Append once per idempotency key. Returns (row, created); a repeat returns the stored row unchanged."""
+        with self._tx() as con:
+            seen = con.execute("SELECT * FROM notification_log WHERE idempotency_key=?", (key,)).fetchone()
+            if seen:
+                return dict(seen), False
+            con.execute("INSERT INTO notification_log (idempotency_key, channel, subject, severity, status, detail, data_build_id,"
+                        " recorded_at) VALUES (?,?,?,?,?,?,?,?)",
+                        (key, channel, subject, severity, status, detail, data_build_id, self._clock().isoformat()))
+            return dict(con.execute("SELECT * FROM notification_log WHERE idempotency_key=?", (key,)).fetchone()), True
+
+    def notifications(self, subject: str | None = None) -> list[dict]:
+        with self._tx() as con:
+            q, a = ("SELECT * FROM notification_log WHERE subject=? ORDER BY seq", (subject,)) if subject else \
+                   ("SELECT * FROM notification_log ORDER BY seq", ())
+            return [dict(r) for r in con.execute(q, a)]
 
     def state_of(self, proposal_id: str) -> str | None:
         h = self.history(proposal_id)
