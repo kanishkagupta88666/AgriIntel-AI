@@ -25,4 +25,11 @@ Status: accepted 2026-12-13. The project lead approved all five, with clarificat
 - *Implication:* retail timing, stock and transfers all change, so miss rates and attainment must be measured again on the new build. ACT-01 gets an outcome history for the first time.
 
 **C0.4: coverage follows the horizon.** The limit was a fixed three-month offset in the validator. It now comes from `forecast_horizon_months`, and missing coverage is a failure.
-- *Implication:* supporting a longer forecast means declaring a longer horizon and generating its targets, not editing a date.
+- *Implication:* supporting a longer forecast means declaring a longer horizon and generating its targets, not editing a date. A manifest may lengthen the horizon, never shorten it below 3 months.
+
+## Approval of the validator checks (2026-12-15, PR #6)
+**The 25% same-day limit is a simulation-quality assumption.** It is not an AGCO rule or an industry benchmark. It allows transfers that fill a waiting order while requiring that most transferred stock is held first.
+- Whoever runs the validator can change it with `--max-same-day-transfer-share`. The dataset's own manifest cannot.
+- The generator's transfer behaviour goes in `config/generation/`, and the dev build must pass on several seeds.
+- Records must never be adjusted after generation to pass a check.
+- *Alternatives rejected:* no limit (lets the unrealistic pattern stand); a limit read from the manifest (the producer could loosen its own check).

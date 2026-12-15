@@ -16,7 +16,7 @@
 | --- | --- | --- |
 | Synthetic data generator, dev scale | Partially implemented: reproducible, but rejected by the validator. Engine hours fall, every transfer sells the same day, and the time-at-dealer column and January 2027 targets are missing | `pipelines/synthetic/`; 12 tests pass, 1 known defect |
 | Synthetic data, interview scale | Missing: configuration only, never generated | `config/generation/interview.json` |
-| Independent data validator and leakage checks | Validator implemented, verified on fixtures and run on the dev data. Leakage checks verified on fixtures only | `validation/`; 87 tests on `main`, 96 in [PR #6](https://github.com/kanishkagupta88666/AgriIntel-AI/pull/6) |
+| Independent data validator and leakage checks | Validator implemented, verified on fixtures and run on the dev data. Leakage checks verified on fixtures only | `validation/`; 106 tests |
 | Shared typed contracts, dependencies, gate skill | Implemented and verified | `contracts/`, `requirements.lock`; 18 tests |
 | Public market data and document corpus | Implemented and verified: 2,794 observations, 21 documents, checksums match | `pipelines/public_data/`; 6/6 tests where the files are present |
 | Warehouse, Gold marts, shared metrics, cache | Missing | No code on any branch |
@@ -27,7 +27,7 @@
 | Dashboard, Copilot, charts, decisions, outcomes | Missing | No code on any branch |
 | Monitoring, Slack, deployment, CI | Missing | No code on any branch |
 
-Everything above is merged, except the PR #6 checks. Decisions: [docs/adr/](docs/adr/). Findings: [insights register](docs/INSIGHTS_REGISTER.md). Next step: [parallel launch plan](docs/plans/2026-12-13_parallel-launch.md).
+Everything above is merged to `main` (`581099f`). Decisions: [docs/adr/](docs/adr/). Findings: [insights register](docs/INSIGHTS_REGISTER.md). Next step: [parallel launch plan](docs/plans/2026-12-13_parallel-launch.md).
 
 > **Independence notice:** AgriIntel AI is an independent portfolio project inspired by AGCO's agricultural equipment commercial operations. It is not an official AGCO product, is not affiliated with or endorsed by AGCO, and does not use confidential AGCO data. Dealer and customer identities, internal transactions, targets, sample policies and intervention outcomes are simulated. Public information about AGCO, Fendt, Massey Ferguson, PTx and competitors is attributed to its publishers. No real dealer inventory, pricing, financing, customer outreach or CRM records are changed by this system.
 
@@ -364,14 +364,14 @@ The other tables are territories (5), dealer brands (27), product compatibility 
 - **Logical layers:** synthetic Bronze exists. Public data has Bronze (51 MB) and Silver (2,794 rows). There is no synthetic Silver and no Gold.
 - **Physical partitions:** none. Each table is one Parquet file with one row group, which suits this size.
 - **ML time splits:** defined in code (`validation/leakage.py`), not applied to any feature table yet.
-- **Validation:** not passed. On `main`, 184 checks pass, 1 fails, 1 warns and 2 are skipped. With the stricter checks in PR #6, 4 fail.
+- **Validation:** not passed. 184 checks pass, 4 fail, 1 warns and 2 are skipped (engine hours, transfer holding, time-at-dealer column, January 2027 targets).
 - **Snapshots:** none published. Published builds will be immutable and named by build ID ([C1 and C2](docs/INTERFACE_CONTRACTS.md)).
 
 **Contract decisions (2026-12-13).** Reasons are in [ADR 0001](docs/adr/0001-data-contract-rulings.md).
 - **Historical receipts:** 321 of the 7,369 shipments are pre-2022 receipts of opening stock, kept for their acquisition dates. They are not in-period wholesale and are counted in stock once.
 - **Engine hours** must never decrease per unit. The generator will be fixed; the validator stays strict.
 - **Stock age** has two measures: total age from the original receipt, which transfers don't reset, and time held by the current dealer.
-- **Transfers** must include stock that the receiving dealer holds before selling. Today all 60 sell on the transfer day.
+- **Transfers** must include stock that the receiving dealer holds before selling. Today all 60 sell on the transfer day. The validator allows at most 25% same-day sales: a simulation-quality assumption, not an AGCO rule or industry benchmark ([ADR 0001](docs/adr/0001-data-contract-rulings.md)).
 - **Targets** cover every month of the forecast horizon: through January 2027 for three months from October 2026. They are plans, never shown as observed results.
 - **`retail_usd`** is net of discount, and targets use the same basis.
 
@@ -824,15 +824,15 @@ Small test sets have coarse resolution: e.g., 15/15 is needed to meet a 98% targ
 
 ### 22.3 Verified results
 
-Measured on 2026-12-13 (Apple M4, 16 GB, Python 3.11.15). Details: [audit](docs/sessions/2026-12-13_integration-lead_main_p0.1-audit.md) [integration launch](docs/sessions/2026-12-13_integration-lead_main_integration-launch.md) and [baseline](docs/sessions/2026-12-13_integration-lead_main_integrated-baseline.md) reports.
+Measured on 2026-12-13 (Apple M4, 16 GB, Python 3.11.15). Details: [audit](docs/sessions/2026-12-13_integration-lead_main_p0.1-audit.md) [integration launch](docs/sessions/2026-12-13_integration-lead_main_integration-launch.md), [baseline](docs/sessions/2026-12-13_integration-lead_main_integrated-baseline.md) and [validator approval](docs/sessions/2026-12-15_integration-lead_main_validator-approval.md) reports.
 
 | Measurement | Status |
 | --- | --- |
-| Integration suite on `main` (`d205161`) | 119 passed, 4 skipped (they need downloaded files), 1 expected failure (engine hours) |
-| Same suite where the files are present (`AgriIntel-RAG`) | 123 passed, **0 skipped**, 1 expected failure |
+| Integration suite on `main` (`581099f`) | 138 passed, 4 skipped (they need downloaded files), 1 expected failure (engine hours) |
+| Same suite where the files are present (`AgriIntel-RAG`) | 142 passed, **0 skipped**, 1 expected failure |
 | Actual generated row counts and historical coverage | Dev only: 274,500 rows, 2022-01-01 to 2026-10-31. All 19 files match the manifest |
 | Generation reproducibility | Same seed and config gave identical checksums for 19 of 19 tables |
-| Independent validation of the dev dataset | **Failed:** 184 passed, 1 failed, 1 warning, 2 skipped. With the PR #6 checks: 184 passed, 4 failed, 1 warning, 2 skipped |
+| Independent validation of the dev dataset | **Failed:** 184 passed, 4 failed, 1 warning, 2 skipped |
 | Dependency environment | Lock file installs; all imports, XGBoost CPU fit and predict, and SHAP additivity pass |
 | Live Gemini access | `gemini-3.8-flash` answered one structured call in 21.9 s (one sample, not a benchmark) |
 | Data size, generation runtime and ETL performance | Dev: 2.43 MB, 0.8 s including validation and write. ETL not built |
@@ -894,7 +894,7 @@ AgriIntel-AI/
   scripts/                gemini_smoke.py: one live API check
   data/manifests/         public source URLs, dates, licences, checksums
   artifacts/manifests/    row counts and checksums of the dev build
-  tests/                  contracts 18, synthetic 13, independent_validation 87, public data 6
+  tests/                  contracts 18, synthetic 13, independent_validation 106, public data 6
   docs/                   architecture, contracts, dependencies, insights, TRACEABILITY
   docs/adr/  docs/plans/  docs/sessions/  docs/ml/  docs/rag/
 ```
@@ -997,7 +997,7 @@ If the actual entry point is `app.py` and the relevant packages are installed, t
 **Verified commands (2026-12-13):**
 
 ```bash
-.venv/bin/python -m pytest tests -q -rxs     # 119 passed, 4 skipped, 1 xfailed; in AgriIntel-RAG: 123 passed, 1 xfailed
+.venv/bin/python -m pytest tests -q -rxs     # 138 passed, 4 skipped, 1 xfailed; in AgriIntel-RAG: 142 passed, 1 xfailed
 .venv/bin/python scripts/gemini_smoke.py     # one live call; exits 2 if no key
 .venv/bin/python -m validation.run --data-dir ../AgriIntel-Data/data/bronze/synthetic/dev   # exits 1: the dataset is not validated
 ```
