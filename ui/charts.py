@@ -1,0 +1,101 @@
+"""C8 chart engine: render(ChartSpec, ToolResult) -> plotly Figure.
+
+Plots only what the ToolResult holds. Validates before drawing and raises ChartError, so the caller can show
+`table_fallback` instead. Missing values stay gaps; forecast columns are dashed and labelled; every figure carries
+the data build and the evidence IDs it was drawn from.
+"""
+import pandas as pd
+import plotly.graph_objects as go
+
+from contracts.models import ChartSpec, Column, ToolResult
+from ui.theme import CHARCOAL, GREY, PALETTE, RED
+
+
+class ChartError(ValueError):
+    """The spec and the result cannot be drawn honestly together."""
+
+
+def _check(spec: ChartSpec, result: ToolResult, expected_build_id: str | None) -> dict[str, Column]:
+    if result.error:
+        raise ChartError(f"tool result carries an error: {result.error}")
+    if expected_build_id and result.data_build_id != expected_build_id:
+        raise ChartError(f"result is from build {result.data_build_id}, expected {expected_build_id}")
+    cols = {c.name: c for c in result.columns}
+    for name in [spec.x, *spec.y, *([spec.series] if spec.series else [])]:
+        if name not in cols:
+            raise ChartError(f"column '{name}' is not in the result (has {sorted(cols)})")
+    for name in spec.y:
+        if cols[name].type not in ("number", "integer"):
+            raise ChartError(f"column '{name}' is {cols[name].type}, not a measure")
+    stray = [c for c in spec.forecast_columns if c not in spec.y]
+    if stray:
+        raise ChartError(f"forecast columns {stray} are not plotted")
+    units = {cols[n].unit for n in spec.y}
+    if len(units) > 1:
+        raise ChartError(f"y columns mix units {sorted(map(str, units))} on one axis")
+    return cols
+
+
+def _label(name: str, cols: dict[str, Column], forecast: bool) -> str:
+    return name.replace("_", " ") + (" (forecast)" if forecast else "")
+
+
+def _note(fig: go.Figure, text: str, y: float) -> None:
+    fig.add_annotation(text=text, xref="paper", yref="paper", x=0, y=y, showarrow=False, align="left",
+                       xanchor="left", yanchor="top", font={"size": 11, "color": GREY})
+
+
+def render(spec: ChartSpec, result: ToolResult, expected_build_id: str | None = None) -> go.Figure:
+    cols = _check(spec, result, expected_build_id)
+    fig = go.Figure()
+    fig.update_layout(title=spec.title, template="plotly_white", hovermode="x unified" if spec.chart_type == "line" else "closest",
+                      margin={"b": 90}, legend={"orientation": "h", "y": 1.1},
+                      meta={"data_build_id": result.data_build_id, "result_ref": spec.result_ref,
+                            "evidence_ids": [e.evidence_id for e in result.evidence]})
+    _note(fig, f"Data build {result.data_build_id}. Synthetic data; independent prototype.", -0.18)
+    if not result.rows:
+        _note(fig, "No data for this scope.", 0.55)
+        fig.update_xaxes(visible=False)
+        fig.update_yaxes(visible=False)
+        return fig
+
+    df = pd.DataFrame(result.rows, columns=[c.name for c in result.columns])
+    unit = cols[spec.y[0]].unit
+    fig.update_xaxes(title=spec.x.replace("_", " "))
+    fig.update_yaxes(title=spec.y[0].replace("_", " ") if len(spec.y) == 1 else (unit or ""))
+    if unit:
+        fig.update_yaxes(title=f"{fig.layout.yaxis.title.text} ({unit})".strip())
+
+    groups = [(None, df)] if not spec.series else list(df.groupby(spec.series, sort=False))
+    if spec.chart_type == "bar":
+        groups = [(k, g.sort_values(spec.y[0], ascending=False, na_position="last")) for k, g in groups]
+    elif spec.chart_type == "line":
+        groups = [(k, g.sort_values(spec.x, kind="stable")) for k, g in groups]
+    n = 0
+    for key, g in groups:
+        for col in spec.y:
+            forecast = col in spec.forecast_columns
+            name = _label(col, cols, forecast) if key is None else (str(key) if len(spec.y) == 1 else f"{key} · {_label(col, cols, forecast)}")
+            colour = RED if forecast else PALETTE[n % len(PALETTE)]
+            n += 1
+            ys = [None if pd.isna(v) else float(v) for v in g[col]]
+            xs = list(g[spec.x])
+            hover = f"{name}<br>{spec.x}: %{{x}}<br>{col}: %{{y:,.2f}} {unit or ''}<extra></extra>"
+            if spec.chart_type == "line":
+                fig.add_trace(go.Scatter(x=xs, y=ys, name=name, mode="lines+markers", connectgaps=False,
+                                         line={"color": colour, "dash": "dash" if forecast else "solid"},
+                                         hovertemplate=hover))
+            elif spec.chart_type == "scatter":
+                fig.add_trace(go.Scatter(x=xs, y=ys, name=name, mode="markers", marker={"color": colour},
+                                         hovertemplate=hover))
+            else:
+                fig.add_trace(go.Bar(x=xs, y=ys, name=name, marker={"color": CHARCOAL if n == 1 else colour,
+                                                                       "pattern": {"shape": "/" if forecast else ""}},
+                                     hovertemplate=hover))
+    return fig
+
+
+def table_fallback(result: ToolResult) -> pd.DataFrame:
+    """Rows with units in the headers, shown when a chart cannot be drawn."""
+    names = {c.name: f"{c.name} ({c.unit})" if c.unit else c.name for c in result.columns}
+    return pd.DataFrame(result.rows, columns=[c.name for c in result.columns]).rename(columns=names)
