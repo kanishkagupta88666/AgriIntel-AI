@@ -14,7 +14,7 @@ Rules that hold in every function
 """
 from calendar import monthrange
 from contextlib import contextmanager
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 
@@ -134,6 +134,23 @@ def _evidence(s: _Snap, cls: str, metric: str, value, unit: str, scope: Scope) -
                           source_kind="synthetic", data_build_id=s.build_id)
 
 
+def _unavailable(s: _Snap, cls: str, metric: str, unit: str, scope: Scope, availability: str) -> EvidenceRecord:
+    """G-16: a value that does not exist is stated as such (missing, undefined, not_applicable), never as 0."""
+    return EvidenceRecord(evidence_class=cls, metric=metric, value=None, unit=unit, scope=scope, source_kind="synthetic",
+                          data_build_id=s.build_id, availability=availability)
+
+
+def _result(s: _Snap, root: Path | None, columns, rows, evidence, warnings) -> ToolResult:
+    """Attach freshness: current only if the build served is still the active one when the answer is assembled."""
+    active = paths.read_active(root)
+    if not active or "published_at" not in active:
+        return ToolResult(data_build_id=s.build_id, columns=columns, rows=rows, evidence=evidence, warnings=warnings)  # unknown
+    published = datetime.fromisoformat(active["published_at"])
+    fresh = "current" if active["data_build_id"] == s.build_id else "stale"
+    return ToolResult(data_build_id=s.build_id, columns=columns, rows=rows, evidence=evidence, warnings=warnings,
+                      freshness=fresh, snapshot_published_at=published)
+
+
 # ----------------------------------------------------------------------------- sales metrics
 def _monthly(s: _Snap, scope: Scope, first: date, last: date):
     """Per-month retail, wholesale and (planned-by-as-of) target sums for the scope."""
@@ -212,17 +229,24 @@ def get_sales_metrics(scope: Scope, grain: str = "month", *, root: Path | None =
             evid += [_evidence(s, "observation", "retail_revenue_usd", round(rev_t, 2), "USD", eff),
                      _evidence(s, "observation", "wholesale_revenue_usd", round(sum(r["wholesale_revenue_usd"] for r in done), 2), "USD", eff)]
             tg = [r["target_retail_usd"] for r in done if r["target_retail_usd"] is not None]
+            na = "not_applicable" if scope.hp_band is not None else "missing"   # targets are not set by hp_band
             if tg:
                 evid.append(_evidence(s, "synthetic_policy", "target_retail_usd", round(sum(tg), 2), "USD", eff))
                 if sum(tg) > 0 and len(tg) == len(done):
                     evid.append(_evidence(s, "observation", "retail_attainment", rev_t / sum(tg), "ratio", eff))
+                else:
+                    evid.append(_unavailable(s, "observation", "retail_attainment", "ratio", eff,
+                                             "undefined" if sum(tg) <= 0 else "missing"))
+            else:
+                evid += [_unavailable(s, "synthetic_policy", "target_retail_usd", "USD", eff, na),
+                         _unavailable(s, "observation", "retail_attainment", "ratio", eff, na)]
         cols = [Column(name="period_start", type="date"), Column(name="period_end", type="date"),
                 Column(name="is_complete", type="boolean"), Column(name="retail_units", type="integer", unit="units"),
                 Column(name="retail_revenue_usd", type="number", unit="USD"),
                 Column(name="wholesale_revenue_usd", type="number", unit="USD"),
                 Column(name="target_retail_usd", type="number", unit="USD"),
                 Column(name="retail_attainment", type="number", unit="ratio")]
-        return ToolResult(data_build_id=s.build_id, columns=cols, rows=rows, evidence=evid, warnings=warnings)
+        return _result(s, root, cols, rows, evid, warnings)
 
 
 # ----------------------------------------------------------------------------- dealer performance
@@ -277,10 +301,16 @@ def get_dealer_performance(scope: Scope, *, root: Path | None = None) -> ToolRes
         for r in rows:
             one = scope.model_copy(update={"dealer_id": r["dealer_id"], "period_start": months[0], "period_end": end})
             evid.append(_evidence(s, "observation", "retail_revenue_usd", r["retail_revenue_usd"], "USD", one))
+            na = "not_applicable" if scope.hp_band is not None else "missing"
             if r["target_retail_usd"] is not None:
                 evid.append(_evidence(s, "synthetic_policy", "target_retail_usd", r["target_retail_usd"], "USD", one))
+            else:
+                evid.append(_unavailable(s, "synthetic_policy", "target_retail_usd", "USD", one, na))
             if r["retail_attainment"] is not None:
                 evid.append(_evidence(s, "observation", "retail_attainment", r["retail_attainment"], "ratio", one))
+            else:
+                evid.append(_unavailable(s, "observation", "retail_attainment", "ratio", one,
+                                         "undefined" if r["target_retail_usd"] is not None and scope.hp_band is None else na))
         cols = [Column(name="dealer_id", type="string"), Column(name="territory_id", type="string"),
                 Column(name="size_band", type="string"), Column(name="period_start", type="date"),
                 Column(name="period_end", type="date"), Column(name="retail_units", type="integer", unit="units"),
@@ -289,7 +319,7 @@ def get_dealer_performance(scope: Scope, *, root: Path | None = None) -> ToolRes
                 Column(name="target_retail_usd", type="number", unit="USD"),
                 Column(name="retail_attainment", type="number", unit="ratio"),
                 Column(name="realized_gap_usd", type="number", unit="USD")]
-        return ToolResult(data_build_id=s.build_id, columns=cols, rows=rows, evidence=evid, warnings=warnings)
+        return _result(s, root, cols, rows, evid, warnings)
 
 
 # ----------------------------------------------------------------------------- inventory health
@@ -346,7 +376,7 @@ def get_inventory_health(scope: Scope, aging_days: int = 180, floorplan_days: in
                 Column(name="floorplan_expiring_units", type="integer", unit="units"),
                 Column(name="units_sold_trailing_3m", type="integer", unit="units"),
                 Column(name="months_of_supply", type="number", unit="months")]
-        return ToolResult(data_build_id=s.build_id, columns=cols, rows=rows, evidence=evid, warnings=warnings)
+        return _result(s, root, cols, rows, evid, warnings)
 
 
 _PREDICTION_API = ("explain_prediction", "predict_dealer_risk", "rank_risks")
