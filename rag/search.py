@@ -19,6 +19,8 @@ RRF_K = 60
 CANDIDATES = 50
 MAX_PER_DOC = 2
 MODES = ("bm25", "vector", "hybrid")
+STRICT, ALLOW = "strict", "allow"
+UNDATED_POLICIES = (STRICT, ALLOW)
 _TOKEN = re.compile(r"[a-z0-9]+")
 
 
@@ -30,6 +32,7 @@ class KnowledgeIndex:
     def __init__(self, frame: pd.DataFrame, vectors: np.ndarray, embedder: Embedder, index_id: str):
         self.frame, self.vectors, self.embedder, self.index_id = frame, vectors, embedder, index_id
         self._published = [None if pd.isna(v) else date.fromisoformat(v) for v in frame["published_on"]]
+        self._retrieved = [None if pd.isna(v) else date.fromisoformat(v) for v in frame["retrieved_on"]]
         self._tokens = [tokenize(t) for t in frame["text"]]
         self._bm25_cache: dict[tuple, tuple[np.ndarray, BM25Okapi]] = {}
 
@@ -42,8 +45,21 @@ class KnowledgeIndex:
         return cls(pd.read_parquet(directory / "chunks.parquet"), np.load(directory / "embeddings.npy"),
                    embedder, meta["index_id"])
 
-    def _eligible(self, knowledge_as_of: date, categories) -> np.ndarray:
-        ok = np.array([p is None or p <= knowledge_as_of for p in self._published])
+    def _eligible(self, knowledge_as_of: date, categories, undated: str = STRICT) -> np.ndarray:
+        """Chunks that could have been known on knowledge_as_of.
+
+        A dated document is known from its publication date. An undated one has no publication date, so under
+        the strict policy its content is only known from the day this copy was retrieved: replaying an earlier
+        date can't use it, because the page may have changed since. "allow" keeps undated documents always
+        eligible (the original C6 behaviour): right for live use, a leak risk for historical replay."""
+        if undated not in UNDATED_POLICIES:
+            raise ValueError(f"undated must be one of {UNDATED_POLICIES}")
+
+        def known(pub, ret):
+            if pub is not None:
+                return pub <= knowledge_as_of
+            return undated == ALLOW or (ret is not None and ret <= knowledge_as_of)
+        ok = np.array([known(p, r) for p, r in zip(self._published, self._retrieved)])
         if categories:
             ok &= self.frame["category"].isin(list(categories)).to_numpy()
         return np.flatnonzero(ok)
@@ -55,11 +71,12 @@ class KnowledgeIndex:
             self._bm25_cache[key] = BM25Okapi([self._tokens[i] for i in rows], k1=1.5, b=0.75)
         return self._bm25_cache[key]
 
-    def ranked(self, query: str, knowledge_as_of: date, mode: str = "hybrid", categories=None):
+    def ranked(self, query: str, knowledge_as_of: date, mode: str = "hybrid", categories=None,
+               undated: str = STRICT):
         """Eligible chunk row numbers, best first, with per-ranker diagnostics."""
         if mode not in MODES:
             raise ValueError(f"mode must be one of {MODES}")
-        rows = self._eligible(knowledge_as_of, categories)
+        rows = self._eligible(knowledge_as_of, categories, undated)
         if len(rows) == 0:
             return []
         ranks: dict[str, dict[int, int]] = {}
@@ -87,18 +104,22 @@ class KnowledgeIndex:
         row = int(np.flatnonzero(self.frame["doc_id"].to_numpy() == doc_id)[0])
         return self._published[row]
 
-    def vector_top_cosine(self, query: str, knowledge_as_of: date, categories=None) -> float:
+    def retrieved_on(self, doc_id: str) -> date | None:
+        row = int(np.flatnonzero(self.frame["doc_id"].to_numpy() == doc_id)[0])
+        return self._retrieved[row]
+
+    def vector_top_cosine(self, query: str, knowledge_as_of: date, categories=None, undated: str = STRICT) -> float:
         """Highest cosine between the query and any eligible chunk; 0.0 if none is eligible."""
-        rows = self._eligible(knowledge_as_of, categories)
+        rows = self._eligible(knowledge_as_of, categories, undated)
         return float((self.vectors[rows] @ self.embedder.encode_query(query)).max()) if len(rows) else 0.0
 
     def search(self, query: str, knowledge_as_of: date, categories=None, k: int = 5,
-               mode: str = "hybrid") -> list[RetrievedPassage]:
+               mode: str = "hybrid", undated: str = STRICT) -> list[RetrievedPassage]:
         if k < 1:
             raise ValueError("k must be at least 1")
         per_doc: dict[str, int] = {}
         out = []
-        for hit in self.ranked(query, knowledge_as_of, mode, categories):
+        for hit in self.ranked(query, knowledge_as_of, mode, categories, undated):
             r = self.frame.iloc[hit["row"]]
             if per_doc.get(r["doc_id"], 0) >= MAX_PER_DOC:
                 continue

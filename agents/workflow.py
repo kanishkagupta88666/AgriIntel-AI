@@ -5,7 +5,6 @@ This build runs the knowledge and abstain routes only. Routes that need company 
 no stand-in numbers are produced. `mode` is "llm" only when Gemini wrote the validated answer;
 otherwise the result is the labelled deterministic evidence report.
 """
-import asyncio
 import time
 from typing import Awaitable, Callable
 
@@ -16,7 +15,7 @@ from agents.router import classify
 from agents.state import InvestigationState
 from agents.validator import validate_knowledge_answer
 from contracts.models import (EvidenceRecord, InvestigationResult, Scope, TraceEvent, ValidationResult)
-from mcp_server.client import ToolSession
+from mcp_server.client import ToolSession, get_service
 
 MAX_RETRIES = 2
 Generate = Callable[..., Awaitable[tuple[Answer, LlmMeta]]]
@@ -128,13 +127,15 @@ def _to_result(state: InvestigationState) -> InvestigationResult:
                                trace=trace)
 
 
-async def _investigate(question: str, scope: Scope, incident_id: str | None, generate: Generate | None):
-    async with ToolSession() as session:
+async def _investigate(connection, question: str, scope: Scope, incident_id: str | None,
+                       generate: Generate | None):
+    async with ToolSession(connection) as session:
         graph = build_graph(session, generate)
         state = await graph.ainvoke({"question": question, "scope": scope, "incident_id": incident_id,
                                      "trace": []})
-        state["trace"] = [TraceEvent(tool="mcp.start_server", duration_ms=round(session.startup_ms, 1))] + \
-            state["trace"]
+        if session.startup_ms:  # only the investigation that had to start the server pays for it
+            state["trace"] = [TraceEvent(tool="mcp.start_server", duration_ms=round(session.startup_ms, 1))] + \
+                state["trace"]
     return _to_result(state)
 
 
@@ -143,4 +144,4 @@ def investigate(question: str, scope: Scope, incident_id: str | None = None, *,
     """`generate` is for tests; by default Gemini is used when a key is configured, else the fallback."""
     if generate is None and llm_available():
         generate = generate_answer
-    return asyncio.run(_investigate(question, scope, incident_id, generate))
+    return get_service().run(_investigate, question, scope, incident_id, generate)

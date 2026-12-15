@@ -1,0 +1,28 @@
+{
+  "_note": "Held-out set written on 2026-12-15 AFTER the 32-question set, from documents and facts not used there (the Deere and CNH filings plus other sentences), before any tuning against it. Author: Agent 2, the same agent that built the retriever, so it is held out in time and in content but NOT independently authored. A fresh author (the lead or the project owner) should replace or extend it. Hit rule as in retrieval_questions.json. Unanswerable questions are grouped by why: out_of_corpus, after_as_of, fictional, internal_metric, future_event, undated_replay, no_such_data.",
+  "questions": [
+    {"id": "h01", "q": "How many employees did Deere have at the end of fiscal 2025?", "as_of": "2026-10-31", "doc_ids": ["deere_10k_fy2025"], "answer_regex": "approximately 73,100 employees"},
+    {"id": "h02", "q": "How much did incremental tariffs directly cost Deere in the first nine months of 2026?", "as_of": "2026-10-31", "doc_ids": ["deere_10q_fy2026q3"], "answer_regex": "\\$502 in the first nine months"},
+    {"id": "h03", "q": "What were CNH's agriculture net sales in the third quarter of 2026?", "as_of": "2026-11-30", "doc_ids": ["cnh_10q_2026q3"], "answer_regex": "Agriculture's net sales were \\$2,907 million"},
+    {"id": "h04", "q": "How did CNH's third quarter 2026 revenues compare with the third quarter of 2025?", "as_of": "2026-11-30", "doc_ids": ["cnh_10q_2026q3"], "answer_regex": "4,354 4,399"},
+    {"id": "h05", "q": "What were CNH's agriculture net sales in the second quarter of 2026?", "as_of": "2026-10-31", "doc_ids": ["cnh_10q_2026q2"], "answer_regex": "Agriculture's net sales were \\$3,277 million"},
+    {"id": "h06", "q": "How does CNH account for tariff refund claims?", "as_of": "2026-11-30", "doc_ids": ["cnh_10q_2026q3"], "answer_regex": "tariff refunds as gain contingencies"},
+    {"id": "h07", "q": "What share of farmers rated farmland a good investment in August?", "as_of": "2026-10-31", "doc_ids": ["purdue_barometer_2026_08"], "answer_regex": "65% of respondents indicated that farmland was a good investment"},
+    {"id": "h08", "q": "What share of farmers said high input costs limit their financial improvement?", "as_of": "2026-10-31", "doc_ids": ["purdue_barometer_input_costs"], "answer_regex": "54% of respondents indicated that high input costs"},
+    {"id": "h09", "q": "What was AGCO's full year 2025 reported operating margin?", "as_of": "2026-10-31", "doc_ids": ["agco_er_2025q4"], "answer_regex": "Full year reported operating margin of 5\\.9%"},
+    {"id": "h10", "q": "What horsepower range does the Fendt 1000 Vario cover?", "as_of": "2026-11-30", "doc_ids": ["fendt_1000_vario_gen4"], "answer_regex": "500 hp power range"},
+    {"id": "h11", "q": "What are Deere's reportable business segments?", "as_of": "2026-10-31", "doc_ids": ["deere_10q_fy2026q3", "deere_10q_fy2026q2", "deere_10k_fy2025"], "answer_regex": "Small Agriculture & Turf \\(SAT\\), Construction & Forestry"},
+    {"id": "h12", "q": "What is the top horsepower of Massey Ferguson's high-horsepower tractors?", "as_of": "2026-11-30", "doc_ids": ["mf_high_hp_tractors"], "answer_regex": "425 HP"},
+    {"id": "h13", "q": "How powerful is the IDEAL 7 combine in kilowatts?", "as_of": "2026-11-30", "doc_ids": ["fendt_ideal_combine"], "answer_regex": "IDEAL 7355 kw"},
+    {"id": "h14", "q": "How much will world corn ending stocks be according to the November WASDE?", "as_of": "2026-11-30", "doc_ids": ["usda_wasde_2026_11"], "answer_regex": "280\\.8 million tons"},
+    {"id": "h15", "q": "By how much and what percent is net farm income expected to fall in 2026, in inflation-adjusted terms?", "as_of": "2026-10-31", "doc_ids": ["usda_ers_farm_income_forecast"], "answer_regex": "decline by \\$9\\.1 billion \\(5\\.5 percent\\)"},
+    {"id": "ha01", "category": "out_of_corpus", "q": "What was Kubota's 2026 revenue?", "as_of": "2026-10-31", "doc_ids": [], "answer_regex": null},
+    {"id": "ha02", "category": "after_as_of", "q": "What did CNH report for revenues in the third quarter of 2026?", "as_of": "2026-10-31", "doc_ids": [], "answer_regex": null, "note": "The CNH Q3 10-Q was filed 2026-11-09, after this as_of date."},
+    {"id": "ha03", "category": "fictional", "q": "What is the list price of a Harvex combine?", "as_of": "2026-10-31", "doc_ids": [], "answer_regex": null},
+    {"id": "ha04", "category": "internal_metric", "q": "What was our dealer D-014's retail revenue last month?", "as_of": "2026-10-31", "doc_ids": [], "answer_regex": null},
+    {"id": "ha05", "category": "future_event", "q": "What will AGCO's earnings per share be in 2027?", "as_of": "2026-10-31", "doc_ids": [], "answer_regex": null},
+    {"id": "ha06", "category": "undated_replay", "q": "When was the Fendt 1000 Vario Gen4 launched?", "as_of": "2026-10-31", "doc_ids": [], "answer_regex": null, "note": "Only an undated page (retrieved 2026-11-30) describes the product; under strict replay at 2026-10-31 it must not be used, and it states no launch date."},
+    {"id": "ha07", "category": "no_such_data", "q": "How many dealers does Kubota have in Canada?", "as_of": "2026-10-31", "doc_ids": [], "answer_regex": null},
+    {"id": "ha08", "category": "no_such_data", "q": "What was CNH's share price on 30 October 2026?", "as_of": "2026-11-30", "doc_ids": [], "answer_regex": null}
+  ]
+}

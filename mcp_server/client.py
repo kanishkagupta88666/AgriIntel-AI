@@ -1,12 +1,23 @@
-"""Protocol client: agents call tools only through this, never by importing the server's code."""
+"""Protocol client: agents call tools only through this, never by importing the server's code.
+
+Two layers:
+- `Connection`: one MCP server process over stdio, started lazily, restarted if it dies, closed on request.
+- `ToolSession`: a per-investigation view that records a trace of every call.
+`ToolService` runs one shared Connection on a background event loop so that synchronous callers
+(`investigate()`, Streamlit) reuse a single server process instead of starting one per question.
+"""
+import asyncio
+import atexit
 import os
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import Any
 
 from fastmcp import Client
 from fastmcp.client.transports import PythonStdioTransport
+from fastmcp.exceptions import ToolError
 
 from contracts.models import RetrievedPassage, TraceEvent
 
@@ -25,34 +36,95 @@ def _sanitize(args: dict[str, Any]) -> dict[str, Any]:
     return {k: (v[:200] if isinstance(v, str) else v) for k, v in args.items()}
 
 
-class ToolSession:
-    """One server process for the life of the context manager. Every call is recorded in `trace`."""
+class Connection:
+    """One server process. Safe for concurrent calls from the loop that created it."""
 
     def __init__(self):
-        # -m would be cleaner, but the transport runs a script; PYTHONPATH makes project imports work.
-        self._client = Client(PythonStdioTransport(str(SERVER), python_cmd=sys.executable, env=_server_env(),
-                                                   cwd=str(ROOT)))
+        self._client: Client | None = None
+        self._lock = asyncio.Lock()
+        self.startup_ms = 0.0
+        self.starts = 0
+
+    @property
+    def connected(self) -> bool:
+        return self._client is not None and self._client.is_connected()
+
+    async def _start(self) -> None:
+        client = Client(PythonStdioTransport(str(SERVER), python_cmd=sys.executable, env=_server_env(),
+                                             cwd=str(ROOT), keep_alive=False))
+        t = time.perf_counter()
+        await client.__aenter__()
+        self.startup_ms = (time.perf_counter() - t) * 1000
+        self._client, self.starts = client, self.starts + 1
+
+    async def ensure(self) -> None:
+        async with self._lock:
+            if not self.connected:
+                await self._drop()
+                await self._start()
+
+    async def _drop(self) -> None:
+        client, self._client = self._client, None
+        if client is not None:
+            try:
+                await client.__aexit__(None, None, None)
+            except Exception:  # the process may already be gone; the goal is only to release it
+                pass
+
+    async def close(self) -> None:
+        async with self._lock:
+            await self._drop()
+
+    async def call_tool(self, tool: str, arguments: dict) -> tuple[dict, bool]:
+        """Returns (structured result, reconnected). A tool-level error is raised as is and never retried;
+        a transport failure restarts the server once and repeats the call (tools are read-only)."""
+        await self.ensure()
+        try:
+            return (await self._client.call_tool(tool, arguments)).structured_content or {}, False
+        except ToolError:
+            raise
+        except Exception:
+            async with self._lock:
+                await self._drop()
+                await self._start()
+            return (await self._client.call_tool(tool, arguments)).structured_content or {}, True
+
+    async def list_tools(self) -> list[str]:
+        await self.ensure()
+        return sorted(t.name for t in await self._client.list_tools())
+
+
+class ToolSession:
+    """Per-investigation view. With no connection it owns a private server (started on enter, stopped on exit)."""
+
+    def __init__(self, connection: Connection | None = None):
+        self._owned = connection is None
+        self.connection = connection or Connection()
         self.trace: list[TraceEvent] = []
         self.startup_ms = 0.0
 
     async def __aenter__(self):
         t = time.perf_counter()
-        await self._client.__aenter__()
-        self.startup_ms = (time.perf_counter() - t) * 1000
+        was_up = self.connection.connected
+        await self.connection.ensure()
+        self.startup_ms = 0.0 if was_up else (time.perf_counter() - t) * 1000
         return self
 
     async def __aexit__(self, *exc):
-        return await self._client.__aexit__(*exc)
+        if self._owned:
+            await self.connection.close()
 
     async def list_tools(self) -> list[str]:
-        return sorted(t.name for t in await self._client.list_tools())
+        return await self.connection.list_tools()
 
     async def call(self, tool: str, **arguments) -> dict:
         t = time.perf_counter()
         error = None
         try:
-            result = await self._client.call_tool(tool, arguments)
-            return result.structured_content or {}
+            result, reconnected = await self.connection.call_tool(tool, arguments)
+            if reconnected:
+                self.trace.append(TraceEvent(tool="mcp.reconnect", duration_ms=0.0))
+            return result
         except Exception as e:  # recorded, then re-raised: a failed tool never becomes an empty success
             error = f"{type(e).__name__}: {str(e)[:200]}"
             raise
@@ -60,8 +132,61 @@ class ToolSession:
             self.trace.append(TraceEvent(tool=tool, arguments=_sanitize(arguments),
                                          duration_ms=round((time.perf_counter() - t) * 1000, 1), error=error))
 
-    async def search_knowledge(self, query: str, knowledge_as_of, categories=None, k: int = 5):
+    async def search_knowledge(self, query: str, knowledge_as_of, categories=None, k: int = 5,
+                               undated: str = "strict"):
         out = await self.call("search_knowledge", query=query, knowledge_as_of=knowledge_as_of.isoformat(),
-                              categories=categories, k=k)
+                              categories=categories, k=k, undated=undated)
         passages = [RetrievedPassage(**{f: p[f] for f in RetrievedPassage.model_fields}) for p in out["passages"]]
         return out["index_id"], passages
+
+
+class ToolService:
+    """A shared Connection on its own event-loop thread, for synchronous callers."""
+
+    def __init__(self):
+        self._loop = asyncio.new_event_loop()
+        self._thread = threading.Thread(target=self._loop.run_forever, name="agriintel-mcp", daemon=True)
+        self._thread.start()
+        self.connection = self._submit(self._make()).result()
+
+    @staticmethod
+    async def _make() -> Connection:
+        return Connection()
+
+    def _submit(self, coro):
+        return asyncio.run_coroutine_threadsafe(coro, self._loop)
+
+    def run(self, coro_fn, *args, timeout: float | None = None):
+        """Run `coro_fn(connection, *args)` on the service loop and wait for its result."""
+        return self._submit(coro_fn(self.connection, *args)).result(timeout)
+
+    def close(self) -> None:
+        if self._loop.is_closed():
+            return
+        try:
+            self._submit(self.connection.close()).result(15)
+        finally:
+            self._loop.call_soon_threadsafe(self._loop.stop)
+            self._thread.join(5)
+            self._loop.close()
+
+
+_service: ToolService | None = None
+_service_lock = threading.Lock()
+
+
+def get_service() -> ToolService:
+    global _service
+    with _service_lock:
+        if _service is None:
+            _service = ToolService()
+            atexit.register(shutdown_service)
+        return _service
+
+
+def shutdown_service() -> None:
+    global _service
+    with _service_lock:
+        service, _service = _service, None
+    if service is not None:
+        service.close()

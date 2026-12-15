@@ -1,0 +1,53 @@
+{
+  "probed_at": "2026-12-15T09:44:41+00:00",
+  "results": [
+    {
+      "model": "gemini-3.5-flash",
+      "attempts": [
+        {
+          "ok": false,
+          "ms": 216,
+          "code": 429,
+          "status": "RESOURCE_EXHAUSTED"
+        },
+        {
+          "ok": false,
+          "ms": 124,
+          "code": 429,
+          "status": "RESOURCE_EXHAUSTED"
+        },
+        {
+          "ok": false,
+          "ms": 111,
+          "code": 429,
+          "status": "RESOURCE_EXHAUSTED"
+        }
+      ],
+      "available": false
+    },
+    {
+      "model": "gemini-3.6-flash",
+      "attempts": [
+        {
+          "ok": false,
+          "ms": 181,
+          "code": 429,
+          "status": "RESOURCE_EXHAUSTED"
+        },
+        {
+          "ok": false,
+          "ms": 122,
+          "code": 429,
+          "status": "RESOURCE_EXHAUSTED"
+        },
+        {
+          "ok": false,
+          "ms": 121,
+          "code": 429,
+          "status": "RESOURCE_EXHAUSTED"
+        }
+      ],
+      "available": false
+    }
+  ]
+}

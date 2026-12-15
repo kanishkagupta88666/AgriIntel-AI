@@ -28,11 +28,12 @@ class FixtureEmbedder:
 
 
 def fixture_docs() -> list[Document]:
-    mk = lambda i, cat, d, text: Document(i, f"Title {i}", "Fixture Publisher", f"https://example.invalid/{i}",
-                                          cat, d, text)
+    mk = lambda i, cat, d, text, r=date(2026, 9, 15): Document(
+        i, f"Title {i}", "Fixture Publisher", f"https://example.invalid/{i}", cat, d, text, r)
     return [
         mk("fixture_old", "ag_market_report", date(2026, 9, 3), "corn price harvest forecast income receipts"),
         mk("fixture_future", "ag_market_report", date(2026, 11, 10), "corn price harvest forecast wasde november"),
         mk("fixture_undated", "fendt_product", None, "tractor cabin horsepower corn harvest transmission"),
+        mk("fixture_undated_unknown_retrieval", "fendt_product", None, "tractor cabin horsepower unknown", None),
         mk("fixture_other", "agco_annual_report", date(2025, 2, 24), "annual report segments dealers inventory"),
     ]

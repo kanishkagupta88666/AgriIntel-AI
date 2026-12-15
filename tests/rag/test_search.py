@@ -33,6 +33,24 @@ class SearchTests(unittest.TestCase):
     def test_document_dated_on_the_cutoff_day_is_included(self):
         self.assertIn("fixture_future", self.ids("hybrid", date(2026, 11, 10), k=10))
 
+    def test_strict_policy_excludes_undated_documents_before_their_retrieval_date(self):
+        # fixture_undated was retrieved 2026-09-15: replaying 2026-09-01 must not see it.
+        for mode in ("bm25", "vector", "hybrid"):
+            ids = {p.doc_id for p in self.idx.search("tractor cabin horsepower", date(2026, 9, 1), mode=mode, k=10)}
+            self.assertNotIn("fixture_undated", ids, mode)
+            ids = {p.doc_id for p in self.idx.search("tractor cabin horsepower", date(2026, 9, 15), mode=mode, k=10)}
+            self.assertIn("fixture_undated", ids, mode)
+
+    def test_strict_policy_excludes_undated_documents_with_unknown_retrieval_date(self):
+        ids = {p.doc_id for p in self.idx.search("tractor cabin horsepower unknown", date(2030, 1, 1), k=10)}
+        self.assertNotIn("fixture_undated_unknown_retrieval", ids)
+
+    def test_allow_policy_keeps_the_original_behaviour_and_is_explicit(self):
+        ids = {p.doc_id for p in self.idx.search("tractor cabin horsepower", date(2026, 9, 1), k=10, undated="allow")}
+        self.assertIn("fixture_undated", ids)
+        with self.assertRaises(ValueError):
+            self.idx.search("x", date(2026, 9, 1), undated="sometimes")
+
     def test_undated_documents_are_returned_and_flagged_by_a_null_date(self):
         hits = self.idx.search("tractor cabin horsepower", date(2026, 10, 31), k=5)
         undated = [h for h in hits if h.doc_id == "fixture_undated"]

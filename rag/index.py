@@ -81,6 +81,7 @@ def build_index(docs: list[Document], embedder: Embedder, root: Path | None = No
             rows.append({"chunk_id": c.chunk_id, "doc_id": d.doc_id, "seq": c.seq, "page": c.page,
                          "title": d.title, "publisher": d.publisher, "url": d.url, "category": d.category,
                          "published_on": d.published_on.isoformat() if d.published_on else None,
+                         "retrieved_on": d.retrieved_on.isoformat() if d.retrieved_on else None,
                          "text": c.text, "sha256": c.sha256})
     if not rows:
         raise ValueError("no chunks to index")
@@ -88,7 +89,7 @@ def build_index(docs: list[Document], embedder: Embedder, root: Path | None = No
     ident = hashlib.sha256()
     ident.update(embedder.model_id.encode())
     for r in rows:
-        ident.update(f"{r['chunk_id']}|{r['published_on']}|{r['category']}|{r['sha256']}".encode())
+        ident.update(f"{r['chunk_id']}|{r['published_on']}|{r['retrieved_on']}|{r['category']}|{r['sha256']}".encode())
     index_id = "idx_" + ident.hexdigest()[:12]
     final = root / index_id
     if final.exists():

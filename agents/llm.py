@@ -1,5 +1,6 @@
 """Gemini answer generation. Used only when a key is configured; otherwise the workflow falls back
 to the labelled deterministic evidence report. Never prints the key or echoes API error messages."""
+import asyncio
 import os
 import time
 from dataclasses import dataclass
@@ -36,6 +37,9 @@ class LlmMeta:
     latency_ms: float
     tokens_in: int | None
     tokens_out: int | None
+    ttft_ms: float | None = None      # time to first streamed text
+    attempts: int = 1                 # 1 + retries used on transient failures
+    timeouts: int = 0                 # attempts that hit the client timeout or a 504
 
 
 def llm_available() -> bool:
@@ -51,21 +55,52 @@ def _prompt(question: str, as_of: date, passages: list[RetrievedPassage], failur
     return f"Knowledge as of {as_of.isoformat()}.\nQuestion: {question}\n\nPASSAGES\n{docs}{fix}"
 
 
+TRANSIENT = {429, 500, 503, 504}
+
+
 async def generate_answer(question: str, as_of: date, passages: list[RetrievedPassage],
-                          failures: list[str] | None = None) -> tuple[Answer, LlmMeta]:
+                          failures: list[str] | None = None, *, model: str | None = None, timeout_s: float = 45,
+                          retries: int = 1, on_text=None) -> tuple[Answer, LlmMeta]:
+    """Stream one structured answer. Transient failures (429/5xx, client timeout) are retried up to `retries`
+    times with 2 s, 4 s ... back-off; anything else, or running out of retries, raises RuntimeError with the
+    code and status only. `on_text(chunk)` receives raw streamed text for progress display."""
     load_dotenv()
-    model = os.getenv("GEMINI_MODEL", DEFAULT_MODEL)
-    client = genai.Client(http_options=types.HttpOptions(timeout=60_000))  # keep a reference
-    t = time.perf_counter()
-    try:
-        r = await client.aio.models.generate_content(
-            model=model, contents=_prompt(question, as_of, passages, failures or []),
-            config=types.GenerateContentConfig(system_instruction=SYSTEM, temperature=0,
-                                               response_mime_type="application/json", response_schema=Answer))
-    except errors.APIError as e:
-        raise RuntimeError(f"Gemini call failed: code={e.code} status={e.status}") from None
-    u = r.usage_metadata
-    if not isinstance(r.parsed, Answer):
-        raise RuntimeError("Gemini returned a reply that does not match the answer schema")
-    return r.parsed, LlmMeta(model, (time.perf_counter() - t) * 1000,
-                             u.prompt_token_count if u else None, u.candidates_token_count if u else None)
+    model = model or os.getenv("GEMINI_MODEL", DEFAULT_MODEL)
+    client = genai.Client()  # keep a reference: a temporary client closes before the request is sent
+    config = types.GenerateContentConfig(
+        system_instruction=SYSTEM, temperature=0, response_mime_type="application/json", response_schema=Answer,
+        http_options=types.HttpOptions(timeout=int(timeout_s * 1000)))
+    prompt = _prompt(question, as_of, passages, failures or [])
+    timeouts, last = 0, "unknown"
+    for attempt in range(1, retries + 2):
+        t = time.perf_counter()
+        ttft, text, usage = None, [], None
+        try:
+            async for chunk in await client.aio.models.generate_content_stream(
+                    model=model, contents=prompt, config=config):
+                if chunk.text:
+                    if ttft is None:
+                        ttft = (time.perf_counter() - t) * 1000
+                    text.append(chunk.text)
+                    if on_text:
+                        on_text(chunk.text)
+                usage = chunk.usage_metadata or usage
+            try:
+                answer = Answer.model_validate_json("".join(text))
+            except ValueError:
+                raise RuntimeError("Gemini returned a reply that does not match the answer schema") from None
+            return answer, LlmMeta(model, (time.perf_counter() - t) * 1000,
+                                   usage.prompt_token_count if usage else None,
+                                   usage.candidates_token_count if usage else None, ttft, attempt, timeouts)
+        except errors.APIError as e:
+            last = f"code={e.code} status={e.status}"
+            timeouts += e.code == 504
+            transient = e.code in TRANSIENT
+        except Exception as e:  # the SDK's HTTP layer has its own exception classes (httpx2), so match by name
+            if isinstance(e, RuntimeError) or not any(w in type(e).__name__ for w in ("Timeout", "Connect")):
+                raise
+            last, timeouts, transient = f"client {type(e).__name__}", timeouts + (1 if "Timeout" in type(e).__name__ else 0), True
+        if not transient or attempt > retries:
+            raise RuntimeError(f"Gemini call failed after {attempt} attempt(s): {last}") from None
+        await asyncio.sleep(2 * attempt)
+    raise RuntimeError("unreachable")
