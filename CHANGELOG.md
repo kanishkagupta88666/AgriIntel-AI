@@ -1,6 +1,22 @@
 # Changelog
 Maintained by the integration lead on `main` (see CLAUDE.md, Parallel ownership).
 
+## 2026-12-15 (metric service)
+### Added
+- Metric service (Agent 1): sales metrics, dealer performance and inventory health over the published snapshot.
+
+## 2026-12-15 (snapshot publisher)
+### Added
+- Gold DuckDB snapshot publisher (Agent 1): validates first, read-only build folder, atomic `active.json`, `is_historical_receipt` flag.
+
+## 2026-12-15 (generator fix)
+### Fixed
+- Synthetic generator 1a.2 (Agent 1): persistent engine-hour usage, held transfers, `days_at_dealer`, targets through the forecast horizon. Dev build passes validation on three seeds.
+
+### Changed
+- Engine-hours regression test is no longer expected to fail.
+- `.gitignore` covers the shared index, model and operational-store folders.
+
 ## 2026-12-15
 ### Added
 - Validator checks (PR #6): time at the current dealer, transfer holding period, target coverage of the forecast horizon, and a floor on the declared horizon.

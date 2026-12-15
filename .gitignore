@@ -71,6 +71,11 @@ data/gold/**
 # Knowledge base: downloaded documents and extracted text are regenerated
 # from data/manifests/ by the acquisition pipeline.
 data/knowledge_base/**
+# Shared data root publications (docs/INTERFACE_CONTRACTS.md C1): retrieval indexes,
+# trained models and the operational store. Generated, never committed.
+data/index/
+data/models/
+data/ops/
 
 # --- Generated columnar / tabular outputs ---------------------------------
 *.parquet
