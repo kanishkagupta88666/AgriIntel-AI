@@ -120,3 +120,13 @@ Configuration only. **P0.1 is not started, and no application feature is complet
 - **Defect (Agent 1):** `import services.predictions` on its own fails with a circular import; importing `services.metrics` first works.
 - **Fixed (lead):** the leakage split check false-failed correct frames under pandas 3 (T-14).
 - Tests: 204 passed, 4 skipped.
+
+## 2026-12-15 — Integration handover, PR #16 review, agent instructions (integration lead)
+One lead now covers both earlier lead sessions. Details: `docs/sessions/2026-12-15_integration-lead_docs-agent-instructions_handover-and-pr16-review.md`.
+
+- **PR #13** brought up to date with `main` (merge, no history rewritten): `MERGEABLE`, `CLEAN`. 236 passed, 4 skipped (public data absent). Validator 208/0 and reconciliation on the active snapshot's build. Data and ML handover: `docs/plans/2026-12-15_data-ml-remediation-handover.md` (on PR #13).
+- **PR #16** (Codex, product) reviewed, not merged: `MERGEABLE`, `CLEAN`; 305 passed and 12 skipped merged onto `main`, 337 passed with PR #13 also merged. Of the skips, the 7 browser tests pass with Playwright (7 passed) and the 2 snapshot tests pass on a copy of the published snapshot. Findings in the session report.
+- **Defect on main** (Data and ML, A1-DQ0): `import services.predictions` alone raises a circular `ImportError`.
+- **Open on the RAG branch:** its manifest lists 27 documents; main's test allows 15 to 25.
+- `AGENTS.md`, `.github/copilot-instructions.md`; Playwright added to dev dependencies.
+

@@ -902,6 +902,7 @@ GitHub Actions is the proposed CI/CD mechanism. Pin tested direct and transitive
 ```text
 AgriIntel-AI/
   README.md  CLAUDE.md  PROJECT_SPEC.md  IMPLEMENTATION_PLAN.md  PROGRESS.md  CHANGELOG.md
+  AGENTS.md  .github/copilot-instructions.md   ownership and rules for every coding agent (CLAUDE.md is canonical)
   requirements.txt  requirements-dev.txt  requirements.lock   one dependency set for every worktree
   .env.example            runtime variables; the real .env is git-ignored
   .claude/                shared settings and the agriintel-gate skill
@@ -928,6 +929,8 @@ AgriIntel-AI/
 AgriIntel-AI/
 ├── README.md
 ├── CLAUDE.md
+├── AGENTS.md
+├── .github/copilot-instructions.md
 ├── PROJECT_SPEC.md
 ├── IMPLEMENTATION_PLAN.md
 ├── PROGRESS.md

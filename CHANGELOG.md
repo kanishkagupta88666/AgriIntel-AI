@@ -1,6 +1,11 @@
 # Changelog
 Maintained by the integration lead on `main` (see CLAUDE.md, Parallel ownership).
 
+## 2026-12-15 (agent instructions, lead)
+### Added
+- `AGENTS.md` and `.github/copilot-instructions.md`: ownership from 2026-12-15 (Claude: Data and ML; Codex: product engineering; RAG paused; integration lead) and the shared rules.
+- `playwright==1.66.0` in `requirements-dev.txt` (lock regenerated; only `playwright` and `greenlet` added), requested by product engineering for the browser tests.
+
 ## 2026-12-15 (models)
 ### Added
 - Dealer risk (logistic) and revenue (XGBoost) models with SHAP explanations and shortfall ranking (Agent 1).
