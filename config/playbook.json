@@ -1,0 +1,29 @@
+{
+  "playbook_version": "0.1.0",
+  "label": "SYNTHETIC SAMPLE POLICY - NOT AN OFFICIAL AGCO POLICY. Thresholds are assumptions for the prototype.",
+  "source_kind": "assumption",
+  "actions": {
+    "ACT-03": {
+      "name": "Dealer performance discussion",
+      "owner_role": "territory_manager",
+      "trigger": {"metric": "retail_attainment", "operator": "<", "threshold": 0.9, "window": "last 3 complete months"},
+      "prerequisites": ["dealer has a performance row in the window", "attainment is defined (a non-zero retail target exists)"],
+      "required_approvals": [],
+      "outcome_metric": "retail_attainment",
+      "outcome_horizon_days": 90
+    },
+    "ACT-10": {
+      "name": "Review target or monitor",
+      "owner_role": "regional_sales_manager",
+      "variants": {
+        "monitor": {"when": "retail_attainment >= threshold", "required_approvals": []},
+        "review_target": {"when": "attainment is below threshold or undefined", "required_approvals": ["sales_finance_target_approval"]}
+      },
+      "threshold": 0.9,
+      "prerequisites": ["dealer has a performance row in the window"],
+      "outcome_metric": "retail_attainment",
+      "outcome_horizon_days": 90
+    }
+  },
+  "not_yet_implemented": ["ACT-01", "ACT-02", "ACT-04", "ACT-05", "ACT-06", "ACT-07", "ACT-08", "ACT-09"]
+}

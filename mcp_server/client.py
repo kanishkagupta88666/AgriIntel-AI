@@ -19,7 +19,7 @@ from fastmcp import Client
 from fastmcp.client.transports import PythonStdioTransport
 from fastmcp.exceptions import ToolError
 
-from contracts.models import RetrievedPassage, TraceEvent
+from contracts.models import RetrievedPassage, Scope, ToolResult, TraceEvent
 
 SERVER = Path(__file__).with_name("server.py")
 ROOT = SERVER.parents[1]
@@ -102,6 +102,7 @@ class ToolSession:
         self.connection = connection or Connection()
         self.trace: list[TraceEvent] = []
         self.startup_ms = 0.0
+        self.data_build_id: str | None = None  # pinned by the first metric result of this investigation
 
     async def __aenter__(self):
         t = time.perf_counter()
@@ -131,6 +132,18 @@ class ToolSession:
         finally:
             self.trace.append(TraceEvent(tool=tool, arguments=_sanitize(arguments),
                                          duration_ms=round((time.perf_counter() - t) * 1000, 1), error=error))
+
+    async def metric(self, tool: str, scope: Scope, **kwargs) -> ToolResult:
+        """Call a metric tool, pin the first build ID seen and require every later result to match it."""
+        out = await self.call(tool, scope=scope.model_dump(mode="json"), expected_build_id=self.data_build_id,
+                              **kwargs)
+        result = ToolResult.model_validate(out)
+        self.data_build_id = self.data_build_id or result.data_build_id
+        return result
+
+    async def evaluate_action(self, action_id: str, scope: Scope) -> dict:
+        return await self.call("evaluate_action", action_id=action_id, scope=scope.model_dump(mode="json"),
+                               expected_build_id=self.data_build_id)
 
     async def search_knowledge(self, query: str, knowledge_as_of, categories=None, k: int = 5,
                                undated: str = "strict"):
