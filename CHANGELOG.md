@@ -1,6 +1,13 @@
 # Changelog
 Maintained by the integration lead on `main` (see CLAUDE.md, Parallel ownership).
 
+## 2026-12-15 (models)
+### Added
+- Dealer risk (logistic) and revenue (XGBoost) models with SHAP explanations and shortfall ranking (Agent 1).
+
+### Fixed
+- `validation.leakage.check_split_assignment` no longer false-fails a correct frame under pandas 3.
+
 ## 2026-12-15 (interview snapshot)
 ### Added
 - Interview-scale snapshot (Agent 1): 1,717,914 rows, validated on three seeds, now the active snapshot.

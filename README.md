@@ -847,7 +847,7 @@ Measured on 2026-12-13 (Apple M4, 16 GB, Python 3.11.15). Details: [audit](docs/
 
 | Measurement | Status |
 | --- | --- |
-| Integration suite on `main` (metric service integrated, 2026-12-15) | 171 passed, 4 skipped (they need downloaded files), 0 expected failures |
+| Integration suite on `main` (models integrated, 2026-12-15) | 204 passed, 4 skipped (they need downloaded files), 0 expected failures |
 | Same suite where the files are present | 175 passed, **0 skipped** |
 | Actual generated row counts and historical coverage | Dev: 276,683 rows (interview: 1,717,914 rows, same period), 2022-01-01 to 2026-10-31 (targets to 2027-01-01). Build `syn-dev-s42-v1a.2-7ed5833cc9`, written and checked 2026-12-15 |
 | Generation reproducibility | Same seed and config gave identical checksums for 19 of 19 tables |
@@ -1020,7 +1020,7 @@ If the actual entry point is `app.py` and the relevant packages are installed, t
 **Verified commands (2026-12-13):**
 
 ```bash
-.venv/bin/python -m pytest tests -q -rxs     # 171 passed, 4 skipped; 175 passed where the downloaded files are present
+.venv/bin/python -m pytest tests -q -rxs     # 204 passed, 4 skipped; 175 passed where the downloaded files are present
 .venv/bin/python scripts/gemini_smoke.py     # one live call; exits 2 if no key
 .venv/bin/python -m validation.run --data-dir ../AgriIntel-Data/data/bronze/synthetic/dev   # exits 1: the dataset is not validated
 ```
