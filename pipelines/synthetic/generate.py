@@ -27,7 +27,7 @@ import pyarrow.parquet as pq
 
 from pipelines.synthetic import inventory, validation
 
-GENERATOR_VERSION = "1a.1"
+GENERATOR_VERSION = "1a.2"
 
 
 def day(s: str) -> int:
@@ -116,7 +116,7 @@ def build(cfg: dict) -> dict:
     """Return {table_name: DataFrame}; dates as int days, money as int cents."""
     START, END = day(cfg["start_date"]), day(cfg["end_date"])
     streams = ["geo", "product", "customer", "fleet", "macro", "demand", "supply", "sales",
-               "crm", "service", "parts", "upgrade", "target"]
+               "crm", "service", "parts", "upgrade", "target", "transfer"]
     R = dict(zip(streams, (np.random.default_rng(s) for s in np.random.SeedSequence(cfg["seed"]).spawn(len(streams)))))
     esc = lambda d: (1 + cfg["annual_price_escalation"]) ** (years_of(d) - 2022)  # noqa: E731
 
@@ -313,6 +313,11 @@ def build(cfg: dict) -> dict:
     fill = {int(k): v for k, v in cfg["supply_fill_rate_by_year"].items()}
     adj_p = cfg["adjustment_rate_per_unit_year"] / 52
     n_transfer = n_adjust = 0
+    gt = R["transfer"]
+    hold_until = {}  # unit -> first day its current dealer may sell it (set by a transfer)
+    hold_lo, hold_hi = cfg["transfer_hold_days"]
+    members = [[d for d in range(D) if d_terr[d] == tr] for tr in range(len(TERRITORIES))]
+    sold_hist = np.zeros((W, D, F))  # retail units per week, dealer and family: the transfer trigger
 
     def add_opp(c, d, p, created, close_day, won):
         oid = len(opps)
@@ -342,6 +347,32 @@ def build(cfg: dict) -> dict:
                 lst.remove(u)
                 moves.append((u, ws, "adjustment", d, None, ("ADJ", n_adjust)))
                 n_adjust += 1
+        # stock rebalancing between dealers of one territory. A transferred unit is held (inspection,
+        # preparation, delivery) for transfer_hold_days before its new dealer can sell it.
+        # trigger: observed sales velocity over the trailing 8 weeks, not the planning view
+        rate = sold_hist[max(0, w - 8):w].sum(0) / 8.0  # units per week, D x F
+        for tr_members in members:
+            for f in range(F):
+                cands = [d for d in tr_members if carried[d, f]]
+                if len(cands) < 2:
+                    continue
+                short = [d for d in cands if rate[d, f] > 0 and len(stock[d, f]) < cfg["transfer_dest_cover_weeks"] * rate[d, f]]
+                if not short or gt.random() >= cfg["transfer_probability"]:
+                    continue
+                dst = min(short, key=lambda d: len(stock[d, f]) / rate[d, f])
+                want = int(np.ceil(cfg["transfer_target_cover_weeks"] * rate[dst, f])) - len(stock[dst, f])
+                sellable = {d: [u for u in stock[d, f] if U_recv[u] < ws and hold_until.get(u, 0) <= ws] for d in cands if d != dst}
+                surplus = {d: len(v) - int(np.ceil(cfg["transfer_source_cover_weeks"] * rate[d, f])) for d, v in sellable.items()}
+                src = max(surplus, key=surplus.get)
+                k = min(want, surplus[src], cfg["transfer_max_units_per_event"])
+                if surplus[src] < cfg["transfer_min_source_surplus"] or k < 1:
+                    continue
+                for u in sorted(sellable[src], key=lambda u: U_recv[u])[:k]:  # oldest stock moves first
+                    t_tr = min(ws + int(gt.integers(0, 4)), we)  # never after end_date
+                    stock[src, f].remove(u); stock[dst, f].append(u)
+                    hold_until[u] = t_tr + int(gt.integers(hold_lo, hold_hi + 1))
+                    moves.append((u, t_tr, "transfer", src, dst, ("TR", n_transfer)))
+                    n_transfer += 1
         # demand and retail
         counts = gs.poisson(lam[w] * gs.gamma(4, 0.25, (D, F)))
         for d, f in zip(*np.nonzero(counts)):
@@ -354,17 +385,7 @@ def build(cfg: dict) -> dict:
                     cr = max(t - int(gc.integers(7, 90)), START, int(c_reg[c]))
                     ids, pw = dprod[d, f]
                     add_opp(c, d, int(gc.choice(ids, p=pw)), cr, cr + int(gc.integers(14, 120)), False)
-                avail = [u for u in stock[d, f] if U_recv[u] < ws]
-                if not avail and gs.random() < cfg["transfer_probability"]:
-                    srcs = [(sum(U_recv[u] < ws for u in stock[s, f]), s) for s in range(D)
-                            if s != d and d_terr[s] == d_terr[d] and carried[s, f]]
-                    n_src, s = max(srcs, default=(0, None))
-                    if n_src >= 3:
-                        u = min((u for u in stock[s, f] if U_recv[u] < ws), key=lambda u: U_recv[u])
-                        stock[s, f].remove(u); stock[d, f].append(u)
-                        moves.append((u, t, "transfer", s, d, ("TR", n_transfer)))
-                        n_transfer += 1
-                        avail = [u]
+                avail = [u for u in stock[d, f] if U_recv[u] < ws and hold_until.get(u, 0) <= t]
                 if not avail:  # stockout: demand becomes a lost opportunity
                     ids, pw = dprod[d, f]
                     add_opp(c, d, int(gc.choice(ids, p=pw)), max(t - int(gc.integers(7, 60)), START, int(c_reg[c])), t, False)
@@ -379,6 +400,7 @@ def build(cfg: dict) -> dict:
                 if gs.random() >= cfg["walk_in_sale_fraction"]:
                     cr = max(t - int(gc.integers(14, 120)), START, int(c_reg[c]))
                     opp = add_opp(c, d, p, cr, t, True)
+                sold_hist[w, d, f] += 1
                 sales.append((u, d, c, t, price - disc, disc, fin, opp))
                 moves.append((u, t, "retail", d, None, ("RS", len(sales) - 1)))
                 # optional trade-in of the customer's oldest active same-family unit (leaves the dataset)
@@ -422,10 +444,15 @@ def build(cfg: dict) -> dict:
     # --- inventory snapshots derived from the movement ledger
     weeks = inventory.week_end_dates(START, END)
     stays = inventory.stock_intervals(inventory_movement, END + 1)
-    snap = inventory.expand_snapshots(stays, weeks)
     first_rcv = wholesale_shipment.set_index("unit_id")
+    # a unit's first stay began at its original receipt (opening stock arrived before history_start);
+    # later stays begin at the transfer, so days_at_dealer restarts while days_in_stock does not
+    first_stay = ~stays.duplicated("unit_id")
+    stays["since"] = np.where(first_stay, first_rcv["received_on"].reindex(stays["unit_id"]).to_numpy(), stays["start"])
+    snap = inventory.expand_snapshots(stays, weeks)
     snap["product_id"] = equipment_unit["product_id"].to_numpy()[snap["unit_id"]]
     snap["days_in_stock"] = snap["snapshot_date"] - first_rcv["received_on"].reindex(snap["unit_id"]).to_numpy()
+    snap["days_at_dealer"] = snap["snapshot_date"] - snap.pop("since")
     snap["floorplan_expiry_on"] = first_rcv["floorplan_expiry_on"].reindex(snap["unit_id"]).to_numpy()
     inventory_snapshot = snap
 
@@ -455,7 +482,8 @@ def build(cfg: dict) -> dict:
     stype = g.choice(SERVICE_TYPES, len(rep), p=[0.5, 0.3, 0.12, 0.08])
     stype = np.where((stype == "warranty") & (age_y > 3), "repair", stype)
     hours_rate = np.array([FAMILIES[f][4] or 0 for f in FAM], float)[o_fam[rep]]
-    hours = np.round(hours_rate * age_y * g.uniform(0.7, 1.3, len(rep)))
+    unit_usage = g.uniform(0.7, 1.3, len(equipment_unit))  # one persistent usage intensity per unit (C0.2)
+    hours = np.round(hours_rate * age_y * unit_usage[o["unit_id"].to_numpy()[rep]])
     service_record = pd.DataFrame({
         "unit_id": o["unit_id"].to_numpy()[rep], "customer_id": o_cust[rep], "dealer_id": c_dealer[o_cust[rep]],
         "service_date": t, "engine_hours": pd.array(np.where(hours_rate > 0, hours, np.nan)).astype("Int64"),
@@ -511,7 +539,9 @@ def build(cfg: dict) -> dict:
     rs = retail_sale.assign(fam=fam_idx[equipment_unit["product_id"].to_numpy()[retail_sale["unit_id"]]])
     season_share = SEASON / SEASON.sum(0)
     trows = []
-    for y in range(2022, years_of([END])[0] + 1):
+    last_obs_month = int(months_of([END])[0][0])
+    horizon_last_month = last_obs_month + cfg["forecast_horizon_months"]  # C0.4: a target for every horizon month
+    for y in range(2022, 1970 + horizon_last_month // 12 + 1):
         planned_on = day(f"{y - 1}-10-15")
         lo, hi = max(day(f"{y - 2}-10-01"), START), day(f"{y - 1}-09-30")
         hist = rs[(rs["sale_date"] >= lo) & (rs["sale_date"] <= hi)]
@@ -531,6 +561,8 @@ def build(cfg: dict) -> dict:
                     avg_price = (r_ / u_ if u_ else fam_list_avg * 0.95) * (1 + cfg["annual_price_escalation"])
                 annual *= max(0.0, 1 + g.normal(0.04, 0.06))
                 for m in range(12):
+                    if int(months_of([day(f"{y}-{m + 1:02d}-01")])[0][0]) > horizon_last_month:
+                        break
                     units = annual * season_share[m, f]
                     trows.append((d, FAM[f], day(f"{y}-{m + 1:02d}-01"), int(round(units * avg_price)), int(round(units)), planned_on))
     sales_target = pd.DataFrame(trows, columns=["dealer_id", "product_family", "month", "target_retail_usd", "target_retail_units", "planned_on"])
@@ -634,6 +666,9 @@ def write(cfg: dict, out_root: Path, manifest_copy: Path | None = None) -> dict:
     elapsed = time.perf_counter() - t0
     manifest = {
         "build_id": build_id, "profile": cfg["profile"], "seed": cfg["seed"], "config_sha256": chash, "config": cfg,
+        "config_hash": chash, "history_start": cfg["start_date"], "history_end": cfg["end_date"],
+        "snapshot_weekday": "sunday", "inventory_age_basis": "original",
+        "forecast_horizon_months": cfg["forecast_horizon_months"], "retail_usd_basis": "net_of_discount",
         "generator_version": GENERATOR_VERSION, "source_kind": "synthetic",
         "note": "All tables are simulated. No real dealers, customers, prices or public observations.",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),

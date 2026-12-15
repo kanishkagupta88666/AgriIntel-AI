@@ -39,11 +39,14 @@ def expand_snapshots(intervals: pd.DataFrame, weeks: np.ndarray) -> pd.DataFrame
     n = np.maximum(hi - lo, 0)
     rep = np.repeat(np.arange(len(intervals)), n)
     offs = np.arange(n.sum()) - np.repeat(np.cumsum(n) - n, n)
-    return pd.DataFrame({
+    out = pd.DataFrame({
         "snapshot_date": weeks[lo[rep] + offs],
         "unit_id": intervals["unit_id"].to_numpy()[rep],
         "dealer_id": intervals["dealer_id"].to_numpy()[rep],
     })
+    if "since" in intervals:  # day the current dealer acquired the unit (drives days_at_dealer)
+        out["since"] = intervals["since"].to_numpy()[rep]
+    return out
 
 
 def ledger_counts(movements: pd.DataFrame, unit_product: pd.Series, weeks: np.ndarray) -> pd.DataFrame:

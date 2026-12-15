@@ -15,6 +15,12 @@
   "stock_cover_range": [0.9, 1.6],
   "supply_fill_rate_by_year": {"2022": 0.65, "2023": 0.85, "2024": 0.97, "2025": 0.97, "2026": 0.97},
   "transfer_probability": 0.3,
+  "transfer_hold_days": [4, 21],
+  "transfer_dest_cover_weeks": 6,
+  "transfer_target_cover_weeks": 10,
+  "transfer_source_cover_weeks": 20,
+  "transfer_min_source_surplus": 2,
+  "transfer_max_units_per_event": 3,
   "adjustment_rate_per_unit_year": 0.004,
   "trade_in_probability": 0.5,
   "walk_in_sale_fraction": 0.08,
@@ -24,5 +30,6 @@
   "counter_parts_per_unit_year": 0.35,
   "shop_supply_purchases_per_customer_year": 0.4,
   "upgrade_purchases_per_unit_year": 0.03,
-  "annual_price_escalation": 0.04
+  "annual_price_escalation": 0.04,
+  "forecast_horizon_months": 3
 }
