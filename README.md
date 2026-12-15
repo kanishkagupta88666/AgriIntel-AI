@@ -14,7 +14,7 @@
 
 | Capability | Status | Evidence |
 | --- | --- | --- |
-| Synthetic data generator, dev scale | Implemented and verified: build `syn-dev-s42-v1a.2-7ed5833cc9` passes the independent validator (189 pass, 0 fail) on seeds 42, 7 and 2026. Transfers rebalance stock with a holding period, `days_at_dealer` exists, engine hours rise per unit, targets reach January 2027 | `pipelines/synthetic/`; 148 tests, see Session 1 report. The strict `xfail` on engine hours now reports XPASS; the lead removes the marker |
+| Synthetic data generator, dev scale | Implemented and verified: build `syn-dev-s42-v1a.2-7ed5833cc9` passes the independent validator (189 pass, 0 fail) on seeds 42, 7 and 2026; 208 pass, 0 fail after the validator added upgrade and macro-table checks (G-22). Transfers rebalance stock with a holding period, `days_at_dealer` exists, engine hours rise per unit, targets reach January 2027 | `pipelines/synthetic/`; 148 tests, see Session 1 report. The strict `xfail` on engine hours now reports XPASS; the lead removes the marker |
 | Synthetic data, interview scale | Implemented and verified: build `syn-interview-s42-v1a.2-00e438b8bd`, 1,717,914 rows, 13.75 MB Parquet, published as the active snapshot 2026-12-15. Seeds 42, 7 and 2026 pass the independent validator (189 checks at publication; 208 after G-22) and every financial, ownership and ledger reconciliation (`validation/reconcile.py`) | `pipelines/synthetic/`, `artifacts/validation/syn-interview-s42-v1a.2-00e438b8bd.json`, [audit](docs/DATA_QUALITY_AUDIT.md) section 4 |
 | Data quality, realism and question coverage | Initial audit: inventory, missingness, realism, target-miss cause, 21 data gaps with owners, 136 commercial questions with answerability status. No question is answerable in the app yet | [DATA_QUALITY_AUDIT.md](docs/DATA_QUALITY_AUDIT.md), [DATA_QUESTION_COVERAGE.md](docs/DATA_QUESTION_COVERAGE.md), `validation/dataset_audit.py` |
 | Independent data validator and leakage checks | Validator implemented, verified on fixtures and run on the dev data. Leakage checks verified on fixtures only | `validation/`; 106 tests |
@@ -23,7 +23,7 @@
 | Warehouse snapshot | Implemented and verified: `pipelines/gold/publish.py` published build `syn-dev-s42-v1a.2-7ed5833cc9` (276,683 rows, 8.66 MB DuckDB) with `active.json`; 6 tests | [`pipelines/gold/README.md`](pipelines/gold/README.md) |
 | Shared metric service (sales, dealer performance, inventory health) | Implemented and verified on the dev snapshot: 16 tests with hand-calculated fixtures, independent SQL and the validator's wholesale reference ($1,446,324,363.21, difference 0.00). Risk, explanation and ranking functions are missing | [`services/README.md`](services/README.md) |
 | Gold marts, shared cache | Missing | No code yet |
-| Features, risk model, forecasts, SHAP, impact ranking | Missing: methodology document only. XGBoost is installed and runs | `docs/ml/ML_METHODOLOGY.md` |
+| Features, risk model, revenue forecast, SHAP, impact ranking | Implemented and verified on the interview snapshot: risk `risk-logistic-00e438b8bd-4a2e6753`, forecast `forecast-xgboost-00e438b8bd-8adcfd4e`; `predict_dealer_risk`, `rank_risks`, `explain_prediction`. Propensity, demand and anomaly models: Missing | [`models/README.md`](models/README.md), 202 tests |
 | Chunking, embeddings, BM25, hybrid search | Missing: design document only | `docs/rag/RAG_DESIGN.md` |
 | MCP server and client, LangGraph, playbook | Missing | No code on any branch |
 | Live LLM answers | Missing: no Copilot yet. Gemini access is verified with one live call | `scripts/gemini_smoke.py` |
@@ -849,7 +849,7 @@ Measured on 2026-12-13 (Apple M4, 16 GB, Python 3.11.15). Details: [audit](docs/
 
 | Measurement | Status |
 | --- | --- |
-| Integration suite on `main` (metric service integrated, 2026-12-15) | 171 passed, 4 skipped (they need downloaded files), 0 expected failures |
+| Integration suite on `main` (models integrated, 2026-12-15) | 204 passed, 4 skipped (they need downloaded files), 0 expected failures |
 | Same suite where the files are present | 175 passed, **0 skipped** |
 | Actual generated row counts and historical coverage | Dev: 276,683 rows (interview: 1,717,914 rows, same period), 2022-01-01 to 2026-10-31 (targets to 2027-01-01). Build `syn-dev-s42-v1a.2-7ed5833cc9`, written and checked 2026-12-15 |
 | Generation reproducibility | Same seed and config gave identical checksums for 19 of 19 tables |
@@ -857,11 +857,11 @@ Measured on 2026-12-13 (Apple M4, 16 GB, Python 3.11.15). Details: [audit](docs/
 | Temporal leakage guard (G-10) | Synthetic macro values are visible only after their month ends and never after history end; unclassified tables are refused. Regression tests pass; no model exists yet |
 | Robustness scenarios | S3 (supply constraint) run: passes its fixed criteria and showed the setting barely limits supply (G-23). S1, S2, S4 to S8 not run: blocked, see audit 9.1 |
 | Dataset quality and realism audit | Dev seeds 42, 7, 2026 and interview seed 42: reports in `artifacts/evaluation/data_audit/`; findings in [DATA_QUALITY_AUDIT.md](docs/DATA_QUALITY_AUDIT.md). Statistical benchmarks against public data: none verified |
-| Independent validation of the dev dataset | **Passed** 2026-12-15 on generator 1a.2: 189 passed, 0 failed, 0 warnings, 2 skipped, for seeds 42, 7 and 2026 (earlier build 1a.1: 184 passed, 4 failed) |
+| Independent validation of the dev dataset | **Passed** 2026-12-15 on generator 1a.2: 189 passed, 0 failed, 0 warnings, 2 skipped, for seeds 42, 7 and 2026 (earlier build 1a.1: 184 passed, 4 failed). After G-22 (validator covers `upgrade_purchase` and `synthetic_macro_scenario`): 208 passed, 0 failed on the same seeds |
 | Dependency environment | Lock file installs; all imports, XGBoost CPU fit and predict, and SHAP additivity pass |
 | Live Gemini access | `gemini-3.8-flash` answered one structured call in 21.9 s (one sample, not a benchmark) |
 | Data size, generation runtime and ETL performance | Dev: 2.46 MB, 0.95 s including validation and write, peak 210 MB RSS. Interview: 13.75 MB, 5.2 s, peak 798 MB RSS; snapshot publish 5.6 s. ETL beyond publishing not built |
-| Held-out ML and forecasting performance | Not verified |
+| Held-out ML and forecasting performance | **Verified on synthetic data, 2026-12-15** (test: 960 dealer-month rows, 8 origins, 434 misses, prevalence 45.2%). Risk: logistic PR-AUC 0.816 (95% CI 0.759 to 0.863), ROC-AUC 0.843, P@10 0.925; XGBoost 0.805 / 0.826 (not better); miss-rate baseline 0.452; seasonal-naive rule 0.481. Revenue: XGBoost WAPE 0.190 (0.176 to 0.205), MAE $874,680 against seasonal naive 0.328 and trailing-12-month 0.299. See the session 2 report |
 | BM25 vs vector vs hybrid retrieval results | Not verified |
 | Copilot benchmark and single-agent comparison | Not verified |
 | Cold/warm query latency and dashboard load | Not verified |
@@ -924,7 +924,7 @@ AgriIntel-AI/
   artifacts/manifests/    row counts and checksums of the dev build
   artifacts/validation/   validator reports, one JSON per published build ID
   artifacts/evaluation/data_audit/  measured audit and validation reports (JSON) per build
-  tests/                  contracts 29, synthetic 22, independent_validation 127, gold 7, services 16, public data 6
+  tests/                  contracts 29, synthetic 22, independent_validation 129, gold 7, services 22, ml 25, public data 6
   docs/                   architecture, contracts, dependencies, insights, TRACEABILITY, DATA_QUALITY_AUDIT, DATA_QUESTION_COVERAGE
   docs/adr/  docs/plans/  docs/sessions/  docs/ml/  docs/rag/
 ```
@@ -1027,7 +1027,7 @@ If the actual entry point is `app.py` and the relevant packages are installed, t
 **Verified commands (2026-12-13):**
 
 ```bash
-.venv/bin/python -m pytest tests -q -rxs     # 171 passed, 4 skipped; 175 passed where the downloaded files are present
+.venv/bin/python -m pytest tests -q -rxs     # 204 passed, 4 skipped; 175 passed where the downloaded files are present
 .venv/bin/python scripts/gemini_smoke.py     # one live call; exits 2 if no key
 .venv/bin/python -m validation.run --data-dir ../AgriIntel-Data/data/bronze/synthetic/dev   # exits 1: the dataset is not validated
 ```

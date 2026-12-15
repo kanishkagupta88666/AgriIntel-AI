@@ -37,7 +37,7 @@ Push the approved audit as a pull request, then do the integration lead's share 
 None to any published dataset. Scratch builds only: interview seeds 7 and 2026, scenario S3. No physical partitioning anywhere.
 
 ## Insights
-I-12, T-17, T-18, T-19 in the register. Most important: the validator had never checked two of the 19 tables (T-17), and the supply-constraint setting barely constrains supply (T-18).
+I-13, T-19, T-20, T-21 in the register (renumbered when merging `main`). Most important: the validator had never checked two of the 19 tables (T-19), and the supply-constraint setting barely constrains supply (T-20).
 
 ## Commands and results
 | Command | Result |

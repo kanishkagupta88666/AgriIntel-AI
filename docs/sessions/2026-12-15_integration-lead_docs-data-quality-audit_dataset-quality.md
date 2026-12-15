@@ -39,7 +39,7 @@ A concurrent integration-lead session merged PR #9 (generator fix) into the `mai
 None to any dataset. No physical partitions at either scale: every table is one Parquet file and one row group (interview largest file 4.2 MB).
 
 ## Commercial and technical insights
-Recorded as I-07 to I-11, P-02 to P-04 and T-14 to T-16 in `docs/INSIGHTS_REGISTER.md`. All commercial rows are synthetic.
+Recorded as I-08 to I-12, P-02 to P-04 and T-16 to T-18 (renumbered from I-07 to I-11 and T-14 to T-16 when merging `main`, whose PR #15 had used those IDs) in `docs/INSIGHTS_REGISTER.md`. All commercial rows are synthetic.
 
 ## Commands executed and results
 | Command | Result |

@@ -12,6 +12,13 @@ Maintained by the integration lead on `main` (see CLAUDE.md, Parallel ownership)
 - ADR 0004: governed `query_metrics`, `find_growth_opportunities`, `get_action_outcomes`; the 11 tools stay.
 - Scenario S3 results; readiness-by-dimension matrix for the 136 questions; concrete agent tasks A1-DQ1 to A3-DQ3.
 
+## 2026-12-15 (models)
+### Added
+- Dealer risk (logistic) and revenue (XGBoost) models with SHAP explanations and shortfall ranking (Agent 1).
+
+### Fixed
+- `validation.leakage.check_split_assignment` no longer false-fails a correct frame under pandas 3.
+
 ## 2026-12-15 (interview snapshot)
 ### Added
 - Interview-scale snapshot (Agent 1): 1,717,914 rows, validated on three seeds, now the active snapshot.
@@ -24,7 +31,7 @@ Maintained by the integration lead on `main` (see CLAUDE.md, Parallel ownership)
 - Audit and validation reports for dev seeds 42, 7, 2026 and an interview seed-42 scratch build in `artifacts/evaluation/data_audit/`.
 
 ### Changed
-- Traceability rows DQ-01 to DQ-14; launch plan extension for all three agents and the lead; insights I-07 to I-11, P-02 to P-04, T-14 to T-16; README status, 8.1, 22.3 and tree.
+- Traceability rows DQ-01 to DQ-14; launch plan extension for all three agents and the lead; insights I-08 to I-12, P-02 to P-04, T-16 to T-18; README status, 8.1, 22.3 and tree.
 ## 2026-12-15 (metric service)
 ### Added
 - Metric service (Agent 1): sales metrics, dealer performance and inventory health over the published snapshot.

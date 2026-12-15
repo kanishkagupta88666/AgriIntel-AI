@@ -70,6 +70,16 @@ The 2 skips are the optional public market table, which is not part of a synthet
 - **Direct counts:** 0 engine-hour decreases; 0 of 2,707 post-transfer sales on the transfer day; ages exact; 702 of 702 January 2027 targets.
 - In-period wholesale is $8,906,719,574.95, excluding 1,961 historical receipts. The metric service reproduces the totals.
 
+## Fifth integration: risk and revenue models (`e0deda4`)
+- **Test metrics:** PR-AUC 0.816 and ROC-AUC 0.843 reproduced from labels I computed in SQL (960 rows).
+- **Point in time:** truncating every source table at origins 2024-06-30, 2025-11-30 and 2026-07-31 changes 0 feature values.
+- **Splits and attributions:** all 5,280 rows are in the split the validator expects, and the logistic attributions add up (max error 9e-15).
+- **Ranking:** shortfall = max(target − forecast, 0) on all ranked rows, in descending order. `expected_shortfall_usd` is the mean shortfall over residuals, not probability × shortfall.
+- **Generator realism:** 93% of open opportunities close within 3 months, and 63% of next-quarter sales are already open pipeline (I-07). The score is an upper bound.
+- **Defect for Agent 1:** a circular import between `services.metrics` and `services.predictions`.
+- **Fixed:** my leakage split check false-failed under pandas 3; the regression test failed before the fix and passes after.
+- Tests after merge: 204 passed, 4 skipped.
+
 ## Reviews without merge (later on 2026-12-15)
 **Agent 2, retrieval evaluation `aa7bdc4`:** reproduced exactly from a clean copy. Recall@5 and MRR are 0.80 and 0.760 for BM25, 0.72 and 0.583 for vector, 0.88 and 0.793 for hybrid, with identical per-question ranks and 0 documents after the cutoff. The agent wrote the questions itself, so the scores are optimistic (stated in its report).
 

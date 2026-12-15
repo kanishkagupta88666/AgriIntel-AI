@@ -21,13 +21,13 @@ Last updated: 2026-12-15, after integrating the generator fix and the initial da
 ## Models and ranking
 | ID | Requirement | Gate | Owner | Source | Status and evidence | Blocker |
 |---|---|---|---|---|---|---|
-| M-01 | Dealer target-miss model vs logistic baseline, calibration (10) | P0.3 | A1 | *`models/`* | Missing | D-06 |
-| M-02 | Demand and dealer revenue forecasts vs seasonal naive, with intervals (10) | P0.3 | A1 | *`models/`* | Missing | D-06 |
+| M-01 | Dealer target-miss model vs logistic baseline, calibration (10) | P0.3 | A1 | `models/risk.py` | Verified on synthetic data: logistic chosen on validation; test PR-AUC 0.816, ROC-AUC 0.843 (960 rows), reproduced by the lead from independent SQL labels. Upper bound: the generator's CRM pipeline foresees 63% of next-quarter sales | Generator pipeline realism (I-07) |
+| M-02 | Demand and dealer revenue forecasts vs seasonal naive, with intervals (10) | P0.3 | A1 | `models/revenue.py` | Partial: dealer revenue XGBoost, test WAPE 0.190 vs seasonal naive 0.328, 80% interval coverage 0.774. Demand by territory and family not built | Demand forecast |
 | M-03 | Replacement and aftermarket propensity (10) | P0.6 | A1 | *`models/`* | Missing | D-02; data gaps G-03 (replacement not fleet-driven), R2 (service ignores age) |
 | M-04 | Precision agriculture cross-sell and win-back (10) | P0.6 | A1 | *`models/`* | Missing | D-02; data gaps G-04 (no purchase cycle), G-07 (PTx uptake constant) |
 | M-05 | Anomaly detection (10) | P0.7 | A1 | *`models/`* | Missing | D-07 |
-| M-06 | SHAP explanations (10) | P0.3 | A1 | *`models/`* | Missing; library verified | M-01 |
-| M-07 | Risk gate and impact ranking (11) | P0.3 | A1 | *`services/`* | Missing | M-01, M-02 |
+| M-06 | SHAP explanations (10) | P0.3 | A1 | `models/explain.py` | Verified: logistic attributions add up to the margin (lead: max error 9e-15); XGBoost 1.7e-6 (agent) | None |
+| M-07 | Risk gate and impact ranking (11) | P0.3 | A1 | `services/predictions.py` | Partial: `rank_risks` ordered by projected shortfall = max(target − forecast, 0), verified on 10 rows. Importing `services.predictions` before `services.metrics` fails (circular import) | Import fix (Agent 1) |
 | M-08 | Trade candidates and optimization (14, 16) | P0.6 | A1 | *`models/`* | Missing | D-01: realistic transfers |
 | M-09 | Scenario simulation: pricing, financing (4, 14) | P0.6 | A1 | *`models/`* | Missing | M-02 |
 | M-10 | Robustness across simulation seeds (10) | P0.8 | A1 | *`evaluation/`* | Missing | M-01 |
