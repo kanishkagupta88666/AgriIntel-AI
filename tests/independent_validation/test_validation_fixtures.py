@@ -36,6 +36,7 @@ def test_valid_fixture_passes_every_check(tables):
     assert not [r for r in results if r.status == "warn"]
     assert {r.check for r in results if r.status == "skip"} == {
         "schema.table_present.market_observation", "schema.table_present.product_compatibility",
+        "schema.table_present.upgrade_purchase", "schema.table_present.synthetic_macro_scenario",
         "market.availability", "targets.horizon_coverage"}
 
 
