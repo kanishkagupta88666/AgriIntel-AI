@@ -41,7 +41,30 @@ TRUNCATION_SPEC = {
     "crm_stage_event": ("event_date", ()), "service_record": ("service_date", ()),
     "parts_transaction": ("transaction_date", ()), "sales_target": ("planned_on", ()),
     "market_observation": ("available_on", ()),  # null available_on => never visible
+    # G-10: the generator writes scripted macro values to 2027-12. A month's value is treated as
+    # available at that month's end (ASSUMPTION, consistent with the generator using month m's value
+    # for month m's demand), and nothing after the end of history is ever visible.
+    "synthetic_macro_scenario": ("month", ()),
+    "upgrade_purchase": ("purchase_date", ()),
 }
+
+# Rows become visible at a time derived from a column, not at the column's own date.
+AVAILABLE_AT = {"synthetic_macro_scenario": lambda d: pd.to_datetime(d["month"]) + pd.offsets.MonthEnd(0)}
+# Tables whose later rows are scripted values rather than history: cut at the end of history as well.
+SCRIPTED_TABLES = {"synthetic_macro_scenario": "month"}
+
+# How each dated table enters a historical feature (README 10, DATA_QUALITY_AUDIT G-10):
+#   observed            an event, visible from its own date
+#   plan                a plan, visible from planned_on, even when it covers future months
+#   scenario_observation a synthetic driver, visible after its period ends, never after history end
+#   public_observation  visible from its verified release date; null release date => never visible
+# Forecasts are model outputs: they belong to their origin and are never stored in these tables.
+TEMPORAL_CLASS = {name: "observed" for name in TRUNCATION_SPEC}
+TEMPORAL_CLASS |= {"sales_target": "plan", "synthetic_macro_scenario": "scenario_observation",
+                   "market_observation": "public_observation"}
+# Reference tables with no time dimension. ASSUMPTION: product and compatibility do not change
+# over history (no launch dates exist, audit G-15).
+STATIC_TABLES = ("territory", "dealer_brand", "product", "product_compatibility")
 
 
 def window_end(as_of, horizon_months: int) -> pd.Timestamp:
@@ -107,16 +130,30 @@ def check_feature_label_separation(feature_cols, label_cols) -> CheckResult:
                 f"label/outcome columns used as features: {sorted(set(bad))}")
 
 
-def truncate(tables: dict, as_of, spec: dict = TRUNCATION_SPEC) -> dict:
-    """Tables as they would have looked at end of as_of."""
+def check_tables_classified(table_names) -> CheckResult:
+    """Every table must be time-bound (TRUNCATION_SPEC) or declared static, so a new dated
+    table cannot reach features untruncated (the G-10 failure mode)."""
+    bad = sorted(set(table_names) - set(TRUNCATION_SPEC) - set(STATIC_TABLES))
+    return _res("leakage.tables_classified", len(bad), f"tables with no availability rule: {bad}")
+
+
+def truncate(tables: dict, as_of, spec: dict = TRUNCATION_SPEC, data_end: str = HISTORY_END) -> dict:
+    """Tables as they would have looked at end of as_of. Unknown tables are refused rather than
+    passed through: classify them in TRUNCATION_SPEC or STATIC_TABLES first."""
     a = pd.Timestamp(as_of)
+    unknown = set(tables) - set(spec) - set(STATIC_TABLES)
+    if unknown:
+        raise KeyError(f"no availability rule for {sorted(unknown)}; see check_tables_classified")
     out = {}
     for name, df in tables.items():
         if name not in spec:
             out[name] = df
             continue
         row_col, mask_cols = spec[name]
-        d = df[pd.to_datetime(df[row_col]) <= a].copy()
+        visible = (AVAILABLE_AT[name](df) if name in AVAILABLE_AT else pd.to_datetime(df[row_col])) <= a
+        if name in SCRIPTED_TABLES:
+            visible &= pd.to_datetime(df[SCRIPTED_TABLES[name]]) <= pd.Timestamp(data_end)
+        d = df[visible.to_numpy()].copy()
         for c in mask_cols:
             d.loc[pd.to_datetime(d[c]) > a, c] = pd.NaT
         out[name] = d
