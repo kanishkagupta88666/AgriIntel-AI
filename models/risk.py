@@ -166,14 +166,14 @@ def train_and_evaluate(panel: pd.DataFrame, bootstrap: int = 1000) -> dict:
     allr = pd.concat([tr.assign(role="train (in-sample)"), va.assign(role="validation"), te.assign(role="test")], ignore_index=True)
     allr["year"] = pd.to_datetime(allr.as_of).dt.year
     for (year, role), df in allr.groupby(["year", "role"]):
-        row = {"year_of_origin": int(year), "role": role, "rows": len(df), "prevalence": float(df.label_miss_3m.mean())}
+        row = {"year_of_origin": int(year), "role": role, "rows": len(df), "actual_prevalence": float(df.label_miss_3m.mean())}
         for n in systems:
             m = metrics_for(n, df.reset_index(drop=True))
             row[n] = {"pr_auc": m["pr_auc"], "roc_auc": m["roc_auc"], "precision_at_10": m["precision_at_10"]}
         report["by_year"].append(row)
     for seg in ("size_band", "territory_id"):
         for val, df in te.groupby(seg):
-            row = {"segment": seg, "value": str(val), "rows": len(df), "prevalence": float(df.label_miss_3m.mean())}
+            row = {"segment": seg, "value": str(val), "rows": len(df), "actual_prevalence": float(df.label_miss_3m.mean())}
             for n in ("logistic", "xgboost", "rule_seasonal_naive"):
                 m = metrics_for(n, df.reset_index(drop=True))
                 row[n] = {"pr_auc": m["pr_auc"], "roc_auc": m["roc_auc"]}

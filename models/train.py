@@ -27,6 +27,8 @@ from database import paths
 from models import data, explain, features, revenue, risk
 
 SEED = 42
+PIPELINE_VERSION = "1.1"  # 1.0 had a report-key collision in by_year / by_segment (prevalence); IDs differ so nothing is overwritten
+ID_SPEC_NOTE = f"pipeline {PIPELINE_VERSION}"
 
 
 class ModelPublishError(RuntimeError):
@@ -34,7 +36,7 @@ class ModelPublishError(RuntimeError):
 
 
 def model_id(prefix: str, family: str, build_id: str, spec: dict) -> str:
-    h = hashlib.sha256(json.dumps({"build": build_id, "spec": spec}, sort_keys=True, default=str).encode()).hexdigest()[:8]
+    h = hashlib.sha256(json.dumps({"build": build_id, "spec": spec, "pipeline": PIPELINE_VERSION}, sort_keys=True, default=str).encode()).hexdigest()[:8]
     return f"{prefix}-{family}-{build_id.rsplit('-', 1)[-1]}-{h}"
 
 

@@ -110,3 +110,20 @@ def test_features_are_truncation_invariant_on_generated_data(dev_models_root):
         f["rev_3m"] = f.dealer_id.map(tables["retail_sale"].groupby("dealer_id").retail_usd.sum())
         return f
     assert leakage.check_truncation_invariance(leaky, t, ["2024-12-31"], ["dealer_id"]).status == "fail"
+
+
+def test_by_year_and_segment_rows_keep_the_actual_prevalence(dev_models_root):
+    # regression: the baseline system named "prevalence" used to overwrite the row's own prevalence field
+    _, r = dev_models_root
+    rk = r["reports"]["risk"]
+    for row in rk["by_year"] + rk["by_segment"]:
+        assert isinstance(row["actual_prevalence"], float) and 0.0 <= row["actual_prevalence"] <= 1.0
+        assert "prevalence" not in row or isinstance(row["prevalence"], dict)   # a baseline system's metrics, never the data rate
+    t = {x["role"]: x for x in rk["by_year"]}
+    assert abs(sum(x["actual_prevalence"] * x["rows"] for x in rk["by_year"] if x["role"] == "test")
+               / sum(x["rows"] for x in rk["by_year"] if x["role"] == "test") - rk["splits"]["test"]["prevalence"]) < 1e-9
+
+
+def test_pipeline_version_is_part_of_the_model_id():
+    a = train.model_id("risk", "logistic", "syn-x-aaaa", {"hyper": 1})
+    assert a == train.model_id("risk", "logistic", "syn-x-aaaa", {"hyper": 1}) and train.PIPELINE_VERSION in train.ID_SPEC_NOTE
