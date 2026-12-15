@@ -67,8 +67,9 @@ def _build_warehouse(db_path: Path, bronze: Path, manifest: dict) -> dict:
         con.execute("ALTER TABLE wholesale_shipment ADD COLUMN is_historical_receipt BOOLEAN")
         con.execute("UPDATE wholesale_shipment SET is_historical_receipt = (received_on < CAST(? AS DATE))",
                     [manifest["history_start"]])
-        con.execute("""CREATE TABLE build_info AS SELECT ? AS data_build_id, ? AS as_of_date, ? AS source_kind,
-                       ? AS generator_version, ? AS history_start, ? AS forecast_horizon_months""",
+        con.execute("""CREATE TABLE build_info AS SELECT ? AS data_build_id, CAST(? AS DATE) AS as_of_date,
+                       ? AS source_kind, ? AS generator_version, CAST(? AS DATE) AS history_start,
+                       CAST(? AS INTEGER) AS forecast_horizon_months""",
                     [manifest["build_id"], manifest["history_end"], manifest["source_kind"],
                      manifest["generator_version"], manifest["history_start"], manifest["forecast_horizon_months"]])
         got = {t: con.execute(f'SELECT count(*) FROM "{t}"').fetchone()[0] for t in tables}

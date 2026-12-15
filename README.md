@@ -20,7 +20,8 @@
 | Shared typed contracts, dependencies, gate skill | Implemented and verified | `contracts/`, `requirements.lock`; 18 tests |
 | Public market data and document corpus | Implemented and verified: 2,794 observations, 21 documents, checksums match | `pipelines/public_data/`; 6/6 tests where the files are present |
 | Warehouse snapshot | Implemented and verified: `pipelines/gold/publish.py` published build `syn-dev-s42-v1a.2-7ed5833cc9` (276,683 rows, 8.66 MB DuckDB) with `active.json`; 6 tests | [`pipelines/gold/README.md`](pipelines/gold/README.md) |
-| Gold marts, shared metrics, cache | Missing (metric service is task 3) | No code yet |
+| Shared metric service (sales, dealer performance, inventory health) | Implemented and verified on the dev snapshot: 16 tests with hand-calculated fixtures, independent SQL and the validator's wholesale reference ($1,446,324,363.21, difference 0.00). Risk, explanation and ranking functions are missing | [`services/README.md`](services/README.md) |
+| Gold marts, shared cache | Missing | No code yet |
 | Features, risk model, forecasts, SHAP, impact ranking | Missing: methodology document only. XGBoost is installed and runs | `docs/ml/ML_METHODOLOGY.md` |
 | Chunking, embeddings, BM25, hybrid search | Missing: design document only | `docs/rag/RAG_DESIGN.md` |
 | MCP server and client, LangGraph, playbook | Missing | No code on any branch |
@@ -893,10 +894,14 @@ AgriIntel-AI/
   config/generation/      dev and interview generator settings
   pipelines/synthetic/    generator, inventory ledger, integrity checks -> data/bronze/synthetic/ (ignored)
   pipelines/public_data/  public data and document download -> data/bronze, silver, knowledge_base (ignored)
+  pipelines/gold/         publish a validated build as an immutable DuckDB snapshot -> $AGRIINTEL_DATA_ROOT/gold/ (ignored)
+  database/               data-root and active-pointer helpers (paths.py)
+  services/               metrics.py: sales, dealer performance, inventory health (C4)
   validation/             independent validator and leakage checks; only the integration lead edits it
   scripts/                gemini_smoke.py: one live API check
   data/manifests/         public source URLs, dates, licences, checksums
   artifacts/manifests/    row counts and checksums of the dev build
+  artifacts/validation/   validator reports, one JSON per published build ID
   tests/                  contracts 18, synthetic 13, independent_validation 106, public data 6
   docs/                   architecture, contracts, dependencies, insights, TRACEABILITY
   docs/adr/  docs/plans/  docs/sessions/  docs/ml/  docs/rag/
