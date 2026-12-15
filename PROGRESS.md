@@ -84,3 +84,8 @@ Configuration only. **P0.1 is not started, and no application feature is complet
 - **Engine-hours `xfail` marker removed** after reproducing the pass. Tests: 148 passed, 4 skipped; 152 passed with the downloaded files.
 - **`.gitignore`** now covers `data/index/`, `data/models/` and `data/ops/`.
 - **Under review, not merged:** Agent 2 retrieval (real-corpus tests fail in checkouts without the documents); Agent 3 chart engine, decision store (modify-then-approve skips the feasibility recheck) and app shell.
+
+## 2026-12-15 — Snapshot publisher integrated (integration lead, main)
+- Agent 1's `87f35ae` merged. The published dev snapshot equals the lead's independent seed-42 build in every row of all 19 tables. It flags the 321 historical receipts ($64.3M), gives $1,446.3M in-period wholesale, and refuses writes.
+- Tests: 154 passed, 4 skipped; 158 passed with the downloaded files.
+- **Open, lead:** `active.json` keeps `index_id` null although Agent 2 has published `idx_d0a3b968a3e3`. Only Agent 1 writes `gold/`, so the contract needs a way to record it. The manifest also records "validated_by" without the validator's commit.
