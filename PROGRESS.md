@@ -100,3 +100,20 @@ Configuration only. **P0.1 is not started, and no application feature is complet
 - **Agent 2:** retrieval evaluation reproduced exactly. The MCP server and workflow were verified live: the default `gemini-3.8-flash` times out and is labelled as fallback; `gemini-3.6-flash` answers in 11.5 s with a validated citation. **Not mergeable** until its 18 document-dependent tests skip cleanly where the documents are absent.
 - **Agent 3:** app shell verified in a browser. **Not mergeable** until the decision store requires a feasibility recheck after a modification.
 - **Decision for the project lead:** keep `gemini-3.8-flash` as the default, or switch to `gemini-3.6-flash` while 3.8 is unavailable.
+
+## 2026-12-15 — Data-quality and answerability audit (integration lead, `docs/data-quality-audit`)
+**Initial audit done; no generator, validator threshold or agent file changed.** Details: `docs/sessions/2026-12-15_integration-lead_docs-data-quality-audit_dataset-quality.md`.
+
+- **Validation:** the unchanged validator passes dev seeds 42, 7 and 2026 and an interview seed-42 build the lead generated in scratch (1,717,914 rows, 13.75 MB, 8.6 s, 790 MB peak; 189 pass, 0 fail). The interview build is **not published**.
+- **Missingness:** no unplanned nulls, empty strings, duplicate keys or orphans; every null is a documented state. Missing-data policies defined per field.
+- **Realism:** demand and targets are stochastic; engine hours, service frequency, replacement, PTx uptake and financing are deterministic or not driven by the factors the capabilities need.
+- **Target-miss shift** (train 70–82%, test 45–57%) is caused by the scripted macro path and the backward-looking target rule; it persists on every build. Not to be tuned away.
+- **Public data:** 96% of market rows lack release dates; no Deere or CNH documents; undated documents stay retrievable at every as-of date on the RAG branch.
+- **Coverage:** 136 questions: 66 data-ready, 33 ready with a limitation, 21 blocked by data gaps, 16 must abstain. None answerable in the app yet.
+- **Tests:** 174 passed, 4 skipped after rebasing on `main` at `99461f8` (3 new audit tests).
+
+**Open**
+1. Hand the extension tasks to each agent at its next session boundary (launch plan).
+2. Lead: G-10 macro truncation, G-16 evidence-state contract, V-01 to V-03.
+3. Decide G-21 (growth-opportunity MCP tool) in an ADR.
+

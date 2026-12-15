@@ -92,6 +92,20 @@ Rules for all three:
 4. **Connect real data:** the Command Center reads the metric service and the Copilot calls `investigate()`, showing the answer, chart, citations, `mode` and a collapsed trace. *Done when* KPIs match direct service calls, the dashboard works with no LLM key, and selecting a dealer carries its scope across.
 5. **End-to-end test:** recommendation to saved decision. *Done when* a browser test completes dashboard → dealer → investigation → chart → decision, and the decision survives an app restart.
 
+## Data quality and answerability extension (added 2026-12-15)
+Source: [DATA_QUALITY_AUDIT.md](../DATA_QUALITY_AUDIT.md) (gaps G-01 to G-21, plan items in its section 12) and [DATA_QUESTION_COVERAGE.md](../DATA_QUESTION_COVERAGE.md) (136 questions). Traceability rows DQ-01 to DQ-14.
+
+**Timing:** nothing here interrupts a running session. Each agent picks these up after the tasks already assigned to its current session, and the lead hands them over at the session boundary. No scope is removed: these add to the README v2.0 work above.
+
+**Rule for all generator changes:** fix realism for its own sake, never to improve a model metric. Re-report target-miss rates after each change, whichever way they move. The validator's thresholds do not change.
+
+| Owner | Tasks, in order | Done when |
+|---|---|---|
+| Agent 1 | M-11 dealer-risk evaluation hardening (per-split prevalence, per-year metrics, two naive baselines, calibration on validation only); M-12 sample sizes and class balance for every model; Q-01 profiling charts from `validation/dataset_audit.py` output; G-14 macro path into configuration; Q-02 realism fixes G-03, G-04, G-07, G-05, G-06, G-09, G-01, G-17 in that order; R-01 robustness builds S1 to S8 | Validator exits 0 on three seeds after each change; the audit shows the intended dependence (for example service rate correlated with age); audit section 6 table complete |
+| Agent 2 | G-13 undated documents bounded by retrieval date for historical as-of dates; G-12 Deere and CNH public filings with checksums; G-11 documented publication lag per public source; A-14 answerability benchmark from the coverage matrix; abstain reason codes; G-21 growth-opportunity tool proposal | A test proves an undated document is not returned at a historical as-of date; every status-A question matches the lead's SQL; every status-D question abstains with the right reason |
+| Agent 3 | U-01: build ID, snapshot age and synthetic label on every KPI; null renders "not available", never 0; stale banner; empty states for not-applicable pairs | A test injects a stale snapshot and sees the banner; a test with a $0 target shows "not available" |
+| Lead | G-10 macro truncation in `validation/leakage.py`; G-16 evidence-state contract; V-01 published-snapshot validation; V-02 interview on seeds 7 and 2026; V-03 interview monetary reconciliation; independent SQL for the status-A questions; G-21 ADR | Tests for each; reports saved under `artifacts/evaluation/data_audit/` |
+
 ## Launch prompts
 Session 1. Run each command in its own terminal; the prompt is included. Keep the prompt before `--add-dir`, which would otherwise read the prompt as another directory.
 

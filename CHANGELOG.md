@@ -1,6 +1,15 @@
 # Changelog
 Maintained by the integration lead on `main` (see CLAUDE.md, Parallel ownership).
 
+## 2026-12-15 (data-quality audit)
+### Added
+- `validation/dataset_audit.py`: read-only audit of inventory, missingness, coverage, realism and target-miss labels; 3 fixture tests.
+- `docs/DATA_QUALITY_AUDIT.md`: dataset inventory, generation methodology, missing-data policies, realism findings, target-miss cause, ML suitability, public source quality, robustness scenarios, gaps G-01 to G-21 and evaluation plan.
+- `docs/DATA_QUESTION_COVERAGE.md`: 136 commercial questions with data requirements and answerability status.
+- Audit and validation reports for dev seeds 42, 7, 2026 and an interview seed-42 scratch build in `artifacts/evaluation/data_audit/`.
+
+### Changed
+- Traceability rows DQ-01 to DQ-14; launch plan extension for all three agents and the lead; insights I-07 to I-11, P-02 to P-04, T-14 to T-16; README status, 8.1, 22.3 and tree.
 ## 2026-12-15 (metric service)
 ### Added
 - Metric service (Agent 1): sales metrics, dealer performance and inventory health over the published snapshot.

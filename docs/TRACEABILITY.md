@@ -3,13 +3,13 @@ Covers all of README v2.0. **Every row is mandatory.** The gate (P0.x, P1, P2) s
 
 **Status:** Verified · Partial · Missing · Blocked. Paths in *italics* don't exist yet. Owners: A1 Data and ML, A2 Agentic AI, A3 Product, Lead.
 
-Last updated: 2026-12-15, after integrating the generator fix.
+Last updated: 2026-12-15, after integrating the generator fix and the initial data-quality audit ([DATA_QUALITY_AUDIT.md](DATA_QUALITY_AUDIT.md)).
 
 ## Data platform
 | ID | Requirement (README section) | Gate | Owner | Source | Status and evidence | Blocker |
 |---|---|---|---|---|---|---|
 | D-01 | Synthetic generator, dev scale (8.1) | P0.2 | A1 | `pipelines/synthetic/` | Verified: generator 1a.2 passes the unchanged validator on seeds 42, 7 and 2026, regenerated independently by the lead; seed 42 reproducible byte for byte | None |
-| D-02 | Interview dataset, about 1.8M rows (8.1) | P0.2 | A1 | `config/generation/interview.json` | Missing: never generated. Has its own validation checkpoint | Unblocked: D-01 passed. Agent 1 session 2 |
+| D-02 | Interview dataset, about 1.8M rows (8.1) | P0.2 | A1 | `config/generation/interview.json` | Partial: never published. The lead generated seed 42 in a scratch folder only to validate it: 1,717,914 rows, 13.75 MB, 8.6 s; validator 189 pass, 0 fail (audit section 4) | Agent 1 session 2 generates and publishes it; lead then validates seeds 7 and 2026 (V-02) |
 | D-03 | Independent validation and leakage checks (8.3, 21.1) | P0.2 | Lead | `validation/` | Verified: 106 validator tests; run on dev. Leakage checks on fixtures only | None |
 | D-04 | Public market data and documents (8.2) | P0.2 | A2 | `pipelines/public_data/`, `data/manifests/` | Verified: 6 of 6 tests with the files present | USDA NASS API key absent; one source paywalled |
 | D-05 | Bronze, Silver, Gold, lineage and partitions (8.3) | P0.2 | A1 | `pipelines/gold/`, `database/` | Partial: Bronze, public Silver, and a Gold DuckDB snapshot of the Bronze tables. No marts or physical partitions yet | Marts (Agent 1) |
@@ -23,8 +23,8 @@ Last updated: 2026-12-15, after integrating the generator fix.
 |---|---|---|---|---|---|---|
 | M-01 | Dealer target-miss model vs logistic baseline, calibration (10) | P0.3 | A1 | *`models/`* | Missing | D-06 |
 | M-02 | Demand and dealer revenue forecasts vs seasonal naive, with intervals (10) | P0.3 | A1 | *`models/`* | Missing | D-06 |
-| M-03 | Replacement and aftermarket propensity (10) | P0.6 | A1 | *`models/`* | Missing | D-02 |
-| M-04 | Precision agriculture cross-sell and win-back (10) | P0.6 | A1 | *`models/`* | Missing | D-02 |
+| M-03 | Replacement and aftermarket propensity (10) | P0.6 | A1 | *`models/`* | Missing | D-02; data gaps G-03 (replacement not fleet-driven), R2 (service ignores age) |
+| M-04 | Precision agriculture cross-sell and win-back (10) | P0.6 | A1 | *`models/`* | Missing | D-02; data gaps G-04 (no purchase cycle), G-07 (PTx uptake constant) |
 | M-05 | Anomaly detection (10) | P0.7 | A1 | *`models/`* | Missing | D-07 |
 | M-06 | SHAP explanations (10) | P0.3 | A1 | *`models/`* | Missing; library verified | M-01 |
 | M-07 | Risk gate and impact ranking (11) | P0.3 | A1 | *`services/`* | Missing | M-01, M-02 |
@@ -41,7 +41,7 @@ Last updated: 2026-12-15, after integrating the generator fix.
 | A-04 | External MCP client interoperability (14) | P1 | A2 | *`mcp_server/`* | Missing | A-03 |
 | A-05 | Three-agent LangGraph workflow and routes (12) | P0.4 | A2 | *`agents/`* | Missing; types in `contracts/models.py` | A-03 |
 | A-06 | Evidence classes and deterministic validator (12) | P0.4 | A2 | *`agents/`* | Partial: types enforce IDs, builds and fail-closed results | A-05 |
-| A-07 | Competitive intelligence (4, 13) | P0.6 | A2 | *`rag/`* | Missing | A-01 |
+| A-07 | Competitive intelligence (4, 13) | P0.6 | A2 | *`rag/`* | Missing | A-01; no Deere or CNH documents in the corpus (G-12) |
 | A-08 | Market, demand and geographic signals (4) | P0.6 | A2 with A1 | *`rag/`*, *`services/`* | Missing | A-01, D-07 |
 | A-09 | Playbook ACT-01 to ACT-10 and feasibility (16) | P0.4 two, P0.6 all | A2 | *`config/playbook.json`* | Missing | ACT-01 needs M-08 |
 | A-10 | Live Gemini answers, labelled fallback (23) | P0.4 | A2 | `scripts/gemini_smoke.py` | Partial: access verified once | Latency unproven |
@@ -72,6 +72,26 @@ Last updated: 2026-12-15, after integrating the generator fix.
 | O-07 | Intervention simulator with no-action baseline (18, 25) | P2 | A1 | *`models/`* | Missing | M-09 |
 | O-08 | Reviewed feedback-based ranking (18, 25) | P2 | A1 with A3 | *`services/`* | Missing | P-06 |
 | O-09 | Documentation protocol, ADRs, insights (CLAUDE.md) | Every session | All | `docs/` | Verified for lead sessions to date | None |
+
+## Data quality and answerability (added 2026-12-15)
+Details, gap IDs (G-xx) and pass criteria: [DATA_QUALITY_AUDIT.md](DATA_QUALITY_AUDIT.md) sections 11 and 12; questions: [DATA_QUESTION_COVERAGE.md](DATA_QUESTION_COVERAGE.md).
+
+| ID | Requirement | Gate | Owner | Source | Status and evidence | Blocker |
+|---|---|---|---|---|---|---|
+| DQ-01 | Dataset inventory: tables, keys, grains, coverage, sizes, partitions | P0.2 | Lead | `docs/DATA_QUALITY_AUDIT.md` 1 | Verified for dev (3 seeds) and the lead's interview scratch build | Gold not yet inventoried (G-20) |
+| DQ-02 | Generation methodology and assumption register | P0.2 | Lead, A1 maintains | Audit 2 | Partial: written from `generate.py` 1a.2; no parameter has a cited benchmark | G-08 |
+| DQ-03 | Missingness report and missing-data policies | P0.2 | Lead | Audit 3, `validation/dataset_audit.py` | Verified: no unplanned nulls, empties, duplicate keys or orphans; policies defined | Policies not yet enforced in services (A1, A2, A3) |
+| DQ-04 | Structural validation, three dev seeds and interview scale | P0.2 | Lead | Audit 4 | Verified: 189/0 on dev seeds 42, 7, 2026 and interview seed 42 | V-02, V-03 |
+| DQ-05 | Statistical realism profile and charts | P0.3 | A1 (charts), Lead (audit) | Audit 5 | Partial: measured; charts not produced (Q-01) | None |
+| DQ-06 | Target-miss investigation | P0.3 | Lead, A1 acts | Audit 5.1 | Verified: regime shift explained by the scripted macro path and target rule; persists on all builds | M-11 |
+| DQ-07 | Realism fixes without tuning for ML (G-01, G-03 to G-07, G-09, G-14, G-17) | P0.6 | A1 | `pipelines/synthetic/` | Missing | Must keep the validator green on three seeds |
+| DQ-08 | Commercial question coverage matrix, 136 questions | P0.4 | Lead, A2 benchmark | `docs/DATA_QUESTION_COVERAGE.md` | Partial: matrix written; no question answerable in-app yet | A-03, D-07 |
+| DQ-09 | ML suitability per model: samples, balance, maturity | P0.3 | A1 | Audit 6 | Partial: dealer risk measured; others M-12 | Feature tables |
+| DQ-10 | Public source inventory and point-in-time fitness | P0.4 | A2, Lead reviews | Audit 8 | Partial: 96% of rows lack release dates (G-11); undated documents retrievable at every as-of (G-13); no Deere or CNH documents (G-12) | A2 |
+| DQ-11 | Robustness scenarios S1 to S8 with fixed pass criteria | P0.8 | A1 builds, Lead validates | Audit 9 | Missing | G-14 (macro path in configuration) |
+| DQ-12 | Evidence states in every answer: missing, scenario, stale, unsupported | P0.4 contract, P0.5 UI | Lead, then A2, A3 | `contracts/models.py` | Missing (G-16) | Contract change first |
+| DQ-13 | Leakage: truncate the synthetic macro table at `as_of` | P0.3 | Lead | `validation/leakage.py` | Missing (G-10) | None |
+| DQ-14 | Growth-opportunity MCP tool or ADR (G-21) | P0.6 | A2 with A1, Lead ADR | *`mcp_server/`* | Missing | Decision |
 
 ## The twelve commercial capabilities (README section 4)
 | Capability | Rows |
