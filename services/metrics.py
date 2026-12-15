@@ -349,4 +349,12 @@ def get_inventory_health(scope: Scope, aging_days: int = 180, floorplan_days: in
         return ToolResult(data_build_id=s.build_id, columns=cols, rows=rows, evidence=evid, warnings=warnings)
 
 
-from services.predictions import explain_prediction, predict_dealer_risk, rank_risks  # noqa: E402,F401  (C4: one import path)
+_PREDICTION_API = ("explain_prediction", "predict_dealer_risk", "rank_risks")
+
+
+def __getattr__(name):
+    """C4 keeps one import path (services.metrics.<fn>); resolved lazily so services.predictions can import this module."""
+    if name in _PREDICTION_API:
+        from services import predictions
+        return getattr(predictions, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
