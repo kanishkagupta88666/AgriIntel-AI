@@ -1,6 +1,17 @@
 # Changelog
 Maintained by the integration lead on `main` (see CLAUDE.md, Parallel ownership).
 
+## 2026-12-15 (data-quality remediation, lead)
+### Fixed
+- G-10: synthetic macro values reach historical features only after their month ends and never after history end; unclassified tables are refused by `truncate()`.
+- G-22: the validator now loads and checks `upgrade_purchase` and `synthetic_macro_scenario` (208 checks, was 189).
+
+### Added
+- `validation/reconcile.py`: financial, ownership and stock-ledger identities; interview seeds 7 and 2026 validated and reconciled.
+- G-16 evidence states in `contracts/models.py` (additive; existing evidence IDs unchanged).
+- ADR 0004: governed `query_metrics`, `find_growth_opportunities`, `get_action_outcomes`; the 11 tools stay.
+- Scenario S3 results; readiness-by-dimension matrix for the 136 questions; concrete agent tasks A1-DQ1 to A3-DQ3.
+
 ## 2026-12-15 (data-quality audit)
 ### Added
 - `validation/dataset_audit.py`: read-only audit of inventory, missingness, coverage, realism and target-miss labels; 3 fixture tests.

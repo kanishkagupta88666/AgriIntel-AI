@@ -117,3 +117,18 @@ Configuration only. **P0.1 is not started, and no application feature is complet
 2. Lead: G-10 macro truncation, G-16 evidence-state contract, V-01 to V-03.
 3. Decide G-21 (growth-opportunity MCP tool) in an ADR.
 
+## 2026-12-15 — Data-quality remediation (integration lead, `docs/data-quality-audit`, PR #13)
+**Approved audit pushed as PR #13; lead remediation added to it. Nothing merged by this session.** Details: `docs/sessions/2026-12-15_integration-lead_docs-data-quality-audit_remediation.md`.
+
+- **G-10 fixed:** future synthetic macro values cannot enter historical features; every table has an availability rule. No model or feature reads the macro table yet.
+- **G-22 found and fixed:** the validator never loaded upgrades or the macro table. Now 208 checks; all six builds pass.
+- **Interview scale:** seeds 42, 7 and 2026 validated (208/0) and reconciled (wholesale split, units, ledger, snapshots, ownership). Not published.
+- **G-16 contract:** missing, scenario and stale states; existing evidence IDs unchanged; Product and RAG branch tests unchanged with it.
+- **ADR 0004** resolves G-21. **Scenario S3** run: passes; found G-23 (supply setting delays rather than limits supply). Seven scenarios blocked, with owners.
+- **Tests:** 203 passed, 4 skipped.
+
+**Open**
+1. Review and merge PR #13 (coordinate with the other lead session's merges).
+2. Hand tasks A1-DQ1 to A3-DQ3 to the agents at their next session boundary.
+3. Project lead: FRED and NASS API keys if Agent 2 needs them for release dates and regional series.
+

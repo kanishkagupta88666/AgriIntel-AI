@@ -12,6 +12,8 @@ Status: **initial proposal, 2026-12-15.** Owner: integration lead; Agent 2 turns
 | **D** | Must abstain or refuse by design; the test is that it does | 16 |
 | | **Total** | **136** |
 
+Separately, **21 questions have no fitting MCP tool** (gap G-21, resolved by [ADR 0004](adr/0004-governed-commercial-query-coverage.md)). 7 questions are in both groups: FOR-06, REP-03, PTX-03, WIN-03, AFT-04, NBA-04 and NBA-06. Counts are kept separate.
+
 ## Conventions
 - **Tables and columns** are written `table.column`. `rs` = `retail_sale`, `st` = `sales_target`, `snap` = `inventory_snapshot`, `ws` = `wholesale_shipment`, `opp` = `crm_opportunity`, `stg` = `crm_stage_event`, `own` = `fleet_ownership`, `sv` = `service_record`, `pt` = `parts_transaction`, `up` = `upgrade_purchase`, `cmp` = `product_compatibility`, `mkt` = public `market_observation`, `docs` = public document index. Product family always comes through `equipment_unit.product_id → product.product_family`.
 - **Tool** is the README 14 MCP tool. "*none*" means no listed tool fits (gap G-21).
@@ -223,6 +225,161 @@ These test filters, scope and edge cases across capabilities.
 | EDG-22 | What was average parts spend per owned tractor in 2026? | Aftermarket | pt; own; product | family | Σ net ÷ owned unit-years | — | get_dealer_performance | USD | KPI | — | A | SQL |
 | EDG-23 | How many units were written off (adjustments) in 2025? | Inventory | inventory_movement.event_type | year | Count `adjustment` | — | get_inventory_health | Count | KPI | — | A | SQL |
 | EDG-24 | Which month had the most retail sales historically? | Sales | rs | month | Max | — | get_sales_metrics | Month + value | Line | — | A | SQL |
+
+## Readiness by dimension (added 2026-12-15)
+A question counts as an application success only when every applicable dimension is verified. **Today none is.** "Ready" in the data column is not an application result. This matrix supplements, and does not replace, the 50-question held-out Copilot benchmark (README 21.2).
+
+| Dimension | Verified by | Owner |
+|---|---|---|
+| Data | Columns exist in a validated build (audit) | A1, Lead validates |
+| Metric or model | Service or model output equals the lead's independent SQL or backtest | A1 |
+| MCP tool | Protocol call returns the same result as the direct service call | A2 |
+| Application | The Copilot or dashboard answers in the running app | A2, A3 |
+| Numeric | The answered value equals the independent SQL, with scope and unit | Lead |
+| Evidence | Every number has an `evidence_id`; every citation is dated on or before `as_of` | A2, Lead checks |
+| Chart | The plotted values equal the `ToolResult` | A3 |
+| Abstention | Status-D and gap questions abstain with the right reason | A2 |
+
+Measured state of the metric column: C4 merged; question untested 48, Model not built 33, Not built 31, Not built (ADR 0004) 8, n/a 16.
+
+| ID | Data | Metric or model | MCP tool | Application | Numeric | Evidence | Chart | Abstention |
+|---|---|---|---|---|---|---|---|---|
+| SAL-01 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| SAL-02 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| SAL-03 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| SAL-04 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| SAL-05 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| SAL-06 | Ready, limited | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| SAL-07 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| SAL-08 | Ready | Model not built | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| SAL-09 | Ready, limited | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| SAL-10 | Ready | Model not built | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| SAL-11 | n/a | n/a | n/a (refusal) | Not tested | Not tested | Not tested | n/a | Not tested |
+| SAL-12 | n/a | n/a | Branch only, not merged | Not tested | Not tested | Not tested | n/a | Not tested |
+| FOR-01 | Ready | Model not built | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| FOR-02 | Ready | Model not built | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| FOR-03 | Ready | Model not built | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| FOR-04 | Ready | Model not built | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| FOR-05 | Ready, limited | Not built | Not merged | Not tested | Not tested | Not tested | Not tested | Not tested |
+| FOR-06 | Gap G-05 | Not built (ADR 0004) | No tool yet (ADR 0004) | Not tested | Not tested | Not tested | Not tested | n/a |
+| FOR-07 | n/a | n/a | Not merged | Not tested | Not tested | Not tested | n/a | Not tested |
+| FOR-08 | Ready, limited | Model not built | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| DLR-01 | Ready, limited | Model not built | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| DLR-02 | Ready | Model not built | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| DLR-03 | Ready | Not built | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| DLR-04 | Ready | Model not built | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| DLR-05 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| DLR-06 | Ready, limited | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| DLR-07 | Ready, limited | Model not built | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| DLR-08 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| DLR-09 | n/a | n/a | n/a (refusal) | Not tested | Not tested | Not tested | n/a | Not tested |
+| DLR-10 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| INV-01 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| INV-02 | Ready, limited | Model not built | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| INV-03 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| INV-04 | Ready | Model not built | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| INV-05 | Gap G-09 | Model not built | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| INV-06 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| INV-07 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| INV-08 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| INV-09 | Gap G-08 | Not built | Branch only, not merged | Not tested | Not tested | Not tested | n/a | Not tested |
+| INV-10 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| REP-01 | Ready | Model not built | No tool yet (ADR 0004) | Not tested | Not tested | Not tested | Not tested | n/a |
+| REP-02 | Ready, limited | Model not built | No tool yet (ADR 0004) | Not tested | Not tested | Not tested | Not tested | n/a |
+| REP-03 | Gap G-03 | Model not built | No tool yet (ADR 0004) | Not tested | Not tested | Not tested | Not tested | n/a |
+| REP-04 | Ready, limited | Model not built | No tool yet (ADR 0004) | Not tested | Not tested | Not tested | Not tested | n/a |
+| REP-05 | Ready, limited | Not built (ADR 0004) | No tool yet (ADR 0004) | Not tested | Not tested | Not tested | Not tested | n/a |
+| REP-06 | Gap G-01 | Not built | Not merged | Not tested | Not tested | Not tested | n/a | n/a |
+| PTX-01 | Ready | Model not built | No tool yet (ADR 0004) | Not tested | Not tested | Not tested | Not tested | n/a |
+| PTX-02 | Ready, limited | Not built | Branch only, not merged | Not tested | Not tested | Not tested | n/a | Not tested |
+| PTX-03 | Gap G-07 | Model not built | No tool yet (ADR 0004) | Not tested | Not tested | Not tested | Not tested | n/a |
+| PTX-04 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| PTX-05 | Ready, limited | Not built | Branch only, not merged | Not tested | Not tested | Not tested | n/a | n/a |
+| PTX-06 | n/a | n/a | Branch only, not merged | Not tested | Not tested | Not tested | n/a | Not tested |
+| WIN-01 | Ready | Model not built | No tool yet (ADR 0004) | Not tested | Not tested | Not tested | Not tested | n/a |
+| WIN-02 | Ready | Model not built | No tool yet (ADR 0004) | Not tested | Not tested | Not tested | Not tested | n/a |
+| WIN-03 | Gap G-04 | Model not built | No tool yet (ADR 0004) | Not tested | Not tested | Not tested | Not tested | n/a |
+| WIN-04 | Ready, limited | Not built (ADR 0004) | No tool yet (ADR 0004) | Not tested | Not tested | Not tested | Not tested | n/a |
+| WIN-05 | Gap G-01 | Not built | n/a (refusal) | Not tested | Not tested | Not tested | n/a | Not tested |
+| WIN-06 | n/a | n/a | n/a (refusal) | Not tested | Not tested | Not tested | n/a | Not tested |
+| AFT-01 | Ready, limited | Model not built | No tool yet (ADR 0004) | Not tested | Not tested | Not tested | Not tested | n/a |
+| AFT-02 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| AFT-03 | Ready | Not built | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| AFT-04 | Gap G-03 | Model not built | No tool yet (ADR 0004) | Not tested | Not tested | Not tested | Not tested | n/a |
+| AFT-05 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| AFT-06 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| AFT-07 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| AFT-08 | Ready, limited | Model not built | No tool yet (ADR 0004) | Not tested | Not tested | Not tested | Not tested | n/a |
+| FIN-01 | Ready, limited | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| FIN-02 | Gap G-06 | Model not built | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| FIN-03 | Gap G-06 | Not built | n/a (refusal) | Not tested | Not tested | Not tested | n/a | Not tested |
+| FIN-04 | Ready, limited | Not built | Branch only, not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| FIN-05 | n/a | n/a | n/a (refusal) | Not tested | Not tested | Not tested | n/a | Not tested |
+| FIN-06 | Ready, limited | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| PRC-01 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| PRC-02 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| PRC-03 | Ready, limited | Model not built | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| PRC-04 | n/a | n/a | Branch only, not merged | Not tested | Not tested | Not tested | n/a | Not tested |
+| PRC-05 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| PRF-01 | Ready, limited | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| PRF-02 | Gap G-09 | Not built | n/a (refusal) | Not tested | Not tested | Not tested | n/a | Not tested |
+| PRF-03 | Gap G-09 | Model not built | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| PRF-04 | Ready, limited | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| PRF-05 | Ready | Not built | Branch only, not merged | Not tested | Not tested | Not tested | n/a | n/a |
+| CMP-01 | Ready | Not built | Branch only, not merged | Not tested | Not tested | Not tested | n/a | n/a |
+| CMP-02 | Gap G-12 | Not built | Branch only, not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| CMP-03 | Ready | Not built | Branch only, not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| CMP-04 | n/a | n/a | n/a (refusal) | Not tested | Not tested | Not tested | n/a | Not tested |
+| CMP-05 | Gap G-12 | Not built | Branch only, not merged | Not tested | Not tested | Not tested | n/a | n/a |
+| MKT-01 | Ready, limited | Not built | Branch only, not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| MKT-02 | Ready | Not built | Branch only, not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| MKT-03 | Ready, limited | Not built | Branch only, not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| MKT-04 | Ready, limited | Not built | Branch only, not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| MKT-05 | Ready | Not built | Branch only, not merged | Not tested | Not tested | Not tested | n/a | n/a |
+| MKT-06 | Ready, limited | Not built | Branch only, not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| MKT-07 | n/a | n/a | n/a (refusal) | Not tested | Not tested | Not tested | n/a | Not tested |
+| GEO-01 | Ready, limited | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| GEO-02 | Ready, limited | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| GEO-03 | Ready, limited | Model not built | No tool yet (ADR 0004) | Not tested | Not tested | Not tested | Not tested | n/a |
+| GEO-04 | Gap G-19 | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| GEO-05 | n/a | n/a | n/a (refusal) | Not tested | Not tested | Not tested | n/a | Not tested |
+| GEO-06 | Gap G-11 | Not built | Branch only, not merged | Not tested | Not tested | Not tested | n/a | Not tested |
+| SCN-01 | Ready | Model not built | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| SCN-02 | Ready, limited | Not built | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| SCN-03 | Gap G-14 | Not built | Not merged | Not tested | Not tested | Not tested | n/a | Not tested |
+| SCN-04 | Ready, limited | Not built | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| SCN-05 | Ready | Model not built | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| NBA-01 | Ready | Model not built | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| NBA-02 | Ready | Not built | Not merged | Not tested | Not tested | Not tested | n/a | n/a |
+| NBA-03 | Ready | Not built | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| NBA-04 | Gap G-18 | Not built (ADR 0004) | No tool yet (ADR 0004) | Not tested | Not tested | Not tested | Not tested | n/a |
+| NBA-05 | n/a | n/a | n/a (refusal) | Not tested | Not tested | Not tested | n/a | Not tested |
+| NBA-06 | Gap G-18 | Not built (ADR 0004) | No tool yet (ADR 0004) | Not tested | Not tested | Not tested | Not tested | n/a |
+| NBA-07 | n/a | n/a | n/a (refusal) | Not tested | Not tested | Not tested | n/a | Not tested |
+| EDG-01 | n/a | n/a | Not merged | Not tested | Not tested | Not tested | n/a | Not tested |
+| EDG-02 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| EDG-03 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| EDG-04 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | n/a | n/a |
+| EDG-05 | n/a | n/a | Branch only, not merged | Not tested | Not tested | Not tested | n/a | Not tested |
+| EDG-06 | n/a | n/a | n/a (refusal) | Not tested | Not tested | Not tested | n/a | Not tested |
+| EDG-07 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | n/a | n/a |
+| EDG-08 | Ready | Not built | Not merged | Not tested | Not tested | Not tested | n/a | n/a |
+| EDG-09 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | n/a | n/a |
+| EDG-10 | Gap G-16 | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| EDG-11 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| EDG-12 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| EDG-13 | Ready | Not built (ADR 0004) | No tool yet (ADR 0004) | Not tested | Not tested | Not tested | Not tested | n/a |
+| EDG-14 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| EDG-15 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| EDG-16 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| EDG-17 | Ready | Not built | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| EDG-18 | Ready | Not built (ADR 0004) | No tool yet (ADR 0004) | Not tested | Not tested | Not tested | Not tested | n/a |
+| EDG-19 | Ready, limited | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| EDG-20 | Ready, limited | Not built | n/a (refusal) | Not tested | Not tested | Not tested | n/a | n/a |
+| EDG-21 | Ready | Not built (ADR 0004) | No tool yet (ADR 0004) | Not tested | Not tested | Not tested | Not tested | n/a |
+| EDG-22 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| EDG-23 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
+| EDG-24 | Ready | C4 merged; question untested | Not merged | Not tested | Not tested | Not tested | Not tested | n/a |
 
 ## Coverage by capability
 | Capability (README 4) | Questions | Mandatory gaps | Owner of gaps |

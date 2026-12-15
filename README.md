@@ -15,7 +15,7 @@
 | Capability | Status | Evidence |
 | --- | --- | --- |
 | Synthetic data generator, dev scale | Implemented and verified: build `syn-dev-s42-v1a.2-7ed5833cc9` passes the independent validator (189 pass, 0 fail) on seeds 42, 7 and 2026. Transfers rebalance stock with a holding period, `days_at_dealer` exists, engine hours rise per unit, targets reach January 2027 | `pipelines/synthetic/`; 148 tests, see Session 1 report. The strict `xfail` on engine hours now reports XPASS; the lead removes the marker |
-| Synthetic data, interview scale | Not published. The lead generated seed 42 in a scratch folder only to validate it: 1,717,914 rows, 13.75 MB, 8.6 s; independent validator 189 pass, 0 fail. Agent 1 generates and publishes it | `config/generation/interview.json`; [audit](docs/DATA_QUALITY_AUDIT.md) section 4 |
+| Synthetic data, interview scale | Not published. Lead scratch builds for seeds 42, 7 and 2026 (1.72M to 1.74M rows, about 13.7 MB, under 9 s, 790 MB peak) pass the independent validator (208 pass, 0 fail) and every financial, ownership and ledger reconciliation. Agent 1 publishes it | `config/generation/interview.json`; [audit](docs/DATA_QUALITY_AUDIT.md) section 4 |
 | Data quality, realism and question coverage | Initial audit: inventory, missingness, realism, target-miss cause, 21 data gaps with owners, 136 commercial questions with answerability status. No question is answerable in the app yet | [DATA_QUALITY_AUDIT.md](docs/DATA_QUALITY_AUDIT.md), [DATA_QUESTION_COVERAGE.md](docs/DATA_QUESTION_COVERAGE.md), `validation/dataset_audit.py` |
 | Independent data validator and leakage checks | Validator implemented, verified on fixtures and run on the dev data. Leakage checks verified on fixtures only | `validation/`; 106 tests |
 | Shared typed contracts, dependencies, gate skill | Implemented and verified | `contracts/`, `requirements.lock`; 18 tests |
@@ -838,7 +838,9 @@ Measured on 2026-12-13 (Apple M4, 16 GB, Python 3.11.15). Details: [audit](docs/
 | Same suite where the files are present | 175 passed, **0 skipped** |
 | Actual generated row counts and historical coverage | Dev only: 276,683 rows, 2022-01-01 to 2026-10-31 (targets to 2027-01-01). Build `syn-dev-s42-v1a.2-7ed5833cc9`, written and checked 2026-12-15 |
 | Generation reproducibility | Same seed and config gave identical checksums for 19 of 19 tables |
-| Independent validation, interview scale | Seed 42 only, lead's scratch build (not published): 1,717,914 rows, 13.75 MB, generated in 8.6 s with 790 MB peak; validator 189 pass, 0 fail, 2 skip in 4.9 s. Report: `artifacts/evaluation/data_audit/validation_syn-interview-s42.json` |
+| Independent validation, interview scale | Seeds 42, 7, 2026, lead's scratch builds (not published): 1,717,914 / 1,742,981 / 1,722,900 rows; validator 208 pass, 0 fail, 2 skip each (about 4.8 s); `validation.reconcile` passes every identity. Reports: `artifacts/evaluation/data_audit/` |
+| Temporal leakage guard (G-10) | Synthetic macro values are visible only after their month ends and never after history end; unclassified tables are refused. Regression tests pass; no model exists yet |
+| Robustness scenarios | S3 (supply constraint) run: passes its fixed criteria and showed the setting barely limits supply (G-23). S1, S2, S4 to S8 not run: blocked, see audit 9.1 |
 | Dataset quality and realism audit | Dev seeds 42, 7, 2026 and interview seed 42: reports in `artifacts/evaluation/data_audit/`; findings in [DATA_QUALITY_AUDIT.md](docs/DATA_QUALITY_AUDIT.md). Statistical benchmarks against public data: none verified |
 | Independent validation of the dev dataset | **Passed** 2026-12-15 on generator 1a.2: 189 passed, 0 failed, 0 warnings, 2 skipped, for seeds 42, 7 and 2026 (earlier build 1a.1: 184 passed, 4 failed) |
 | Dependency environment | Lock file installs; all imports, XGBoost CPU fit and predict, and SHAP additivity pass |
@@ -901,13 +903,13 @@ AgriIntel-AI/
   pipelines/gold/         publish a validated build as an immutable DuckDB snapshot -> $AGRIINTEL_DATA_ROOT/gold/ (ignored)
   database/               data-root and active-pointer helpers (paths.py)
   services/               metrics.py: sales, dealer performance, inventory health (C4)
-  validation/             independent validator, leakage checks and dataset_audit.py; only the integration lead edits it
+  validation/             independent validator, leakage checks, dataset_audit.py and reconcile.py; only the integration lead edits it
   scripts/                gemini_smoke.py: one live API check
   data/manifests/         public source URLs, dates, licences, checksums
   artifacts/manifests/    row counts and checksums of the dev build
   artifacts/validation/   validator reports, one JSON per published build ID
   artifacts/evaluation/data_audit/  measured audit and validation reports (JSON) per build
-  tests/                  contracts 18, synthetic 22, independent_validation 109, gold 7, services 16, public data 6
+  tests/                  contracts 29, synthetic 22, independent_validation 127, gold 7, services 16, public data 6
   docs/                   architecture, contracts, dependencies, insights, TRACEABILITY, DATA_QUALITY_AUDIT, DATA_QUESTION_COVERAGE
   docs/adr/  docs/plans/  docs/sessions/  docs/ml/  docs/rag/
 ```

@@ -1,7 +1,7 @@
 # ADR 0004: Governed query and growth-opportunity tools (gap G-21)
 Status: accepted by the integration lead 2026-12-15, on the project lead's instruction to resolve G-21. The C5 interface change is reviewed with Agent 2 before implementation; Agent 3 is consulted for the outcome-store read.
 
-**Context.** The 11 README section 14 tools cover metrics, risk, forecasts, retrieval, trades, feasibility and scenarios. 21 of the 136 questions in [DATA_QUESTION_COVERAGE.md](../DATA_QUESTION_COVERAGE.md) have no fitting tool: customer and unit lists (replacement, PTx, win-back, aftermarket), flexible groupings, and reads of past decisions. This count is separate from the 21 questions blocked by data gaps; 9 questions are in both lists and need the data fix as well as the tool.
+**Context.** The 11 README section 14 tools cover metrics, risk, forecasts, retrieval, trades, feasibility and scenarios. 21 of the 136 questions in [DATA_QUESTION_COVERAGE.md](../DATA_QUESTION_COVERAGE.md) have no fitting tool: customer and unit lists (replacement, PTx, win-back, aftermarket), flexible groupings, and reads of past decisions. This count is separate from the 21 questions blocked by data gaps; 7 questions are in both lists (FOR-06, REP-03, PTX-03, WIN-03, AFT-04, NBA-04, NBA-06) and need the data fix as well as the tool.
 
 **Decision**
 1. **All 11 confirmed tools stay**, with their names and contracts.

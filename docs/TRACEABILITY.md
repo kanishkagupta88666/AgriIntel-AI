@@ -9,7 +9,7 @@ Last updated: 2026-12-15, after integrating the generator fix and the initial da
 | ID | Requirement (README section) | Gate | Owner | Source | Status and evidence | Blocker |
 |---|---|---|---|---|---|---|
 | D-01 | Synthetic generator, dev scale (8.1) | P0.2 | A1 | `pipelines/synthetic/` | Verified: generator 1a.2 passes the unchanged validator on seeds 42, 7 and 2026, regenerated independently by the lead; seed 42 reproducible byte for byte | None |
-| D-02 | Interview dataset, about 1.8M rows (8.1) | P0.2 | A1 | `config/generation/interview.json` | Partial: never published. The lead generated seed 42 in a scratch folder only to validate it: 1,717,914 rows, 13.75 MB, 8.6 s; validator 189 pass, 0 fail (audit section 4) | Agent 1 session 2 generates and publishes it; lead then validates seeds 7 and 2026 (V-02) |
+| D-02 | Interview dataset, about 1.8M rows (8.1) | P0.2 | A1 | `config/generation/interview.json` | Partial: never published. Lead scratch builds for seeds 42, 7, 2026 pass the validator (208/0) and every reconciliation identity (audit section 4) | Agent 1 publishes it (A1-DQ15); lead validates the snapshot (V-01) |
 | D-03 | Independent validation and leakage checks (8.3, 21.1) | P0.2 | Lead | `validation/` | Verified: 106 validator tests; run on dev. Leakage checks on fixtures only | None |
 | D-04 | Public market data and documents (8.2) | P0.2 | A2 | `pipelines/public_data/`, `data/manifests/` | Verified: 6 of 6 tests with the files present | USDA NASS API key absent; one source paywalled |
 | D-05 | Bronze, Silver, Gold, lineage and partitions (8.3) | P0.2 | A1 | `pipelines/gold/`, `database/` | Partial: Bronze, public Silver, and a Gold DuckDB snapshot of the Bronze tables. No marts or physical partitions yet | Marts (Agent 1) |
@@ -81,17 +81,19 @@ Details, gap IDs (G-xx) and pass criteria: [DATA_QUALITY_AUDIT.md](DATA_QUALITY_
 | DQ-01 | Dataset inventory: tables, keys, grains, coverage, sizes, partitions | P0.2 | Lead | `docs/DATA_QUALITY_AUDIT.md` 1 | Verified for dev (3 seeds) and the lead's interview scratch build | Gold not yet inventoried (G-20) |
 | DQ-02 | Generation methodology and assumption register | P0.2 | Lead, A1 maintains | Audit 2 | Partial: written from `generate.py` 1a.2; no parameter has a cited benchmark | G-08 |
 | DQ-03 | Missingness report and missing-data policies | P0.2 | Lead | Audit 3, `validation/dataset_audit.py` | Verified: no unplanned nulls, empties, duplicate keys or orphans; policies defined | Policies not yet enforced in services (A1, A2, A3) |
-| DQ-04 | Structural validation, three dev seeds and interview scale | P0.2 | Lead | Audit 4 | Verified: 189/0 on dev seeds 42, 7, 2026 and interview seed 42 | V-02, V-03 |
+| DQ-04 | Structural validation and reconciliation, dev and interview on three seeds each | P0.2 | Lead | Audit 4, `validation/reconcile.py` | Verified: 208/0 on all six builds; financial, ownership and ledger identities hold; validator now covers upgrades and the macro table (G-22) | Interview snapshot after publication |
 | DQ-05 | Statistical realism profile and charts | P0.3 | A1 (charts), Lead (audit) | Audit 5 | Partial: measured; charts not produced (Q-01) | None |
 | DQ-06 | Target-miss investigation | P0.3 | Lead, A1 acts | Audit 5.1 | Verified: regime shift explained by the scripted macro path and target rule; persists on all builds | M-11 |
-| DQ-07 | Realism fixes without tuning for ML (G-01, G-03 to G-07, G-09, G-14, G-17) | P0.6 | A1 | `pipelines/synthetic/` | Missing | Must keep the validator green on three seeds |
+| DQ-07 | Realism fixes without tuning for ML (G-01, G-03 to G-07, G-09, G-14, G-17, G-23) | P0.6 | A1 | `pipelines/synthetic/` | Missing; tasks A1-DQ4 to A1-DQ12 with thresholds | Must keep the validator green on three seeds |
 | DQ-08 | Commercial question coverage matrix, 136 questions | P0.4 | Lead, A2 benchmark | `docs/DATA_QUESTION_COVERAGE.md` | Partial: matrix written; no question answerable in-app yet | A-03, D-07 |
 | DQ-09 | ML suitability per model: samples, balance, maturity | P0.3 | A1 | Audit 6 | Partial: dealer risk measured; others M-12 | Feature tables |
 | DQ-10 | Public source inventory and point-in-time fitness | P0.4 | A2, Lead reviews | Audit 8 | Partial: 96% of rows lack release dates (G-11); undated documents retrievable at every as-of (G-13); no Deere or CNH documents (G-12) | A2 |
-| DQ-11 | Robustness scenarios S1 to S8 with fixed pass criteria | P0.8 | A1 builds, Lead validates | Audit 9 | Missing | G-14 (macro path in configuration) |
-| DQ-12 | Evidence states in every answer: missing, scenario, stale, unsupported | P0.4 contract, P0.5 UI | Lead, then A2, A3 | `contracts/models.py` | Missing (G-16) | Contract change first |
-| DQ-13 | Leakage: truncate the synthetic macro table at `as_of` | P0.3 | Lead | `validation/leakage.py` | Missing (G-10) | None |
-| DQ-14 | Growth-opportunity MCP tool or ADR (G-21) | P0.6 | A2 with A1, Lead ADR | *`mcp_server/`* | Missing | Decision |
+| DQ-11 | Robustness scenarios S1 to S8 with fixed pass criteria | P0.8 | A1 builds, Lead validates | Audit 9.1 | Partial: S3 run and passed (found G-23); 7 blocked | G-14, G-15, M-05, consumers |
+| DQ-12 | Evidence states in every answer: missing, scenario, stale, unsupported | P0.4 contract, P0.5 UI | Lead, then A1, A2, A3 | `contracts/models.py` | Partial: contract verified (11 tests, existing IDs unchanged); adoption A1-DQ1, A2-DQ5, A3-DQ2 | PR #13 |
+| DQ-13 | Leakage: truncate the synthetic macro table at `as_of` | P0.3 | Lead | `validation/leakage.py` | Verified: availability rules, table classification, regression tests; no affected feature exists yet | Features must pass truncation invariance before training (A1-DQ2) |
+| DQ-14 | Governed query and growth-opportunity tools (G-21) | P0.6 | A2 with A1, A3 | *`mcp_server/`* | Decided: ADR 0004 (11 tools kept, 3 added); implementation missing | A2-DQ6 |
+| DQ-15 | Public release dates, vintages and regional series (G-24) | P0.6 | A2 | `pipelines/public_data/` | Missing | Project lead: FRED and NASS API keys if needed |
+| DQ-16 | Readiness by dimension for all 136 questions | P0.8 | A2 benchmark, Lead numeric checks | `docs/DATA_QUESTION_COVERAGE.md` | Partial: matrix written; 0 questions verified end to end | A2-DQ7 |
 
 ## The twelve commercial capabilities (README section 4)
 | Capability | Rows |
