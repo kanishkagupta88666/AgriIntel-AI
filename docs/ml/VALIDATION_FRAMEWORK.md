@@ -95,6 +95,17 @@ Fail closed: any `fail` exits 1 and the build must not be promoted.
   Engine hours 2,773; no `days_at_dealer` column; 60 of 60 transfers sold the same day; 118 dealer x
   family pairs without a January 2027 target.
 
+2026-12-15, integration lead, after project lead review of PR #6:
+
+- **The 25% limit is a simulation-quality assumption,** not an AGCO rule or a measured industry figure.
+  Change it with `--max-same-day-transfer-share`. It is deliberately never read from the manifest, so the
+  dataset being judged can't loosen its own check.
+- **A manifest may lengthen the forecast horizon but not shorten it.** A declared horizon under 3 months fails
+  `targets.horizon_declared`, and coverage is still checked for 3 months. Before this change a producer could
+  shrink the required coverage, and a declared 0 crashed the check.
+- The holding check matches a direct count on random transfer patterns from 5 seeds.
+- 10 new tests; the suite is **106 passed**. Reading the limit from the manifest makes the new test fail.
+
 ## Not covered yet
 
 Reproducibility of two generator runs (needs Agent 1's CLI); raw vs derived count reconciliation

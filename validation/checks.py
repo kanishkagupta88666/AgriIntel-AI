@@ -336,7 +336,8 @@ def stock_intervals(mv: pd.DataFrame) -> pd.DataFrame:
     return iv.join(first_in, on="unit_id")
 
 
-def check_inventory(t: dict, age_basis: str | None = None, start=HISTORY_START) -> list[CheckResult]:
+def check_inventory(t: dict, age_basis: str | None = None, start=HISTORY_START,
+                    max_same_day=MAX_SAME_DAY_TRANSFER_SALES) -> list[CheckResult]:
     mv, ws, rs = t["inventory_movement"], t["wholesale_shipment"], t["retail_sale"]
     units, snap = t["equipment_unit"], t["inventory_snapshot"]
     results = []
@@ -454,7 +455,7 @@ def check_inventory(t: dict, age_basis: str | None = None, start=HISTORY_START) 
     else:
         results.append(CheckResult("inventory.days_at_dealer", "fail", len(snap),
                                    "inventory_snapshot has no days_at_dealer column (ruling C0.3)"))
-    results.append(check_transfer_holding(mv))
+    results.append(check_transfer_holding(mv, max_same_day))
 
     fp = both.merge(ws[["unit_id", "floorplan_expiry_on"]], on="unit_id", how="left",
                     suffixes=("", "_ship"))
@@ -468,13 +469,12 @@ def check_inventory(t: dict, age_basis: str | None = None, start=HISTORY_START) 
     return results
 
 
-def check_transfer_holding(mv: pd.DataFrame) -> CheckResult:
+def check_transfer_holding(mv: pd.DataFrame, limit=MAX_SAME_DAY_TRANSFER_SALES) -> CheckResult:
     """A transfer may fill a waiting order, but a market where most do is not realistic (C0.3)."""
     m = ordered_movements(mv)
     sold = m[(m.event_type == "retail") & (m._prev_type == "transfer")]
     arrived = m[m.event_type == "transfer"].groupby("unit_id").event_date.max()
     same_day = sold[sold.event_date == sold.unit_id.map(arrived)] if len(sold) else sold
-    limit = MAX_SAME_DAY_TRANSFER_SALES
     too_many = len(same_day) > limit * len(sold)
     return _res("inventory.transfer_holding_period", same_day if too_many else same_day.iloc[:0],
                 f"{len(same_day)} of {len(sold)} units retailed after a transfer were sold on the "
@@ -673,16 +673,27 @@ def check_market(t: dict) -> list[CheckResult]:
 # -------------------------------------------------------------------------- runner
 
 def run_all(tables: dict, history_start=HISTORY_START, history_end=HISTORY_END,
-            age_basis: str | None = None, horizon_months=FORECAST_HORIZON_MONTHS) -> list[CheckResult]:
+            age_basis: str | None = None, horizon_months=FORECAST_HORIZON_MONTHS,
+            max_same_day_transfer_share=MAX_SAME_DAY_TRANSFER_SALES) -> list[CheckResult]:
+    """`max_same_day_transfer_share` is for the validator's operator; never read it from the data."""
+    if horizon_months < FORECAST_HORIZON_MONTHS:  # a producer may lengthen the horizon, never shorten it
+        bad = CheckResult("targets.horizon_declared", "fail", 1,
+                          f"declared horizon {horizon_months} months is below the contract's "
+                          f"{FORECAST_HORIZON_MONTHS}; checked with {FORECAST_HORIZON_MONTHS}")
+        horizon_months = FORECAST_HORIZON_MONTHS
+    else:
+        bad = None
     results = check_schema(tables)
     if not structurally_valid(results):
         results.append(CheckResult("domain_checks", "skip", 0,
                                    "skipped: structural schema failures (fail closed)"))
         return results
+    if bad:
+        results.append(bad)
     t = normalize(tables)
     steps = [("dates", lambda: check_date_ranges(t, history_start, history_end, horizon_months)),
              ("lifecycle", lambda: check_lifecycle(t)),
-             ("inventory", lambda: check_inventory(t, age_basis, history_start)),
+             ("inventory", lambda: check_inventory(t, age_basis, history_start, max_same_day_transfer_share)),
              ("crm", lambda: check_crm(t)), ("targets", lambda: check_targets(t, history_end, horizon_months)),
              ("market", lambda: check_market(t))]
     for name, fn in steps:

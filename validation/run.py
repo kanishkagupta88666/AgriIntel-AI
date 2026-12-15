@@ -13,7 +13,7 @@ from pathlib import Path
 import pandas as pd
 
 from .checks import failed, run_all
-from .schema import FORECAST_HORIZON_MONTHS, HISTORY_END, HISTORY_START, TABLES
+from .schema import FORECAST_HORIZON_MONTHS, HISTORY_END, MAX_SAME_DAY_TRANSFER_SALES, HISTORY_START, TABLES
 
 
 def load_tables(data_dir: Path) -> dict:
@@ -33,6 +33,8 @@ def main(argv=None) -> int:
     ap.add_argument("--history-start")
     ap.add_argument("--history-end")
     ap.add_argument("--age-basis", choices=["dealer", "original"])
+    ap.add_argument("--max-same-day-transfer-share", type=float, default=MAX_SAME_DAY_TRANSFER_SALES,
+                    help="simulation-quality limit (C0.3); deliberately not read from the manifest")
     a = ap.parse_args(argv)
 
     manifest_path = a.data_dir / "manifest.json"
@@ -44,7 +46,8 @@ def main(argv=None) -> int:
                       a.history_start or manifest.get("history_start", HISTORY_START),
                       a.history_end or manifest.get("history_end", HISTORY_END),
                       a.age_basis or manifest.get("inventory_age_basis"),
-                      manifest.get("forecast_horizon_months", FORECAST_HORIZON_MONTHS))
+                      manifest.get("forecast_horizon_months", FORECAST_HORIZON_MONTHS),
+                      a.max_same_day_transfer_share)
     elapsed = time.perf_counter() - t0
     fails = failed(results)
     report = {

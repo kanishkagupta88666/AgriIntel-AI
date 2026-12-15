@@ -112,3 +112,44 @@ def test_target_limit_follows_the_declared_horizon_not_a_fixed_date(two_ages):
 
 def test_coverage_is_skipped_not_passed_when_no_target_reaches_the_last_month(two_ages):
     assert results(two_ages)["targets.horizon_coverage"].status == "skip"
+
+
+@pytest.mark.parametrize("declared", [0, 1, 2])
+def test_a_producer_cannot_shrink_the_horizon_below_the_contract(two_ages, declared):
+    assert "targets.horizon_declared" in fail_set(two_ages, horizon_months=declared)
+
+
+def test_same_day_limit_is_set_by_the_validator_operator(two_ages):
+    for n, sold in enumerate(["2022-03-02", "2022-03-02", "2022-04-11", "2022-05-30"]):
+        sell_after_transfer(two_ages, f"X{n}", "2022-03-02", sold, n)  # 2 of 4 same day
+    assert holding(two_ages) == "fail"
+    assert results(two_ages, max_same_day_transfer_share=0.5)["inventory.transfer_holding_period"].status == "pass"
+
+
+def test_manifest_cannot_change_the_same_day_limit(two_ages, tmp_path):
+    import json
+    from test_runner import write
+    from validation.run import main
+    for n, sold in enumerate(["2022-03-02", "2022-03-02", "2022-04-11", "2022-05-30"]):
+        sell_after_transfer(two_ages, f"X{n}", "2022-03-02", sold, n)  # 2 of 4 same day
+    write(tmp_path, two_ages, {"build_id": "f", "inventory_age_basis": "original",
+                               "max_same_day_transfer_share": 1.0})
+    # Only the holding status matters here: the helper adds movements without sale or snapshot rows.
+    def holding_status(*args):
+        report = tmp_path / "r.json"
+        main(["--data-dir", str(tmp_path), "--report", str(report), *args])
+        return next(r["status"] for r in json.loads(report.read_text())["results"]
+                    if r["check"] == "inventory.transfer_holding_period")
+
+    assert holding_status() == "fail"
+    assert holding_status("--max-same-day-transfer-share", "0.5") == "pass"
+
+
+@pytest.mark.parametrize("seed", [0, 1, 2, 3, 4])
+def test_holding_check_matches_a_direct_count_for_random_transfer_patterns(two_ages, seed):
+    rng = __import__("numpy").random.default_rng(seed)
+    delays = rng.choice([0, 0, 3, 10, 40], size=int(rng.integers(3, 9)))
+    for n, lag in enumerate(delays):
+        sell_after_transfer(two_ages, f"X{n}", "2022-03-02", str(d("2022-03-02") + pd.Timedelta(days=int(lag)))[:10], n)
+    expected = "fail" if (delays == 0).sum() > 0.25 * len(delays) else "pass"
+    assert holding(two_ages) == expected
