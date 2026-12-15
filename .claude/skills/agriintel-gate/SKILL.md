@@ -19,12 +19,12 @@ Run from the worktree root: `PY=.venv/bin/python`
 $PY -m pytest tests -q -rxs        # list every xfail and skip in the report
 uv pip check --python $PY
 ```
-An `xfail(strict=True)` marks a known defect. When you fix it, delete the marker; never loosen the test.
+An `xfail(strict=True)` marks a known defect. Once your fix makes it pass, report that: the integration lead removes the marker after confirming the pass. Never loosen a test.
 
 ## B. Domain checks
 | Area | Check | Must hold |
 |---|---|---|
-| Dataset | `$PY -m validation.run --data-dir <build dir> --report artifacts/validation/<build_id>.json` | Exit 0. Report pass, fail, warn and skip counts |
+| Dataset | `$PY -m validation.run --data-dir <build dir> --report artifacts/validation/<build_id>.json` | Exit 0 with the default limits, for every seed you test. Report pass, fail, warn and skip counts. Never edit records after generation to pass |
 | Validator independence | `grep -rnE "(from\|import) +pipelines" validation/ tests/independent_validation/` | No matches. Only the integration lead edits `validation/` |
 | Leakage | Run `validation/leakage.py` checks on every feature table | Truncation invariance, label window, split purge and target-known-at-origin pass |
 | Models | Compare with the baseline on the test split | Report row counts, base rate, both models' metrics and calibration. Keep the baseline if it wins |
@@ -53,8 +53,9 @@ The last two must print nothing, and the first must print only files you expect.
 
 ## E. Checkpoint
 1. Stage files by name and read `git diff --cached --stat`.
-2. Commit locally, one logical change per commit, stating test counts and known failures.
-3. Don't push, merge, rebase published commits or force-push without the project lead's approval.
+2. Commit, one logical change per commit, stating test counts and known failures.
+3. Run section C, then push your own feature branch: `git push origin HEAD`.
+4. Never merge, rebase published commits, force-push or push to `main`. The integration lead merges.
 
 ## Report format
 ```

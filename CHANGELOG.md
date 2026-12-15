@@ -1,6 +1,14 @@
 # Changelog
 Maintained by the integration lead on `main` (see CLAUDE.md, Parallel ownership).
 
+## 2026-12-15
+### Added
+- Validator checks (PR #6): time at the current dealer, transfer holding period, target coverage of the forecast horizon, and a floor on the declared horizon.
+
+### Changed
+- The 25% same-day transfer limit can be changed only from the validator's command line, never from a dataset manifest.
+- Agents push their own feature branch after each task; only the integration lead removes `xfail` markers.
+
 ## 2026-12-13
 ### Added
 - Canonical `.gitignore`. It is ordered as ignore rules, then exceptions, then never-track rules, so secrets, browser auth state and caches always take precedence over exceptions.

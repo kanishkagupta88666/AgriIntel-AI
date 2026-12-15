@@ -3,14 +3,14 @@ Covers all of README v2.0. **Every row is mandatory.** The gate (P0.x, P1, P2) s
 
 **Status:** Verified · Partial · Missing · Blocked. Paths in *italics* don't exist yet. Owners: A1 Data and ML, A2 Agentic AI, A3 Product, Lead.
 
-Last updated: 2026-12-13, integrated baseline `d205161`.
+Last updated: 2026-12-15, `main` at `581099f`.
 
 ## Data platform
 | ID | Requirement (README section) | Gate | Owner | Source | Status and evidence | Blocker |
 |---|---|---|---|---|---|---|
-| D-01 | Synthetic generator, dev scale (8.1) | P0.2 | A1 | `pipelines/synthetic/` | Partial: reproducible, rejected by the validator | Rulings C0.2 to C0.5 |
+| D-01 | Synthetic generator, dev scale (8.1) | P0.2 | A1 | `pipelines/synthetic/` | Partial: reproducible, rejected by the validator on 4 checks | Generator fixes for C0.2 to C0.4 |
 | D-02 | Interview dataset, about 1.8M rows (8.1) | P0.2 | A1 | `config/generation/interview.json` | Missing: never generated. Has its own validation checkpoint | D-01 must pass first |
-| D-03 | Independent validation and leakage checks (8.3, 21.1) | P0.2 | Lead | `validation/` | Verified on fixtures and run on dev; leakage checks on fixtures only | None |
+| D-03 | Independent validation and leakage checks (8.3, 21.1) | P0.2 | Lead | `validation/` | Verified: 106 validator tests; run on dev. Leakage checks on fixtures only | None |
 | D-04 | Public market data and documents (8.2) | P0.2 | A2 | `pipelines/public_data/`, `data/manifests/` | Verified: 6 of 6 tests with the files present | USDA NASS API key absent; one source paywalled |
 | D-05 | Bronze, Silver, Gold, lineage and partitions (8.3) | P0.2 | A1 | *`pipelines/gold/`*, *`database/`* | Partial: Bronze, and public Silver | D-01 |
 | D-06 | DuckDB warehouse, versioned snapshots (8.3, 20) | P0.2 | A1 | *`database/`* | Missing | D-01 |

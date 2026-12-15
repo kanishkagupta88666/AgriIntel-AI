@@ -63,3 +63,15 @@ Configuration only. **P0.1 is not started, and no application feature is complet
 1. Agent 1: make the dev dataset pass, then the warehouse and metric service.
 2. Review PR #6.
 3. Project lead input needed later: Slack test workspace and webhook; hosting provider and budget.
+
+## 2026-12-15 — Validator approval (integration lead, main)
+**PR #6 is merged (`581099f`). The dataset is not validated, and no agent session has run yet.** Details: `docs/sessions/2026-12-15_integration-lead_main_validator-approval.md`.
+
+- **Validator:** checks the four approved requirements: engine hours, the 25% same-day transfer limit, time at the current dealer, and targets through January 2027. 106 tests pass.
+- **Settings:** only the validator's operator can change the 25% limit, and a manifest can't shrink the forecast horizon.
+- **Tests:** 138 passed, 4 skipped, 1 expected failure on `main`; 142 passed, 0 skipped, 1 expected failure in `AgriIntel-RAG`.
+- **Dev dataset:** 184 checks pass and **4 fail**.
+
+**Open**
+1. Agent 1: fix the generator and pass on several seeds. The lead then removes the engine-hours `xfail`.
+2. Project lead input needed later: Slack test workspace and webhook; hosting provider and budget.

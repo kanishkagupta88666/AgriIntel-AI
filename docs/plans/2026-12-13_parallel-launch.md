@@ -50,18 +50,20 @@ Rules for all three:
 - Check current library docs with Context7 before using DuckDB, FastMCP, LangGraph, Streamlit, XGBoost or Gemini APIs. The pinned versions are new. Two traps already found: DuckDB 2.0 relations have no `fetchone()`, and a `genai.Client()` that isn't kept in a variable closes before its request is sent.
 - Test fixtures are invented data: name them `fixture_*`, keep them under `tests/`, and never load them from application code.
 - Never hardcode metrics, invent results or print secrets. Label synthetic data.
-- Commit locally after each numbered task. Don't push or merge.
+- After each numbered task: run the gate, commit, check for secrets, then push your own feature branch (`git push origin HEAD`). Never merge, force-push or push to `main`.
+- Every session delivers implementation, tests that ran, commercial and technical findings, folder and partition documentation, README updates for your sections, and a session report.
 - Finish with a session report in `docs/sessions/` listing real commands and results.
 
 **Session 1 is tasks 1 to 3 for every agent.** The lead then integrates, and session 2 covers tasks 4 and 5, where the three streams meet in one real investigation.
 
 ### Agent 1: Data and ML
 1. **Make the dev dataset pass the independent validator.**
-   - C0.3: add transfers that rebalance stock, with realistic holding periods before sale, and the `days_at_dealer` column. Keep inventory reconciled. Test that some transferred units appear in the receiving dealer's weekly stock.
-   - C0.2: give each unit one persistent usage rate so hours rise with age. Remove the `xfail` marker from `test_engine_hours_never_decrease_for_a_unit` once it passes.
+   - C0.3: add transfers that rebalance stock, with realistic holding periods before sale, and the `days_at_dealer` column. Keep inventory reconciled. Put the transfer settings in `config/generation/`. Test that some transferred units appear in the receiving dealer's weekly stock.
+   - Fix the event logic itself. Never filter, shift or patch records after generation to satisfy a check.
+   - C0.2: give each unit one persistent usage rate so hours rise with age. **Don't remove** the `xfail` marker on `test_engine_hours_never_decrease_for_a_unit`. The strict marker turns the test red once the fix works; report that, and the lead removes the marker after confirming the pass.
    - C0.3 to C0.5: add the manifest keys, including `forecast_horizon_months`, and targets for every horizon month. Write a failing test first.
    - Raise `GENERATOR_VERSION`, so the build ID changes.
-   - *Done when* all tests pass and `python -m validation.run` on the rebuilt dev data exits 0 **without any edit under `validation/`**. The judge is the stricter validator in `AgriIntel-ML`: `(cd ../AgriIntel-ML && .venv/bin/python -m validation.run --data-dir ../AgriIntel-Data/data/bronze/synthetic/dev)`. It fails 4 checks on the current build. Then measure miss rates and attainment again and report what changed.
+   - *Done when* all tests pass, and `.venv/bin/python -m validation.run` exits 0 with default limits on the dev build **and on builds from at least two other seeds** (for example 7 and 2026), **without any edit under `validation/`**. Today the validator fails 4 checks on the dev build. Then measure miss rates and attainment again and report what changed.
 2. **Publish the first snapshot from dev.** Build `warehouse.duckdb` and `active.json` (C2). Keep an `is_historical_receipt` flag on the shipment fact. Follow the publishing rules in C1. *Done when* row counts match the Parquet files, and rows, bytes, build time and peak memory are recorded. **Don't generate the interview profile in session 1.**
 3. **Metric service.** `get_sales_metrics`, `get_dealer_performance`, `get_inventory_health` (C4). *Done when* results match independently written SQL fixtures, zero or missing targets return null, and wholesale revenue equals `in_period_wholesale_usd`. **Stop and tell the lead: Agents 2 and 3 are waiting for it.**
 
@@ -91,25 +93,22 @@ Rules for all three:
 5. **End-to-end test:** recommendation to saved decision. *Done when* a browser test completes dashboard → dealer → investigation → chart → decision, and the decision survives an app restart.
 
 ## Launch prompts
-Session 1. Run each command in its own terminal, then paste the prompt.
+Session 1. Run each command in its own terminal; the prompt is included.
 
 **Agent 1**
 ```bash
-cd ~/Projects/AgriIntel-Data && AGRIINTEL_DATA_ROOT=~/Projects/AgriIntel-AI/data claude --model sonnet --name agent1-data --add-dir ~/Projects/AgriIntel-AI/data
+cd ~/Projects/AgriIntel-Data && AGRIINTEL_DATA_ROOT=~/Projects/AgriIntel-AI/data claude --model sonnet --name agent1-data --add-dir ~/Projects/AgriIntel-AI/data "You are Agent 1, Data Engineering and ML, for AgriIntel AI. Read CLAUDE.md, docs/INTERFACE_CONTRACTS.md, docs/TRACEABILITY.md and docs/plans/2026-12-13_parallel-launch.md, then complete tasks 1 to 3 of the Agent 1 brief, in order. Follow the rules for all agents, run the agriintel-gate skill before each commit and push your feature branch after each task. Fix the generator logic, never the validator or the generated records. Do not generate the interview profile until the dev build passes validation. Stop after task 3 with a session report."
 ```
-> You are Agent 1, Data and ML, for AgriIntel AI. Read CLAUDE.md, docs/INTERFACE_CONTRACTS.md and docs/plans/2026-12-13_parallel-launch.md, then complete tasks 1 to 3 of the Agent 1 brief, in order. Follow the rules for all agents and run the agriintel-gate skill before each commit. Fix the generator, never the validator. Do not generate the interview profile. Stop after task 3 with a session report.
 
 **Agent 2**
 ```bash
-cd ~/Projects/AgriIntel-RAG && AGRIINTEL_DATA_ROOT=~/Projects/AgriIntel-AI/data claude --model sonnet --name agent2-rag --add-dir ~/Projects/AgriIntel-AI/data
+cd ~/Projects/AgriIntel-RAG && AGRIINTEL_DATA_ROOT=~/Projects/AgriIntel-AI/data claude --model sonnet --name agent2-rag --add-dir ~/Projects/AgriIntel-AI/data "You are Agent 2, RAG, MCP and LangGraph, for AgriIntel AI. Read CLAUDE.md, docs/INTERFACE_CONTRACTS.md, docs/TRACEABILITY.md and docs/plans/2026-12-13_parallel-launch.md, then complete tasks 1 to 3 of the Agent 2 brief, in order. Follow the rules for all agents, run the agriintel-gate skill before each commit and push your feature branch after each task. Do not wait for the warehouse, do not create stand-in metric tools, and never substitute mock responses for live AI results. Stop after task 3 with a session report."
 ```
-> You are Agent 2, Agentic AI, for AgriIntel AI. Read CLAUDE.md, docs/INTERFACE_CONTRACTS.md and docs/plans/2026-12-13_parallel-launch.md, then complete tasks 1 to 3 of the Agent 2 brief, in order. Follow the rules for all agents and run the agriintel-gate skill before each commit. Do not wait for the warehouse, and do not create stand-in metric tools. Stop after task 3 with a session report.
 
 **Agent 3**
 ```bash
-cd ~/Projects/AgriIntel-Product && AGRIINTEL_DATA_ROOT=~/Projects/AgriIntel-AI/data claude --model sonnet --name agent3-product --add-dir ~/Projects/AgriIntel-AI/data
+cd ~/Projects/AgriIntel-Product && AGRIINTEL_DATA_ROOT=~/Projects/AgriIntel-AI/data claude --model sonnet --name agent3-product --add-dir ~/Projects/AgriIntel-AI/data "You are Agent 3, Product Engineering, Visualization and Commercial Decisions, for AgriIntel AI. Read CLAUDE.md, docs/INTERFACE_CONTRACTS.md, docs/TRACEABILITY.md and docs/plans/2026-12-13_parallel-launch.md, then complete tasks 1 to 3 of the Agent 3 brief, in order. Follow the rules for all agents, run the agriintel-gate skill before each commit and push your feature branch after each task. Build against contracts/models.py. Use fixtures only inside tests; the running app must show empty states until real data exists. Stop after task 3 with a session report."
 ```
-> You are Agent 3, Product Engineering, for AgriIntel AI. Read CLAUDE.md, docs/INTERFACE_CONTRACTS.md and docs/plans/2026-12-13_parallel-launch.md, then complete tasks 1 to 3 of the Agent 3 brief, in order. Follow the rules for all agents and run the agriintel-gate skill before each commit. Build against contracts/models.py. Use fixtures only inside tests; the running app must show empty states until real data exists. Stop after task 3 with a session report.
 
 ## Push and pull request sequence
 Merge commits only: squash or rebase merges would replace the recorded checkpoints.
@@ -121,7 +120,7 @@ Merge commits only: squash or rebase merges would replace the recorded checkpoin
 | 3 | [#3](https://github.com/kanishkagupta88666/AgriIntel-AI/pull/3) | `feat/data-engineering` | Merged, `5ddf41f` |
 | 4 | [#4](https://github.com/kanishkagupta88666/AgriIntel-AI/pull/4) | `feat/agentic-rag` | Merged, `d205161` |
 | 5 | [#5](https://github.com/kanishkagupta88666/AgriIntel-AI/pull/5) | `docs/integration-baseline` | This documentation |
-| 6 | [#6](https://github.com/kanishkagupta88666/AgriIntel-AI/pull/6) | `feat/ml-validation` | New validator checks for C0.3 and C0.4; needs review |
+| 6 | [#6](https://github.com/kanishkagupta88666/AgriIntel-AI/pull/6) | `feat/ml-validation` | Merged 2026-12-15, `581099f` |
 
 ## Schedule
 | Date | Target | Finish next if it slips |
