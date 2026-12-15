@@ -89,3 +89,12 @@ def test_active_pointer_keeps_model_ids_only_for_the_same_build(bronze, tmp_path
     p.write_text(json.dumps(a))
     assert publish.merge_pointer(p, a["data_build_id"], "2026-10-31")["risk_model_id"] == "risk-x"
     assert publish.merge_pointer(p, "another-build", "2026-10-31")["risk_model_id"] is None
+
+
+def test_build_info_dates_are_typed_dates(bronze, tmp_path):
+    publish.publish(bronze, tmp_path)
+    build = json.loads((bronze / "manifest.json").read_text())["build_id"]
+    con = duckdb.connect(str(tmp_path / "gold" / build / "warehouse.duckdb"), read_only=True)
+    types = dict(con.execute("SELECT column_name, data_type FROM duckdb_columns() WHERE table_name = 'build_info'").fetchall())
+    con.close()
+    assert types["as_of_date"] == "DATE" and types["history_start"] == "DATE" and types["forecast_horizon_months"] == "INTEGER"
