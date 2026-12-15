@@ -130,7 +130,7 @@ G-10 macro truncation and table classification; G-22 validator now covers upgrad
 | A1-DQ12 | Costs (G-09), allocation (G-17), real supply limits (G-23) | A1-DQ4 | Labelled synthetic cost tables; S3 rerun lowers units sold |
 | A1-DQ13 | Q-01 charts and segment summaries from the audit JSON; public benchmark comparisons only where the public source is cached | Each realism change | Charts regenerated from `dataset_audit.py` output; every benchmark cites a manifest row |
 | A1-DQ14 | Scenario builds S1, S2, S4, S6 to S8 | A1-DQ4, G-15 | Each build validated by the lead against section 9 criteria |
-| A1-DQ15 | Publish the interview snapshot | A1-DQ1 | Lead's V-01 passes on it |
+| A1-DQ15 | Publish the interview snapshot | — | **Done** (PR #14); lead's V-01 passed |
 
 ### Agent 2: Agentic AI
 | ID | Task | Depends on | Done when |

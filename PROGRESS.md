@@ -122,7 +122,7 @@ Configuration only. **P0.1 is not started, and no application feature is complet
 
 - **G-10 fixed:** future synthetic macro values cannot enter historical features; every table has an availability rule. No model or feature reads the macro table yet.
 - **G-22 found and fixed:** the validator never loaded upgrades or the macro table. Now 208 checks; all six builds pass.
-- **Interview scale:** seeds 42, 7 and 2026 validated (208/0) and reconciled (wholesale split, units, ledger, snapshots, ownership). Not published.
+- **Interview scale:** seeds 42, 7 and 2026 validated (208/0) and reconciled (wholesale split, units, ledger, snapshots, ownership). After `main` merged PR #14, the published warehouse was compared read-only with the lead's seed-42 build: equal in all 19 tables (representation differences only). Published models use no macro or market feature.
 - **G-16 contract:** missing, scenario and stale states; existing evidence IDs unchanged; Product and RAG branch tests unchanged with it.
 - **ADR 0004** resolves G-21. **Scenario S3** run: passes; found G-23 (supply setting delays rather than limits supply). Seven scenarios blocked, with owners.
 - **Tests:** 203 passed, 4 skipped.
@@ -132,3 +132,9 @@ Configuration only. **P0.1 is not started, and no application feature is complet
 2. Hand tasks A1-DQ1 to A3-DQ3 to the agents at their next session boundary.
 3. Project lead: FRED and NASS API keys if Agent 2 needs them for release dates and regional series.
 
+## 2026-12-15 — Interview snapshot integrated (integration lead, main)
+- Agent 1's `79c860c` merged. `active.json` now points to `syn-interview-s42-v1a.2-00e438b8bd`: 1,717,914 rows, 120 dealers, 15,000 customers, 29.6 MB.
+- **Lead verification:** regenerated interview seeds 42, 7 and 2026, each in about 6 s with about 840 MB peak memory. The unchanged validator exits 0 on each (189 pass, 0 fail, 2 skip), and the published warehouse equals the seed-42 rebuild in every row.
+- **Direct counts:** 0 engine-hour decreases; 3,617 transfers, 2,707 sold after transfer, 0 the same day; ages exact; 702 of 702 January 2027 targets.
+- **Totals:** 1,961 historical receipts ($379,981,686.92) excluded; in-period wholesale $8,906,719,574.95; retail $10,330,159,836.05 over 44,186 sales. The metric service gives the same totals.
+- Tests: 171 passed, 4 skipped.

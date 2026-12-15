@@ -56,6 +56,11 @@ I-12, T-17, T-18, T-19 in the register. Most important: the validator had never 
 - The first ADR draft stated 9 questions lack both data and tools; the measured overlap is 7. Corrected before push.
 - My first reconciliation version wrongly assumed every opening-stock unit has a shipment row. The validator allows at most one; the identity was corrected and a fixture test added.
 
+## Merge with main and the published snapshot
+- `main` moved to `b84c651` (PR #14 published the interview snapshot). Merged `origin/main` into this branch, not rebased, because its commits are already pushed. Conflicts in CHANGELOG, PROGRESS, README and TRACEABILITY were resolved by keeping both sides and stating that the snapshot is published.
+- V-01 for the interview snapshot: `data/gold/syn-interview-s42-v1a.2-00e438b8bd/warehouse.duckdb` was opened read-only and compared with the lead's seed-42 scratch Parquet. All 19 tables have equal row counts and equal values once representation is normalised: DECIMAL versus float, `Int64` versus whole-number floats, and null types (product horsepower 49 nulls and upgrade name 150, retail `opportunity_id` 3,543, service `engine_hours` 30,736, all null in both). The only extra column is the derived `wholesale_shipment.is_historical_receipt`.
+- G-10 check on published models: the risk model card lists 35 features, none macro or market. Outside the generator and the public-data fetcher, no code references the macro table or market data.
+
 ## Limitations and blockers
 - Seven of eight robustness scenarios are blocked (audit 9.1), mostly on G-14 (macro path in configuration).
 - No public benchmark comparison and no charts yet (A1-DQ13).

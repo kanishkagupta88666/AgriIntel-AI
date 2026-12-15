@@ -12,6 +12,10 @@ Maintained by the integration lead on `main` (see CLAUDE.md, Parallel ownership)
 - ADR 0004: governed `query_metrics`, `find_growth_opportunities`, `get_action_outcomes`; the 11 tools stay.
 - Scenario S3 results; readiness-by-dimension matrix for the 136 questions; concrete agent tasks A1-DQ1 to A3-DQ3.
 
+## 2026-12-15 (interview snapshot)
+### Added
+- Interview-scale snapshot (Agent 1): 1,717,914 rows, validated on three seeds, now the active snapshot.
+
 ## 2026-12-15 (data-quality audit)
 ### Added
 - `validation/dataset_audit.py`: read-only audit of inventory, missingness, coverage, realism and target-miss labels; 3 fixture tests.

@@ -64,6 +64,12 @@ The 2 skips are the optional public market table, which is not part of a synthet
 - **Latent issue, minor:** a period where only some months have targets would get attainment against the partial target. None occur in this build.
 - **Tests after merge:** 171 passed, 4 skipped; 175 passed with the downloaded files.
 
+## Fourth integration: interview snapshot (`79c860c`)
+- Regenerated interview seeds 42, 7 and 2026, each in about 6 s with about 840 MB peak. The unchanged validator exits 0 on each: 189 pass, 0 fail, 2 skip.
+- The published warehouse `syn-interview-s42-v1a.2-00e438b8bd` equals the seed-42 rebuild in every row of every table.
+- **Direct counts:** 0 engine-hour decreases; 0 of 2,707 post-transfer sales on the transfer day; ages exact; 702 of 702 January 2027 targets.
+- In-period wholesale is $8,906,719,574.95, excluding 1,961 historical receipts. The metric service reproduces the totals.
+
 ## Reviews without merge (later on 2026-12-15)
 **Agent 2, retrieval evaluation `aa7bdc4`:** reproduced exactly from a clean copy. Recall@5 and MRR are 0.80 and 0.760 for BM25, 0.72 and 0.583 for vector, 0.88 and 0.793 for hybrid, with identical per-question ranks and 0 documents after the cutoff. The agent wrote the questions itself, so the scores are optimistic (stated in its report).
 

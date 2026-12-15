@@ -15,7 +15,7 @@
 | Capability | Status | Evidence |
 | --- | --- | --- |
 | Synthetic data generator, dev scale | Implemented and verified: build `syn-dev-s42-v1a.2-7ed5833cc9` passes the independent validator (189 pass, 0 fail) on seeds 42, 7 and 2026. Transfers rebalance stock with a holding period, `days_at_dealer` exists, engine hours rise per unit, targets reach January 2027 | `pipelines/synthetic/`; 148 tests, see Session 1 report. The strict `xfail` on engine hours now reports XPASS; the lead removes the marker |
-| Synthetic data, interview scale | Not published. Lead scratch builds for seeds 42, 7 and 2026 (1.72M to 1.74M rows, about 13.7 MB, under 9 s, 790 MB peak) pass the independent validator (208 pass, 0 fail) and every financial, ownership and ledger reconciliation. Agent 1 publishes it | `config/generation/interview.json`; [audit](docs/DATA_QUALITY_AUDIT.md) section 4 |
+| Synthetic data, interview scale | Implemented and verified: build `syn-interview-s42-v1a.2-00e438b8bd`, 1,717,914 rows, 13.75 MB Parquet, published as the active snapshot 2026-12-15. Seeds 42, 7 and 2026 pass the independent validator (189 checks at publication; 208 after G-22) and every financial, ownership and ledger reconciliation (`validation/reconcile.py`) | `pipelines/synthetic/`, `artifacts/validation/syn-interview-s42-v1a.2-00e438b8bd.json`, [audit](docs/DATA_QUALITY_AUDIT.md) section 4 |
 | Data quality, realism and question coverage | Initial audit: inventory, missingness, realism, target-miss cause, 21 data gaps with owners, 136 commercial questions with answerability status. No question is answerable in the app yet | [DATA_QUALITY_AUDIT.md](docs/DATA_QUALITY_AUDIT.md), [DATA_QUESTION_COVERAGE.md](docs/DATA_QUESTION_COVERAGE.md), `validation/dataset_audit.py` |
 | Independent data validator and leakage checks | Validator implemented, verified on fixtures and run on the dev data. Leakage checks verified on fixtures only | `validation/`; 106 tests |
 | Shared typed contracts, dependencies, gate skill | Implemented and verified | `contracts/`, `requirements.lock`; 18 tests |
@@ -351,7 +351,7 @@ Opening inventory, legacy fleet ownership, inventory movements, dealer-brand map
 
 The simulator represents seasonal and regional demand, dealer heterogeneity, product mix, customer fleet age, conversion, financing sensitivity, supply constraints and stochastic shocks. Retail events consume existing dealer stock and establish ownership. Weekly inventory is derived from the movement ledger rather than independently randomized. Targets are fixed before their applicable periods.
 
-**Actual data (2026-12-15).** Only the dev profile exists: build `syn-dev-s42-v1a.2-7ed5833cc9`, **276,683 rows in 19 tables, 2.46 MB of Parquet** (zstd), January 2022 to October 2026 (targets to January 2027). Generator version 1a.2 replaced 1a.1 (274,500 rows) after rulings C0.2 to C0.5. Main tables:
+**Actual data (2026-12-15).** Two profiles exist, dev (below) and interview (table after the dev notes). Dev: build `syn-dev-s42-v1a.2-7ed5833cc9`, **276,683 rows in 19 tables, 2.46 MB of Parquet** (zstd), January 2022 to October 2026 (targets to January 2027). Generator version 1a.2 replaced 1a.1 (274,500 rows) after rulings C0.2 to C0.5. Main tables:
 
 | Table | Dev rows | Table | Dev rows |
 | --- | ---: | --- | ---: |
@@ -370,6 +370,21 @@ The other tables are territories (5), dealer brands (27), product compatibility 
 - **Validation:** passed. `python -m validation.run` exits 0 with 189 pass, 0 fail, 0 warn and 2 skip (the optional public `market_observation` table is not part of this build). Same result for dev builds with seeds 7 and 2026. Report: `artifacts/validation/syn-dev-s42-v1a.2-7ed5833cc9.json`.
 - **Snapshots:** one published, `syn-dev-s42-v1a.2-7ed5833cc9` at `$AGRIINTEL_DATA_ROOT/gold/` (read-only files, `active.json` pointer; model and index IDs null until those exist). Row counts of all 19 tables match the Parquet files. Wholesale revenue excluding the 321 historical receipts is $1,446,324,363.21. Publishing: 1.3 s, 120 MB peak in the publisher process (279 MB including the validator subprocess). Rules: [C1 and C2](docs/INTERFACE_CONTRACTS.md).
 - **Quality audit (2026-12-15, integration lead):** no unplanned nulls, empty strings, duplicate keys or orphans; every null is a documented state. Demand, sales and targets are stochastic, but engine hours are exactly linear in age, service ignores equipment age, replacement and PTx uptake are not fleet-driven and financing depends only on the synthetic rate. The 3-month target-miss shift (train 77%, test 45% on seed 42) is caused by the scripted macro path and the backward-looking target rule. Details, missing-data policies and gaps G-01 to G-21: [DATA_QUALITY_AUDIT.md](docs/DATA_QUALITY_AUDIT.md).
+
+**Interview profile (2026-12-15).** Build `syn-interview-s42-v1a.2-00e438b8bd`, 120 dealers, **1,717,914 rows in 19 tables, 13,750,462 bytes of Parquet**; generation 5.2 s including validation and write, peak 798 MB RSS in the generator (837 MB maximum resident size for the command). Same generator and `config/generation/interview.json` as dev, only larger. Rows: dealers 120, customers 15,000, products 158, equipment units 88,952, shipments 45,539 (1,961 historical receipts), retail sales 44,186, inventory movements 93,384, weekly snapshots 470,359, opportunities 71,752, stage events 261,396, service records 141,934, parts lines 345,906, upgrade purchases 7,245, targets 42,822 (to 2027-01), macro scenario 150. Weekly snapshots are 39% of the 1,200,000 planning figure because simulated stock turns about 4.9 times a year; no rows were padded. Physical partitions: none, one Parquet file and one row group per table; the largest file is 4.2 MB (parts).
+
+| Financial reconciliation (interview, USD, synthetic) | Value |
+| --- | ---: |
+| Historical receipts (1,961, pre-2022, excluded from in-period wholesale) | 379,981,686.92 |
+| In-period wholesale, 43,578 shipments | 8,906,719,574.95 |
+| Same figure from `validation.checks.in_period_wholesale_usd` and from the published metric service | 8,906,719,574.95 (difference 0.00) |
+| Retail revenue net of discount, 44,186 sales | 10,330,159,836.05 |
+| Discounts | 632,230,365.45 |
+| List value (retail + discount) | 10,962,390,201.50 |
+| Targets, 2022-01 to 2026-10 | 11,606,051,615.22 |
+| Attainment (retail / targets) | 0.8901 |
+
+Validation: `python -m validation.run` exits 0 with 189 pass, 0 fail, 0 warn, 2 skip in 4.6 s (963 MB peak) on seed 42; seeds 7 and 2026 at interview scale, built in a scratch folder, give the same counts. **Published snapshot:** `gold/syn-interview-s42-v1a.2-00e438b8bd/warehouse.duckdb`, 29,634,560 bytes, built in 5.6 s, peak 158 MB in the publisher process (962 MB for the whole command including the validator). Row counts of 19 of 19 tables equal the Parquet files; `build_info` dates are typed `DATE` (verified; the dev snapshot keeps its text dates). `active.json` now names the interview build; the dev snapshot remains in place and unchanged (same size, SHA-256 `013b44e3…0f1`). Service latency, one warm sample: dealer performance 120 rows in 10 ms, inventory health 663 rows in 8 ms.
 
 **Contract decisions (2026-12-13).** Reasons are in [ADR 0001](docs/adr/0001-data-contract-rulings.md).
 - **Historical receipts:** 321 of the 7,369 shipments are pre-2022 receipts of opening stock, kept for their acquisition dates. They are not in-period wholesale and are counted in stock once.
@@ -409,7 +424,7 @@ Proposed logical dimensions: date, territory, dealer, customer and product. Fact
 
 | Layer | Contents | Actual size | Produced by | Next |
 | --- | --- | --- | --- | --- |
-| Bronze, synthetic | 19 Parquet tables | 276,683 rows, 2.46 MB | `pipelines/synthetic/` | Validate, then Gold |
+| Bronze, synthetic | 19 Parquet tables per profile | Dev 276,683 rows, 2.46 MB; interview 1,717,914 rows, 13.75 MB | `pipelines/synthetic/` | Validate, then Gold |
 | Bronze, public | Downloaded source files | 51 MB | `pipelines/public_data/` | Silver, search index |
 | Silver, public | `market_observation.csv` | 2,794 rows | `pipelines/public_data/` | Gold market signals |
 | Silver, synthetic | Not built | None | Agent 1 | Gold |
@@ -836,16 +851,16 @@ Measured on 2026-12-13 (Apple M4, 16 GB, Python 3.11.15). Details: [audit](docs/
 | --- | --- |
 | Integration suite on `main` (metric service integrated, 2026-12-15) | 171 passed, 4 skipped (they need downloaded files), 0 expected failures |
 | Same suite where the files are present | 175 passed, **0 skipped** |
-| Actual generated row counts and historical coverage | Dev only: 276,683 rows, 2022-01-01 to 2026-10-31 (targets to 2027-01-01). Build `syn-dev-s42-v1a.2-7ed5833cc9`, written and checked 2026-12-15 |
+| Actual generated row counts and historical coverage | Dev: 276,683 rows (interview: 1,717,914 rows, same period), 2022-01-01 to 2026-10-31 (targets to 2027-01-01). Build `syn-dev-s42-v1a.2-7ed5833cc9`, written and checked 2026-12-15 |
 | Generation reproducibility | Same seed and config gave identical checksums for 19 of 19 tables |
-| Independent validation, interview scale | Seeds 42, 7, 2026, lead's scratch builds (not published): 1,717,914 / 1,742,981 / 1,722,900 rows; validator 208 pass, 0 fail, 2 skip each (about 4.8 s); `validation.reconcile` passes every identity. Reports: `artifacts/evaluation/data_audit/` |
+| Independent validation, interview scale | Seed 42 is the published snapshot (its warehouse equals the lead's rebuild in all 19 tables); seeds 7 and 2026 are lead scratch builds: 1,717,914 / 1,742,981 / 1,722,900 rows; validator 208 pass, 0 fail, 2 skip each (about 4.8 s); `validation.reconcile` passes every identity. Reports: `artifacts/evaluation/data_audit/` |
 | Temporal leakage guard (G-10) | Synthetic macro values are visible only after their month ends and never after history end; unclassified tables are refused. Regression tests pass; no model exists yet |
 | Robustness scenarios | S3 (supply constraint) run: passes its fixed criteria and showed the setting barely limits supply (G-23). S1, S2, S4 to S8 not run: blocked, see audit 9.1 |
 | Dataset quality and realism audit | Dev seeds 42, 7, 2026 and interview seed 42: reports in `artifacts/evaluation/data_audit/`; findings in [DATA_QUALITY_AUDIT.md](docs/DATA_QUALITY_AUDIT.md). Statistical benchmarks against public data: none verified |
 | Independent validation of the dev dataset | **Passed** 2026-12-15 on generator 1a.2: 189 passed, 0 failed, 0 warnings, 2 skipped, for seeds 42, 7 and 2026 (earlier build 1a.1: 184 passed, 4 failed) |
 | Dependency environment | Lock file installs; all imports, XGBoost CPU fit and predict, and SHAP additivity pass |
 | Live Gemini access | `gemini-3.8-flash` answered one structured call in 21.9 s (one sample, not a benchmark) |
-| Data size, generation runtime and ETL performance | Dev: 2.46 MB, 0.95 s including validation and write, peak 210 MB RSS. ETL not built |
+| Data size, generation runtime and ETL performance | Dev: 2.46 MB, 0.95 s including validation and write, peak 210 MB RSS. Interview: 13.75 MB, 5.2 s, peak 798 MB RSS; snapshot publish 5.6 s. ETL beyond publishing not built |
 | Held-out ML and forecasting performance | Not verified |
 | BM25 vs vector vs hybrid retrieval results | Not verified |
 | Copilot benchmark and single-agent comparison | Not verified |
