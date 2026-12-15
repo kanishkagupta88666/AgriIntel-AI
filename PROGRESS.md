@@ -107,3 +107,16 @@ Configuration only. **P0.1 is not started, and no application feature is complet
 - **Direct counts:** 0 engine-hour decreases; 3,617 transfers, 2,707 sold after transfer, 0 the same day; ages exact; 702 of 702 January 2027 targets.
 - **Totals:** 1,961 historical receipts ($379,981,686.92) excluded; in-period wholesale $8,906,719,574.95; retail $10,330,159,836.05 over 44,186 sales. The metric service gives the same totals.
 - Tests: 171 passed, 4 skipped.
+
+## 2026-12-15 — Risk and revenue models integrated (integration lead, main)
+- Agent 1's `e0deda4` merged: point-in-time features, logistic risk model (chosen over XGBoost on validation), XGBoost dealer revenue forecast, SHAP explanations, `predict_dealer_risk`, `rank_risks`, `explain_prediction`. Both models are published, and `active.json` names them.
+- **Lead verification:**
+  - Test PR-AUC 0.816 and ROC-AUC 0.843 reproduced from labels computed independently in SQL (960 rows, 45.2% prevalence).
+  - Features unchanged after truncating every table at three origins.
+  - All 5,280 rows are in the split the validator expects.
+  - Logistic attributions add up (9e-15).
+  - Projected shortfall = max(target − forecast, 0) on every ranked row.
+- **Upper bound:** the generator's CRM pipeline foresees 63% of next-quarter sales (I-07). The risk score is not evidence of real forecasting skill.
+- **Defect (Agent 1):** `import services.predictions` on its own fails with a circular import; importing `services.metrics` first works.
+- **Fixed (lead):** the leakage split check false-failed correct frames under pandas 3 (T-14).
+- Tests: 204 passed, 4 skipped.
