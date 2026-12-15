@@ -17,6 +17,9 @@ Date 2026-12-15. From the integration lead. Branch for the work: `feat/data-engi
 ```
 
 ## Do first
+### A1-DQ0: circular import in `services/predictions.py` (defect on `main`, from `ebbff82`)
+`python -I -c "import services.predictions"` fails: `ImportError: cannot import name 'explain_prediction' from partially initialized module`. `services/metrics.py:352` re-exports from `services.predictions`, which imports `services.metrics` at its top. It works only when `services.metrics` is imported first; product engineering hit this. Fix it without changing the public C4 import path (`from services.metrics import explain_prediction, ...` must keep working), for example by moving the shared helpers into a module both import. Done when a test imports each of `services.predictions` and `services.metrics` in a fresh interpreter (subprocess) and both succeed, with existing service tests unchanged.
+
 ### A1-DQ1: missing, undefined and stale states in the metric service (G-16 adoption)
 The contract is merged with PR #13 (`contracts/models.py`):
 - `EvidenceRecord.availability`: `available` (default), `missing`, `not_applicable` or `undefined`. Anything other than `available` must carry `value=None`.
@@ -43,7 +46,9 @@ Done when the audit reports, per seed: the distribution of time from opportunity
 ## Task list (detail and acceptance in `docs/plans/2026-12-13_parallel-launch.md`)
 | ID | Task | Depends on | State |
 |---|---|---|---|
+| A1-DQ0 | Circular import in `services/predictions.py` | — | **Next** (small) |
 | A1-DQ1 | G-16 states and freshness in the metric service | PR #13 | **Next** |
+| A1-DQ1b | C4 CRM stage counts by stage, dealer and month, requested by product engineering (PR #16 handover); a metric-registry entry with definition, not a UI query | A1-DQ1 | Open |
 | A1-DQ2 | M-11 risk-evaluation hardening: per-split prevalence, per-year metrics, two baselines, calibration on validation only; truncation invariance before any macro or market feature is used | — | Partly done in PR #15: features truncation-invariant at 3 origins (T-15) |
 | A1-DQ3 | M-12 sample sizes and class balance per model | — | Open |
 | A1-DQ4 | **G-14:** macro path, shocks and supply settings in configuration; default reproduces 1a.2 byte for byte | — | Open; unblocks S1, S2, S8 |
@@ -58,7 +63,7 @@ Done when the audit reports, per seed: the distribution of time from opportunity
 | A1-DQ13 | Charts and segment summaries from audit JSON; public benchmarks only from cached, manifest-listed sources | each realism change | Open |
 | A1-DQ14 | Scenario builds S1, S2, S4, S6 to S8 | A1-DQ4, G-15 | Open |
 
-Suggested order: A1-DQ1 → A1-DQ4 → A1-DQ11 (CRM) → A1-DQ5 to A1-DQ8 → A1-DQ12 → A1-DQ9, A1-DQ10 → A1-DQ3, A1-DQ13 → A1-DQ14. Re-publish the snapshot and models once per batch, not per task.
+Suggested order: A1-DQ0 → A1-DQ1 → A1-DQ1b → A1-DQ4 → A1-DQ11 (CRM) → A1-DQ5 to A1-DQ8 → A1-DQ12 → A1-DQ9, A1-DQ10 → A1-DQ3, A1-DQ13 → A1-DQ14. Re-publish the snapshot and models once per batch, not per task.
 
 ## Robustness scenarios (pass criteria fixed in audit section 9; do not relax)
 | Scenario | State | Blocker |
