@@ -93,21 +93,21 @@ Rules for all three:
 5. **End-to-end test:** recommendation to saved decision. *Done when* a browser test completes dashboard → dealer → investigation → chart → decision, and the decision survives an app restart.
 
 ## Launch prompts
-Session 1. Run each command in its own terminal; the prompt is included.
+Session 1. Run each command in its own terminal; the prompt is included. Keep the prompt before `--add-dir`, which would otherwise read the prompt as another directory.
 
 **Agent 1**
 ```bash
-cd ~/Projects/AgriIntel-Data && AGRIINTEL_DATA_ROOT=~/Projects/AgriIntel-AI/data claude --model sonnet --name agent1-data --add-dir ~/Projects/AgriIntel-AI/data "You are Agent 1, Data Engineering and ML, for AgriIntel AI. Read CLAUDE.md, docs/INTERFACE_CONTRACTS.md, docs/TRACEABILITY.md and docs/plans/2026-12-13_parallel-launch.md, then complete tasks 1 to 3 of the Agent 1 brief, in order. Follow the rules for all agents, run the agriintel-gate skill before each commit and push your feature branch after each task. Fix the generator logic, never the validator or the generated records. Do not generate the interview profile until the dev build passes validation. Stop after task 3 with a session report."
+cd ~/Projects/AgriIntel-Data && AGRIINTEL_DATA_ROOT=~/Projects/AgriIntel-AI/data claude "You are Agent 1, Data Engineering and ML, for AgriIntel AI. Read CLAUDE.md, docs/INTERFACE_CONTRACTS.md, docs/TRACEABILITY.md and docs/plans/2026-12-13_parallel-launch.md, then complete tasks 1 to 3 of the Agent 1 brief, in order. Follow the rules for all agents, run the agriintel-gate skill before each commit and push your feature branch after each task. Fix the generator logic, never the validator or the generated records. Do not generate the interview profile until the dev build passes validation. Stop after task 3 with a session report." --model sonnet --name agent1-data --add-dir ~/Projects/AgriIntel-AI/data
 ```
 
 **Agent 2**
 ```bash
-cd ~/Projects/AgriIntel-RAG && AGRIINTEL_DATA_ROOT=~/Projects/AgriIntel-AI/data claude --model sonnet --name agent2-rag --add-dir ~/Projects/AgriIntel-AI/data "You are Agent 2, RAG, MCP and LangGraph, for AgriIntel AI. Read CLAUDE.md, docs/INTERFACE_CONTRACTS.md, docs/TRACEABILITY.md and docs/plans/2026-12-13_parallel-launch.md, then complete tasks 1 to 3 of the Agent 2 brief, in order. Follow the rules for all agents, run the agriintel-gate skill before each commit and push your feature branch after each task. Do not wait for the warehouse, do not create stand-in metric tools, and never substitute mock responses for live AI results. Stop after task 3 with a session report."
+cd ~/Projects/AgriIntel-RAG && AGRIINTEL_DATA_ROOT=~/Projects/AgriIntel-AI/data claude "You are Agent 2, RAG, MCP and LangGraph, for AgriIntel AI. Read CLAUDE.md, docs/INTERFACE_CONTRACTS.md, docs/TRACEABILITY.md and docs/plans/2026-12-13_parallel-launch.md, then complete tasks 1 to 3 of the Agent 2 brief, in order. Follow the rules for all agents, run the agriintel-gate skill before each commit and push your feature branch after each task. Do not wait for the warehouse, do not create stand-in metric tools, and never substitute mock responses for live AI results. Stop after task 3 with a session report." --model sonnet --name agent2-rag --add-dir ~/Projects/AgriIntel-AI/data
 ```
 
 **Agent 3**
 ```bash
-cd ~/Projects/AgriIntel-Product && AGRIINTEL_DATA_ROOT=~/Projects/AgriIntel-AI/data claude --model sonnet --name agent3-product --add-dir ~/Projects/AgriIntel-AI/data "You are Agent 3, Product Engineering, Visualization and Commercial Decisions, for AgriIntel AI. Read CLAUDE.md, docs/INTERFACE_CONTRACTS.md, docs/TRACEABILITY.md and docs/plans/2026-12-13_parallel-launch.md, then complete tasks 1 to 3 of the Agent 3 brief, in order. Follow the rules for all agents, run the agriintel-gate skill before each commit and push your feature branch after each task. Build against contracts/models.py. Use fixtures only inside tests; the running app must show empty states until real data exists. Stop after task 3 with a session report."
+cd ~/Projects/AgriIntel-Product && AGRIINTEL_DATA_ROOT=~/Projects/AgriIntel-AI/data claude "You are Agent 3, Product Engineering, Visualization and Commercial Decisions, for AgriIntel AI. Read CLAUDE.md, docs/INTERFACE_CONTRACTS.md, docs/TRACEABILITY.md and docs/plans/2026-12-13_parallel-launch.md, then complete tasks 1 to 3 of the Agent 3 brief, in order. Follow the rules for all agents, run the agriintel-gate skill before each commit and push your feature branch after each task. Build against contracts/models.py. Use fixtures only inside tests; the running app must show empty states until real data exists. Stop after task 3 with a session report." --model sonnet --name agent3-product --add-dir ~/Projects/AgriIntel-AI/data
 ```
 
 ## Push and pull request sequence
