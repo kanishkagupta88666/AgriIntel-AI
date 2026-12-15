@@ -75,3 +75,35 @@ Configuration only. **P0.1 is not started, and no application feature is complet
 **Open**
 1. Agent 1: fix the generator and pass on several seeds. The lead then removes the engine-hours `xfail`.
 2. Project lead input needed later: Slack test workspace and webhook; hosting provider and budget.
+
+## 2026-12-15 — Generator fix integrated (integration lead, main)
+**The dev dataset passes independent validation.** Agent 1's verified commit `9b210b0` is merged; its later commits are not yet reviewed. Details: `docs/sessions/2026-12-15_integration-lead_main_generator-fix-integration.md`.
+
+- **Verification:** regenerated seeds 42, 7 and 2026 myself; the unchanged validator exits 0 on each (189 pass, 0 fail, 2 skip). Seed 42 is byte-identical to the agent's build.
+- **Direct counts:** 0 engine-hour decreases, 0 same-day transfer sales, exact time at dealer, age from original receipt, January 2027 targets for every pair.
+- **Engine-hours `xfail` marker removed** after reproducing the pass. Tests: 148 passed, 4 skipped; 152 passed with the downloaded files.
+- **`.gitignore`** now covers `data/index/`, `data/models/` and `data/ops/`.
+- **Under review, not merged:** Agent 2 retrieval (real-corpus tests fail in checkouts without the documents); Agent 3 chart engine, decision store (modify-then-approve skips the feasibility recheck) and app shell.
+
+## 2026-12-15 — Snapshot publisher integrated (integration lead, main)
+- Agent 1's `87f35ae` merged. The published dev snapshot equals the lead's independent seed-42 build in every row of all 19 tables. It flags the 321 historical receipts ($64.3M), gives $1,446.3M in-period wholesale, and refuses writes.
+- Tests: 154 passed, 4 skipped; 158 passed with the downloaded files.
+- **Open, lead:** `active.json` keeps `index_id` null although Agent 2 has published `idx_d0a3b968a3e3`. Only Agent 1 writes `gold/`, so the contract needs a way to record it. The manifest also records "validated_by" without the validator's commit.
+
+## 2026-12-15 — Metric service integrated (integration lead, main)
+- Agent 1's `208e06e` merged: `get_sales_metrics`, `get_dealer_performance`, `get_inventory_health`, with Agent 1's session report.
+- Lead's independent SQL on the published snapshot gives the same total retail ($1,671,351,206.60), total wholesale ($1,446,324,363.21), Q3 2026 attainment (110.42%), all 20 dealers' revenue and targets, 245 units on hand and 44 aged over 180 days.
+- **Latent issue (minor):** a period with targets for only some of its months would compute attainment against the partial target instead of returning null. No such gaps exist in this build (0 missing dealer-family-months).
+- Tests: 171 passed, 4 skipped; 175 passed with the downloaded files. Agents 2 and 3 can now use the metric service.
+
+## 2026-12-15 — Reviews pending merge (integration lead)
+- **Agent 2:** retrieval evaluation reproduced exactly. The MCP server and workflow were verified live: the default `gemini-3.8-flash` times out and is labelled as fallback; `gemini-3.6-flash` answers in 11.5 s with a validated citation. **Not mergeable** until its 18 document-dependent tests skip cleanly where the documents are absent.
+- **Agent 3:** app shell verified in a browser. **Not mergeable** until the decision store requires a feasibility recheck after a modification.
+- **Decision for the project lead:** keep `gemini-3.8-flash` as the default, or switch to `gemini-3.6-flash` while 3.8 is unavailable.
+
+## 2026-12-15 — Interview snapshot integrated (integration lead, main)
+- Agent 1's `79c860c` merged. `active.json` now points to `syn-interview-s42-v1a.2-00e438b8bd`: 1,717,914 rows, 120 dealers, 15,000 customers, 29.6 MB.
+- **Lead verification:** regenerated interview seeds 42, 7 and 2026, each in about 6 s with about 840 MB peak memory. The unchanged validator exits 0 on each (189 pass, 0 fail, 2 skip), and the published warehouse equals the seed-42 rebuild in every row.
+- **Direct counts:** 0 engine-hour decreases; 3,617 transfers, 2,707 sold after transfer, 0 the same day; ages exact; 702 of 702 January 2027 targets.
+- **Totals:** 1,961 historical receipts ($379,981,686.92) excluded; in-period wholesale $8,906,719,574.95; retail $10,330,159,836.05 over 44,186 sales. The metric service gives the same totals.
+- Tests: 171 passed, 4 skipped.

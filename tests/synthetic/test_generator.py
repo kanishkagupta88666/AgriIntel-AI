@@ -106,8 +106,6 @@ def test_seasonality_and_supply_constraint_present(tables):
 
 # --- regression tests for the first independent validation run (P0.1, docs/INTERFACE_CONTRACTS.md C0)
 
-@pytest.mark.xfail(strict=True, reason="known defect C0.2: hours are drawn independently per visit. "
-                   "strict: once the generator is fixed this must be un-marked")
 def test_engine_hours_never_decrease_for_a_unit(tables):
     s = tables["service_record"].dropna(subset=["engine_hours"])
     s = s.sort_values(["unit_id", "service_date"], kind="stable")
@@ -127,3 +125,87 @@ def test_opening_stock_receipts_are_historical_and_counted_once(tables):
     by_type = mv[mv["unit_id"].isin(opening_units)].groupby("event_type")["unit_id"].agg(list)
     assert sorted(by_type["opening"]) == sorted(opening_units)
     assert "receipt" not in by_type
+
+
+# --- Agent 1 task 1: rulings C0.2 to C0.5 (tests written before the generator change)
+
+def test_generator_version_moved_past_1a1():
+    assert generate.GENERATOR_VERSION != "1a.1"
+
+
+def test_transfers_rebalance_stock_with_a_holding_period(tables):
+    mv, rs = tables["inventory_movement"], tables["retail_sale"]
+    tr = mv[mv["event_type"] == "transfer"]
+    assert len(tr) >= 20, "rebalancing must produce a meaningful number of transfers"
+    arrived = tr.groupby("unit_id")["event_date"].max()
+    sold = rs[rs["unit_id"].isin(arrived.index)].copy()
+    sold["gap"] = sold["sale_date"] - sold["unit_id"].map(arrived)
+    assert (sold["gap"] >= 0).all()
+    assert (sold["gap"] == 0).mean() <= 0.25      # C0.3 limit (simulation-quality assumption)
+    assert (sold["gap"] >= 7).any()                # some units are held for at least a week first
+
+
+def test_some_transferred_units_appear_in_receiving_dealers_weekly_stock(tables):
+    mv, snap = tables["inventory_movement"], tables["inventory_snapshot"]
+    tr = mv[mv["event_type"] == "transfer"]
+    keys = set(zip(snap["unit_id"], snap["dealer_id"]))
+    seen = sum((u, d) in keys for u, d in zip(tr["unit_id"], tr["to_dealer_id"]))
+    assert seen >= 10
+
+
+def test_days_at_dealer_restarts_on_transfer_but_days_in_stock_does_not(tables):
+    mv, snap = tables["inventory_movement"], tables["inventory_snapshot"]
+    assert "days_at_dealer" in snap
+    assert (snap["days_at_dealer"] <= snap["days_in_stock"]).all() and (snap["days_at_dealer"] >= 0).all()
+    moved = set(mv.loc[mv["event_type"] == "transfer", "unit_id"])
+    after = snap[snap["unit_id"].isin(moved) & (snap["days_at_dealer"] < snap["days_in_stock"])]
+    assert len(after) > 0                            # transfer shortened days_at_dealer, never days_in_stock
+    never = snap[~snap["unit_id"].isin(moved)]
+    assert (never["days_at_dealer"] == never["days_in_stock"]).all()
+    # days_in_stock keeps growing by exactly 7 between consecutive snapshots of one unit
+    s = snap.sort_values(["unit_id", "snapshot_date"])
+    assert (s.groupby("unit_id")["days_in_stock"].diff().dropna() == 7).all()
+
+
+def test_targets_cover_every_forecast_horizon_month(tables):
+    cfg = tiny_cfg()
+    assert cfg["forecast_horizon_months"] == 3
+    tg = tables["sales_target"]
+    months = sorted(set(tg["month"]))
+    horizon = [d("2026-11-01"), d("2026-12-01"), d("2027-01-01")]
+    last = tg[tg["month"] == d("2026-10-01")][["dealer_id", "product_family"]]
+    assert len(last) > 0
+    for m in horizon:
+        got = tg[tg["month"] == m][["dealer_id", "product_family"]]
+        assert len(last.merge(got)) == len(last), m
+    assert months[-1] == d("2027-01-01")             # nothing beyond the declared horizon
+    jan = tg[tg["month"] == d("2027-01-01")]
+    assert (jan["planned_on"] == d("2026-10-15")).all()
+
+
+def test_manifest_declares_validator_keys(tmp_path):
+    m = generate.write(tiny_cfg(), tmp_path)
+    assert m["config_hash"] == m["config_sha256"]
+    assert m["history_start"] == "2022-01-01" and m["history_end"] == "2026-10-31"
+    assert m["snapshot_weekday"] == "sunday"
+    assert m["inventory_age_basis"] == "original"
+    assert m["forecast_horizon_months"] == 3
+    assert m["retail_usd_basis"] == "net_of_discount"
+    assert "days_at_dealer" in m["tables"]["inventory_snapshot"]["schema"]
+
+
+def test_engine_hours_rise_with_age_for_each_unit(tables):
+    # C0.2 evidence under a name that is not xfail-marked, so the fix is visible while the lead owns the marker.
+    s = tables["service_record"].dropna(subset=["engine_hours"]).sort_values(["unit_id", "service_date"], kind="stable")
+    d_ = s["engine_hours"].astype("int64").groupby(s["unit_id"]).diff().dropna()
+    assert len(d_) > 100 and (d_ >= 0).all()
+
+
+@pytest.mark.parametrize("seed", [7, 2026])
+def test_other_seeds_build_and_pass_internal_validation(seed):
+    # regression: a transfer scheduled in the last week was dated after end_date for some seeds
+    cfg = json.loads((ROOT / "config/generation/dev.json").read_text())  # full dev scale: tiny never hit it
+    cfg["seed"] = seed
+    t = generate.build(cfg)
+    assert validation.validate(t, cfg) == []
+    assert t["inventory_movement"]["event_date"].max() <= d(cfg["end_date"])

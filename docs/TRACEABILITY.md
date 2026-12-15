@@ -3,18 +3,18 @@ Covers all of README v2.0. **Every row is mandatory.** The gate (P0.x, P1, P2) s
 
 **Status:** Verified · Partial · Missing · Blocked. Paths in *italics* don't exist yet. Owners: A1 Data and ML, A2 Agentic AI, A3 Product, Lead.
 
-Last updated: 2026-12-15, `main` at `581099f`.
+Last updated: 2026-12-15, after integrating the generator fix.
 
 ## Data platform
 | ID | Requirement (README section) | Gate | Owner | Source | Status and evidence | Blocker |
 |---|---|---|---|---|---|---|
-| D-01 | Synthetic generator, dev scale (8.1) | P0.2 | A1 | `pipelines/synthetic/` | Partial: reproducible, rejected by the validator on 4 checks | Generator fixes for C0.2 to C0.4 |
-| D-02 | Interview dataset, about 1.8M rows (8.1) | P0.2 | A1 | `config/generation/interview.json` | Missing: never generated. Has its own validation checkpoint | D-01 must pass first |
+| D-01 | Synthetic generator, dev scale (8.1) | P0.2 | A1 | `pipelines/synthetic/` | Verified: generator 1a.2 passes the unchanged validator on seeds 42, 7 and 2026, regenerated independently by the lead; seed 42 reproducible byte for byte | None |
+| D-02 | Interview dataset, about 1.8M rows (8.1) | P0.2 | A1 | `config/generation/interview.json` | Verified: `syn-interview-s42-v1a.2-00e438b8bd`, 1,717,914 rows (no padding to the planning figure), published read-only and active. The lead regenerated seeds 42, 7 and 2026: validator exit 0 on each; the warehouse equals the seed-42 rebuild in every row | None |
 | D-03 | Independent validation and leakage checks (8.3, 21.1) | P0.2 | Lead | `validation/` | Verified: 106 validator tests; run on dev. Leakage checks on fixtures only | None |
 | D-04 | Public market data and documents (8.2) | P0.2 | A2 | `pipelines/public_data/`, `data/manifests/` | Verified: 6 of 6 tests with the files present | USDA NASS API key absent; one source paywalled |
-| D-05 | Bronze, Silver, Gold, lineage and partitions (8.3) | P0.2 | A1 | *`pipelines/gold/`*, *`database/`* | Partial: Bronze, and public Silver | D-01 |
-| D-06 | DuckDB warehouse, versioned snapshots (8.3, 20) | P0.2 | A1 | *`database/`* | Missing | D-01 |
-| D-07 | Shared metrics service (9.1, 9.2) | P0.2 | A1 | *`services/metrics.py`* | Missing | D-06 |
+| D-05 | Bronze, Silver, Gold, lineage and partitions (8.3) | P0.2 | A1 | `pipelines/gold/`, `database/` | Partial: Bronze, public Silver, and a Gold DuckDB snapshot of the Bronze tables. No marts or physical partitions yet | Marts (Agent 1) |
+| D-06 | DuckDB warehouse, versioned snapshots (8.3, 20) | P0.2 | A1 | `pipelines/gold/publish.py` | Verified: dev snapshot `syn-dev-s42-v1a.2-7ed5833cc9` published read-only; equals the lead's independent build row for row; 276,683 rows, 8.7 MB, 1.3 s | `active.json` has no way to record Agent 2's `index_id` (contract gap, lead) |
+| D-07 | Shared metrics service (9.1, 9.2) | P0.2 | A1 | `services/metrics.py` | Partial: sales, dealer performance and inventory health verified against the lead's independent SQL on the dev snapshot. Risk, explanation, ranking and the P0.5 to P0.6 functions are missing | Models (M-01, M-02) |
 | D-08 | Shared cache, warming, hit rate (9.3) | P0.5, tuned P1 | A1 | *`services/cache.py`* | Missing | D-07 |
 | D-09 | Optional stress mode, five million records (8.1, 25) | P2 | A1 | *config* | Missing | D-02 |
 
