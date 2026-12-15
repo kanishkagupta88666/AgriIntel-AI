@@ -136,4 +136,17 @@ TABLES: dict[str, Table] = {
         ("base_product_id", "upgrade_product_id"),
         (("base_product_id", "product", "product_id"), ("upgrade_product_id", "product", "product_id")),
         optional=True),
+    # Added 2026-12-15 (audit G-22): both tables are in every synthetic build but were never loaded,
+    # so no check covered them. Optional only so that older hand-built fixtures still load.
+    "upgrade_purchase": Table(
+        {"upgrade_id": ID, "customer_id": ID, "dealer_id": ID, "unit_id": ID, "upgrade_product_id": ID,
+         "purchase_date": DATE, "net_usd": MONEY},
+        ("upgrade_id",),
+        (("customer_id", "customer", "customer_id"), ("dealer_id", "dealer", "dealer_id"),
+         ("unit_id", "equipment_unit", "unit_id"), ("upgrade_product_id", "product", "product_id")),
+        optional=True),
+    "synthetic_macro_scenario": Table(
+        {"month": DATE, "series_id": STR, "value": Col("num"), "unit": STR,
+         "source_kind": Col("str", enum=("synthetic_scenario",))},
+        ("month", "series_id"), optional=True),
 }
