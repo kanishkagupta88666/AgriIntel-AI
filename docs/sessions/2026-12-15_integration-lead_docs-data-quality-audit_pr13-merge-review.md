@@ -35,6 +35,9 @@ Make PR #13 mergeable again after `main` advanced to `613e7d7` (PR #15: risk and
 | `.gitignore`, `.claude/settings.json` vs main | Unchanged |
 | Evaluation reports | 23 JSON files, 532 KB total, largest 50 KB; no usernames. The validation reports record lead scratch paths as provenance |
 
+## Handover
+`docs/plans/2026-12-15_data-ml-remediation-handover.md` for Claude's Data session: A1-DQ1 to A1-DQ14, G-16 adoption with freshness from `active.json`, G-14, blocked scenarios, realism deficiencies R1 to R11, and independent validation requirements. Retrospective CRM generation was confirmed in `generate.py` at `613e7d7`: won opportunities are created only when a sale happens, backdated 14 to 120 days; nothing stays open except at history end. Recorded as traceability row DQ-17.
+
 ## Limitations
 - Published-snapshot equality was established earlier today by a table-by-table comparison. The published warehouse has no Parquet beside it, so the validator itself runs on the identical rebuild, not on the DuckDB file.
 - The RAG document-count failure is outside this PR.

@@ -94,6 +94,7 @@ Details, gap IDs (G-xx) and pass criteria: [DATA_QUALITY_AUDIT.md](DATA_QUALITY_
 | DQ-14 | Governed query and growth-opportunity tools (G-21) | P0.6 | A2 with A1, A3 | *`mcp_server/`* | Decided: ADR 0004 (11 tools kept, 3 added); implementation missing | A2-DQ6 |
 | DQ-15 | Public release dates, vintages and regional series (G-24) | P0.6 | A2 | `pipelines/public_data/` | Missing | Project lead: FRED and NASS API keys if needed |
 | DQ-16 | Readiness by dimension for all 136 questions | P0.8 | A2 benchmark, Lead numeric checks | `docs/DATA_QUESTION_COVERAGE.md` | Partial: matrix written; 0 questions verified end to end | A2-DQ7 |
+| DQ-17 | Forward-in-time CRM pipeline (retrospective generation confirmed in code, I-07) | P0.6 | A1 (Claude, Data) | `pipelines/synthetic/generate.py` | Missing; risk-model metrics are an upper bound until fixed | A1-DQ11 |
 
 ## The twelve commercial capabilities (README section 4)
 | Capability | Rows |
