@@ -9,7 +9,7 @@ Last updated: 2026-12-15, after integrating the generator fix.
 | ID | Requirement (README section) | Gate | Owner | Source | Status and evidence | Blocker |
 |---|---|---|---|---|---|---|
 | D-01 | Synthetic generator, dev scale (8.1) | P0.2 | A1 | `pipelines/synthetic/` | Verified: generator 1a.2 passes the unchanged validator on seeds 42, 7 and 2026, regenerated independently by the lead; seed 42 reproducible byte for byte | None |
-| D-02 | Interview dataset, about 1.8M rows (8.1) | P0.2 | A1 | `config/generation/interview.json` | Missing: never generated. Has its own validation checkpoint | Unblocked: D-01 passed. Agent 1 session 2 |
+| D-02 | Interview dataset, about 1.8M rows (8.1) | P0.2 | A1 | `config/generation/interview.json` | Verified: `syn-interview-s42-v1a.2-00e438b8bd`, 1,717,914 rows (no padding to the planning figure), published read-only and active. The lead regenerated seeds 42, 7 and 2026: validator exit 0 on each; the warehouse equals the seed-42 rebuild in every row | None |
 | D-03 | Independent validation and leakage checks (8.3, 21.1) | P0.2 | Lead | `validation/` | Verified: 106 validator tests; run on dev. Leakage checks on fixtures only | None |
 | D-04 | Public market data and documents (8.2) | P0.2 | A2 | `pipelines/public_data/`, `data/manifests/` | Verified: 6 of 6 tests with the files present | USDA NASS API key absent; one source paywalled |
 | D-05 | Bronze, Silver, Gold, lineage and partitions (8.3) | P0.2 | A1 | `pipelines/gold/`, `database/` | Partial: Bronze, public Silver, and a Gold DuckDB snapshot of the Bronze tables. No marts or physical partitions yet | Marts (Agent 1) |
