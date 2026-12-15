@@ -36,7 +36,7 @@ def test_valid_fixture_passes_every_check(tables):
     assert not [r for r in results if r.status == "warn"]
     assert {r.check for r in results if r.status == "skip"} == {
         "schema.table_present.market_observation", "schema.table_present.product_compatibility",
-        "market.availability"}
+        "market.availability", "targets.horizon_coverage"}
 
 
 def test_undeclared_age_basis_is_inferred_with_warning(tables):

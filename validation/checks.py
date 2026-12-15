@@ -9,7 +9,8 @@ from decimal import Decimal
 import numpy as np
 import pandas as pd
 
-from .schema import HISTORY_END, HISTORY_START, MOVEMENT_RANK, STAGE_RANK, TABLES
+from .schema import (FORECAST_HORIZON_MONTHS, HISTORY_END, HISTORY_START, MAX_SAME_DAY_TRANSFER_SALES,
+                     MOVEMENT_RANK, STAGE_RANK, TABLES)
 
 
 @dataclass
@@ -171,9 +172,15 @@ def normalize(tables: dict, schema: dict = TABLES) -> dict:
 
 # ------------------------------------------------------------------- date ranges
 
-def check_date_ranges(t: dict, start=HISTORY_START, end=HISTORY_END) -> list[CheckResult]:
+def horizon_month_starts(end, horizon_months=FORECAST_HORIZON_MONTHS) -> pd.DatetimeIndex:
+    """First days of the complete months after `end` that a forecast scored at `end` covers."""
+    return pd.date_range(pd.Timestamp(end) + pd.offsets.MonthBegin(1), periods=horizon_months, freq="MS")
+
+
+def check_date_ranges(t: dict, start=HISTORY_START, end=HISTORY_END,
+                      horizon_months=FORECAST_HORIZON_MONTHS) -> list[CheckResult]:
     start, end = pd.Timestamp(start), pd.Timestamp(end)
-    target_end = end + pd.offsets.MonthBegin(3)  # targets for the live 3-month window
+    target_end = horizon_month_starts(end, horizon_months)[-1]
     rules = [  # table, column, lower bound, upper bound
         ("dealer", "opened_on", None, end), ("customer", "registered_on", None, end),
         ("equipment_unit", "manufactured_on", None, end),
@@ -329,7 +336,8 @@ def stock_intervals(mv: pd.DataFrame) -> pd.DataFrame:
     return iv.join(first_in, on="unit_id")
 
 
-def check_inventory(t: dict, age_basis: str | None = None, start=HISTORY_START) -> list[CheckResult]:
+def check_inventory(t: dict, age_basis: str | None = None, start=HISTORY_START,
+                    max_same_day=MAX_SAME_DAY_TRANSFER_SALES) -> list[CheckResult]:
     mv, ws, rs = t["inventory_movement"], t["wholesale_shipment"], t["retail_sale"]
     units, snap = t["equipment_unit"], t["inventory_snapshot"]
     results = []
@@ -394,8 +402,9 @@ def check_inventory(t: dict, age_basis: str | None = None, start=HISTORY_START) 
 
     iv = stock_intervals(mv)
     expected = expand_intervals(iv, S)
+    at_dealer = [c for c in ["days_at_dealer"] if c in snap]
     j = snap[["snapshot_date", "unit_id", "dealer_id", "days_in_stock", "floorplan_expiry_on",
-              "product_id"]].merge(expected, on=["snapshot_date", "unit_id"], how="outer",
+              "product_id", *at_dealer]].merge(expected, on=["snapshot_date", "unit_id"], how="outer",
                                    indicator=True, suffixes=("", "_exp"))
     bad = j[(j._merge != "both") | (j.dealer_id != j.dealer_id_exp)].assign(
         reason=lambda d: np.select([d._merge == "left_only", d._merge == "right_only"],
@@ -417,10 +426,10 @@ def check_inventory(t: dict, age_basis: str | None = None, start=HISTORY_START) 
     acquired = ws[hist].drop_duplicates("unit_id").set_index("unit_id").received_on \
         .reindex(both.unit_id).set_axis(both.index)
 
-    def age_ok(since, since_type):
+    def age_ok(since, since_type, observed=both.days_in_stock):
         is_open = since_type == "opening"
         age = (both.snapshot_date - since.where(~is_open | acquired.isna(), acquired)).dt.days
-        return np.where(is_open & acquired.isna(), both.days_in_stock >= age, both.days_in_stock == age)
+        return np.where(is_open & acquired.isna(), observed >= age, observed == age)
 
     dealer_ok, orig_ok = age_ok(both.start, both.start_type), age_ok(both.first_in, both.first_in_type)
     if age_basis in ("dealer", "original"):
@@ -438,6 +447,16 @@ def check_inventory(t: dict, age_basis: str | None = None, start=HISTORY_START) 
             ["snapshot_date", "unit_id", "dealer_id", "days_in_stock", "start", "first_in"]],
             "age basis undeclared and days_in_stock not consistent with a single basis"))
 
+    if at_dealer:
+        ok = age_ok(both.start, both.start_type, both.days_at_dealer)
+        results.append(_res("inventory.days_at_dealer", both[~ok][
+            ["snapshot_date", "unit_id", "dealer_id", "days_at_dealer", "start"]],
+            "days_at_dealer must count from arrival at the current dealer (restarts on transfer)"))
+    else:
+        results.append(CheckResult("inventory.days_at_dealer", "fail", len(snap),
+                                   "inventory_snapshot has no days_at_dealer column (ruling C0.3)"))
+    results.append(check_transfer_holding(mv, max_same_day))
+
     fp = both.merge(ws[["unit_id", "floorplan_expiry_on"]], on="unit_id", how="left",
                     suffixes=("", "_ship"))
     mism = ~((fp.floorplan_expiry_on.isna() & fp.floorplan_expiry_on_ship.isna())
@@ -448,6 +467,18 @@ def check_inventory(t: dict, age_basis: str | None = None, start=HISTORY_START) 
 
     results.extend(check_ledger_reconciliation(t))
     return results
+
+
+def check_transfer_holding(mv: pd.DataFrame, limit=MAX_SAME_DAY_TRANSFER_SALES) -> CheckResult:
+    """A transfer may fill a waiting order, but a market where most do is not realistic (C0.3)."""
+    m = ordered_movements(mv)
+    sold = m[(m.event_type == "retail") & (m._prev_type == "transfer")]
+    arrived = m[m.event_type == "transfer"].groupby("unit_id").event_date.max()
+    same_day = sold[sold.event_date == sold.unit_id.map(arrived)] if len(sold) else sold
+    too_many = len(same_day) > limit * len(sold)
+    return _res("inventory.transfer_holding_period", same_day if too_many else same_day.iloc[:0],
+                f"{len(same_day)} of {len(sold)} units retailed after a transfer were sold on the "
+                f"transfer day (limit {limit:.0%})")
 
 
 def expand_intervals(iv: pd.DataFrame, S: np.ndarray) -> pd.DataFrame:
@@ -594,12 +625,26 @@ def check_crm(t: dict) -> list[CheckResult]:
 
 # ------------------------------------------------------------------------- targets
 
-def check_targets(t: dict) -> list[CheckResult]:
+def check_horizon_coverage(tg: pd.DataFrame, end, horizon_months) -> CheckResult:
+    name = "targets.horizon_coverage"
+    key = ["dealer_id", "product_family"]
+    last = pd.Timestamp(end).to_period("M").to_timestamp()
+    active = tg[tg.month == last][key].drop_duplicates()
+    if active.empty:
+        return CheckResult(name, "skip", 0, f"no targets in the last observed month {last.date()}")
+    need = active.merge(pd.DataFrame({"month": horizon_month_starts(end, horizon_months)}), how="cross")
+    m = need.merge(tg[key + ["month"]], how="left", indicator=True)
+    return _res(name, m[m._merge == "left_only"].drop(columns="_merge"),
+                f"dealer x family without a target in each of the {horizon_months} months after {last.date()}")
+
+
+def check_targets(t: dict, end=HISTORY_END, horizon_months=FORECAST_HORIZON_MONTHS) -> list[CheckResult]:
     tg = t["sales_target"]
     results = [
         _res("targets.month_is_first_day", tg[tg.month.dt.day != 1], "month must be first of month"),
         _res("targets.planned_before_period", tg[tg.planned_on >= tg.month],
              "target must be planned strictly before its month"),
+        check_horizon_coverage(tg, end, horizon_months),
     ]
     s = t["retail_sale"].merge(t["equipment_unit"][["unit_id", "product_id"]], on="unit_id") \
                         .merge(t["product"][["product_id", "product_family"]], on="product_id")
@@ -628,17 +673,28 @@ def check_market(t: dict) -> list[CheckResult]:
 # -------------------------------------------------------------------------- runner
 
 def run_all(tables: dict, history_start=HISTORY_START, history_end=HISTORY_END,
-            age_basis: str | None = None) -> list[CheckResult]:
+            age_basis: str | None = None, horizon_months=FORECAST_HORIZON_MONTHS,
+            max_same_day_transfer_share=MAX_SAME_DAY_TRANSFER_SALES) -> list[CheckResult]:
+    """`max_same_day_transfer_share` is for the validator's operator; never read it from the data."""
+    if horizon_months < FORECAST_HORIZON_MONTHS:  # a producer may lengthen the horizon, never shorten it
+        bad = CheckResult("targets.horizon_declared", "fail", 1,
+                          f"declared horizon {horizon_months} months is below the contract's "
+                          f"{FORECAST_HORIZON_MONTHS}; checked with {FORECAST_HORIZON_MONTHS}")
+        horizon_months = FORECAST_HORIZON_MONTHS
+    else:
+        bad = None
     results = check_schema(tables)
     if not structurally_valid(results):
         results.append(CheckResult("domain_checks", "skip", 0,
                                    "skipped: structural schema failures (fail closed)"))
         return results
+    if bad:
+        results.append(bad)
     t = normalize(tables)
-    steps = [("dates", lambda: check_date_ranges(t, history_start, history_end)),
+    steps = [("dates", lambda: check_date_ranges(t, history_start, history_end, horizon_months)),
              ("lifecycle", lambda: check_lifecycle(t)),
-             ("inventory", lambda: check_inventory(t, age_basis, history_start)),
-             ("crm", lambda: check_crm(t)), ("targets", lambda: check_targets(t)),
+             ("inventory", lambda: check_inventory(t, age_basis, history_start, max_same_day_transfer_share)),
+             ("crm", lambda: check_crm(t)), ("targets", lambda: check_targets(t, history_end, horizon_months)),
              ("market", lambda: check_market(t))]
     for name, fn in steps:
         try:

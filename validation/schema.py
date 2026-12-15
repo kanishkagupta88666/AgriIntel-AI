@@ -25,6 +25,13 @@ class Table:
     optional: bool = False
 
 
+FORECAST_HORIZON_MONTHS = 3  # contract minimum; a manifest may declare more, never less
+# Simulation-quality ASSUMPTION (ruling C0.3), not an AGCO rule or a measured industry figure: at most
+# this share of units retailed after a transfer may sell on the transfer day. It leaves room for transfers
+# that fill a waiting order while requiring that most transferred stock is held first. Override only
+# from the command line (--max-same-day-transfer-share), never from the producer's manifest.
+MAX_SAME_DAY_TRANSFER_SALES = 0.25
+
 ORIGINS = ("opening_stock", "new", "legacy_fleet")
 MOVEMENT_TYPES = ("opening", "receipt", "retail", "transfer", "adjustment")
 STAGES = ("lead", "quote", "negotiation", "won", "lost")

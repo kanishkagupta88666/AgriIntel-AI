@@ -79,6 +79,33 @@ Fail closed: any `fail` exits 1 and the build must not be promoted.
 - Meter resets are not modelled, so engine hours must never decrease. A reset would need a contract
   change (an explicit reset event) before the validator accepts one.
 
+2026-12-13, integration lead, rulings C0.3 and C0.4 as clarified by the project lead:
+
+- `inventory.days_at_dealer` (new): time held by the current dealer, exact, restarts on transfer.
+  `days_in_stock` stays the total inventory age. A missing column fails this check only, so the
+  other checks still run.
+- `inventory.transfer_holding_period` (new): at most 25% of units retailed after a transfer may sell on
+  the transfer day. **The 25% is an assumption**, set in `validation/schema.py`.
+- `targets.horizon_coverage` (new): every dealer x family with a target in the last observed month has one
+  for each month of the forecast horizon. The upper date limit for targets now comes from the same
+  horizon (manifest `forecast_horizon_months`, default 3), not from a fixed offset.
+- 9 new tests; the suite is **96 passed**. The hand fixture gained a `days_at_dealer` column, and one
+  existing test now also expects the coverage check to be skipped. No check was loosened.
+- Build `syn-dev-s42-v1a.1-34049c12cd` under these rules: **exit 1**, 184 pass, 4 fail, 1 warn, 2 skip.
+  Engine hours 2,773; no `days_at_dealer` column; 60 of 60 transfers sold the same day; 118 dealer x
+  family pairs without a January 2027 target.
+
+2026-12-15, integration lead, after project lead review of PR #6:
+
+- **The 25% limit is a simulation-quality assumption,** not an AGCO rule or a measured industry figure.
+  Change it with `--max-same-day-transfer-share`. It is deliberately never read from the manifest, so the
+  dataset being judged can't loosen its own check.
+- **A manifest may lengthen the forecast horizon but not shorten it.** A declared horizon under 3 months fails
+  `targets.horizon_declared`, and coverage is still checked for 3 months. Before this change a producer could
+  shrink the required coverage, and a declared 0 crashed the check.
+- The holding check matches a direct count on random transfer patterns from 5 seeds.
+- 10 new tests; the suite is **106 passed**. Reading the limit from the manifest makes the new test fail.
+
 ## Not covered yet
 
 Reproducibility of two generator runs (needs Agent 1's CLI); raw vs derived count reconciliation

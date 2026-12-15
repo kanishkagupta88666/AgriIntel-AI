@@ -92,6 +92,8 @@ def make_tables() -> dict:
     t["inventory_snapshot"] = df(["snapshot_date", "unit_id", "dealer_id", "product_id", "days_in_stock",
                                   "floorplan_expiry_on"],
                                  [(d(a), u, dl, p, n, d(f)) for a, u, dl, p, n, f in SNAPSHOT_ROWS])
+    # The hand-written ages above count from arrival at the current dealer.
+    t["inventory_snapshot"]["days_at_dealer"] = t["inventory_snapshot"]["days_in_stock"]
     t["crm_opportunity"] = df(["opportunity_id", "customer_id", "dealer_id", "product_id", "created_on",
                                "quoted_value_usd"],
                               [("O1", "C1", "D1", "P1", d("2022-01-03"), D("440000.00")),
