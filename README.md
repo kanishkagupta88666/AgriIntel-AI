@@ -22,7 +22,7 @@
 | Warehouse snapshot | Implemented and verified: `pipelines/gold/publish.py` published build `syn-dev-s42-v1a.2-7ed5833cc9` (276,683 rows, 8.66 MB DuckDB) with `active.json`; 6 tests | [`pipelines/gold/README.md`](pipelines/gold/README.md) |
 | Shared metric service (sales, dealer performance, inventory health) | Implemented and verified on the dev snapshot: 16 tests with hand-calculated fixtures, independent SQL and the validator's wholesale reference ($1,446,324,363.21, difference 0.00). Risk, explanation and ranking functions are missing | [`services/README.md`](services/README.md) |
 | Gold marts, shared cache | Missing | No code yet |
-| Features, risk model, forecasts, SHAP, impact ranking | Missing: methodology document only. XGBoost is installed and runs | `docs/ml/ML_METHODOLOGY.md` |
+| Features, risk model, revenue forecast, SHAP, impact ranking | Implemented and verified on the interview snapshot: risk `risk-logistic-00e438b8bd-4a2e6753`, forecast `forecast-xgboost-00e438b8bd-8adcfd4e`; `predict_dealer_risk`, `rank_risks`, `explain_prediction`. Propensity, demand and anomaly models: Missing | [`models/README.md`](models/README.md), 202 tests |
 | Chunking, embeddings, BM25, hybrid search | Missing: design document only | `docs/rag/RAG_DESIGN.md` |
 | MCP server and client, LangGraph, playbook | Missing | No code on any branch |
 | Live LLM answers | Missing: no Copilot yet. Gemini access is verified with one live call | `scripts/gemini_smoke.py` |
@@ -855,7 +855,7 @@ Measured on 2026-12-13 (Apple M4, 16 GB, Python 3.11.15). Details: [audit](docs/
 | Dependency environment | Lock file installs; all imports, XGBoost CPU fit and predict, and SHAP additivity pass |
 | Live Gemini access | `gemini-3.8-flash` answered one structured call in 21.9 s (one sample, not a benchmark) |
 | Data size, generation runtime and ETL performance | Dev: 2.46 MB, 0.95 s including validation and write, peak 210 MB RSS. Interview: 13.75 MB, 5.2 s, peak 798 MB RSS; snapshot publish 5.6 s. ETL beyond publishing not built |
-| Held-out ML and forecasting performance | Not verified |
+| Held-out ML and forecasting performance | **Verified on synthetic data, 2026-12-15** (test: 960 dealer-month rows, 8 origins, 434 misses, prevalence 45.2%). Risk: logistic PR-AUC 0.816 (95% CI 0.759 to 0.863), ROC-AUC 0.843, P@10 0.925; XGBoost 0.805 / 0.826 (not better); miss-rate baseline 0.452; seasonal-naive rule 0.481. Revenue: XGBoost WAPE 0.190 (0.176 to 0.205), MAE $874,680 against seasonal naive 0.328 and trailing-12-month 0.299. See the session 2 report |
 | BM25 vs vector vs hybrid retrieval results | Not verified |
 | Copilot benchmark and single-agent comparison | Not verified |
 | Cold/warm query latency and dashboard load | Not verified |

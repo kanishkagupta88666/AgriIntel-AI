@@ -34,6 +34,10 @@ class SnapshotUnavailable(RuntimeError):
     """Nothing has been published at the data root yet."""
 
 
+class ModelUnavailable(RuntimeError):
+    """No risk and forecast model is published for the active snapshot."""
+
+
 # ----------------------------------------------------------------------------- plumbing
 class _Snap:
     def __init__(self, con, build_id: str, as_of: date, history_start: date):
@@ -343,3 +347,6 @@ def get_inventory_health(scope: Scope, aging_days: int = 180, floorplan_days: in
                 Column(name="units_sold_trailing_3m", type="integer", unit="units"),
                 Column(name="months_of_supply", type="number", unit="months")]
         return ToolResult(data_build_id=s.build_id, columns=cols, rows=rows, evidence=evid, warnings=warnings)
+
+
+from services.predictions import explain_prediction, predict_dealer_risk, rank_risks  # noqa: E402,F401  (C4: one import path)
