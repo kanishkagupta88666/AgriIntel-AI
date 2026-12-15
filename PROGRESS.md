@@ -75,3 +75,12 @@ Configuration only. **P0.1 is not started, and no application feature is complet
 **Open**
 1. Agent 1: fix the generator and pass on several seeds. The lead then removes the engine-hours `xfail`.
 2. Project lead input needed later: Slack test workspace and webhook; hosting provider and budget.
+
+## 2026-12-15 — Generator fix integrated (integration lead, main)
+**The dev dataset passes independent validation.** Agent 1's verified commit `9b210b0` is merged; its later commits are not yet reviewed. Details: `docs/sessions/2026-12-15_integration-lead_main_generator-fix-integration.md`.
+
+- **Verification:** regenerated seeds 42, 7 and 2026 myself; the unchanged validator exits 0 on each (189 pass, 0 fail, 2 skip). Seed 42 is byte-identical to the agent's build.
+- **Direct counts:** 0 engine-hour decreases, 0 same-day transfer sales, exact time at dealer, age from original receipt, January 2027 targets for every pair.
+- **Engine-hours `xfail` marker removed** after reproducing the pass. Tests: 148 passed, 4 skipped; 152 passed with the downloaded files.
+- **`.gitignore`** now covers `data/index/`, `data/models/` and `data/ops/`.
+- **Under review, not merged:** Agent 2 retrieval (real-corpus tests fail in checkouts without the documents); Agent 3 chart engine, decision store (modify-then-approve skips the feasibility recheck) and app shell.
