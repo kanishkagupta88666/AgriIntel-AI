@@ -64,6 +64,19 @@ The 2 skips are the optional public market table, which is not part of a synthet
 - **Latent issue, minor:** a period where only some months have targets would get attainment against the partial target. None occur in this build.
 - **Tests after merge:** 171 passed, 4 skipped; 175 passed with the downloaded files.
 
+## Reviews without merge (later on 2026-12-15)
+**Agent 2, retrieval evaluation `aa7bdc4`:** reproduced exactly from a clean copy. Recall@5 and MRR are 0.80 and 0.760 for BM25, 0.72 and 0.583 for vector, 0.88 and 0.793 for hybrid, with identical per-question ranks and 0 documents after the cutoff. The agent wrote the questions itself, so the scores are optimistic (stated in its report).
+
+**Agent 2, MCP and workflow `8f54878`:**
+- The MCP server runs as a separate stdio process, and no API keys reach it. The workflow routes, retrieves, answers and validates, with at most 2 retries.
+- With documents and the shared index: 39 of 39 tests pass.
+- Live check by the lead: `gemini-3.8-flash` timed out after 59 s and returned the labelled `deterministic_fallback` with the error in the trace. `gemini-3.6-flash` gave a validated answer in 11.5 s, citing `usda_ers_farm_income_forecast#0000`.
+- **Blocker:** without the documents, 10 tests fail and 8 error. The branch can't merge until they skip with a stated reason when the documents are absent.
+- **Decision needed (project lead):** the default model is unavailable today.
+- **Note:** the 60 s model timeout makes a failed call slow.
+
+**Agent 3, app shell `5b6e258`:** driven in a browser (Playwright) with no snapshot and with the real snapshot. It shows the correct empty states, the real build ID and as-of date, and no business numbers; 0 console errors; 188 tests pass. Streamlit's "Deploy" button is visible. Merge held for the decision-store defect.
+
 ## Next steps
 1. Agent 1: merge `main`, then generate and validate the interview profile (session 2).
 2. Agents 2 and 3: fix the findings above; the lead then reviews again for merge.
