@@ -3,7 +3,7 @@
   "chunks": 2065,
   "evaluated_on": "2026-12-15",
   "index_load_seconds": 0.2,
-  "first_search_ms_after_load": 142.8,
+  "first_search_ms_after_load": 123.9,
   "policies": {
     "allow": {
       "modes": {
@@ -20,7 +20,7 @@
           "latency_ms": {
             "n": 125,
             "median": 1.7,
-            "p95": 2.4
+            "p95": 2.1
           },
           "per_question_rank": [
             {
@@ -126,21 +126,18 @@
           ]
         },
         "vector": {
-          "recall_at_5": 0.72,
-          "mrr": 0.583,
+          "recall_at_5": 0.84,
+          "mrr": 0.616,
           "misses": [
             "q01",
             "q02",
-            "q03",
             "q04",
-            "q07",
-            "q14",
-            "q23"
+            "q07"
           ],
           "latency_ms": {
             "n": 125,
-            "median": 9.6,
-            "p95": 10.4
+            "median": 11.0,
+            "p95": 12.3
           },
           "per_question_rank": [
             {
@@ -153,7 +150,7 @@
             },
             {
               "id": "q03",
-              "rank": null
+              "rank": 4
             },
             {
               "id": "q04",
@@ -197,7 +194,7 @@
             },
             {
               "id": "q14",
-              "rank": null
+              "rank": 4
             },
             {
               "id": "q15",
@@ -233,7 +230,7 @@
             },
             {
               "id": "q23",
-              "rank": null
+              "rank": 3
             },
             {
               "id": "q24",
@@ -247,7 +244,7 @@
         },
         "hybrid": {
           "recall_at_5": 0.84,
-          "mrr": 0.753,
+          "mrr": 0.78,
           "misses": [
             "q02",
             "q07",
@@ -256,13 +253,13 @@
           ],
           "latency_ms": {
             "n": 125,
-            "median": 12.5,
-            "p95": 14.1
+            "median": 13.2,
+            "p95": 14.7
           },
           "per_question_rank": [
             {
               "id": "q01",
-              "rank": 3
+              "rank": 2
             },
             {
               "id": "q02",
@@ -290,7 +287,7 @@
             },
             {
               "id": "q08",
-              "rank": 2
+              "rank": 1
             },
             {
               "id": "q09",
@@ -370,47 +367,47 @@
           {
             "id": "q01",
             "top_cosine": 0.8,
-            "top_bm25": 28.25
+            "top_bm25": 27.41
           },
           {
             "id": "q02",
             "top_cosine": 0.774,
-            "top_bm25": 16.36
+            "top_bm25": 13.88
           },
           {
             "id": "q03",
             "top_cosine": 0.85,
-            "top_bm25": 41.88
+            "top_bm25": 41.94
           },
           {
             "id": "q04",
             "top_cosine": 0.73,
-            "top_bm25": 24.87
+            "top_bm25": 22.19
           },
           {
             "id": "q05",
             "top_cosine": 0.786,
-            "top_bm25": 24.01
+            "top_bm25": 22.78
           },
           {
             "id": "q06",
             "top_cosine": 0.804,
-            "top_bm25": 25.18
+            "top_bm25": 24.32
           },
           {
             "id": "q07",
             "top_cosine": 0.76,
-            "top_bm25": 8.36
+            "top_bm25": 7.96
           },
           {
             "id": "q08",
             "top_cosine": 0.798,
-            "top_bm25": 20.91
+            "top_bm25": 18.2
           },
           {
             "id": "q09",
             "top_cosine": 0.75,
-            "top_bm25": 15.29
+            "top_bm25": 13.18
           },
           {
             "id": "q10",
@@ -460,17 +457,17 @@
           {
             "id": "q19",
             "top_cosine": 0.792,
-            "top_bm25": 31.62
+            "top_bm25": 29.79
           },
           {
             "id": "q20",
             "top_cosine": 0.865,
-            "top_bm25": 48.75
+            "top_bm25": 44.18
           },
           {
             "id": "q21",
             "top_cosine": 0.772,
-            "top_bm25": 39.65
+            "top_bm25": 35.59
           },
           {
             "id": "q22",
@@ -480,7 +477,7 @@
           {
             "id": "q23",
             "top_cosine": 0.765,
-            "top_bm25": 27.78
+            "top_bm25": 24.83
           },
           {
             "id": "q24",
@@ -490,19 +487,19 @@
           {
             "id": "q25",
             "top_cosine": 0.786,
-            "top_bm25": 38.13
+            "top_bm25": 34.11
           }
         ],
         "unanswerable": [
           {
             "id": "u01",
             "top_cosine": 0.778,
-            "top_bm25": 19.88
+            "top_bm25": 12.08
           },
           {
             "id": "u02",
             "top_cosine": 0.778,
-            "top_bm25": 11.77
+            "top_bm25": 10.43
           },
           {
             "id": "u03",
@@ -517,7 +514,7 @@
           {
             "id": "u05",
             "top_cosine": 0.785,
-            "top_bm25": 27.86
+            "top_bm25": 24.86
           },
           {
             "id": "u06",
@@ -531,7 +528,7 @@
           }
         ]
       },
-      "documents_after_as_of_returned": 201,
+      "documents_after_as_of_returned": 227,
       "undated_policy": "allow"
     },
     "strict": {
@@ -548,8 +545,8 @@
           ],
           "latency_ms": {
             "n": 125,
-            "median": 1.7,
-            "p95": 2.3
+            "median": 1.8,
+            "p95": 2.2
           },
           "per_question_rank": [
             {
@@ -655,21 +652,18 @@
           ]
         },
         "vector": {
-          "recall_at_5": 0.72,
-          "mrr": 0.583,
+          "recall_at_5": 0.84,
+          "mrr": 0.616,
           "misses": [
             "q01",
             "q02",
-            "q03",
             "q04",
-            "q07",
-            "q14",
-            "q23"
+            "q07"
           ],
           "latency_ms": {
             "n": 125,
-            "median": 9.4,
-            "p95": 10.5
+            "median": 11.4,
+            "p95": 12.6
           },
           "per_question_rank": [
             {
@@ -682,7 +676,7 @@
             },
             {
               "id": "q03",
-              "rank": null
+              "rank": 4
             },
             {
               "id": "q04",
@@ -726,7 +720,7 @@
             },
             {
               "id": "q14",
-              "rank": null
+              "rank": 4
             },
             {
               "id": "q15",
@@ -762,7 +756,7 @@
             },
             {
               "id": "q23",
-              "rank": null
+              "rank": 3
             },
             {
               "id": "q24",
@@ -776,7 +770,7 @@
         },
         "hybrid": {
           "recall_at_5": 0.84,
-          "mrr": 0.733,
+          "mrr": 0.76,
           "misses": [
             "q02",
             "q07",
@@ -785,13 +779,13 @@
           ],
           "latency_ms": {
             "n": 125,
-            "median": 12.1,
-            "p95": 13.6
+            "median": 13.1,
+            "p95": 14.9
           },
           "per_question_rank": [
             {
               "id": "q01",
-              "rank": 3
+              "rank": 2
             },
             {
               "id": "q02",
@@ -819,7 +813,7 @@
             },
             {
               "id": "q08",
-              "rank": 2
+              "rank": 1
             },
             {
               "id": "q09",
@@ -899,47 +893,47 @@
           {
             "id": "q01",
             "top_cosine": 0.8,
-            "top_bm25": 27.78
+            "top_bm25": 26.49
           },
           {
             "id": "q02",
             "top_cosine": 0.774,
-            "top_bm25": 16.23
+            "top_bm25": 14.86
           },
           {
             "id": "q03",
             "top_cosine": 0.85,
-            "top_bm25": 41.64
+            "top_bm25": 41.48
           },
           {
             "id": "q04",
             "top_cosine": 0.73,
-            "top_bm25": 24.84
+            "top_bm25": 22.0
           },
           {
             "id": "q05",
             "top_cosine": 0.786,
-            "top_bm25": 24.04
+            "top_bm25": 22.71
           },
           {
             "id": "q06",
             "top_cosine": 0.804,
-            "top_bm25": 24.69
+            "top_bm25": 23.39
           },
           {
             "id": "q07",
             "top_cosine": 0.76,
-            "top_bm25": 8.36
+            "top_bm25": 7.95
           },
           {
             "id": "q08",
             "top_cosine": 0.798,
-            "top_bm25": 20.72
+            "top_bm25": 17.72
           },
           {
             "id": "q09",
             "top_cosine": 0.75,
-            "top_bm25": 13.66
+            "top_bm25": 13.31
           },
           {
             "id": "q10",
@@ -989,17 +983,17 @@
           {
             "id": "q19",
             "top_cosine": 0.792,
-            "top_bm25": 32.21
+            "top_bm25": 29.79
           },
           {
             "id": "q20",
             "top_cosine": 0.865,
-            "top_bm25": 49.69
+            "top_bm25": 44.18
           },
           {
             "id": "q21",
             "top_cosine": 0.772,
-            "top_bm25": 40.01
+            "top_bm25": 35.59
           },
           {
             "id": "q22",
@@ -1009,7 +1003,7 @@
           {
             "id": "q23",
             "top_cosine": 0.765,
-            "top_bm25": 28.49
+            "top_bm25": 24.83
           },
           {
             "id": "q24",
@@ -1019,19 +1013,19 @@
           {
             "id": "q25",
             "top_cosine": 0.786,
-            "top_bm25": 38.97
+            "top_bm25": 34.11
           }
         ],
         "unanswerable": [
           {
             "id": "u01",
             "top_cosine": 0.778,
-            "top_bm25": 19.65
+            "top_bm25": 12.08
           },
           {
             "id": "u02",
             "top_cosine": 0.778,
-            "top_bm25": 11.67
+            "top_bm25": 10.19
           },
           {
             "id": "u03",
@@ -1046,7 +1040,7 @@
           {
             "id": "u05",
             "top_cosine": 0.662,
-            "top_bm25": 20.58
+            "top_bm25": 19.4
           },
           {
             "id": "u06",
@@ -1063,5 +1057,6 @@
       "documents_after_as_of_returned": 0,
       "undated_policy": "strict"
     }
-  }
+  },
+  "question_set": "retrieval_questions"
 }

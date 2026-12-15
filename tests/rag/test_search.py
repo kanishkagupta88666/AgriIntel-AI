@@ -73,13 +73,13 @@ class SearchTests(unittest.TestCase):
         self.assertTrue(h.chunk_id.startswith(h.doc_id + "#"))
         self.assertTrue(h.url and h.title and h.publisher and h.text)
 
-    def test_at_most_two_chunks_per_document(self):
+    def test_at_most_three_chunks_per_document(self):
         from rag.corpus import Document
         long = Document("fixture_long", "T", "P", "u", "c", date(2026, 1, 1), "corn price " * 2000)
         with tempfile.TemporaryDirectory() as t:
             idx = KnowledgeIndex.load(build_index([long] + fixture_docs(), self.emb, Path(t)), self.emb)
             hits = idx.search("corn price", date(2026, 10, 31), k=10)
-        self.assertLessEqual(sum(h.doc_id == "fixture_long" for h in hits), 2)
+        self.assertLessEqual(sum(h.doc_id == "fixture_long" for h in hits), 3)
 
     def test_unknown_mode_and_bad_k_raise(self):
         with self.assertRaises(ValueError):

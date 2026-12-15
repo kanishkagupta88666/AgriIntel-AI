@@ -17,11 +17,18 @@ from rag.index import Embedder
 
 RRF_K = 60
 CANDIDATES = 50
-MAX_PER_DOC = 2
+MAX_PER_DOC = 3  # was 2; 3 helped single-document questions in evaluation/retrieval_strategies
 MODES = ("bm25", "vector", "hybrid")
 STRICT, ALLOW = "strict", "allow"
 UNDATED_POLICIES = (STRICT, ALLOW)
 _TOKEN = re.compile(r"[a-z0-9]+")
+
+
+ALIASES = {  # company names a question may use -> text found in the publisher or title of that company's documents
+    "AGCO": ("agco", "fendt", "massey ferguson", "precision planting", "ptx"),
+    "DEERE": ("deere", "john deere"),
+    "CNH": ("cnh", "case ih", "new holland"),
+}
 
 
 def tokenize(text: str) -> list[str]:
@@ -44,6 +51,17 @@ class KnowledgeIndex:
             raise ValueError(f"index built with {meta['embedding_model']}, not {embedder.model_id}")
         return cls(pd.read_parquet(directory / "chunks.parquet"), np.load(directory / "embeddings.npy"),
                    embedder, meta["index_id"])
+
+    def entity_docs(self, query: str) -> set[str] | None:
+        """doc_ids of the companies the question names, or None when it names none (no restriction)."""
+        q = query.lower()
+        names = [k for k, al in ALIASES.items() if any(re.search(rf"\b{re.escape(a)}\b", q) for a in al)]
+        if not names:
+            return None
+        pub = self.frame.drop_duplicates("doc_id")
+        docs = {r.doc_id for r in pub.itertuples() if any(n.lower() in (r.publisher + " " + r.title).lower()
+                                                           for n in names)}
+        return docs or None
 
     def _eligible(self, knowledge_as_of: date, categories, undated: str = STRICT) -> np.ndarray:
         """Chunks that could have been known on knowledge_as_of.
@@ -72,11 +90,15 @@ class KnowledgeIndex:
         return self._bm25_cache[key]
 
     def ranked(self, query: str, knowledge_as_of: date, mode: str = "hybrid", categories=None,
-               undated: str = STRICT):
+               undated: str = STRICT, entity_filter: bool = True):
         """Eligible chunk row numbers, best first, with per-ranker diagnostics."""
         if mode not in MODES:
             raise ValueError(f"mode must be one of {MODES}")
         rows = self._eligible(knowledge_as_of, categories, undated)
+        allowed = self.entity_docs(query) if entity_filter else None
+        if allowed is not None:  # a named company limits retrieval to its documents, if any are eligible
+            narrowed = rows[np.isin(self.frame["doc_id"].to_numpy()[rows], list(allowed))]
+            rows = narrowed if len(narrowed) else rows
         if len(rows) == 0:
             return []
         ranks: dict[str, dict[int, int]] = {}
@@ -114,12 +136,12 @@ class KnowledgeIndex:
         return float((self.vectors[rows] @ self.embedder.encode_query(query)).max()) if len(rows) else 0.0
 
     def search(self, query: str, knowledge_as_of: date, categories=None, k: int = 5,
-               mode: str = "hybrid", undated: str = STRICT) -> list[RetrievedPassage]:
+               mode: str = "hybrid", undated: str = STRICT, entity_filter: bool = True) -> list[RetrievedPassage]:
         if k < 1:
             raise ValueError("k must be at least 1")
         per_doc: dict[str, int] = {}
         out = []
-        for hit in self.ranked(query, knowledge_as_of, mode, categories, undated):
+        for hit in self.ranked(query, knowledge_as_of, mode, categories, undated, entity_filter):
             r = self.frame.iloc[hit["row"]]
             if per_doc.get(r["doc_id"], 0) >= MAX_PER_DOC:
                 continue

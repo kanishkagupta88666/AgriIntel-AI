@@ -61,3 +61,20 @@ class RealIndexTests(unittest.TestCase):
         hits = self.idx.search("AGCO revenue and dealer inventory", date(2026, 10, 31), k=5)
         from collections import Counter
         self.assertLessEqual(max(Counter(h.doc_id for h in hits).values()), 2)
+
+    def test_a_named_company_limits_retrieval_to_its_documents(self):
+        hits = self.idx.search("What were CNH's agriculture net sales in the third quarter of 2026?",
+                               date(2026, 11, 30), k=10)
+        self.assertTrue(hits and all(h.doc_id.startswith("cnh_") for h in hits))
+        deere = self.idx.search("How many employees did Deere have?", date(2026, 10, 31), k=10)
+        self.assertTrue(deere and all(h.doc_id.startswith("deere_") for h in deere))
+
+    def test_a_question_naming_no_company_is_not_restricted(self):
+        ids = {h.doc_id for h in self.idx.search("net sales decreased compared with the prior year quarter",
+                                                 date(2026, 11, 30), k=10)}
+        self.assertGreater(len({i.split("_")[0] for i in ids}), 1)
+
+    def test_entity_filter_can_be_switched_off(self):
+        q = "What were CNH's agriculture net sales in the third quarter of 2026?"
+        off = {h.doc_id for h in self.idx.search(q, date(2026, 11, 30), k=10, entity_filter=False)}
+        self.assertTrue(any(not d.startswith("cnh_") for d in off))

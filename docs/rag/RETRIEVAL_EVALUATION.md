@@ -52,3 +52,28 @@ Written after the first set, from facts not used there, before any tuning. **Sam
 
 ## Still not done
 Independent authorship, citation-support checks beyond number and citation validation, an abstention study with a live model across the 7 unanswerable categories, and a comparison of answer correctness (as opposed to retrieval relevance) against the 50-question Copilot benchmark.
+
+---
+# Update 2026-12-15 (session 3): why hybrid lost on the held-out questions
+Diagnosis script: `python -m evaluation.retrieval_strategies` (`evaluation/results/retrieval_strategies_idx_1360bcb78f03.json`). Strategies were defined before running them. **Both question sets were seen by the implementer, so this is exploratory: nothing below is a final benchmark, and no tuning was done against the 50-question or 136-question evaluations.**
+
+## Causes found (from the ranks of the missed questions)
+1. **Company confusion.** "What were CNH's agriculture net sales in Q3 2026?" ranked AGCO and Deere chunks first: the generic words ("net sales", "third quarter 2026") outweigh the company name, and all six competitor filings share sentence patterns. The gold CNH chunk was outside the top 50 for BM25.
+2. **Per-document cap of 2.** When the right document is obvious (Fendt 1000 page, WASDE), the gold chunk was often the 3rd-best chunk of that document and the cap removed it. h10 and h14 were found by BM25 and vector alone but missed after capping.
+3. **Fusion constant and pool size did not matter** on the first set; a 200-candidate pool moved held-out Recall@5 from 0.533 to 0.600, k=10 changed nothing, min-max weighting and document-first selection did not help.
+
+## Change made (default now)
+- **Entity filter before ranking:** a company named in the question (alias table AGCO/Fendt/Massey Ferguson/Precision Planting/PTx, Deere, CNH/Case IH/New Holland) limits retrieval to that company's eligible documents; no company named means no restriction. Switch off with `entity_filter=False`.
+- **At most 3 chunks per document** (was 2).
+
+## Result with both changes (strict policy, index `idx_1360bcb78f03`)
+| Set | Method | Recall@5 | MRR |
+|---|---|---:|---:|
+| Original 32 (25 answerable) | BM25 | 0.80 | 0.760 |
+| | Vector | 0.84 | 0.616 |
+| | Hybrid | 0.84 | 0.760 |
+| Held-out (15 answerable) | BM25 | **0.80** | 0.597 |
+| | Vector | 0.533 | 0.380 |
+| | Hybrid | 0.733 | 0.546 |
+
+Held-out hybrid rose from 0.533 to 0.733 and the original set did not move. **Hybrid still does not beat BM25 on the held-out set** (0.733 vs 0.80, 1 question of 15). Conclusion: no method is shown to win; the evidence for hybrid over BM25 is weak, and these corpora are keyword-friendly (exact figures, company names). The entity filter was designed after seeing the held-out failures, so its gain needs confirmation on questions written by someone else. Remaining misses: h05 (Q2 CNH sentence outranked by other Q2 chunks), h14, h06, h01.
