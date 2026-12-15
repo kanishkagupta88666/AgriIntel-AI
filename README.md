@@ -19,7 +19,8 @@
 | Independent data validator and leakage checks | Validator implemented, verified on fixtures and run on the dev data. Leakage checks verified on fixtures only | `validation/`; 106 tests |
 | Shared typed contracts, dependencies, gate skill | Implemented and verified | `contracts/`, `requirements.lock`; 18 tests |
 | Public market data and document corpus | Implemented and verified: 2,794 observations, 21 documents, checksums match | `pipelines/public_data/`; 6/6 tests where the files are present |
-| Warehouse, Gold marts, shared metrics, cache | Missing | No code on any branch |
+| Warehouse snapshot | Implemented and verified: `pipelines/gold/publish.py` published build `syn-dev-s42-v1a.2-7ed5833cc9` (276,683 rows, 8.66 MB DuckDB) with `active.json`; 6 tests | [`pipelines/gold/README.md`](pipelines/gold/README.md) |
+| Gold marts, shared metrics, cache | Missing (metric service is task 3) | No code yet |
 | Features, risk model, forecasts, SHAP, impact ranking | Missing: methodology document only. XGBoost is installed and runs | `docs/ml/ML_METHODOLOGY.md` |
 | Chunking, embeddings, BM25, hybrid search | Missing: design document only | `docs/rag/RAG_DESIGN.md` |
 | MCP server and client, LangGraph, playbook | Missing | No code on any branch |
@@ -365,7 +366,7 @@ The other tables are territories (5), dealer brands (27), product compatibility 
 - **Physical partitions:** none. Each table is one Parquet file with one row group, which suits this size.
 - **ML time splits:** defined in code (`validation/leakage.py`), not applied to any feature table yet.
 - **Validation:** passed. `python -m validation.run` exits 0 with 189 pass, 0 fail, 0 warn and 2 skip (the optional public `market_observation` table is not part of this build). Same result for dev builds with seeds 7 and 2026. Report: `artifacts/validation/syn-dev-s42-v1a.2-7ed5833cc9.json`.
-- **Snapshots:** none published. Published builds will be immutable and named by build ID ([C1 and C2](docs/INTERFACE_CONTRACTS.md)).
+- **Snapshots:** one published, `syn-dev-s42-v1a.2-7ed5833cc9` at `$AGRIINTEL_DATA_ROOT/gold/` (read-only files, `active.json` pointer; model and index IDs null until those exist). Row counts of all 19 tables match the Parquet files. Wholesale revenue excluding the 321 historical receipts is $1,446,324,363.21. Publishing: 1.3 s, 120 MB peak in the publisher process (279 MB including the validator subprocess). Rules: [C1 and C2](docs/INTERFACE_CONTRACTS.md).
 
 **Contract decisions (2026-12-13).** Reasons are in [ADR 0001](docs/adr/0001-data-contract-rulings.md).
 - **Historical receipts:** 321 of the 7,369 shipments are pre-2022 receipts of opening stock, kept for their acquisition dates. They are not in-period wholesale and are counted in stock once.
@@ -401,15 +402,16 @@ Acquisition is subject to source availability, permissions, licensing and actual
 
 Proposed logical dimensions: date, territory, dealer, customer and product. Facts include wholesale shipments, retail sales, inventory snapshots and movements, opportunities, targets, service and parts transactions. Gold marts supply dealer-month performance, inventory health, demand history, customer features, market signals and opportunity ranking. Physical names should be mapped to existing tables during the repository audit, not duplicated arbitrarily.
 
-**Lineage today (2026-12-13).** Physical partitioning: none at any layer; every table is a single file.
+**Lineage today (2026-12-15).** Physical partitioning: none at any layer; every table is a single file.
 
 | Layer | Contents | Actual size | Produced by | Next |
 | --- | --- | --- | --- | --- |
-| Bronze, synthetic | 19 Parquet tables | 274,500 rows, 2.43 MB | `pipelines/synthetic/` | Validate, then Gold |
+| Bronze, synthetic | 19 Parquet tables | 276,683 rows, 2.46 MB | `pipelines/synthetic/` | Validate, then Gold |
 | Bronze, public | Downloaded source files | 51 MB | `pipelines/public_data/` | Silver, search index |
 | Silver, public | `market_observation.csv` | 2,794 rows | `pipelines/public_data/` | Gold market signals |
 | Silver, synthetic | Not built | None | Agent 1 | Gold |
-| Gold | Not built | None | Agent 1 | Metrics, models, dashboard, MCP |
+| Gold, snapshot | Published 2026-12-15: 20 DuckDB tables (19 Bronze tables plus `build_info`, with `is_historical_receipt` on shipments) | 276,683 rows, 8.66 MB, built in 1.3 s | `pipelines/gold/publish.py` | Metrics, models, dashboard, MCP |
+| Gold, marts and features | Not built | None | Agent 1 | Dealer-month features, models |
 
 **Data quality gates:** unique primary keys, valid foreign keys, nonnegative prices and stock, valid ownership and transaction chronology, valid CRM transitions, preplanned targets, reproducible generation, no future features and exact inventory reconciliation. Opening stock + receipts − retail + net transfers + adjustments = closing stock, at matching dealer/product/period grain. Use decimal or integer cents for financial accounting.
 
