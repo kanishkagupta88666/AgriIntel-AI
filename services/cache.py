@@ -7,13 +7,14 @@ dropped. Errors are never cached.
 import statistics
 import threading
 import time
-from collections import OrderedDict
+from collections import OrderedDict, deque
 from pathlib import Path
 
 from database import paths
+from services.integrity import verify
 
 METRIC_VERSION = "metrics-2.0"
-POINTERS = ("data_build_id", "risk_model_id", "forecast_model_id", "demand_model_id", "opportunity_bundle_id", "index_id")
+POINTERS = ("data_build_id", "risk_model_id", "forecast_model_id", "demand_model_id", "opportunity_bundle_id", "applicability_id", "policy_sha256", "index_id")
 
 
 class QueryCache:
@@ -24,16 +25,17 @@ class QueryCache:
         self._lock = threading.Lock()
         self._version = None
         self.hits = self.misses = self.invalidations = 0
-        self.timings: dict[str, list[float]] = {"hit": [], "miss": []}
+        self.timings: dict[str, deque] = {k: deque(maxlen=512) for k in ("hit", "miss")}
 
     def _ver(self, root: Path | None):
         a = paths.read_active(root) or {}
+        verify(a, root)
         return (str(root), METRIC_VERSION, *(a.get(k) for k in POINTERS))
 
     def call(self, fn, scope, *args, root: Path | None = None, **kwargs):
         t0 = time.perf_counter()
         ver = self._ver(root)
-        key = (fn.__module__, fn.__name__, scope.model_dump_json(), repr(args), repr(sorted(kwargs.items())), ver)
+        key = (fn.__module__, fn.__name__, (scope.model_dump_json() if hasattr(scope, "model_dump_json") else repr(scope)), repr(args), repr(sorted(kwargs.items())), ver)
         with self._lock:
             if self._version is not None and self._version != ver:
                 self.invalidations += len(self._d)

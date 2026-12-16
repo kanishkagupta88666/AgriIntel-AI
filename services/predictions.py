@@ -17,6 +17,7 @@ import pandas as pd
 
 from contracts.models import Column, EvidenceRecord, Scope, ToolResult
 from database import paths
+from services.integrity import verify
 from services.metrics import ModelUnavailable, ScopeError, _check_scope, _open
 
 NOT_CAUSAL = "attributions describe the model on synthetic data and are not causal explanations"
@@ -29,6 +30,7 @@ def _read(path: str) -> pd.DataFrame:
 
 def _models(root: Path | None):
     a = paths.read_active(root)
+    verify(a, root)
     if not a or not a.get("risk_model_id") or not a.get("forecast_model_id"):
         raise ModelUnavailable("no risk and forecast model published for the active snapshot")
     rd = paths.data_root() if root is None else Path(root)
@@ -43,6 +45,7 @@ def _models(root: Path | None):
 def applicable(p: pd.DataFrame, a: dict, root: Path | None) -> pd.DataFrame:
     """Apply the published applicability statuses: withhold the risk probability, or replace the revenue forecast by the
     trailing-quarter fallback, where the policy says so. Adds assessment columns; the model folders stay untouched."""
+    verify(a, root)
     p = p.assign(risk_status="not_assessed", revenue_status="not_assessed", risk_reason="", revenue_reason="", fallback=False)
     if not a.get("applicability_id"):
         return p
@@ -198,6 +201,8 @@ def explain_prediction(prediction_id: str, top: int = 5, *, root: Path | None = 
     hit = p[p.prediction_id == prediction_id]
     if hit.empty:
         raise ScopeError(f"unknown prediction_id {prediction_id!r}")
+    if applicable(hit, a, root).risk_probability.isna().any():
+        raise ModelUnavailable("withheld risk cannot be explained")
     c = _read(str(rdir / "contributions.parquet")).set_index("prediction_id").loc[prediction_id]
     fv = _read(str(rdir / "feature_values.parquet")).set_index("prediction_id").loc[prediction_id]
     r = hit.iloc[0]

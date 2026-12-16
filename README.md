@@ -504,7 +504,9 @@ Use XGBoost as the primary framework for new boosted models, with simple baselin
 | Precision agriculture and win-back | Compatibility rules and validated propensity; RFM for inactivity | Simple rule-based ranking | Eligibility accuracy, ranking lift where labels exist |
 | Anomaly detection | Seasonal thresholds and trend deviations | Fixed threshold | Precision, recall, false-alert volume |
 
-**Measured on synthetic data (2026-12-16, not approved):** the comparison study selected logistic regression for dealer risk, random forest for CRM conversion and replacement, histogram gradient boosting for parts, XGBoost for win-back and both forecasts; PTx has no usable propensity and is served as eligibility only. See [model selection](docs/MODEL_SELECTION_REPORT.md) and, for how to open the interactive report, `open "$AGRIINTEL_DATA_ROOT/reports/ml_evaluation_v2.html"`.
+**P0.3 remains NOT APPROVED.** [Corrected candidate, verification and rollback](docs/ML_REMEDIATION.md) supersede the historical study below. Frozen risk uses C=1. Replacement is review-only, growth covers parts only and withheld win-back customers have a separate historical review queue. No activation.
+
+**Historical comparison on synthetic data (2026-12-16):** the comparison study selected logistic regression for dealer risk, random forest for CRM conversion and replacement, histogram gradient boosting for parts, XGBoost for win-back and both forecasts; PTx has no usable propensity and is served as eligibility only. See [model selection](docs/MODEL_SELECTION_REPORT.md) and, for how to open the interactive report, `open "$AGRIINTEL_DATA_ROOT/reports/ml_evaluation_v2.html"`.
 
 SHAP explains contributions to model predictions; it does not establish real-world causation. Forecasts show horizons, model versions and uncertainty when supported. Historical replay must exclude future stage outcomes, future inventory, future targets, revised market data not known at scoring time and unfinished outcome horizons.
 

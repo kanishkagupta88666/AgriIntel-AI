@@ -1,5 +1,7 @@
 # Model selection report
 
+> **Historical study only.** [Frozen serving results and limits](ML_REMEDIATION.md) supersede the recommendations below. Risk uses C=1 and threshold 0.4779. Demand uses Poisson. Replacement is review-only. Parts exclude service propensity. Withheld win-back uses historical spend only. Independent approval pending.
+
 > **Synthetic data only.** Nothing here is AGCO or real-market performance. The 2026 test windows and seeds 7 and 2026 had been inspected before this study, so their results are not fresh unseen evidence. **ML Readiness Gate: NOT APPROVED** (independent review pending).
 
 Champion rule for classification: the simplest candidate whose validation average precision is not significantly below the best (paired cluster bootstrap), with serving exceptions recorded in config/models.json. Forecasting: lowest validation WAPE. The rule was written after earlier models' test results had been seen; it uses training and validation data only.

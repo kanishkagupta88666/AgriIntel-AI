@@ -11,6 +11,7 @@ import pandas as pd
 
 from contracts.models import Column, EvidenceRecord, Scope, ToolResult
 from database import paths
+from services.integrity import verify
 from models import operations as ops
 from models.study.classify import contributions, explanation_rows
 from services.metrics import ModelUnavailable, ScopeError, _check_scope, _open, _result
@@ -27,6 +28,7 @@ UNITS = {"probability": "probability", "transport_usd": "USD", "expected_benefit
 
 def _bundle(scope: Scope, root: Path | None):
     a = paths.read_active(root)
+    verify(a, root)
     if not a or not a.get("opportunity_bundle_id"):
         raise ModelUnavailable("no opportunity bundle is published for this snapshot")
     d = (paths.data_root() if root is None else Path(root)) / "models" / a["opportunity_bundle_id"]
@@ -67,6 +69,10 @@ def _serve(scope: Scope, root, table: str, columns: list[str], limit: int | None
         raise ValueError("limit must be at least 1")
     mdir, card = _bundle(scope, root)
     d = _read(str(mdir / f"{table}.parquet"))
+    if table == "scores_replacement":
+        ranker = card["report"]["replacement"]["champion"]
+        d = d.assign(ranker=ranker)
+        columns = [*columns, "ranker"]
     with _open(root) as s:
         _check_scope(s, scope)
         d = _filter(d, scope, s)
@@ -83,10 +89,10 @@ def _serve(scope: Scope, root, table: str, columns: list[str], limit: int | None
         ev = [EvidenceRecord(evidence_class=cls, metric=f"{metric}:{i + 1}", value=float(r[metric]), unit=UNITS.get(metric), scope=scope,
                              source_kind="synthetic", data_build_id=card["data_build_id"], model_id=None if cls == "observation" else card["model_id"])
               for i, r in enumerate(rows[:50]) if r.get(metric) is not None]
-        return _result(s, root, cols, rows, ev, warnings)
+        return _result(s, root, cols, rows, ev, [*warnings, "Synthetic review only. No automated commercial action."])
 
 
-def list_scores(scope: Scope, kind: str, limit: int = 20, *, root: Path | None = None) -> ToolResult:
+def list_scores(scope: Scope, kind: str, limit: int = 20, *, population="all", root: Path | None = None) -> ToolResult:
     """Replacement, parts/service, PTx cross-sell or CRM-conversion ranking. For conversion, risk of not closing = 1 - probability."""
     if kind not in KINDS:
         raise ScopeError(f"kind must be one of {KINDS}")
@@ -97,8 +103,21 @@ def list_scores(scope: Scope, kind: str, limit: int = 20, *, root: Path | None =
          "aftermarket": "probability of a parts purchase within 3 months",
          "ptx": "ELIGIBLE opportunities only (compatible, not yet bought; unknown compatibility abstains); no purchase probability is supported",
          "conversion": "probability of winning within 3 months"}[kind]
-    cls = "synthetic_policy" if kind in ("ptx", "replacement") else "prediction"      # served by a documented rule, not a model
-    return _serve(scope, root, f"scores_{kind}", cols, limit, "probability", cls, [w, PROPENSITY, APPLICABLE], sort=["score", cols[0]])
+    if population not in ("all", "no_family", "no_open") or (population != "all" and kind != "replacement"):
+        raise ScopeError("invalid replacement population")
+    def select(d):
+        if population == "no_family":
+            return d[d.family_open_quotes == 0]
+        if population == "no_open":
+            return d[d.open_opps == 0]
+        return d
+    if kind == "replacement":
+        cols += ["family_open_quotes", "open_opps"]
+        w += f" | {population} | review only, no qualified growth claim"
+    if kind == "aftermarket":
+        w += " | separate service propensity unsupported"
+    cls = "synthetic_policy" if kind == "ptx" else "prediction"
+    return _serve(scope, root, f"scores_{kind}", cols, limit, "probability", cls, [w, PROPENSITY, APPLICABLE], sort=["score", cols[0]], prepare=select)
 
 
 def _unavailable(s, scope: Scope, reason: str) -> ToolResult:
@@ -128,6 +147,11 @@ def explain_score(scope: Scope, kind: str, record_key: str, *, root: Path | None
     if kind not in EXPLAINABLE:
         raise ScopeError(f"kind must be one of {EXPLAINABLE}")
     mdir, card = _bundle(scope, root)
+    if kind == "winback":
+        scores = _read(str(mdir / "winback.parquet"))
+        if scores.loc[scores.customer_id == record_key, "probability"].dropna().empty:
+            with _open(root) as session:
+                return _unavailable(session, scope, "withheld or unknown customer")
     d = _read(str(mdir / f"explanations_{kind}.parquet"))
     hit = d[d.record_key == record_key].sort_values("rank")
     with _open(root) as s:
@@ -162,9 +186,16 @@ def list_inactive_customers(scope: Scope, limit: int = 20, *, root: Path | None 
                                                 "customers quiet for longer than training ever saw are listed without a likelihood (material_ood)", APPLICABLE], sort=["probability", "customer_id"])
 
 
+def historical_review(scope: Scope, limit: int = 20, *, root: Path | None = None) -> ToolResult:
+    return _serve(scope, root, "winback", ["customer_id", "dealer_id", "months_inactive", "inactivity_ratio",
+                  "value_36m_usd", *APPLICABILITY], limit, "value_36m_usd", "observation",
+                  ["Withheld likelihood. Review by descending 36-month spend, then customer ID."],
+                  sort=["value_36m_usd", "customer_id"], prepare=lambda d: d[d.probability.isna()])
+
+
 def list_anomalies(scope: Scope, limit: int = 50, *, root: Path | None = None) -> ToolResult:
     return _serve(scope, root, "anomalies", ["dealer_id", "month", "demand_month", "direction", "observed", "expected", "z"], limit, "z",
-                  "hypothesis", ["unusual lead volume against the dealer's usual share; a prompt to check, with low precision on labelled scenarios"],
+                  "hypothesis", ["Monitor only. No automatic action.", "unusual lead volume against the dealer's usual share; a prompt to check, with low precision on labelled scenarios"],
                   sort=["month", "dealer_id"])
 
 

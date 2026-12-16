@@ -28,6 +28,7 @@ import xgboost as xgb
 
 from contracts.models import Column, EvidenceRecord, Scope, ToolResult
 from database import paths
+from services.integrity import verify
 from services.metrics import ModelUnavailable, ScopeError, _check_scope, _open, _result
 from services.predictions import _models, _none, _read, applicability_warnings, applicable
 
@@ -114,6 +115,7 @@ def rank_priorities(scope: Scope, limit: int = 3, *, weighted: bool = False, roo
 
 def _demand(root: Path | None):
     a = paths.read_active(root)
+    verify(a, root)
     if not a or not a.get("demand_model_id"):
         raise ModelUnavailable("no demand model is published for this snapshot")
     d = (paths.data_root() if root is None else Path(root)) / "models" / a["demand_model_id"]
@@ -176,7 +178,7 @@ def forecast_demand(scope: Scope, *, root: Path | None = None) -> ToolResult:
             fb = (r.territory_id, r.product_family, int(r.horizon)) in fallback
             ev.append(EvidenceRecord(evidence_class="synthetic_policy" if fb else "prediction", metric="forecast_units", value=row["forecast_units"], unit="units",
                                      scope=sc, source_kind="synthetic", data_build_id=a["data_build_id"], model_id=None if fb else card["model_id"]))
-        return _result(s, root, cols, rows, ev, [f"system {card['system']}; intervals are empirical validation residuals",
+        return _result(s, root, cols, rows, ev, [f"Provisional system {card['system']}; intervals are empirical validation residuals",
                                                  "retail unit demand (not manufacturer wholesale); realized units appear only for complete months", *app_warnings])
 
 
@@ -254,6 +256,7 @@ def explain_forecast(kind: str, key: str, top: int = 5, *, root: Path | None = N
     if kind not in ("revenue", "demand"):
         raise ScopeError("kind must be revenue or demand")
     a = paths.read_active(root)
+    verify(a, root)
     model_key = {"revenue": "forecast_model_id", "demand": "demand_model_id"}[kind]
     if not a or not a.get(model_key):
         raise ModelUnavailable(f"no {kind} model is published for this snapshot")

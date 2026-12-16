@@ -14,6 +14,7 @@ from pathlib import Path
 import duckdb
 
 from database import paths
+from services.integrity import verify
 
 # every mart is history up to the build's as_of date; forecasts and scores are only in the two model marts
 SQL = {
@@ -56,9 +57,10 @@ SQL = {
 
 def build(root: Path, customer_features=True) -> Path:
     active = paths.read_active(root)
+    verify(active, root)
     db = paths.gold_dir(root) / active["data_build_id"] / "warehouse.duckdb"
-    ids = {k: active.get(k) for k in ("risk_model_id", "forecast_model_id", "demand_model_id", "opportunity_bundle_id")}
-    mid = "marts-" + active["data_build_id"].rsplit("-", 1)[-1] + "-" + hashlib.sha256(json.dumps([SQL, ids], sort_keys=True).encode()).hexdigest()[:8]
+    ids = {k: active.get(k) for k in ("risk_model_id", "forecast_model_id", "demand_model_id", "opportunity_bundle_id", "applicability_id", "policy_sha256")}
+    mid = "marts-" + active["data_build_id"].rsplit("-", 1)[-1] + "-" + hashlib.sha256(json.dumps([SQL, ids, customer_features, "policy-adjusted-v1"], sort_keys=True).encode()).hexdigest()[:8]
     final = root / "marts" / mid
     if final.exists():
         return final
@@ -78,7 +80,21 @@ def build(root: Path, customer_features=True) -> Path:
         if ids["opportunity_bundle_id"]:
             files["mart_growth_opportunities"] = root / "models" / ids["opportunity_bundle_id"] / "growth.parquet"
         for name, f in files.items():
-            con.execute(f"CREATE TABLE {name} AS SELECT * FROM read_parquet('{f}')")
+            if active.get("applicability_id") and name != "mart_growth_opportunities":
+                from services.predictions import applicable
+                from services.commercial import _demand_applicability
+                import pandas as pd
+                raw = pd.read_parquet(f)
+                if name == "mart_predictions_dealer_risk":
+                    adjusted = applicable(raw, active, root)
+                    adjusted.loc[adjusted.risk_probability.isna(), "risk_margin"] = float("nan")
+                else:
+                    adjusted = _demand_applicability(raw, active, root)[0]
+                con.register("adjusted_rows", adjusted)
+                con.execute(f"CREATE TABLE {name} AS SELECT * FROM adjusted_rows")
+                con.unregister("adjusted_rows")
+            else:
+                con.execute(f"CREATE TABLE {name} AS SELECT * FROM read_parquet('{f}')")
         if customer_features:
             from models import data
             from pipelines.features.customer import customer_frame, owned_units
