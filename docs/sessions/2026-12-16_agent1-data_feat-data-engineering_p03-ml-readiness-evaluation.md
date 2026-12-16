@@ -26,6 +26,9 @@ T-48 to T-52 in the register. Results and dispositions: `docs/MODEL_SELECTION_RE
 - The study's champion models were trained after that fix; the served opportunity bundle was rebuilt after it too.
 - The report first contained `NaN` in five figure specs (blank in a browser); fixed and re-checked.
 
+## Drift
+Train to test PSI is large for some inputs (risk `fin_offer_rate_90d` 7.9, PTx `upgrade_popularity` 3.2, win-back `days_since_parts` 1.1); up to 54% of win-back test rows have a value outside the training range, as expected for features that accumulate with time. Serving has no out-of-distribution abstention (open item). `python -m models.study.drift`.
+
 ## Commands
 `python -m models.study.classify` / `forecast` / `ops_study --scenarios <dir>`; `python -m models.opportunity_run`; `python -m pipelines.gold.marts --root <preview>`; `python -m models.evaluate_candidates`; `python -m models.evaluate_opportunities`; `python -m models.study.documents`; `python -m models.study.report`; `python -m models.study.package`.
 

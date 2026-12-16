@@ -255,6 +255,10 @@ def build() -> Path:
     for k in ("revenue", "demand"):
         pg.table([f"{k} segment", "value", "n", "WAPE", "MAE", "bias", "MASE"], [[s["segment"], s["value"], s["n"], s["wape"], s["mae"], s["aggregate_bias"], s["mase"]] for s in F[k]["segments_test"]], k)
 
+    for n, r in load(E / "drift.json").items():
+        pg.table([f"{n}: drift, train to test", "PSI", "test share outside train range"], [[x["feature"], x["psi"], x["test_share_outside_train_range"]] for x in r["features"][:10]], n)
+        pg.p(f"{n}: {r['rows_with_any_value_outside_train_range']:.1%} of test rows have some value outside the training range.")
+
     pg.section("Temporal and seed robustness")
     for n, r in T.items():
         rows = [s for s in r["segments_test"] if s["segment"] == "as_of" and "pr_auc" in s]

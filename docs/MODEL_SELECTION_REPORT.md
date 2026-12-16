@@ -53,3 +53,4 @@ Dispositions are the implementer's recommendation, not approval.
 - Data defect T-44: some legacy fleet records name products launched years later.
 - Per-prediction explanations are stored for the top 500 records per ranker only.
 - PACKAGE_MANIFEST.json of the approved data packages is not covered by their checksums.
+- Serving has no out-of-distribution abstention: drift is measured offline only.

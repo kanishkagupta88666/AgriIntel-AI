@@ -239,6 +239,19 @@ Ablation (xgboost, validation AP; all features 0.568):
 | xgboost reg:tweedie depth=3 | 0.162 | 0.175 | 3.6 | 5.2 | 0.54 | -0.072 | 0.778 |
 | hist_gbm leaves=7 | 0.163 | 0.176 | 3.6 | 5.3 | 0.54 | -0.061 | 0.763 |
 
+## Drift and out-of-range inputs (train to test)
+
+PSI above 0.25 is the usual sign of a large shift. Serving does not yet abstain on out-of-range inputs.
+
+| task | largest PSI feature | PSI | features with PSI > 0.25 | test rows with a value outside training range |
+|---|---|---|---|---|
+| risk | fin_offer_rate_90d | 7.91 | 12 | 0.142 |
+| conversion | dealer_win_rate_12m | 0.65 | 1 | 0.005 |
+| aftermarket | days_since_purchase | 0.41 | 1 | 0.201 |
+| replacement | days_since_purchase | 0.39 | 1 | 0.227 |
+| ptx | upgrade_popularity | 3.16 | 2 | 0.434 |
+| winback | days_since_parts | 1.12 | 6 | 0.539 |
+
 ## Anomaly detectors (development cases)
 
 | detector | precision | recall | F1 | lead months |

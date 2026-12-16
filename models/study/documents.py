@@ -80,7 +80,8 @@ def dispositions(T, F, O) -> dict:
     limits = ["Test windows and seeds 7/2026 are previously inspected.", "Independent confirmation of anomaly thresholds and frozen-model stress scenarios (rates, supply, demand, launches, missing public data) is blocked: new datasets need authorisation.",
               "SARIMA, LightGBM and survival models not run: not in the lock file.", "F6 public macro features blocked: no eligible observations.", "About 69% of next-quarter sales are already open pipeline: a simulator property that flatters pipeline features.",
               "Farm-size concentration is extreme.", "Data defect T-44: some legacy fleet records name products launched years later.", "Per-prediction explanations are stored for the top 500 records per ranker only.",
-              "PACKAGE_MANIFEST.json of the approved data packages is not covered by their checksums."]
+              "PACKAGE_MANIFEST.json of the approved data packages is not covered by their checksums.",
+              "Serving has no out-of-distribution abstention: drift is measured offline only."]
     return {"rows": rows, "rule": RULE, "failed": failed, "limitations": limits}
 
 
@@ -170,6 +171,9 @@ def main():
         res = F[key]["results"]
         body += [f"## {key} forecasting", "", md(["model", "val WAPE", "test WAPE", "MAE", "RMSE", "MASE", "bias", "coverage"],
                  [[m, f(v["validation"]["wape"]), f(v["test"]["wape"]), f(v["test"]["mae"], 1), f(v["test"]["rmse"], 1), f(v["test"]["mase"], 2), f(v["test"]["aggregate_bias"]), f(v["test"]["coverage_80"])] for m, v in res.items()])]
+    body += ["## Drift and out-of-range inputs (train to test)", "", "PSI above 0.25 is the usual sign of a large shift. Serving does not yet abstain on out-of-range inputs.", "",
+             md(["task", "largest PSI feature", "PSI", "features with PSI > 0.25", "test rows with a value outside training range"],
+                [[n, r["features"][0]["feature"], f(r["features"][0]["psi"], 2), sum(x["psi"] > 0.25 for x in r["features"]), f(r["rows_with_any_value_outside_train_range"])] for n, r in j(E / "drift.json").items()])]
     an = O["anomaly"]["detectors"]
     m = O["optimisation"]["methods"]
     body += ["## Anomaly detectors (development cases)", "", md(["detector", "precision", "recall", "F1", "lead months"], [[n, f(v["0.5"]["event_precision"]), f(v["0.5"]["event_recall"]), f(v["0.5"]["event_f1"]), v["0.5"]["median_lead_months_before_demand"]] for n, v in an.items()]),

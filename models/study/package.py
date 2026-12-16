@@ -69,7 +69,7 @@ def build() -> Path:
         "model_ids": {k: active[k] for k in IDS}, "libraries": {p: version(p) for p in ("scikit-learn", "xgboost", "shap", "numpy", "pandas", "scipy", "duckdb")},
         "reproduce": ["python -m models.candidate_run", "python -m models.study.classify", "python -m models.study.forecast",
                       "python -m models.study.ops_study --scenarios <dir with seed scenario manifests>", "python -m models.opportunity_run",
-                      "python -m models.evaluate_candidates", "python -m models.evaluate_opportunities", "python -m models.study.documents",
+                      "python -m models.evaluate_candidates", "python -m models.evaluate_opportunities", "python -m models.study.drift", "python -m models.study.documents",
                       "python -m models.study.report", "python -m models.study.package"]}, indent=2))
     files = sorted(p for p in staging.rglob("*") if p.is_file())
     (staging / "SHA256SUMS").write_text("".join(f"{sha(p)}  {p.relative_to(staging)}\n" for p in files))
