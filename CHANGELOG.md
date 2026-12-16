@@ -1,6 +1,16 @@
 # Changelog
 Maintained by the integration lead on `main` (see CLAUDE.md, Parallel ownership).
 
+## 2026-12-16 (generator 2.0 distribution preparation)
+### Added
+- Private release preparation for three approved synthetic seed packages.
+- Independent ML evaluation protocol in `docs/ML_EVALUATION_PROTOCOL.md`.
+
+### Verified
+- Three release tarballs created: 53 MB each.
+- Release-level checksum manifest and inner package checksum verification pass.
+- No GitHub release, upload or `active.json` change occurred.
+
 ## 2026-12-16 (generator 2.0 independent data gate)
 ### Approved
 - Synthetic generator 2.0 candidate is approved for ML development only. No model training, activation or publication occurred.
