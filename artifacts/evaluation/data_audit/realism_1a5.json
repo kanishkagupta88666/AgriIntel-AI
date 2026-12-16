@@ -1,0 +1,218 @@
+{
+  "syn-interview-s42-v1a.5-e50d9b6714": {
+    "R1_within_unit_hours_per_year_cv_mean": 0.054972548304321085,
+    "R1_hours_monotone_violations": 0,
+    "R2_visits_per_unit_year_by_age_band": {
+      "(-1, 2]": 0.261,
+      "(2, 5]": 0.336,
+      "(5, 9]": 0.553,
+      "(9, 14]": 0.758,
+      "(14, 40]": 0.813
+    },
+    "R2_corr_visit_rate_with_age": 0.42052151082238093,
+    "R2_repair_share_by_age_band": {
+      "(-1, 2]": 0.158,
+      "(2, 5]": 0.331,
+      "(5, 9]": 0.494,
+      "(9, 14]": 0.607,
+      "(14, 40]": 0.638
+    },
+    "G03_trade_ins": 19746,
+    "G03_trade_in_age_years_p5_p50_p95": [
+      3.02,
+      11.1,
+      18.45
+    ],
+    "G03_share_trade_ins_under_1_year_old": 0.0030892332624328977,
+    "G04_repeat_interval_days_p5_p50_p95": [
+      6.0,
+      113.0,
+      755.0
+    ],
+    "G04_share_of_repeat_intervals_under_90_days": 0.4383274850352372,
+    "G04_same_family_repeat_interval_days_p5_p50_p95": [
+      13.0,
+      227.0,
+      1048.0
+    ],
+    "G04_share_of_same_family_repeats_under_90_days": 0.2755115569894374,
+    "G04_customers_with_no_purchase_share": 0.33426666666666666,
+    "G04_purchases_per_customer_p50_p95_max": [
+      1.0,
+      12.0,
+      77.0
+    ],
+    "G04_purchases_per_customer_by_acres_quartile": {
+      "0": 0.734,
+      "1": 1.473,
+      "2": 2.725,
+      "3": 6.781
+    },
+    "G07_ptx_buyer_share_by_acres_quartile": {
+      "0": 0.0527,
+      "1": 0.1374,
+      "2": 0.2943,
+      "3": 0.5846
+    },
+    "G07_ptx_per_owned_unit_by_acres_quartile": {
+      "0": 0.0334,
+      "1": 0.0509,
+      "2": 0.0687,
+      "3": 0.0935
+    },
+    "G07_ptx_per_owned_unit_by_crop": {
+      "corn_soy": 0.0929,
+      "cotton_rice": 0.0756,
+      "livestock_hay": 0.039,
+      "specialty_fruit_veg": 0.0334,
+      "wheat_small_grains": 0.0847
+    },
+    "G07_units_with_repeat_ptx_share": 0.0208113406725984,
+    "retail_sales": 43899,
+    "retail_usd": 10392467059.61
+  },
+  "syn-interview-s7-v1a.5-4bd059b7a8": {
+    "R1_within_unit_hours_per_year_cv_mean": 0.05486114521558205,
+    "R1_hours_monotone_violations": 0,
+    "R2_visits_per_unit_year_by_age_band": {
+      "(-1, 2]": 0.26,
+      "(2, 5]": 0.336,
+      "(5, 9]": 0.548,
+      "(9, 14]": 0.763,
+      "(14, 40]": 0.826
+    },
+    "R2_corr_visit_rate_with_age": 0.41709515825085347,
+    "R2_repair_share_by_age_band": {
+      "(-1, 2]": 0.157,
+      "(2, 5]": 0.33,
+      "(5, 9]": 0.495,
+      "(9, 14]": 0.611,
+      "(14, 40]": 0.64
+    },
+    "G03_trade_ins": 19664,
+    "G03_trade_in_age_years_p5_p50_p95": [
+      3.07,
+      11.02,
+      18.49
+    ],
+    "G03_share_trade_ins_under_1_year_old": 0.0037123677786818554,
+    "G04_repeat_interval_days_p5_p50_p95": [
+      6.0,
+      113.0,
+      770.0
+    ],
+    "G04_share_of_repeat_intervals_under_90_days": 0.43954733228603016,
+    "G04_same_family_repeat_interval_days_p5_p50_p95": [
+      12.0,
+      217.0,
+      1064.0
+    ],
+    "G04_share_of_same_family_repeats_under_90_days": 0.28152211772901425,
+    "G04_customers_with_no_purchase_share": 0.3360666666666667,
+    "G04_purchases_per_customer_p50_p95_max": [
+      1.0,
+      12.0,
+      111.0
+    ],
+    "G04_purchases_per_customer_by_acres_quartile": {
+      "0": 0.747,
+      "1": 1.527,
+      "2": 2.76,
+      "3": 6.795
+    },
+    "G07_ptx_buyer_share_by_acres_quartile": {
+      "0": 0.0543,
+      "1": 0.1417,
+      "2": 0.2997,
+      "3": 0.5928
+    },
+    "G07_ptx_per_owned_unit_by_acres_quartile": {
+      "0": 0.0355,
+      "1": 0.0509,
+      "2": 0.0697,
+      "3": 0.0989
+    },
+    "G07_ptx_per_owned_unit_by_crop": {
+      "corn_soy": 0.0958,
+      "cotton_rice": 0.0731,
+      "livestock_hay": 0.0445,
+      "specialty_fruit_veg": 0.0394,
+      "wheat_small_grains": 0.0917
+    },
+    "G07_units_with_repeat_ptx_share": 0.021005359988410837,
+    "retail_sales": 44333,
+    "retail_usd": 10156092514.59
+  },
+  "syn-interview-s2026-v1a.5-deb3518fe4": {
+    "R1_within_unit_hours_per_year_cv_mean": 0.05367868769289281,
+    "R1_hours_monotone_violations": 0,
+    "R2_visits_per_unit_year_by_age_band": {
+      "(-1, 2]": 0.262,
+      "(2, 5]": 0.337,
+      "(5, 9]": 0.55,
+      "(9, 14]": 0.756,
+      "(14, 40]": 0.83
+    },
+    "R2_corr_visit_rate_with_age": 0.4165532708622441,
+    "R2_repair_share_by_age_band": {
+      "(-1, 2]": 0.156,
+      "(2, 5]": 0.331,
+      "(5, 9]": 0.491,
+      "(9, 14]": 0.61,
+      "(14, 40]": 0.645
+    },
+    "G03_trade_ins": 19741,
+    "G03_trade_in_age_years_p5_p50_p95": [
+      3.1,
+      11.19,
+      18.65
+    ],
+    "G03_share_trade_ins_under_1_year_old": 0.0033939516741806394,
+    "G04_repeat_interval_days_p5_p50_p95": [
+      6.0,
+      116.0,
+      785.0
+    ],
+    "G04_share_of_repeat_intervals_under_90_days": 0.43442478396331785,
+    "G04_same_family_repeat_interval_days_p5_p50_p95": [
+      13.0,
+      223.0,
+      1066.0
+    ],
+    "G04_share_of_same_family_repeats_under_90_days": 0.27922649986785303,
+    "G04_customers_with_no_purchase_share": 0.32826666666666665,
+    "G04_purchases_per_customer_p50_p95_max": [
+      1.0,
+      11.0,
+      81.0
+    ],
+    "G04_purchases_per_customer_by_acres_quartile": {
+      "0": 0.745,
+      "1": 1.534,
+      "2": 2.752,
+      "3": 6.733
+    },
+    "G07_ptx_buyer_share_by_acres_quartile": {
+      "0": 0.0621,
+      "1": 0.1496,
+      "2": 0.2881,
+      "3": 0.5834
+    },
+    "G07_ptx_per_owned_unit_by_acres_quartile": {
+      "0": 0.0386,
+      "1": 0.0536,
+      "2": 0.0665,
+      "3": 0.0966
+    },
+    "G07_ptx_per_owned_unit_by_crop": {
+      "corn_soy": 0.0915,
+      "cotton_rice": 0.0803,
+      "livestock_hay": 0.0438,
+      "specialty_fruit_veg": 0.037,
+      "wheat_small_grains": 0.0899
+    },
+    "G07_units_with_repeat_ptx_share": 0.02098418797103591,
+    "retail_sales": 44098,
+    "retail_usd": 10588223830.92
+  }
+}

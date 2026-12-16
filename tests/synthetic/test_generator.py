@@ -211,9 +211,9 @@ def test_other_seeds_build_and_pass_internal_validation(seed):
     assert t["inventory_movement"]["event_date"].max() <= d(cfg["end_date"])
 
 
-def test_generator_is_1a4_and_crm_is_created_before_outcomes(tables):
+def test_generator_is_1a5_and_crm_is_created_before_outcomes(tables):
     from pipelines.synthetic.generate import GENERATOR_VERSION
-    assert GENERATOR_VERSION == "1a.4"
+    assert GENERATOR_VERSION == "1a.5"
     ev = tables["crm_stage_event"].sort_values(["opportunity_id", "sequence"])
     last = ev.groupby("opportunity_id").tail(1)
     mix = last.stage.value_counts(normalize=True)

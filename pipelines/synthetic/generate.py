@@ -27,7 +27,7 @@ import pyarrow.parquet as pq
 
 from pipelines.synthetic import inventory, validation
 
-GENERATOR_VERSION = "1a.4"
+GENERATOR_VERSION = "1a.5"
 # default synthetic macro path (knots: months from history start). Overridable in configuration (G-14).
 MACRO_RATE_KNOTS = {"t": [-3, 0, 18, 31, 48, 72], "v": [0.1, 0.1, 5.3, 5.3, 3.6, 3.4]}
 MACRO_CROP_KNOTS = {"t": [-3, 6, 24, 36, 72], "v": [1.05, 1.35, 1.0, 0.92, 0.95]}
@@ -119,7 +119,7 @@ def build(cfg: dict) -> dict:
     """Return {table_name: DataFrame}; dates as int days, money as int cents."""
     START, END = day(cfg["start_date"]), day(cfg["end_date"])
     streams = ["geo", "product", "customer", "fleet", "macro", "demand", "supply", "sales",
-               "crm", "service", "parts", "upgrade", "target", "transfer"]
+               "crm", "service", "parts", "upgrade", "target", "transfer", "behavior"]
     R = dict(zip(streams, (np.random.default_rng(s) for s in np.random.SeedSequence(cfg["seed"]).spawn(len(streams)))))
     esc = lambda d: (1 + cfg["annual_price_escalation"]) ** (years_of(d) - 2022)  # noqa: E731
 
@@ -207,7 +207,8 @@ def build(cfg: dict) -> dict:
     is_new = g.random(C) < cfg["new_customer_fraction"]
     c_reg = np.where(is_new, g.integers(START, END - 180, C), g.integers(day("1985-01-01"), day("2015-12-31"), C))
     BIG = END + 10_000
-    churn = g.random(C) < cfg["churn_fraction"]
+    _m = (np.median(c_acres) / c_acres) ** cfg["churn_acres_exponent"]
+    churn = g.random(C) < np.clip(cfg["churn_fraction"] * _m / _m.mean(), 0, 0.6)   # smaller farms churn more (G-04)
     c_churn = np.where(churn, np.maximum(c_reg, START) + g.integers(90, 1500, C), BIG)
     c_react = np.where(churn & (g.random(C) < cfg["reactivation_fraction"]), c_churn + g.integers(180, 540, C), BIG)
     c_react = np.where(churn, c_react, BIG)
@@ -245,6 +246,28 @@ def build(cfg: dict) -> dict:
             u = new_unit(p, "legacy_fleet", mfg)
             own.append([u, c, start, -1, "legacy_opening"])
             cust_owned[c].append(len(own) - 1)
+
+    # purchase-cycle and replacement state (G-03, G-04): oldest owned unit per family, last purchase day, buying frailty
+    Gb = R["behavior"]
+    frailty = Gb.gamma(cfg["purchase_frailty_shape"], 1 / cfg["purchase_frailty_shape"], C)   # persistent customer buying propensity, mean 1
+    last_buy = np.full(C, -100_000)
+    cust_old = np.full((C, F), -1)   # manufacture day of the oldest owned unit of each family, -1 = none
+
+    def refresh_old(c):
+        cust_old[c] = -1
+        for o_ in cust_owned[c]:
+            f_ = fam_idx[U_prod[own[o_][0]]]
+            m_ = U_mfg[own[o_][0]]
+            if cust_old[c, f_] < 0 or m_ < cust_old[c, f_]:
+                cust_old[c, f_] = m_
+
+    for c in range(C):
+        if cust_owned[c]:
+            refresh_old(c)
+
+    def replace_hazard(age_y):
+        """Relative propensity to buy another unit of a family: low with none or a young unit, rising as the oldest ages."""
+        return 0.25 + 1.75 / (1 + np.exp(-(age_y - cfg["replacement_midpoint_years"]) / cfg["replacement_scale_years"]))
 
     # --- macro scenario (synthetic, monthly)
     g = R["macro"]
@@ -320,6 +343,8 @@ def build(cfg: dict) -> dict:
     sales, opps, stages = [], [], []   # sales: (unit, dealer, cust, day, retail, discount, finance, opp)
     gs, gc = R["sales"], R["crm"]
     fill = {int(k): v for k, v in cfg["supply_fill_rate_by_year"].items()}
+    # annual allocation per product family = fill rate x demand headroom x that year's expected demand (G-23)
+    alloc = {int(y): [float(lam[w_year == y][:, :, f].sum() * cfg["allocation_headroom"] * fill[int(y)]) for f in range(F)] for y in np.unique(w_year)}
     adj_p = cfg["adjustment_rate_per_unit_year"] / 52
     n_transfer = n_adjust = 0
     gt = R["transfer"]
@@ -347,7 +372,10 @@ def build(cfg: dict) -> dict:
         pool = pool[active(pool, t)]
         if len(pool) == 0:
             return None
-        w = c_acres[pool] * c_aff[pool, f]
+        old = cust_old[pool, f]
+        hz = np.where(old < 0, cfg["no_unit_propensity"], replace_hazard((t - old) / 365.25))
+        cycle = 0.03 + 0.97 * np.clip((t - last_buy[pool]) / cfg["purchase_refractory_days"], 0, 1)   # recent buyers rarely buy again
+        w = c_acres[pool] ** cfg["customer_weight_acres_exponent"] * c_aff[pool, f] * hz * cycle * frailty[pool]
         return int(gs.choice(pool, p=w / w.sum()))
 
     # --- CRM first: opportunities are created going forward, with outcomes unknown at creation (generator 1a.3).
@@ -478,14 +506,18 @@ def build(cfg: dict) -> dict:
             sold_hist[w, d, f] += 1
             sales.append((u, d, c, t, price - disc, disc, fin, link))
             moves.append((u, t, "retail", d, None, ("RS", len(sales) - 1)))
-            # optional trade-in of the customer's oldest active same-family unit (leaves the dataset)
+            # trade-in of the customer's oldest same-family unit: likelihood rises with its age (G-03); leaves the dataset
             same = [o for o in cust_owned[c] if fam_idx[U_prod[own[o][0]]] == f and own[o][2] < t]
-            if same and gs.random() < cfg["trade_in_probability"]:
-                o = min(same, key=lambda o: own[o][2])
-                own[o][3] = t
-                cust_owned[c].remove(o)
+            if same:
+                o = min(same, key=lambda o: U_mfg[own[o][0]])
+                age_o = (t - U_mfg[own[o][0]]) / 365.25
+                if gs.random() < min(0.9, cfg["trade_in_probability"] * (0.03 + (age_o / 6.0) ** 1.5)):
+                    own[o][3] = t
+                    cust_owned[c].remove(o)
             own.append([u, c, t, -1, "new_retail"])
             cust_owned[c].append(len(own) - 1)
+            last_buy[c] = t
+            refresh_old(c)
         # replenishment orders (planning view, capacity and supply constrained)
         need = np.ceil(planned_8wk(w) * d_cover[:, None] - np.array([[len(stock[d, f]) for f in range(F)] for d in range(D)]))
         need = np.where(carried, np.maximum(need, 0), 0)
@@ -493,9 +525,15 @@ def build(cfg: dict) -> dict:
         room = np.maximum(capacity - pos, 0)
         over = need.sum(1) > room
         need[over] = np.floor(need[over] * (room[over] / need[over].sum(1))[:, None])
-        filled = g.binomial(need.astype(int), fill[int(w_year[w])])
-        for d, f in zip(*np.nonzero(filled)):
+        filled = g.binomial(need.astype(int), cfg["supply_base_fill"])
+        yr = int(w_year[w])
+        order = [(d, f) for d, f in zip(*np.nonzero(filled))]
+        g.shuffle(order)
+        for d, f in order:
             for _ in range(filled[d, f]):
+                if alloc[yr][f] <= 0:    # the family's annual allocation is exhausted: later orders are not filled
+                    break
+                alloc[yr][f] -= 1
                 shipped = ws + int(g.integers(7, 35))
                 rcv = shipped + int(g.integers(2, 10))
                 if rcv > END:
@@ -552,13 +590,29 @@ def build(cfg: dict) -> dict:
         return rep[keep], t[keep]
 
     g = R["service"]
-    rep, t = events_in_windows(g, np.arange(len(o)), cfg["service_visits_per_unit_year"] * SERVICE_SEASON.max(), SERVICE_SEASON)
+    age_mult = lambda a: (0.5 + 0.15 * np.minimum(a, 12.0)) / 1.4   # service hazard relative to a mid-life unit (R2)
+    rep, t = events_in_windows(g, np.arange(len(o)), cfg["service_visits_per_unit_year"] * SERVICE_SEASON.max() * age_mult(12.0), SERVICE_SEASON)
     age_y = (t - o_mfg[rep]) / 365.25
-    stype = g.choice(SERVICE_TYPES, len(rep), p=[0.5, 0.3, 0.12, 0.08])
+    keep = g.random(len(rep)) < age_mult(age_y) / age_mult(12.0)       # thin to the age-dependent hazard; draws stay independent
+    rep, t, age_y = rep[keep], t[keep], age_y[keep]
+    p_rep = np.clip(0.12 + 0.035 * age_y, 0.12, 0.55)                  # repairs become a larger share as units age
+    u_ = g.random(len(rep))
+    stype = np.where(u_ < p_rep, "repair", np.where(u_ < p_rep + 0.5 * (1 - p_rep), "scheduled_maintenance",
+                     np.where(u_ < p_rep + 0.8 * (1 - p_rep), "inspection", "warranty")))
     stype = np.where((stype == "warranty") & (age_y > 3), "repair", stype)
     hours_rate = np.array([FAMILIES[f][4] or 0 for f in FAM], float)[o_fam[rep]]
-    unit_usage = g.uniform(0.7, 1.3, len(equipment_unit))  # one persistent usage intensity per unit (C0.2)
-    hours = np.round(hours_rate * age_y * unit_usage[o["unit_id"].to_numpy()[rep]])
+    # engine hours: cumulative usage over the unit's life. Each unit has a persistent intensity and each year its own
+    # variation; use declines slowly with age. Cumulative hours never decrease (C0.1).
+    Gu = R["behavior"]
+    n_units = len(equipment_unit)
+    yrs = 30
+    unit_usage = Gu.uniform(0.7, 1.3, n_units)
+    yearly = np.exp(Gu.normal(0, cfg["usage_year_sigma"], (n_units, yrs))) * (1 - cfg["usage_age_decay"]) ** np.arange(yrs)
+    cum = np.concatenate([np.zeros((n_units, 1)), np.cumsum(yearly, axis=1)], axis=1)
+    uid = o["unit_id"].to_numpy()[rep]
+    k = np.minimum(np.floor(age_y).astype(int), yrs - 1)
+    cum_age = cum[uid, k] + (age_y - k) * yearly[uid, k]
+    hours = np.round(hours_rate * unit_usage[uid] * cum_age)
     service_record = pd.DataFrame({
         "unit_id": o["unit_id"].to_numpy()[rep], "customer_id": o_cust[rep], "dealer_id": c_dealer[o_cust[rep]],
         "service_date": t, "engine_hours": pd.array(np.where(hours_rate > 0, hours, np.nan)).astype("Int64"),
@@ -597,15 +651,24 @@ def build(cfg: dict) -> dict:
     compat = product_compatibility[product_compatibility["status"] == "compatible"].groupby("base_product_id")["upgrade_product_id"].apply(list).to_dict()
     o_prod = equipment_unit["product_id"].to_numpy()[o["unit_id"]]
     up = []
-    for i in np.flatnonzero(g.poisson(cfg["upgrade_purchases_per_unit_year"] * o_years) > 0):
+    mid_age = ((o_lo + o_hi) / 2 - o_mfg) / 365.25
+    crop_mult = np.array(cfg["ptx_crop_multiplier"])[c_crop[o_cust]]
+    mult = np.clip((c_acres[o_cust] / np.median(c_acres)) ** cfg["ptx_acres_exponent"], 0.4, 2.5) * crop_mult * np.exp(-((mid_age - 3.0) / 5.0) ** 2 / 2 + 0.3)
+    mult = mult / mult.mean()
+    n_up = g.poisson(cfg["upgrade_purchases_per_unit_year"] * o_years * mult)
+    for i in np.flatnonzero(n_up > 0):
         opts = compat.get(int(o_prod[i]))
         if not opts:
             continue
-        ug = int(g.choice(opts))
-        ut = int(o_lo[i] + g.integers(0, o_hi[i] - o_lo[i] + 1))
-        if active(o_cust[i], ut):
-            up.append((o_cust[i], c_dealer[o_cust[i]], int(o["unit_id"].iloc[i]), ug, ut,
-                       int(round(list_cents[ug] * esc(ut) * g.uniform(0.88, 1.0)))))
+        chosen = g.permutation(opts)
+        for j in range(min(int(n_up[i]), len(chosen))):
+            if j > 0 and g.random() > cfg["ptx_repeat_probability"]:   # a unit that already has PTx is less likely to take more
+                continue
+            ug = int(chosen[j])
+            ut = int(o_lo[i] + g.integers(0, o_hi[i] - o_lo[i] + 1))
+            if active(o_cust[i], ut):
+                up.append((o_cust[i], c_dealer[o_cust[i]], int(o["unit_id"].iloc[i]), ug, ut,
+                           int(round(list_cents[ug] * esc(ut) * g.uniform(0.88, 1.0)))))
     upgrade_purchase = pd.DataFrame(up, columns=["customer_id", "dealer_id", "unit_id", "upgrade_product_id", "purchase_date", "net_usd"])
     upgrade_purchase = upgrade_purchase.sort_values(["purchase_date", "unit_id"], kind="stable").reset_index(drop=True)
 
