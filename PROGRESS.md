@@ -157,3 +157,13 @@ Configuration only. **P0.1 is not started, and no application feature is complet
 - **Tests:** 236 passed, 4 skipped (public data absent in this worktree). Against the RAG worktree's downloaded data: 4 market tests pass; the document-count test fails (27 documents, test allows 15 to 25). That is open on Agent 2's branch.
 - Validator 208/0 and reconciliation pass on the active snapshot's build. Report: `docs/sessions/2026-12-15_integration-lead_docs-data-quality-audit_pr13-merge-review.md`.
 
+## 2026-12-15 — Independent generator 1a.4 readiness gate (integration lead)
+**Publication decision: not approved.** Candidate commit `532f7fd` is structurally reproducible but does not satisfy the mandatory data-readiness gaps.
+
+- Clean worktree: 242 tests passed, 4 skipped.
+- Three independent interview builds pass 208 validator checks with 0 failures and reconcile successfully.
+- Seed 42: 2,061,960 rows, 15.759 MB; seed 7: 2,088,600 rows, 15.742 MB; seed 2026: 2,068,191 rows, 15.764 MB.
+- Independent temporal suites: 48 passed; targeted audit/reconciliation suite: 21 passed.
+- Robustness dev builds S1, S2, S3 and S8 pass structural validator and reconciliation checks.
+- Remaining blockers: G-01, G-03, G-04, G-06, G-07, G-09, G-15, G-17 and G-23; CRM expected-close revisions and quoted/purchased product remain missing.
+

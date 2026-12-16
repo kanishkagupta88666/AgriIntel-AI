@@ -1,6 +1,14 @@
 # Changelog
 Maintained by the integration lead on `main` (see CLAUDE.md, Parallel ownership).
 
+## 2026-12-15 (independent generator 1a.4 readiness gate)
+### Blocked
+- Publication of generator 1a.4 remains blocked by open G-01, G-03, G-04, G-06, G-07, G-09, G-15, G-17 and G-23 requirements, plus missing expected-close revisions and original-quoted-product history.
+
+### Verified
+- Independent seed 42/7/2026 interview builds pass 208 validator checks and reconciliation; targeted audit and temporal suites pass.
+- Raw macro storage is separated from strict historical visibility by `validation.leakage.truncate()`.
+
 ## 2026-12-15 (data-quality remediation, lead)
 ### Fixed
 - G-10: synthetic macro values reach historical features only after their month ends and never after history end; unclassified tables are refused by `truncate()`.
