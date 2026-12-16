@@ -46,6 +46,8 @@ def measures(d: Path) -> dict:
     dl = pd.read_parquet(d / "dealer.parquet")
     snap = pd.read_parquet(d / "inventory_snapshot.parquet", columns=["snapshot_date", "unit_id"])
     mc = pd.read_parquet(d / "synthetic_macro_scenario.parquet")
+    fo = pd.read_parquet(d / "financing_offer.parquet")
+    fo = fo[(fo.status == "accepted") & (pd.to_datetime(fo.effective_on).dt.year == 2025)]
     return {"retail_units_by_year": {int(k): int(v) for k, v in rs.groupby("y").size().items()},
             "retail_usd_by_year": {int(k): float(v) for k, v in rs.groupby("y").retail_usd.sum().items()},
             "wholesale_units_by_year": {int(k): int(v) for k, v in ws.groupby(pd.to_datetime(ws.received_on).dt.year).size().items()},
@@ -53,6 +55,7 @@ def measures(d: Path) -> dict:
             "opportunities_won_share": float((last.stage == "won").mean()), "opportunities": int(len(opp)),
             "units_on_hand_mean_2025": float(snap[pd.to_datetime(snap.snapshot_date).dt.year == 2025].groupby("snapshot_date").size().mean()),
             "dealer_families_with_target": int(tg.groupby(["dealer_id", "product_family"]).ngroups), "dealers": int(len(dl)),
+            "accepted_offer_rate_2025_mean": float(fo.annual_rate_pct.mean()),
             "rate_2025_mean": float(mc[(mc.series_id == "synthetic_interest_rate_pct") & (pd.to_datetime(mc.month).dt.year == 2025)].value.mean()),
             "crop_idx_2025_mean": float(mc[(mc.series_id == "synthetic_crop_price_index") & (pd.to_datetime(mc.month).dt.year == 2025)].value.mean())}
 
@@ -87,6 +90,7 @@ def main(work: Path, out: Path):
         r["vs_base"] = None if name.startswith("S7") else {"retail_units_2025_pct": pct(m["retail_units_by_year"][2025], base["retail_units_by_year"][2025]),
                         "retail_units_2026_pct": pct(m["retail_units_by_year"][2026], base["retail_units_by_year"][2026]),
                         "wholesale_units_2025_pct": pct(m["wholesale_units_by_year"][2025], base["wholesale_units_by_year"][2025]),
+                        "accepted_offer_rate_2025_points": round(m["accepted_offer_rate_2025_mean"] - base["accepted_offer_rate_2025_mean"], 2),
                         "finance_share_2025_points": round((m["finance_share_by_year"][2025] - base["finance_share_by_year"][2025]) * 100, 1),
                         "units_on_hand_2025_pct": pct(m["units_on_hand_mean_2025"], base["units_on_hand_mean_2025"])}
     # S7: can a trivial, transparent rule find the injected dealer-months? (no model; this checks the labels are findable)
@@ -101,8 +105,20 @@ def main(work: Path, out: Path):
     tp = len(truth & flagged)
     res["S7_injected_anomalies"]["rule_check"] = {"injected": len(truth), "flagged_total": len(flagged), "injected_found": tp,
                                                    "recall": tp / len(truth), "precision": tp / max(len(flagged), 1), "rule": "rolling 12-month median/std z-score > 3.5"}
+    c = copy.deepcopy(base_cfg); c["new_product_launches"] = 12
+    d6, val6 = build(c, work, "S6_new_product")
+    p6 = pd.read_parquet(d6 / "product.parquet"); eu = pd.read_parquet(d6 / "equipment_unit.parquet"); ws6 = pd.read_parquet(d6 / "wholesale_shipment.parquet")
+    op6 = pd.read_parquet(d6 / "crm_opportunity.parquet"); rs6 = pd.read_parquet(d6 / "retail_sale.parquet")
+    new = p6[pd.to_datetime(p6.launched_on) > pd.Timestamp("2022-01-01")]
+    shp = ws6.merge(eu[["unit_id", "product_id"]], on="unit_id").merge(new[["product_id", "launched_on"]], on="product_id")
+    sold = rs6.merge(eu[["unit_id", "product_id"]], on="unit_id").merge(new[["product_id", "launched_on"]], on="product_id")
+    first90 = sold[(pd.to_datetime(sold.sale_date) - pd.to_datetime(sold.launched_on)).dt.days <= 90]
+    res["S6_new_product"] = {"validation": val6, "measures": measures(d6), "launches": int(len(new)),
+                             "shipped_before_launch": int((pd.to_datetime(shp.shipped_on) < pd.to_datetime(shp.launched_on)).sum()),
+                             "quoted_before_launch": int((pd.to_datetime(op6.merge(new, left_on="quoted_product_id", right_on="product_id").created_on) < pd.to_datetime(op6.merge(new, left_on="quoted_product_id", right_on="product_id").launched_on)).sum()),
+                             "units_sold_of_new_products": int(len(sold)), "units_sold_first_90_days": int(len(first90)),
+                             "launch_dates": sorted(str(x) for x in new.launched_on), "vs_base": None}
     res["S5_missing_public_observations"] = {"status": "BLOCKED", "reason": "consumers (metric service, MCP, UI) must handle removed public rows; the generator has no public data to remove"}
-    res["S6_new_product"] = {"status": "BLOCKED", "reason": "needs product.launched_on (G-15), a lead-owned schema change"}
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(res, indent=2, default=str))
     for k, v in res.items():
