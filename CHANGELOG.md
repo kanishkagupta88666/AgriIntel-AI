@@ -1,6 +1,11 @@
 # Changelog
 Maintained by the integration lead on `main` (see CLAUDE.md, Parallel ownership).
 
+## 2026-12-16 (data-contract-v2 strict readiness)
+### Added
+- Strict `--strict-v2` validation requiring all mandatory G-01, G-05, G-06, G-09, G-15 and G-17 tables and capability fields.
+- Private GitHub Release download helper and synthetic-bundle verification tests.
+
 ## 2026-12-16 (schema v2 handoff)
 ### Added
 - Optional, backward-compatible schema contracts for CRM activity, close-estimate revisions, quoted/purchased product separation, financing offers and executed terms, synthetic costs, allocation windows and dealer fulfillment, and product launch dates.

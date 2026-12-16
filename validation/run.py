@@ -35,6 +35,9 @@ def main(argv=None) -> int:
     ap.add_argument("--age-basis", choices=["dealer", "original"])
     ap.add_argument("--max-same-day-transfer-share", type=float, default=MAX_SAME_DAY_TRANSFER_SALES,
                     help="simulation-quality limit (C0.3); deliberately not read from the manifest")
+    ap.add_argument("--schema-version", choices=["v1", "data-contract-v2"], default=None)
+    ap.add_argument("--strict-v2", action="store_true",
+                    help="require every mandatory data-contract-v2 table and populated capability field")
     a = ap.parse_args(argv)
 
     manifest_path = a.data_dir / "manifest.json"
@@ -42,12 +45,16 @@ def main(argv=None) -> int:
     t0 = time.perf_counter()
     tables = load_tables(a.data_dir)
     load_s = time.perf_counter() - t0
+    declared_schema = a.schema_version or manifest.get("schema_version")
+    strict_v2 = a.strict_v2 or declared_schema == "data-contract-v2"
     results = run_all(tables,
                       a.history_start or manifest.get("history_start", HISTORY_START),
                       a.history_end or manifest.get("history_end", HISTORY_END),
                       a.age_basis or manifest.get("inventory_age_basis"),
                       manifest.get("forecast_horizon_months", FORECAST_HORIZON_MONTHS),
-                      a.max_same_day_transfer_share)
+                      a.max_same_day_transfer_share,
+                      strict_v2=strict_v2,
+                      manifest_schema_version=declared_schema)
     elapsed = time.perf_counter() - t0
     fails = failed(results)
     report = {

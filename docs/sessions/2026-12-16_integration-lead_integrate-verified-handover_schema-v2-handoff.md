@@ -28,6 +28,7 @@ Canonical definitions are in [DATA_SCHEMA_V2.md](../DATA_SCHEMA_V2.md).
 ## Verification
 
 - Targeted contract suite: 82 passed.
+- Strict-v2 and release mechanism suite: 36 passed.
 - Validator independence check: no pipeline imports from independent validation.
 - No dataset or bulk artifact was activated or uploaded.
 
