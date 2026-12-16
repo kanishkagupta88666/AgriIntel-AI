@@ -191,6 +191,7 @@ def check_date_ranges(t: dict, start=HISTORY_START, end=HISTORY_END,
         ("crm_opportunity", "created_on", start, end), ("crm_stage_event", "event_date", start, end),
         ("service_record", "service_date", start, end),
         ("parts_transaction", "transaction_date", start, end),
+        ("upgrade_purchase", "purchase_date", start, end),
         ("sales_target", "month", start, target_end), ("sales_target", "planned_on", None, end),
     ]
     results = []
@@ -293,6 +294,20 @@ def check_lifecycle(t: dict) -> list[CheckResult]:
     results.append(_res("lifecycle.parts_within_ownership",
                         _covered(parts, "transaction_date", "parts_id"),
                         "unit-linked parts outside an ownership interval of that customer and unit"))
+
+    if "upgrade_purchase" in t:
+        up = t["upgrade_purchase"]
+        results.append(_res("lifecycle.upgrade_within_ownership",
+                            _covered(up, "purchase_date", "upgrade_id"),
+                            "upgrade bought outside an ownership interval of that customer and unit"))
+        if "product_compatibility" in t:
+            cmp_ = t["product_compatibility"]
+            ok = cmp_[cmp_.status == "compatible"][["base_product_id", "upgrade_product_id"]]
+            j = up.merge(t["equipment_unit"][["unit_id", "product_id"]], on="unit_id", how="left")
+            j = j.merge(ok, left_on=["product_id", "upgrade_product_id"],
+                        right_on=["base_product_id", "upgrade_product_id"], how="left", indicator=True)
+            results.append(_res("lifecycle.upgrade_compatible", j[j._merge == "left_only"],
+                                "upgrade not recorded as compatible with the unit's product"))
 
     h = svc.dropna(subset=["engine_hours"]).sort_values(["unit_id", "service_date", "service_id"],
                                                          kind="mergesort").copy()

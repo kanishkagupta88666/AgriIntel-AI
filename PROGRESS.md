@@ -101,6 +101,37 @@ Configuration only. **P0.1 is not started, and no application feature is complet
 - **Agent 3:** app shell verified in a browser. **Not mergeable** until the decision store requires a feasibility recheck after a modification.
 - **Decision for the project lead:** keep `gemini-3.8-flash` as the default, or switch to `gemini-3.6-flash` while 3.8 is unavailable.
 
+## 2026-12-15 — Data-quality and answerability audit (integration lead, `docs/data-quality-audit`)
+**Initial audit done; no generator, validator threshold or agent file changed.** Details: `docs/sessions/2026-12-15_integration-lead_docs-data-quality-audit_dataset-quality.md`.
+
+- **Validation:** the unchanged validator passes dev seeds 42, 7 and 2026 and an interview seed-42 build the lead generated in scratch (1,717,914 rows, 13.75 MB, 8.6 s, 790 MB peak; 189 pass, 0 fail). The interview build is **not published**.
+- **Missingness:** no unplanned nulls, empty strings, duplicate keys or orphans; every null is a documented state. Missing-data policies defined per field.
+- **Realism:** demand and targets are stochastic; engine hours, service frequency, replacement, PTx uptake and financing are deterministic or not driven by the factors the capabilities need.
+- **Target-miss shift** (train 70–82%, test 45–57%) is caused by the scripted macro path and the backward-looking target rule; it persists on every build. Not to be tuned away.
+- **Public data:** 96% of market rows lack release dates; no Deere or CNH documents; undated documents stay retrievable at every as-of date on the RAG branch.
+- **Coverage:** 136 questions: 66 data-ready, 33 ready with a limitation, 21 blocked by data gaps, 16 must abstain. None answerable in the app yet.
+- **Tests:** 174 passed, 4 skipped after rebasing on `main` at `99461f8` (3 new audit tests).
+
+**Open**
+1. Hand the extension tasks to each agent at its next session boundary (launch plan).
+2. Lead: G-10 macro truncation, G-16 evidence-state contract, V-01 to V-03.
+3. Decide G-21 (growth-opportunity MCP tool) in an ADR.
+
+## 2026-12-15 — Data-quality remediation (integration lead, `docs/data-quality-audit`, PR #13)
+**Approved audit pushed as PR #13; lead remediation added to it. Nothing merged by this session.** Details: `docs/sessions/2026-12-15_integration-lead_docs-data-quality-audit_remediation.md`.
+
+- **G-10 fixed:** future synthetic macro values cannot enter historical features; every table has an availability rule. No model or feature reads the macro table yet.
+- **G-22 found and fixed:** the validator never loaded upgrades or the macro table. Now 208 checks; all six builds pass.
+- **Interview scale:** seeds 42, 7 and 2026 validated (208/0) and reconciled (wholesale split, units, ledger, snapshots, ownership). After `main` merged PR #14, the published warehouse was compared read-only with the lead's seed-42 build: equal in all 19 tables (representation differences only). Published models use no macro or market feature.
+- **G-16 contract:** missing, scenario and stale states; existing evidence IDs unchanged; Product and RAG branch tests unchanged with it.
+- **ADR 0004** resolves G-21. **Scenario S3** run: passes; found G-23 (supply setting delays rather than limits supply). Seven scenarios blocked, with owners.
+- **Tests:** 203 passed, 4 skipped.
+
+**Open**
+1. Review and merge PR #13 (coordinate with the other lead session's merges).
+2. Hand tasks A1-DQ1 to A3-DQ3 to the agents at their next session boundary.
+3. Project lead: FRED and NASS API keys if Agent 2 needs them for release dates and regional series.
+
 ## 2026-12-15 — Interview snapshot integrated (integration lead, main)
 - Agent 1's `79c860c` merged. `active.json` now points to `syn-interview-s42-v1a.2-00e438b8bd`: 1,717,914 rows, 120 dealers, 15,000 customers, 29.6 MB.
 - **Lead verification:** regenerated interview seeds 42, 7 and 2026, each in about 6 s with about 840 MB peak memory. The unchanged validator exits 0 on each (189 pass, 0 fail, 2 skip), and the published warehouse equals the seed-42 rebuild in every row.
@@ -129,4 +160,9 @@ One lead now covers both earlier lead sessions. Details: `docs/sessions/2026-12-
 - **Defect on main** (Data and ML, A1-DQ0): `import services.predictions` alone raises a circular `ImportError`.
 - **Open on the RAG branch:** its manifest lists 27 documents; main's test allows 15 to 25.
 - `AGENTS.md`, `.github/copilot-instructions.md`; Playwright added to dev dependencies.
+
+## 2026-12-15 — PR #13 brought up to date with main (integration lead)
+- Merged `main` at `613e7d7` into `docs/data-quality-audit` (no history rewritten). Documentation conflicts were resolved keeping both sides; this branch's insight IDs were renumbered (I-08 to I-13, T-16 to T-21) because PR #15 had used I-07, T-14 and T-15.
+- **Tests:** 236 passed, 4 skipped (public data absent in this worktree). Against the RAG worktree's downloaded data: 4 market tests pass; the document-count test fails (27 documents, test allows 15 to 25). That is open on Agent 2's branch.
+- Validator 208/0 and reconciliation pass on the active snapshot's build. Report: `docs/sessions/2026-12-15_integration-lead_docs-data-quality-audit_pr13-merge-review.md`.
 

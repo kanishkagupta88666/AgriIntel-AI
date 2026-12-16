@@ -8,14 +8,15 @@
 
 `ML` · `Hybrid RAG` · `MCP` · `LangGraph` · `SQL` · `Interactive Visualization` · `Scheduled Intelligence` · `Human-in-the-Loop`
 
-> **Project status (2026-12-13):** the architecture is confirmed and the foundations are merged to `main`: a synthetic data generator, an independent validator, a public document corpus, shared typed contracts and one verified dependency set. **This is a development baseline. It is not validated or release-ready: the synthetic dataset fails independent validation.** There is no warehouse, trained model, search index, MCP server, agent workflow, dashboard or Slack integration yet. Three development sessions are ready to start. This README defines the full agreed system (revision 2, 2026-12-05), and all of it is mandatory; targets below are not results. See [Implementation status](#implementation-status-2026-12-13) and the [traceability matrix](docs/TRACEABILITY.md).
+> **Project status (2026-12-13):** the architecture is confirmed and the foundations are merged to `main`: a synthetic data generator, an independent validator, a public document corpus, shared typed contracts and one verified dependency set. **This is a development baseline, not release-ready.** Since 2026-12-15 the dev dataset passes independent validation on three seeds; an initial [data-quality and answerability audit](docs/DATA_QUALITY_AUDIT.md) lists the realism gaps that remain. There is no warehouse, trained model, search index, MCP server, agent workflow, dashboard or Slack integration yet. Three development sessions are ready to start. This README defines the full agreed system (revision 2, 2026-12-05), and all of it is mandatory; targets below are not results. See [Implementation status](#implementation-status-2026-12-13) and the [traceability matrix](docs/TRACEABILITY.md).
 
 ### Implementation status (2026-12-13)
 
 | Capability | Status | Evidence |
 | --- | --- | --- |
-| Synthetic data generator, dev scale | Implemented and verified: build `syn-dev-s42-v1a.2-7ed5833cc9` passes the independent validator (189 pass, 0 fail) on seeds 42, 7 and 2026. Transfers rebalance stock with a holding period, `days_at_dealer` exists, engine hours rise per unit, targets reach January 2027 | `pipelines/synthetic/`; 148 tests, see Session 1 report. The strict `xfail` on engine hours now reports XPASS; the lead removes the marker |
-| Synthetic data, interview scale | Implemented and verified: build `syn-interview-s42-v1a.2-00e438b8bd`, 1,717,914 rows, 13.75 MB Parquet, validator 189 pass and 0 fail (seeds 42, 7 and 2026); published as the active snapshot 2026-12-15 | `pipelines/synthetic/`, `artifacts/validation/syn-interview-s42-v1a.2-00e438b8bd.json` |
+| Synthetic data generator, dev scale | Implemented and verified: build `syn-dev-s42-v1a.2-7ed5833cc9` passes the independent validator (189 pass, 0 fail) on seeds 42, 7 and 2026; 208 pass, 0 fail after the validator added upgrade and macro-table checks (G-22). Transfers rebalance stock with a holding period, `days_at_dealer` exists, engine hours rise per unit, targets reach January 2027 | `pipelines/synthetic/`; 148 tests, see Session 1 report. The strict `xfail` on engine hours now reports XPASS; the lead removes the marker |
+| Synthetic data, interview scale | Implemented and verified: build `syn-interview-s42-v1a.2-00e438b8bd`, 1,717,914 rows, 13.75 MB Parquet, published as the active snapshot 2026-12-15. Seeds 42, 7 and 2026 pass the independent validator (189 checks at publication; 208 after G-22) and every financial, ownership and ledger reconciliation (`validation/reconcile.py`) | `pipelines/synthetic/`, `artifacts/validation/syn-interview-s42-v1a.2-00e438b8bd.json`, [audit](docs/DATA_QUALITY_AUDIT.md) section 4 |
+| Data quality, realism and question coverage | Initial audit: inventory, missingness, realism, target-miss cause, 21 data gaps with owners, 136 commercial questions with answerability status. No question is answerable in the app yet | [DATA_QUALITY_AUDIT.md](docs/DATA_QUALITY_AUDIT.md), [DATA_QUESTION_COVERAGE.md](docs/DATA_QUESTION_COVERAGE.md), `validation/dataset_audit.py` |
 | Independent data validator and leakage checks | Validator implemented, verified on fixtures and run on the dev data. Leakage checks verified on fixtures only | `validation/`; 106 tests |
 | Shared typed contracts, dependencies, gate skill | Implemented and verified | `contracts/`, `requirements.lock`; 18 tests |
 | Public market data and document corpus | Implemented and verified: 2,794 observations, 21 documents, checksums match | `pipelines/public_data/`; 6/6 tests where the files are present |
@@ -368,6 +369,7 @@ The other tables are territories (5), dealer brands (27), product compatibility 
 - **ML time splits:** defined in code (`validation/leakage.py`), not applied to any feature table yet.
 - **Validation:** passed. `python -m validation.run` exits 0 with 189 pass, 0 fail, 0 warn and 2 skip (the optional public `market_observation` table is not part of this build). Same result for dev builds with seeds 7 and 2026. Report: `artifacts/validation/syn-dev-s42-v1a.2-7ed5833cc9.json`.
 - **Snapshots:** one published, `syn-dev-s42-v1a.2-7ed5833cc9` at `$AGRIINTEL_DATA_ROOT/gold/` (read-only files, `active.json` pointer; model and index IDs null until those exist). Row counts of all 19 tables match the Parquet files. Wholesale revenue excluding the 321 historical receipts is $1,446,324,363.21. Publishing: 1.3 s, 120 MB peak in the publisher process (279 MB including the validator subprocess). Rules: [C1 and C2](docs/INTERFACE_CONTRACTS.md).
+- **Quality audit (2026-12-15, integration lead):** no unplanned nulls, empty strings, duplicate keys or orphans; every null is a documented state. Demand, sales and targets are stochastic, but engine hours are exactly linear in age, service ignores equipment age, replacement and PTx uptake are not fleet-driven and financing depends only on the synthetic rate. The 3-month target-miss shift (train 77%, test 45% on seed 42) is caused by the scripted macro path and the backward-looking target rule. Details, missing-data policies and gaps G-01 to G-21: [DATA_QUALITY_AUDIT.md](docs/DATA_QUALITY_AUDIT.md).
 
 **Interview profile (2026-12-15).** Build `syn-interview-s42-v1a.2-00e438b8bd`, 120 dealers, **1,717,914 rows in 19 tables, 13,750,462 bytes of Parquet**; generation 5.2 s including validation and write, peak 798 MB RSS in the generator (837 MB maximum resident size for the command). Same generator and `config/generation/interview.json` as dev, only larger. Rows: dealers 120, customers 15,000, products 158, equipment units 88,952, shipments 45,539 (1,961 historical receipts), retail sales 44,186, inventory movements 93,384, weekly snapshots 470,359, opportunities 71,752, stage events 261,396, service records 141,934, parts lines 345,906, upgrade purchases 7,245, targets 42,822 (to 2027-01), macro scenario 150. Weekly snapshots are 39% of the 1,200,000 planning figure because simulated stock turns about 4.9 times a year; no rows were padded. Physical partitions: none, one Parquet file and one row group per table; the largest file is 4.2 MB (parts).
 
@@ -851,7 +853,11 @@ Measured on 2026-12-13 (Apple M4, 16 GB, Python 3.11.15). Details: [audit](docs/
 | Same suite where the files are present | 175 passed, **0 skipped** |
 | Actual generated row counts and historical coverage | Dev: 276,683 rows (interview: 1,717,914 rows, same period), 2022-01-01 to 2026-10-31 (targets to 2027-01-01). Build `syn-dev-s42-v1a.2-7ed5833cc9`, written and checked 2026-12-15 |
 | Generation reproducibility | Same seed and config gave identical checksums for 19 of 19 tables |
-| Independent validation of the dev dataset | **Passed** 2026-12-15 on generator 1a.2: 189 passed, 0 failed, 0 warnings, 2 skipped, for seeds 42, 7 and 2026 (earlier build 1a.1: 184 passed, 4 failed) |
+| Independent validation, interview scale | Seed 42 is the published snapshot (its warehouse equals the lead's rebuild in all 19 tables); seeds 7 and 2026 are lead scratch builds: 1,717,914 / 1,742,981 / 1,722,900 rows; validator 208 pass, 0 fail, 2 skip each (about 4.8 s); `validation.reconcile` passes every identity. Reports: `artifacts/evaluation/data_audit/` |
+| Temporal leakage guard (G-10) | Synthetic macro values are visible only after their month ends and never after history end; unclassified tables are refused. Regression tests pass; no model exists yet |
+| Robustness scenarios | S3 (supply constraint) run: passes its fixed criteria and showed the setting barely limits supply (G-23). S1, S2, S4 to S8 not run: blocked, see audit 9.1 |
+| Dataset quality and realism audit | Dev seeds 42, 7, 2026 and interview seed 42: reports in `artifacts/evaluation/data_audit/`; findings in [DATA_QUALITY_AUDIT.md](docs/DATA_QUALITY_AUDIT.md). Statistical benchmarks against public data: none verified |
+| Independent validation of the dev dataset | **Passed** 2026-12-15 on generator 1a.2: 189 passed, 0 failed, 0 warnings, 2 skipped, for seeds 42, 7 and 2026 (earlier build 1a.1: 184 passed, 4 failed). After G-22 (validator covers `upgrade_purchase` and `synthetic_macro_scenario`): 208 passed, 0 failed on the same seeds |
 | Dependency environment | Lock file installs; all imports, XGBoost CPU fit and predict, and SHAP additivity pass |
 | Live Gemini access | `gemini-3.8-flash` answered one structured call in 21.9 s (one sample, not a benchmark) |
 | Data size, generation runtime and ETL performance | Dev: 2.46 MB, 0.95 s including validation and write, peak 210 MB RSS. Interview: 13.75 MB, 5.2 s, peak 798 MB RSS; snapshot publish 5.6 s. ETL beyond publishing not built |
@@ -913,13 +919,14 @@ AgriIntel-AI/
   pipelines/gold/         publish a validated build as an immutable DuckDB snapshot -> $AGRIINTEL_DATA_ROOT/gold/ (ignored)
   database/               data-root and active-pointer helpers (paths.py)
   services/               metrics.py: sales, dealer performance, inventory health (C4)
-  validation/             independent validator and leakage checks; only the integration lead edits it
+  validation/             independent validator, leakage checks, dataset_audit.py and reconcile.py; only the integration lead edits it
   scripts/                gemini_smoke.py: one live API check
   data/manifests/         public source URLs, dates, licences, checksums
   artifacts/manifests/    row counts and checksums of the dev build
   artifacts/validation/   validator reports, one JSON per published build ID
-  tests/                  contracts 18, synthetic 13, independent_validation 106, public data 6
-  docs/                   architecture, contracts, dependencies, insights, TRACEABILITY
+  artifacts/evaluation/data_audit/  measured audit and validation reports (JSON) per build
+  tests/                  contracts 29, synthetic 22, independent_validation 129, gold 7, services 22, ml 25, public data 6
+  docs/                   architecture, contracts, dependencies, insights, TRACEABILITY, DATA_QUALITY_AUDIT, DATA_QUESTION_COVERAGE
   docs/adr/  docs/plans/  docs/sessions/  docs/ml/  docs/rag/
 ```
 

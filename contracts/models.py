@@ -4,13 +4,19 @@ Owner: integration lead. Agents import these and request changes; they don't edi
 Money is stored and summed as DECIMAL in DuckDB and leaves the metric service as a rounded number.
 """
 import hashlib
-from datetime import date
+from datetime import date, datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 EvidenceClass = Literal["observation", "prediction", "attribution", "public_context", "hypothesis",
-                        "synthetic_policy"]
+                        "synthetic_policy", "scenario_estimate"]
+# G-16 (DATA_QUALITY_AUDIT section 10). "available" is the default so existing producers stay valid.
+Availability = Literal["available", "missing", "not_applicable", "undefined"]
+Freshness = Literal["current", "stale", "unknown"]
+# Fields added after evidence IDs were first stored. At their defaults they are left out of the ID,
+# so records created before the change keep their IDs.
+_ID_NEUTRAL_DEFAULTS = {"availability": "available", "assumption_ids": []}
 
 
 class Contract(BaseModel):
@@ -47,9 +53,22 @@ class EvidenceRecord(Contract):
     model_id: str | None = None
     doc_id: str | None = None
     chunk_id: str | None = None
+    availability: Availability = "available"
+    assumption_ids: list[str] = []
 
     @model_validator(mode="after")
     def _identify(self):
+        if self.availability != "available" and self.value is not None:
+            raise ValueError(f"a {self.availability} value must have no value: show it as not available, never 0")
+        if self.evidence_class == "observation" and self.model_id:
+            raise ValueError("model output cannot be an observation: use prediction or attribution")
+        if self.evidence_class == "scenario_estimate":
+            if not self.assumption_ids:
+                raise ValueError("scenario_estimate evidence needs assumption_ids")
+            if self.source_kind != "assumption":
+                raise ValueError("scenario_estimate evidence must have source_kind 'assumption'")
+        elif self.assumption_ids:
+            raise ValueError("assumption_ids are only for scenario_estimate evidence")
         if self.evidence_class in ("prediction", "attribution") and not self.model_id:
             raise ValueError(f"{self.evidence_class} evidence needs a model_id")
         if self.evidence_class == "public_context":
@@ -57,7 +76,8 @@ class EvidenceRecord(Contract):
                 raise ValueError("public_context evidence must have source_kind 'public'")
             if not (self.doc_id and self.chunk_id):
                 raise ValueError("public_context evidence needs doc_id and chunk_id")
-        key = self.model_dump_json(exclude={"evidence_id", "value", "unit"})
+        drop = {k for k, v in _ID_NEUTRAL_DEFAULTS.items() if getattr(self, k) == v}
+        key = self.model_dump_json(exclude={"evidence_id", "value", "unit"} | drop)
         expected = "ev_" + hashlib.sha256(key.encode()).hexdigest()[:16]
         if self.evidence_id not in ("", expected):
             raise ValueError("evidence_id is derived from the record and cannot be set")
@@ -79,15 +99,24 @@ class ToolResult(Contract):
     evidence: list[EvidenceRecord] = []
     warnings: list[str] = []
     error: str | None = None
+    freshness: Freshness = "unknown"  # G-16: "current" only if checked against the active snapshot
+    snapshot_published_at: datetime | None = None
 
     @model_validator(mode="after")
     def _consistent(self):
+        if self.freshness == "current" and self.snapshot_published_at is None:
+            raise ValueError("a current result needs snapshot_published_at")
         names = {c.name for c in self.columns}
         if any(set(row) != names for row in self.rows):
             raise ValueError("every row must have exactly the declared columns")
         if any(e.data_build_id != self.data_build_id for e in self.evidence):
             raise ValueError("evidence data_build_id differs from the result's")
         return self
+
+
+def is_current(result: ToolResult, active_build_id: str) -> bool:
+    """True only if the result says current and comes from the snapshot that is active now."""
+    return result.freshness == "current" and result.data_build_id == active_build_id
 
 
 class RetrievedPassage(Contract):
