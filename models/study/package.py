@@ -28,7 +28,7 @@ def verify(pkg: Path) -> list[str]:
     """Problems found; empty means intact and equal to the committed anchor."""
     problems = []
     sums = dict(reversed(line.split("  ", 1)) for line in (pkg / "SHA256SUMS").read_text().splitlines())
-    files = {str(p.relative_to(pkg)) for p in pkg.rglob("*") if p.is_file() and p.name != "SHA256SUMS"}
+    files = {str(p.relative_to(pkg)) for p in pkg.rglob("*") if p.is_file() and p != pkg / "SHA256SUMS"}
     problems += [f"unlisted: {f}" for f in sorted(files - set(sums))] + [f"missing: {f}" for f in sorted(set(sums) - files)]
     problems += [f"changed: {f}" for f in sorted(files & set(sums)) if sha(pkg / f) != sums[f]]
     anchor = json.loads(ANCHOR.read_text())
