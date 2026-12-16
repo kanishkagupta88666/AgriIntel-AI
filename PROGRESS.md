@@ -186,3 +186,14 @@ Configuration only. **P0.1 is not started, and no application feature is complet
 - PR #19 and PR #18 require authorized external merge approval. No merge was performed by this session.
 - Claude 1a.5 commit `186cbe9` is delivered on the data branch, but its readiness report remains explicitly 1a.4/not approved and no final candidate bundle was verified by the independent gate. Publication stays blocked.
 
+## 2026-12-16 — Independent generator 2.0 final data gate (integration lead)
+**Decision: APPROVED FOR ML DEVELOPMENT.** This is data-level approval only.
+
+- Candidate commit `ac4a02a`; seeds 42, 7 and 2026 packages pass independent package checksums.
+- Strict v2 validator: 312 pass, 0 fail, 0 warn, 2 optional public-data skips per seed.
+- Independent reconciliation passes all three seeds.
+- Seed-42 temporal integrity passes feature invariance and every event-history rule.
+- Nullable integer handling accepts nulls and whole-valued floats, rejects fractional terms.
+- Candidate remains inactive and unpublished.
+- Downstream blockers: S5 consumer handling, S7 ML remediation, public vintages/regional sources, county geography, benchmark G-08, outcome store G-18 and RAG integration.
+
