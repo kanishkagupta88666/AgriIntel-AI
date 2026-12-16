@@ -1,6 +1,6 @@
 # Requirement traceability matrix
 
-**2026-12-16 · [Independent ML gate](ML_READINESS_INDEPENDENT.md) — NOT APPROVED.** Candidate s42-v2-a292bf340d1f remains isolated pending risk artifact alignment, applicability and cache safeguards, replacement provenance and win-back review. Active data remains 1a.2. Earlier status entries describe their original snapshots.
+**2026-12-16 · [P0.3 independent re-verification](ML_READINESS_INDEPENDENT.md) — NOT APPROVED.** Candidate `s42-v2-a3ef88e10f7e` at d2067d1 passed package and model checks. Existing marts with incompatible contents were reused and NaN scenario inputs produced zero estimates. Both block integration. Active data remains 1a.2. Earlier entries describe historical checkpoints.
 Covers all of README v2.0. **Every row is mandatory.** The gate (P0.x, P1, P2) sets the order of work, not whether it gets done. Owner of this file: integration lead. Agents report changes in their session reports, and the lead updates the row at integration.
 
 **Status:** Verified · Partial · Missing · Blocked. Paths in *italics* don't exist yet. Owners: A1 Data and ML, A2 Agentic AI, A3 Product, Lead.

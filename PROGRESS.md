@@ -1,6 +1,6 @@
 # Progress
 
-**2026-12-16 · [Independent ML gate](docs/ML_READINESS_INDEPENDENT.md) — NOT APPROVED.** Candidate s42-v2-a292bf340d1f remains isolated pending risk artifact alignment, applicability and cache safeguards, replacement provenance and win-back review. Active data remains 1a.2. Earlier status entries describe their original snapshots.
+**2026-12-16 · [P0.3 independent re-verification](docs/ML_READINESS_INDEPENDENT.md) — NOT APPROVED.** Candidate `s42-v2-a3ef88e10f7e` at d2067d1 passed package and model checks. Existing marts with incompatible contents were reused and NaN scenario inputs produced zero estimates. Both block integration. Active data remains 1a.2. Earlier entries describe historical checkpoints.
 Blueprint v1 prepared. No code, data, models, or environment have been validated yet. Next gate: Phase 0 + Phase 1A (bootstrap and dev-scale synthetic simulator). Public data acquisition follows separately. Record actual commands, tests, data counts, assumptions and blockers here.
 
 ## 2026-12-13 — Engineering configuration (integration lead, main)

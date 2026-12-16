@@ -1,3 +1,83 @@
+# Independent ML re-verification · 16 December 2026
+
+**NOT APPROVED** for RAG and MCP integration. Reviewed d2067d1, package `s42-v2-a3ef88e10f7e`, against b458d09. Two implementation blockers remain. The supplied package itself passed integrity and content checks. All performance evidence is synthetic and previously inspected. [Verification record and regression command](sessions/2026-12-16_independent-ml-recheck.md).
+
+## Required corrections
+
+1. **Existing mart reuse bypasses verification.** In `pipelines/gold/marts.py:build`, an existing directory is returned after checking upstream artifacts only. In an isolated installation, a manifest naming another build and no model dependencies was accepted. Restoring the manifest and independently corrupting the database also returned the same path. Bind both files to trusted digests and verify build, as-of, mart ID, models and policy before reuse. Reject missing or mismatched contents. Keep the sealed candidate immutable.
+2. **Scenario inputs fail open.** At the service boundary either price or rate set to NaN passes the absolute-value bounds in `models/operations.py:scenario`. Aggregation returned zero combine units and revenue against 83.24 base units and $6,628,178.92 base revenue. Reject nonfinite values before computation and return no estimates or evidence. Cover both inputs, infinities, bound endpoints and ordinary in-range controls.
+
+Re-run the two negative probes, positive rehearsal and relevant suites against a new code checkpoint. No new model search, dataset generation or confirmation draw is indicated for these defects.
+
+## Artifact and statistical reconciliation
+
+Only build `syn-interview-s42-v2.0-3a0ed2a85d` qualifies. Origin 2026-10-31. Exact IDs and full digests are in the implementation pin and outer manifest. Risk, revenue and demand joblibs are byte-identical to the previous package. The opportunity bundle now stores calibrators. Old and new raw classifier predictions differed by at most 2.23e-16 on saved inputs. Anomalies and win-back tables were unchanged. No predictive change called for fresh confirmation. No private labels or new stress experiments.
+
+- **Risk.** Median imputation with indicators, standard scaling, one-hot categories, logistic C=1.0, Platt slope 0.7670360418, intercept −0.4660026826. Independent validation refit of Platt and F1 search over four-decimal thresholds reproduced 0.4779. Maximum difference across 5,280 stored probabilities was zero. The service rounds to four decimals after policy. The sole withheld row has no mart probability. Inspected test AP .73534, ROC .76982, Brier .19640, log loss .57349. The earlier packaged top-ten and shortfall results below still apply.
+- **Comparator correction.** On 1,200 validation rows the retained AP was .82943615 and monthly P@10 was 94/100. The actual saved C=.1 study model and its study JSON give .82224412 and 96/100. The cited .82223095 belongs to a different C=.1 training grid entry. The replay guard used that grid number. Both comparisons clear the .01 AP and .05 precision shortfall allowances. Paired dealer bootstrap AP difference 95% percentile interval −.00232 to .01677 (1,000 draws, RNG 46). The allowances were chosen after inspection of historical tests. They support practical retention, without establishing superiority.
+- **Forecasts.** Zero maximum replay error for 5,280 revenue and 4,935 demand forecasts. The served objectives are reg:absoluteerror and count:poisson. Historical study tables headed Tweedie describe a separate comparison. The previous independent report used those study forecasts and is superseded for both tasks. Validation WAPE .21513 vs .213 study and .15805 vs .162 study, within retrospective .01 allowances and below seasonal .32821 and .22236. Inspected revenue n=960, WAPE 22.28%, MAE $1,033,459, bias −$287,062. Coverage 78.75% overall, 91.67/77.93/75.23% large/medium/small. Demand n=945, WAPE 17.04%, MAE 3.50, bias −1.28. Demand coverage 75.03%. Nominal 80% intervals under-cover. Sales may be supply constrained.
+
+| Demand subgroup | Rows / actual units | WAPE | MAE / signed bias | Coverage |
+|---|---:|---:|---:|---:|
+| Month 1 | 350 / 7103 | 17.06% | 3.46 / −1.34 | 74.86% |
+| Month 2 | 315 / 6463 | 16.45% | 3.38 / −1.05 | 74.92% |
+| Month 3 | 280 / 5835 | 17.67% | 3.68 / −1.47 | 75.36% |
+| Combine | 135 / 771 | 34.00% | 1.94 / −.35 | 80.00% |
+| Hay/forage | 135 / 2290 | 19.77% | 3.35 / −1.30 | 77.04% |
+| High HP 4WD | 135 / 834 | 33.76% | 2.09 / +.26 | 77.78% |
+| Planter | 135 / 1711 | 20.87% | 2.64 / −1.09 | 77.78% |
+| Row crop | 135 / 3427 | 17.23% | 4.37 / −1.39 | 67.41% |
+| Sprayer | 135 / 1685 | 22.23% | 2.77 / −.99 | 73.33% |
+| Utility compact | 135 / 8683 | 11.37% | 7.31 / −4.12 | 71.85% |
+
+Inspected calibration by origin year. Cells give n, predicted / observed, Brier. Repeated origins are dependent. Win-back here is retrospective before withholding.
+
+| Task | 2025 | 2026 |
+|---|---|---|
+| Risk | 120, .593 / .433, .219 | 840, .493 / .446, .193 |
+| Replacement | 34985, .082 / .093, .069 | 35416, .092 / .089, .062 |
+| Parts | 12492, .512 / .539, .182 | 25181, .512 / .503, .186 |
+| CRM wins | 9707, .138 / .133, .093 | 22729, .160 / .140, .103 |
+| Win-back | 1568, .269 / .274, .165 | 1655, .270 / .241, .147 |
+
+Risk deciles, 96 rows each, predicted/observed ascending: .107/.073, .236/.229, .326/.260, .401/.281, .470/.406, .537/.479, .607/.562, .684/.542, .779/.719, .908/.896. Overprediction limits use to review.
+
+## Replacement populations
+
+Independent scoring of the development panel. AP and prevalence use customer-family rows. Precision takes the highest score per customer and origin before cutting at 100. Three validation and two inspected test origins. Lift divides precision by row prevalence.
+
+| Population | Validation n / prevalence / AP / precision / lift | Inspected test n / prevalence / AP / precision / lift |
+|---|---|---|
+| All | 101798 / .0866 / .4001 / .800 / 9.24 | 70401 / .0911 / .4212 / .840 / 9.22 |
+| No same-family quote | 83049 / .0362 / .0959 / .203 / 5.61 | 57392 / .0377 / .1056 / .245 / 6.49 |
+| No open opportunity | 50873 / .0287 / .0809 / .210 / 7.31 | 35269 / .0295 / .0839 / .145 / 4.92 |
+
+The service returns family rows. First 100 rows represented 95, 99 and 99 unique customers respectively. Do not promise 100 unique reviews from limit=100. Random-forest prediction provenance verified. No replacement in qualified growth.
+
+## Final capability dispositions
+
+| Capability | Permitted interpretation after gate correction |
+|---|---|
+| Dealer miss, retail revenue, territory-family demand | Provisional review and planning only, with the calibration and coverage limits above |
+| Dealer-family predictive forecast | Rejected. Sales-share allocation is a planning assumption |
+| Projected shortfall | Deterministic positive target gap in USD |
+| Expected shortfall and priority-2.0 | Provisional ordering only. Preserve gate, urgency and actionability |
+| CRM conversion, parts | Review rankings for wins and parts purchases only. Separate service propensity unsupported |
+| Replacement | Review-only across three populations. No uplift claim |
+| PTx | Compatibility only, unknown abstains. Predictive method rejected |
+| Win-back | Conservative withholding retained. Historical value review for withheld customers. Other likelihoods exploratory only. Confirmation direction reversed on A |
+| Anomaly/S7 | Monitor-only. Previously 7/9 at both settings, 32 and 61 alerts vs budgets 30 and 60. No automated action |
+| Qualified growth | 2,525 unique parts records only. Gross assumed potential |
+| Trades | 140 voluntary proposals only. Both dealers' consent and human approval required |
+| Allocation | 697 deterministic reviews within trailing-sales scope |
+| Scenario pricing and financing | Blocked until finite-input validation passes. Elasticities assumed |
+| Dealer comparison, CRM stages, inventory, geography | Descriptive synthetic summaries only |
+| Public market and competitive analysis, S5, RAG/MCP, playbook, next-best action and app workflows | Separate later acceptance. No authorization to start or deploy |
+
+## Historical checkpoint b458d09
+
+The remainder records the previous package and its then-open findings. The re-verification above controls current dispositions.
+
 # Independent ML gate · 16 December 2026
 
 **NOT APPROVED** for RAG and MCP integration. All outcomes below are synthetic. No deployment, retraining, tuning or changes to the active 1a.2 snapshot. [Session and release record](sessions/2026-12-16_independent-ml-gate.md).

@@ -72,7 +72,7 @@ Called directly by the dashboard and wrapped by the MCP server. All functions ta
 | `simulate_scenario(scope, price_change_pct, rate_change_points)` | P0.3: assumption-based what-if |
 | `list_scores(scope, kind, limit)` | P0.3: replacement, aftermarket, PTx and conversion opportunities |
 | `list_growth_opportunities(scope, limit)` | P0.3: gross opportunity ranking |
-| `list_inactive_customers(scope, limit)`, `list_anomalies(scope, limit)` | P0.3: rule-based win-back and anomaly prompts |
+| `list_inactive_customers(scope, limit)`, `list_anomalies(scope, limit)` | P0.3: win-back review and monitor-only anomalies |
 
 Definitions that must not be mixed:
 - **Headline risk:** rolling next 3 complete months after `as_of_date`. At 2026-10-31 that is Nov 2026 to Jan 2027. The UI must not call this "the quarter".
@@ -80,6 +80,12 @@ Definitions that must not be mixed:
 - **Projected shortfall** = max(target − point forecast, 0), in USD. Do not multiply it by the risk probability.
 
 ## C4.1 P0.3 model and opportunity contracts
+- [Independent re-verification](ML_READINESS_INDEPENDENT.md) blocks integration. Before reusing a mart, verify its trusted manifest and database digests plus build, origin, model, applicability and policy checksum identity. Reject missing or incompatible content even when the directory name matches.
+- Reject nonfinite price and rate inputs before scenario aggregation. Invalid inputs must produce no estimates or evidence.
+- Include applicability_id and policy_sha256 in cache and mart dependencies. A rejected version must never return a warm response. Preserve withheld nulls in serialized exports.
+- Replacement uses prediction evidence and ranker identity. The population argument accepts all, no_family or no_open. Limit counts customer-family rows. Deduplicate before a customer review budget. Exclude replacement from qualified growth. Parts propensity does not cover service.
+- historical_review(scope, limit) returns withheld customers ordered by descending 36-month spend then ascending customer ID. Apply scope before the limit. Exclude likelihoods and predictive contributions. Refuse withheld explanations.
+- The corrected candidate serves Poisson territory demand and absolute-error revenue. Historical Tweedie study numbers must not be attributed to the served forecast. Anomaly prompts remain monitor-only.
 - `demand_model_id` names the territory x product-family unit-demand model. It is a required active pointer for `forecast_demand`; forecasts cover the next 1–3 complete months after `Scope.as_of_date`.
 - `opportunity_bundle_id` names one immutable opportunity-bundle folder. `Scope.as_of_date` must equal the bundle origin exactly.
 - A model is compatible only when `data_build_id` appears in `compatible_data_build_ids`; cards and model artifacts must be checksummed and match the active snapshot.
