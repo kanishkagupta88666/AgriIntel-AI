@@ -25,9 +25,9 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from pipelines.synthetic import inventory, validation
+from pipelines.synthetic import extensions, inventory, validation
 
-GENERATOR_VERSION = "1a.5"
+GENERATOR_VERSION = "2.0"
 # default synthetic macro path (knots: months from history start). Overridable in configuration (G-14).
 MACRO_RATE_KNOTS = {"t": [-3, 0, 18, 31, 48, 72], "v": [0.1, 0.1, 5.3, 5.3, 3.6, 3.4]}
 MACRO_CROP_KNOTS = {"t": [-3, 6, 24, 36, 72], "v": [1.05, 1.35, 1.0, 0.92, 0.95]}
@@ -182,12 +182,32 @@ def build(cfg: dict) -> dict:
     # products available per (dealer, family): weights favour the dealer's primary brand
     brand_idx = product["brand"].map({b: i for i, b in enumerate(BRANDS)}).to_numpy()
     fam_idx = product["fam_idx"].to_numpy()
+    # G-15: launch dates (synthetic). Pre-history products carry an earlier launch date; a few products launch inside history
+    # and cannot be shipped or quoted before launch. Drawn from the extension stream so core streams are unchanged.
+    ext = extensions.streams(cfg["seed"])
+    launch_p = np.full(len(product), day("2015-01-01"), np.int64) + ext[0].integers(0, 365 * 6, len(product))
+    n_new = cfg.get("new_product_launches", 0)
+    if n_new:
+        cnt = pd.Series(product.index[:P]).groupby([brand_idx[:P], fam_idx[:P]]).apply(list)
+        multi = [v for v in cnt if len(v) >= 2]
+        for v in [multi[i] for i in ext[0].choice(len(multi), min(n_new, len(multi)), replace=False)]:
+            launch_p[int(ext[0].choice(v))] = int(ext[0].integers(START + 120, END - 120))
+    launch_p[P:] = day("2018-01-01")
+    product["launched_on"] = launch_p
     dprod = {}
     for d in range(D):
         for f in range(F):
             ids = np.flatnonzero((fam_idx == f) & np.isin(brand_idx, d_brands[d]))
             w = np.where(brand_idx[ids] == d_brands[d][0], 3.0, 1.0)
             dprod[d, f] = (ids, w / w.sum())
+
+    def prods(d, f, t):
+        """Products of (dealer, family) that are launched by day t; unchanged from dprod when nothing is pending."""
+        ids, w = dprod[d, f]
+        m = launch_p[ids] <= t
+        if m.all():
+            return ids, w
+        return ids[m], w[m] / w[m].sum()
 
     comp = []
     for p in range(P):
@@ -331,7 +351,7 @@ def build(cfg: dict) -> dict:
     g = R["supply"]
 
     def ship(d, f, shipped, received, origin):
-        ids, w = dprod[d, f]
+        ids, w = prods(d, f, shipped)
         p = int(g.choice(ids, p=w))
         u = new_unit(p, origin, int(shipped - g.integers(5, 30)))
         U_recv[u] = received
@@ -349,6 +369,7 @@ def build(cfg: dict) -> dict:
                 moves.append((u, START, "opening", None, d, ("WS", s)))
 
     # --- weekly simulation
+    quoted, orders = [], []   # quoted product per opportunity (G-05); replenishment orders (G-17)
     sales, opps, stages = [], [], []   # sales: (unit, dealer, cust, day, retail, discount, finance, opp)
     gs, gc = R["sales"], R["crm"]
     fill = {int(k): v for k, v in cfg["supply_fill_rate_by_year"].items()}
@@ -364,6 +385,7 @@ def build(cfg: dict) -> dict:
 
     def new_opp(c, d, p, created):
         opps.append((c, d, p, created, int(round(list_cents[p] * esc(created) * gc.uniform(0.97, 1.06)))))
+        quoted.append(p)
         return len(opps) - 1
 
     def write_events(oid, created, path, last_day, terminal=None):
@@ -408,7 +430,7 @@ def build(cfg: dict) -> dict:
                 c = pick_customer(d, f, created)
                 if c is None:
                     continue
-                ids, pw = dprod[d, f]
+                ids, pw = prods(d, f, created)
                 p = int(gc.choice(ids, p=pw))
                 oid = new_opp(c, d, p, created)
                 u = gc.random()
@@ -538,6 +560,8 @@ def build(cfg: dict) -> dict:
         yr = int(w_year[w])
         order = [(d, f) for d, f in zip(*np.nonzero(filled))]
         g.shuffle(order)
+        req = {(d, f): int(need[d, f]) for d, f in zip(*np.nonzero(need))}   # requested before supply allocation
+        got = {}
         for d, f in order:
             for _ in range(filled[d, f]):
                 if alloc[yr][f] <= 0:    # the family's annual allocation is exhausted: later orders are not filled
@@ -549,6 +573,12 @@ def build(cfg: dict) -> dict:
                     continue
                 u, s = ship(d, f, shipped, rcv, "new")
                 moves.append((u, rcv, "receipt", None, d, ("WS", s)))
+                got.setdefault((d, f), []).append((U_prod[u], rcv))
+        for (d, f), q in req.items():
+            if q > 0 and ws + 7 <= END:
+                lst = got.get((d, f), [])
+                prod_ = max(set(x[0] for x in lst), key=[x[0] for x in lst].count) if lst else int(prods(d, f, ws)[0][0])
+                orders.append((ws, d, prod_, q, len(lst), max((x[1] for x in lst), default=None)))
 
     # --- assemble core frames
     equipment_unit = pd.DataFrame({"product_id": U_prod, "manufactured_on": U_mfg, "origin": U_origin})
@@ -718,6 +748,17 @@ def build(cfg: dict) -> dict:
                            "capacity_units": capacity, "size_band": d_size, "opened_on": d_opened})
     customer = pd.DataFrame({"home_dealer_id": c_dealer, "county_fips": c_county, "state": c_state,
                              "crop_segment": np.array(CROPS)[c_crop], "acres": c_acres, "registered_on": c_reg})
+    # --- schema v2 tables (docs/DATA_SCHEMA_V2.md)
+    crm_opportunity["quoted_product_id"] = quoted
+    ev = crm_stage_event
+    close_estimate = extensions.close_estimates(ext[1], crm_opportunity, ev, END, cfg)
+    crm_activity = extensions.activities(ext[2], crm_opportunity, ev, service_record, c_dealer, c_reg, active, START, END, cfg)
+    financing_offer, fin_cols = extensions.financing(ext[3], retail_sale, crm_opportunity, ev, c_acres, macro_rate, months_of, END, cfg)
+    retail_sale = pd.concat([retail_sale, fin_cols], axis=1)
+    product_cost = extensions.product_costs(ext[4], product, launch_p, list_cents, esc, START, END, day, cfg)
+    dealer_cost = extensions.dealer_costs(ext[4], dealer_frame := pd.DataFrame({"size_band": d_size}), retail_sale.assign(fam=fam_idx[equipment_unit["product_id"].to_numpy()[retail_sale["unit_id"]]]), FAM, day, years_of, END, cfg)
+    allocation_window = extensions.allocation_windows(ext[5], plan, wk_start, fill, FAM, day, END, carried, cfg)
+    dealer_order = extensions.dealer_orders(ext[6], orders, END, cfg)
     return {
         "territory": territory, "dealer": dealer, "dealer_brand": dealer_brand, "customer": customer,
         "product": product.drop(columns=["fam_idx"]), "product_compatibility": product_compatibility,
@@ -726,6 +767,9 @@ def build(cfg: dict) -> dict:
         "crm_opportunity": crm_opportunity, "crm_stage_event": crm_stage_event, "service_record": service_record,
         "parts_transaction": parts_transaction, "upgrade_purchase": upgrade_purchase, "sales_target": sales_target,
         "synthetic_macro_scenario": synthetic_macro,
+        "crm_activity": crm_activity, "crm_close_estimate": close_estimate, "financing_offer": financing_offer,
+        "product_cost": product_cost, "dealer_cost_assumption": dealer_cost, "allocation_window": allocation_window,
+        "dealer_order": dealer_order,
     }
 
 
@@ -734,16 +778,23 @@ ID_PREFIX = {"territory_id": None, "dealer_id": ("D", 4), "home_dealer_id": ("D"
              "to_dealer_id": ("D", 4), "customer_id": ("C", 6), "product_id": ("P", 4), "base_product_id": ("P", 4),
              "upgrade_product_id": ("P", 4), "unit_id": ("EU", 7), "ownership_id": ("OW", 7), "shipment_id": ("WS", 7),
              "sale_id": ("RS", 7), "movement_id": ("IM", 7), "opportunity_id": ("OP", 7), "stage_event_id": ("SE", 7),
-             "service_id": ("SV", 7), "parts_id": ("PT", 7), "upgrade_id": ("UP", 7)}
+             "service_id": ("SV", 7), "parts_id": ("PT", 7), "upgrade_id": ("UP", 7), "quoted_product_id": ("P", 4),
+             "offer_id": ("FO", 7), "finance_offer_id": ("FO", 7), "activity_id": ("AC", 7), "estimate_id": ("CE", 7),
+             "cost_id": ("PC", 6), "assumption_id": ("DA", 6), "window_id": ("AW", 6), "order_id": ("DO", 7)}
 PRIMARY = {"dealer": "dealer_id", "customer": "customer_id", "product": "product_id", "equipment_unit": "unit_id",
            "fleet_ownership": "ownership_id", "wholesale_shipment": "shipment_id", "retail_sale": "sale_id",
            "inventory_movement": "movement_id", "crm_opportunity": "opportunity_id", "crm_stage_event": "stage_event_id",
-           "service_record": "service_id", "parts_transaction": "parts_id", "upgrade_purchase": "upgrade_id"}
+           "service_record": "service_id", "parts_transaction": "parts_id", "upgrade_purchase": "upgrade_id",
+           "crm_activity": "activity_id", "crm_close_estimate": "estimate_id", "financing_offer": "offer_id", "product_cost": "cost_id",
+           "dealer_cost_assumption": "assumption_id", "allocation_window": "window_id", "dealer_order": "order_id"}
 MONEY = {"simulated_list_price_usd", "invoice_usd", "retail_usd", "discount_usd", "quoted_value_usd", "labor_usd",
-         "net_usd", "target_retail_usd"}
+         "net_usd", "target_retail_usd", "down_payment_usd", "finance_down_payment_usd", "manufacturer_cost_usd",
+         "dealer_cost_usd", "amount_usd"}
 DATES = {"opened_on", "registered_on", "manufactured_on", "start_date", "end_date", "shipped_on", "received_on",
          "floorplan_expiry_on", "sale_date", "event_date", "snapshot_date", "created_on", "service_date",
-         "transaction_date", "purchase_date", "month", "planned_on"}
+         "transaction_date", "purchase_date", "month", "planned_on", "launched_on", "finance_effective_on", "activity_date",
+         "effective_date", "expected_close_on", "effective_on", "expires_on", "effective_start", "effective_end", "window_start",
+         "window_end", "order_date", "filled_on"}
 
 
 def fmt_id(values, prefix, width):
@@ -764,12 +815,18 @@ def to_arrow(name: str, df: pd.DataFrame) -> pa.Table:
         elif c == "source_event_id":
             cols[c] = pa.array([f"{p}{i:07d}" for p, i in v], pa.string())
         elif c in MONEY:
-            cols[c] = pa.array([Decimal(int(x)).scaleb(-2) for x in v], pa.decimal128(18, 2))
+            cols[c] = pa.array([None if pd.isna(x) else Decimal(int(x)).scaleb(-2) for x in v], pa.decimal128(18, 2))
         elif c in DATES:
             cols[c] = pa.array(pd.array(v, dtype="Int64"), pa.int64()).cast(pa.int32()).cast(pa.date32())
         else:
             cols[c] = pa.array(v.tolist() if v.dtype == object else v)
-    return pa.table(cols)
+    tbl = pa.table(cols)
+    nullable_int = [f.name for f in tbl.schema if pa.types.is_integer(f.type) and tbl[f.name].null_count and f.name not in DATES]
+    if nullable_int:   # embed pandas metadata so a pandas read restores Int64 instead of float64 for integer columns with nulls
+        pdf = tbl.to_pandas()
+        pdf[nullable_int] = pdf[nullable_int].astype("Int64")
+        tbl = pa.Table.from_pandas(pdf, schema=tbl.schema, preserve_index=False)
+    return tbl
 
 
 def ids_to_strings(tables: dict) -> dict:
