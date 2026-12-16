@@ -42,5 +42,32 @@
       "eligibility_only": true,
       "why": "validation precision@100 of the best model is 0.03: no usable propensity"
     }
+  },
+  "applicability": {
+    "_comment": "Envelope quantiles from training; threshold = validation quantile of the extremity score, not below min_threshold (a policy assumption: about half an envelope width).",
+    "envelope": [
+      0.005,
+      0.995
+    ],
+    "quantile": 0.99,
+    "min_threshold": 0.5,
+    "actions": {
+      "_comment": "What serving does per status. Missing or impossible inputs never produce a number. Material shift warns, except where validation showed the ranking degrade (win-back: AP 0.19 on 40 flagged rows against 0.57).",
+      "hard": {
+        "default": "withhold",
+        "revenue": "fallback",
+        "demand": "fallback"
+      },
+      "unseen_category": {
+        "default": "warn",
+        "risk": "withhold",
+        "revenue": "fallback",
+        "demand": "fallback"
+      },
+      "material_ood": {
+        "default": "warn",
+        "winback": "withhold"
+      }
+    }
   }
 }

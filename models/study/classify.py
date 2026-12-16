@@ -163,6 +163,23 @@ def shap_values(model: Model, X: np.ndarray, background: np.ndarray):
     return v, float(np.ravel(base)[0]), model.clf.decision_function(X)
 
 
+def contributions(model, rows: pd.DataFrame, background: pd.DataFrame) -> tuple[pd.DataFrame, float, str]:
+    """(contributions per row by source feature, base value, scale). The same code serves stored and on-demand explanations."""
+    X = model.pre.transform(rows).astype(np.float32)
+    v, base, _ = shap_values(model, X, model.pre.transform(background).astype(np.float32))
+    names = np.array([raw_name(n, model.categorical) for n in model.pre.get_feature_names_out()])
+    g = pd.DataFrame(v).T.groupby(names, sort=False).sum().T
+    return g, base, "probability" if model.family in ("tree", "random_forest") else "log-odds"
+
+
+def explanation_rows(g: pd.DataFrame, i: int, row: pd.Series, base: float, scale: str, key: str) -> list[dict]:
+    c = g.iloc[i]
+    lead = c.abs().sort_values(ascending=False).index[:5]
+    out = [{"record_key": key, "rank": j, "feature": f, "value": str(row[f]), "contribution": float(c[f]), "scale": scale} for j, f in enumerate(lead, 1)]
+    return out + [{"record_key": key, "rank": 6, "feature": "(all other features)", "value": None, "contribution": float(c.drop(lead).sum()), "scale": scale},
+                  {"record_key": key, "rank": 7, "feature": "(base value)", "value": None, "contribution": base, "scale": scale}]
+
+
 def raw_name(design: str, categorical: list) -> str:
     prefix, _, rest = design.partition("__")
     if prefix == "cat":

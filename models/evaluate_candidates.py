@@ -65,7 +65,7 @@ def ranking_backtest(root) -> dict:
     rows = {k: {m: [] for m in ("priority", "expected_shortfall", "probability", "projected_shortfall", "random")} for k in (3, 10)}
     prec = {k: {m: [] for m in rows[3]} for k in (3, 10)}
     for as_of, g in test.groupby("as_of"):
-        r = commercial.rank_priorities(Scope(as_of_date=pd.Timestamp(as_of).date()), 10_000, root=root).rows
+        r = commercial.rank_priorities(Scope(as_of_date=pd.Timestamp(as_of).date()), 10_000, weighted=True, root=root).rows
         rank = pd.Series({x["dealer_id"]: x["rank"] for x in r})
         orders = {"priority": g.dealer_id.map(rank).to_numpy(), "expected_shortfall": -g.expected_shortfall_usd.to_numpy(),
                   "probability": -g.risk_probability.to_numpy(), "projected_shortfall": -g.projected_shortfall_usd.to_numpy(), "random": rng.permutation(len(g))}

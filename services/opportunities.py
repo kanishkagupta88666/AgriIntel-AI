@@ -6,16 +6,21 @@ on request. `scope.as_of_date` must be the bundle's origin. Unsupported or unkno
 import json
 from pathlib import Path
 
+import joblib
 import pandas as pd
 
 from contracts.models import Column, EvidenceRecord, Scope, ToolResult
 from database import paths
 from models import operations as ops
+from models.study.classify import contributions, explanation_rows
 from services.metrics import ModelUnavailable, ScopeError, _check_scope, _open, _result
 from services.predictions import _none, _read
 
 KINDS = ("replacement", "aftermarket", "ptx", "conversion")
 EXPLAINABLE = (*KINDS, "winback")
+APPLICABILITY = ["applicability", "applicability_reason"]
+APPLICABLE = "applicability: drift is information; other non-ok states mean the inputs differ from training, and a blank probability was withheld"
+PROPENSITY = "a likelihood of the event, not the extra effect of outreach: no outreach outcomes exist"
 UNITS = {"probability": "probability", "transport_usd": "USD", "expected_benefit_usd": "USD", "value_usd": "USD", "expected_value_usd": "USD",
          "quoted_value_usd": "USD", "value_36m_usd": "USD", "forecast_units": "units", "miles_assumed": "miles"}
 
@@ -87,13 +92,35 @@ def list_scores(scope: Scope, kind: str, limit: int = 20, *, root: Path | None =
         raise ScopeError(f"kind must be one of {KINDS}")
     cols = {"replacement": ["customer_id", "dealer_id", "product_family", "probability"], "aftermarket": ["customer_id", "dealer_id", "probability"],
             "ptx": ["customer_id", "dealer_id", "unit_id", "upgrade_product_id", "probability"],
-            "conversion": ["opportunity_id", "dealer_id", "product_family", "stage", "quoted_value_usd", "probability"]}[kind]
+            "conversion": ["opportunity_id", "dealer_id", "product_family", "stage", "quoted_value_usd", "probability"]}[kind] + APPLICABILITY
     w = {"replacement": "probability of buying the same family within 6 months",
          "aftermarket": "probability of a parts purchase within 3 months",
          "ptx": "ELIGIBLE opportunities only (compatible, not yet bought; unknown compatibility abstains); no purchase probability is supported",
          "conversion": "probability of winning within 3 months"}[kind]
     cls = "synthetic_policy" if kind in ("ptx", "replacement") else "prediction"      # served by a documented rule, not a model
-    return _serve(scope, root, f"scores_{kind}", cols, limit, "probability", cls, [w], sort=["score", cols[0]])
+    return _serve(scope, root, f"scores_{kind}", cols, limit, "probability", cls, [w, PROPENSITY, APPLICABLE], sort=["score", cols[0]])
+
+
+def _unavailable(s, scope: Scope, reason: str) -> ToolResult:
+    """An explicit state, never an invented explanation."""
+    return ToolResult(data_build_id=s.build_id, error=f"explanation_unavailable: {reason}", warnings=["no contributions are shown for this record"])
+
+
+def _on_demand(mdir: Path, kind: str, record_key: str):
+    """Contributions for any scored record, from the saved model and its saved inputs; a reason string if impossible."""
+    f = mdir / f"features_{kind}.parquet"
+    if not f.exists():
+        return "this ranker is a rule; inputs are stored for the top-ranked records only"
+    d = _read(str(f))
+    hit = d[d.record_key == record_key]
+    if hit.empty:
+        return f"{record_key!r} was not scored at this origin"
+    if hit.action.iloc[0] == "withhold":
+        return "the prediction was withheld as not applicable, so there is nothing to explain"
+    model = joblib.load(mdir / "models.joblib")[kind]["model"]
+    background = _read(str(mdir / f"features_{kind}_background.parquet"))
+    g, base, scale = contributions(model, hit.iloc[[0]], background)
+    return pd.DataFrame(explanation_rows(g, 0, hit.iloc[0], base, scale, record_key))
 
 
 def explain_score(scope: Scope, kind: str, record_key: str, *, root: Path | None = None) -> ToolResult:
@@ -103,19 +130,21 @@ def explain_score(scope: Scope, kind: str, record_key: str, *, root: Path | None
     mdir, card = _bundle(scope, root)
     d = _read(str(mdir / f"explanations_{kind}.parquet"))
     hit = d[d.record_key == record_key].sort_values("rank")
-    if hit.empty:
-        raise ScopeError(f"no stored explanation for {record_key!r}: explanations exist for the top-ranked records only")
-    rule = hit.contribution.isna().all()
-    cols = [Column(name="rank", type="integer"), Column(name="feature", type="string"), Column(name="value", type="string"),
-            Column(name="contribution", type="number"), Column(name="scale", type="string")]
-    rows = [{k: _none(v) for k, v in r.items()} for r in hit[[c.name for c in cols]].to_dict("records")]
-    ev = [EvidenceRecord(evidence_class="synthetic_policy" if rule else "attribution", metric=f"contribution:{r['feature']}",
-                         value=r["value"] if rule else r["contribution"], unit=None, scope=scope, source_kind="synthetic",
-                         data_build_id=card["data_build_id"], model_id=card["model_id"]) for r in rows[:5]]
-    warn = ["ranked by a transparent rule; these are its inputs"] if rule else ["contributions describe the model on synthetic data; they are not causes",
-                                                                                 "they add up on the model's own scale, before probability calibration"]
     with _open(root) as s:
         _check_scope(s, scope)
+        if hit.empty:
+            hit = _on_demand(mdir, kind, record_key)
+            if isinstance(hit, str):
+                return _unavailable(s, scope, hit)
+        rule = hit.contribution.isna().all()
+        cols = [Column(name="rank", type="integer"), Column(name="feature", type="string"), Column(name="value", type="string"),
+                Column(name="contribution", type="number"), Column(name="scale", type="string")]
+        rows = [{k: _none(v) for k, v in r.items()} for r in hit[[c.name for c in cols]].to_dict("records")]
+        ev = [EvidenceRecord(evidence_class="synthetic_policy" if rule else "attribution", metric=f"contribution:{r['feature']}",
+                             value=r["value"] if rule else r["contribution"], unit=None, scope=scope, source_kind="synthetic",
+                             data_build_id=card["data_build_id"], model_id=card["model_id"]) for r in rows[:5]]
+        warn = ["ranked by a transparent rule; these are its inputs"] if rule else \
+            ["contributions describe the model on synthetic data; they are not causes", "they add up on the model's own scale, before probability calibration"]
         return _result(s, root, cols, rows, ev, warn)
 
 
@@ -127,9 +156,10 @@ def list_growth_opportunities(scope: Scope, limit: int = 20, *, root: Path | Non
 
 
 def list_inactive_customers(scope: Scope, limit: int = 20, *, root: Path | None = None) -> ToolResult:
-    return _serve(scope, root, "winback", ["customer_id", "dealer_id", "months_inactive", "inactivity_ratio", "value_36m_usd", "probability"], limit,
+    return _serve(scope, root, "winback", ["customer_id", "dealer_id", "months_inactive", "inactivity_ratio", "value_36m_usd", "probability", *APPLICABILITY], limit,
                   "probability", "prediction", ["eligible: quiet 12+ months and 1.5x the usual gap; probability of any transaction within 6 months",
-                                                "this is likelihood of return, not the effect of contacting them"], sort=["probability", "customer_id"])
+                                                "this is likelihood of return, not the effect of contacting them",
+                                                "customers quiet for longer than training ever saw are listed without a likelihood (material_ood)", APPLICABLE], sort=["probability", "customer_id"])
 
 
 def list_anomalies(scope: Scope, limit: int = 50, *, root: Path | None = None) -> ToolResult:
@@ -149,7 +179,8 @@ def find_trade_candidates(scope: Scope, limit: int = 20, *, root: Path | None = 
 def review_allocation(scope: Scope, limit: int = 50, *, root: Path | None = None) -> ToolResult:
     return _serve(scope, root, "allocation", ["dealer_id", "territory_id", "product_family", "forecast_units", "stock_units", "planned_units",
                                               "gap_units", "flag"], limit, "gap_units", "prediction",
-                  ["next 3 months: stock + planned allocation against forecast retail units; short <= -1 unit, surplus > 2x need"],
+                  ["next 3 months: stock + planned allocation against forecast retail units; short <= -1 unit, surplus > 2x need",
+                   "dealer figures are the territory forecast split by trailing sales share, not a dealer-family forecast (that model was rejected)"],
                   sort=["gap_units", "dealer_id"], ascending=True)
 
 

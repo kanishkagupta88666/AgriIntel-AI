@@ -15,9 +15,9 @@ Interactive version (all plots, trials and thresholds): `$AGRIINTEL_DATA_ROOT/re
 | Parts purchase | Who to contact for aftermarket | parts line within 3 months; owning customer | parts manager: ranked list | wasted outreach | beats trailing-spend rule | no owned unit |
 | Equipment replacement | Who may buy the same family again | purchase within 6 months; customer x owned family | sales: ranked prospects | wasted visit on expensive equipment | beats age-and-hours rule at review capacity | product not yet launched: no family |
 | PTx cross-sell | Which compatible upgrade to offer | upgrade bought for the unit within 3 months | specialist: eligible opportunities | recommending an incompatible product | eligibility exact; a propensity only if precision is useful | compatibility unknown or incompatible |
-| Win-back | Which inactive customers to review | any transaction within 6 months; eligible inactive customer | account manager: review list | chasing lost customers | ranking returns more than random eligible | not eligible; if no ranking helps, list without a likelihood |
+| Win-back | Which inactive customers to review | any transaction within 6 months; eligible inactive customer | account manager: review list | chasing lost customers | ranking returns more than random eligible | not eligible; quiet longer than training saw: listed without a likelihood |
 | Anomaly detection | Early warning of unusual demand | dealer-month lead count | analyst: alerts | alert fatigue | recall and precision within an alert budget on unseen cases | fewer than 12 months of history |
-| Dealer priority ranking | Which three dealers first | realized 3-month shortfall | director: top 3 | missing the largest exposure | captures more shortfall than expected shortfall alone | no target |
+| Dealer priority ranking | Which three dealers first | realized 3-month shortfall | director: top 3 | missing the largest exposure | expected shortfall orders; urgency and actionability are review criteria | probability withheld: manual review; no target: insufficient evidence |
 | Voluntary trade optimisation | Move aged stock where it can sell | one-off assignment at the snapshot | dealer principals: proposals | infeasible or unwanted move | zero constraint violations; not below greedy | no receiver shortfall or brand right; always needs consent |
 | Allocation review | Over or under supply next quarter | dealer x family, 3 months | planner: flags | acting on a noisy gap | reconciles with stock and plan | missing forecast |
 | Price and financing scenario | What-if on price and rate | 3-month units and margin | commercial lead: ranges | reading a scenario as a forecast | directionally consistent and bounded | outside the supported range |
@@ -239,9 +239,52 @@ Ablation (xgboost, validation AP; all features 0.568):
 | xgboost reg:tweedie depth=3 | 0.162 | 0.175 | 3.6 | 5.2 | 0.54 | -0.072 | 0.778 |
 | hist_gbm leaves=7 | 0.163 | 0.176 | 3.6 | 5.3 | 0.54 | -0.061 | 0.763 |
 
+## Applicability: coverage against performance
+
+Policy and reasons: [ADR 0005](adr/0005-dealer-ranking-and-applicability.md). Thresholds come from validation; test rows are previously inspected and shown for description only.
+
+| model | split | rows | warned | withheld or fallback | covered | ok or drift | flagged | fallback on flagged |
+|---|---|---|---|---|---|---|---|---|
+| risk | validation | 1,200 | 12 | 1 | 99.9% | AP 0.828, pred 0.587 / obs 0.586 (n=1,187) | AP 0.933, pred 0.615 / obs 0.769 (n=13) | n/a |
+| risk | test | 960 | 34 | 0 | 100.0% | AP 0.739, pred 0.507 / obs 0.449 (n=926) | AP 0.624, pred 0.464 / obs 0.324 (n=34) | n/a |
+| risk | inference | 120 | 13 | 0 | 100.0% | n/a | n/a | n/a |
+| revenue | validation | 1,200 | 5 | 1 | 99.9% | WAPE 0.215 (n=1,194) | WAPE 0.147 (n=6) | WAPE 0.228 (n=6) |
+| revenue | test | 960 | 9 | 0 | 100.0% | WAPE 0.222 (n=951) | WAPE 0.280 (n=9) | WAPE 0.390 (n=9) |
+| revenue | inference | 120 | 4 | 0 | 100.0% | n/a | n/a | n/a |
+| demand | validation | 1,155 | 0 | 0 | 100.0% | WAPE 0.158 (n=1,155) | n/a | n/a |
+| demand | test | 945 | 0 | 0 | 100.0% | WAPE 0.170 (n=945) | n/a | n/a |
+| demand | inference | 105 | 0 | 0 | 100.0% | n/a | n/a | n/a |
+| replacement | validation | 101,798 | 1,018 | 0 | 100.0% | AP 0.377, pred 0.084 / obs 0.084 (n=100,780) | AP 0.783, pred 0.327 / obs 0.323 (n=1,018) | n/a |
+| replacement | test | 70,401 | 2,466 | 0 | 100.0% | AP 0.387, pred 0.084 / obs 0.088 (n=67,935) | AP 0.758, pred 0.164 / obs 0.173 (n=2,466) | n/a |
+| replacement | inference | 36,115 | 3,366 | 0 | 100.0% | n/a | n/a | n/a |
+| aftermarket | validation | 49,240 | 474 | 0 | 100.0% | AP 0.785, pred 0.511 / obs 0.514 (n=48,766) | AP 0.977, pred 0.716 / obs 0.705 (n=474) | n/a |
+| aftermarket | test | 37,673 | 1,553 | 0 | 100.0% | AP 0.794, pred 0.517 / obs 0.521 (n=36,120) | AP 0.944, pred 0.398 / obs 0.366 (n=1,553) | n/a |
+| aftermarket | inference | 12,686 | 1,252 | 0 | 100.0% | n/a | n/a | n/a |
+| ptx | validation | 520,752 | 2,793 | 0 | 100.0% | n/a | n/a | n/a |
+| ptx | test | 415,484 | 90,846 | 0 | 100.0% | n/a | n/a | n/a |
+| ptx | inference | 143,669 | 46,445 | 0 | 100.0% | n/a | n/a | n/a |
+| conversion | validation | 41,515 | 1 | 0 | 100.0% | AP 0.489, pred 0.134 / obs 0.134 (n=41,514) | AP n/a, pred 0.803 / obs 1.000 (n=1) | n/a |
+| conversion | test | 32,436 | 1 | 0 | 100.0% | AP 0.420, pred 0.153 / obs 0.138 (n=32,435) | AP n/a, pred 0.620 / obs 1.000 (n=1) | n/a |
+| conversion | inference | 10,068 | 1 | 0 | 100.0% | n/a | n/a | n/a |
+| winback | validation | 3,962 | 0 | 40 | 99.0% | AP 0.569, pred 0.318 / obs 0.318 (n=3,922) | AP 0.191, pred 0.177 / obs 0.150 (n=40) | n/a |
+| winback | test | 3,223 | 0 | 355 | 89.0% | AP 0.530, pred 0.287 / obs 0.282 (n=2,868) | AP 0.330, pred 0.131 / obs 0.054 (n=355) | n/a |
+| winback | inference | 1,843 | 0 | 444 | 75.9% | n/a | n/a | n/a |
+
+**Commercial implication.** At the current origin 444 of 1,843 eligible win-back customers (24%, 22% of their 36-month spend) are listed without a likelihood: they have been quiet longer than anything in training, because history starts in 2022 and inactivity can only grow. Review them by value, not by score. Elsewhere coverage is unchanged and flagged rows carry a warning. PTx warnings (46,445 rows) reflect upgrade popularity rising over time; no probability is served for PTx.
+
+## Methods not run
+
+| method | why |
+|---|---|
+| SARIMA | Monthly series with 36 training months (three seasonal cycles) per series: seasonal ARIMA orders would be poorly identified series by series, and it cannot pool across dealers. The classical seasonal option that was run (exponential smoothing) lost clearly to pooled boosting. Also statsmodels is not in the lock file |
+| LightGBM | Statistically suitable. Same model family as the histogram gradient boosting that was run, so little new information is expected; not tested. Not in the lock file |
+| Survival models | Statistically suitable for replacement and win-back timing, and not evaluated: time-to-event ordering might add value. The decision asks about a fixed window, which the quarterly panel answers while excluding immature windows (censoring). No survival library in the lock file |
+
+**Propensity is not incremental effect.** These scores say how likely an event is, not how much outreach would change it: no outreach outcomes exist, so no lift from contacting anyone is claimed.
+
 ## Drift and out-of-range inputs (train to test)
 
-PSI above 0.25 is the usual sign of a large shift. Serving does not yet abstain on out-of-range inputs.
+PSI above 0.25 is the usual sign of a large shift.
 
 | task | largest PSI feature | PSI | features with PSI > 0.25 | test rows with a value outside training range |
 |---|---|---|---|---|

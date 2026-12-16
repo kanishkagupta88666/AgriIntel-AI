@@ -40,9 +40,9 @@
 ## Dealer priority ranking
 
 - Disposition: Provisional
-- Method: priority-1.0 (current); challenger: expected shortfall
-- Evidence: validation capture@3 0.788 vs expected shortfall 0.809
-- Note: urgency weighting does not earn its complexity; README section 11 asks for it, so the change is the owner's decision
+- Method: expected shortfall (priority-2.0); challenger: priority-1.0 weighted
+- Evidence: validation capture@3 0.809 vs weighted 0.788
+- Note: owner decision: order by provisional expected shortfall, show projected shortfall as the money, urgency and actionability as review criteria (ADR 0005)
 
 ## Anomaly detection
 

@@ -122,7 +122,7 @@ def ranking_study(root: Path) -> dict:
         rows, tops = {}, {}
         rng = np.random.default_rng(SEED)
         for as_of, g in d0.groupby("as_of"):
-            r = pd.DataFrame(commercial.rank_priorities(Scope(as_of_date=pd.Timestamp(as_of).date()), 10_000, root=root).rows).set_index("dealer_id")
+            r = pd.DataFrame(commercial.rank_priorities(Scope(as_of_date=pd.Timestamp(as_of).date()), 10_000, weighted=True, root=root).rows).set_index("dealer_id")
             u, a = g.dealer_id.map(r.urgency).to_numpy(), g.dealer_id.map(r.actionability).to_numpy()
             es, pr, sh = g.expected_shortfall_usd.to_numpy(), g.risk_probability.to_numpy(), g.projected_shortfall_usd.to_numpy()
             methods = {"expected shortfall": es, "projected shortfall": sh, "probability": pr, "probability x projected shortfall": pr * sh,

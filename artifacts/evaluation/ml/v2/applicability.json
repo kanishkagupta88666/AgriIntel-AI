@@ -1,0 +1,721 @@
+{
+  "risk": {
+    "validation": {
+      "rows": 1200,
+      "status": {
+        "ok": 886,
+        "drift": 301,
+        "material_ood": 12,
+        "missing_required": 1
+      },
+      "action": {
+        "none": 1187,
+        "warn": 12,
+        "withhold": 1
+      },
+      "covered_share": 0.9991666666666666,
+      "top_reasons_of_flagged": {
+        "aged_365": 3,
+        "aged_365, alloc_over_units_3m": 2,
+        "attain_12m, attain_6m": 1,
+        "alloc_over_units_3m, attain_3m, units_3m": 1
+      },
+      "all": {
+        "n": 1200,
+        "observed": 0.5875,
+        "mean_predicted": 0.5875509012001608,
+        "brier": 0.19095866822119548,
+        "pr_auc": 0.8294361494619539
+      },
+      "ok_or_drift": {
+        "n": 1187,
+        "observed": 0.5855096882898062,
+        "mean_predicted": 0.5872546859048535,
+        "brier": 0.19115174524141146,
+        "pr_auc": 0.8281164773217337
+      },
+      "flagged": {
+        "n": 13,
+        "observed": 0.7692307692307693,
+        "mean_predicted": 0.6145976362409046,
+        "brier": 0.1733292510676274,
+        "pr_auc": 0.932651515151515
+      }
+    },
+    "test": {
+      "rows": 960,
+      "status": {
+        "drift": 606,
+        "ok": 320,
+        "material_ood": 34
+      },
+      "action": {
+        "none": 926,
+        "warn": 34
+      },
+      "covered_share": 1.0,
+      "top_reasons_of_flagged": {
+        "gross_margin_12m, fin_offer_rate_90d, tenure_years": 3,
+        "parts_net_3m, parts_net_12m, fin_offer_rate_90d": 3,
+        "aged_365, floorplan_60d": 2,
+        "service_labor_3m, parts_net_3m, service_labor_12m": 2
+      },
+      "all": {
+        "n": 960,
+        "observed": 0.44479166666666664,
+        "mean_predicted": 0.5055528399509438,
+        "brier": 0.19640079727446766,
+        "pr_auc": 0.7353372579746633
+      },
+      "ok_or_drift": {
+        "n": 926,
+        "observed": 0.44924406047516197,
+        "mean_predicted": 0.5070780319417753,
+        "brier": 0.1962272052851516,
+        "pr_auc": 0.7393213599843993
+      },
+      "flagged": {
+        "n": 34,
+        "observed": 0.3235294117647059,
+        "mean_predicted": 0.46401378749476707,
+        "brier": 0.20112862615995808,
+        "pr_auc": 0.6244227994227994
+      }
+    },
+    "inference": {
+      "rows": 120,
+      "status": {
+        "drift": 107,
+        "material_ood": 13
+      },
+      "action": {
+        "none": 107,
+        "warn": 13
+      },
+      "covered_share": 1.0,
+      "top_reasons_of_flagged": {
+        "attain_12m, attain_6m, fin_offer_rate_90d": 2,
+        "aged_180, parts_net_12m, fin_offer_rate_90d": 1,
+        "floorplan_60d, fin_offer_rate_90d, mos_proxy": 1,
+        "fin_offer_rate_90d, gross_margin_12m, alloc_next3m_units": 1
+      }
+    }
+  },
+  "revenue": {
+    "validation": {
+      "rows": 1200,
+      "status": {
+        "ok": 993,
+        "drift": 201,
+        "material_ood": 5,
+        "missing_required": 1
+      },
+      "action": {
+        "none": 1194,
+        "warn": 5,
+        "fallback": 1
+      },
+      "covered_share": 0.9991666666666666,
+      "top_reasons_of_flagged": {
+        "attain_12m, attain_6m": 1,
+        "alloc_over_units_3m": 1,
+        "mos_proxy, r_stock, r_3m": 1,
+        "r_stock, mos_proxy": 1
+      },
+      "all": {
+        "n": 1200,
+        "wape": 0.21513318724990035
+      },
+      "ok_or_drift": {
+        "n": 1194,
+        "wape": 0.21542235195798792
+      },
+      "flagged": {
+        "n": 6,
+        "wape": 0.14686689385805868
+      },
+      "flagged_fallback": {
+        "n": 6,
+        "wape": 0.22767004916742042
+      }
+    },
+    "test": {
+      "rows": 960,
+      "status": {
+        "ok": 779,
+        "drift": 172,
+        "material_ood": 9
+      },
+      "action": {
+        "none": 951,
+        "warn": 9
+      },
+      "covered_share": 1.0,
+      "top_reasons_of_flagged": {
+        "yoy_3m": 1,
+        "mos_proxy, r_stock": 1,
+        "attain_3m": 1,
+        "attain_6m, attain_12m, attain_3m": 1
+      },
+      "all": {
+        "n": 960,
+        "wape": 0.22275825752769912
+      },
+      "ok_or_drift": {
+        "n": 951,
+        "wape": 0.2224870756279049
+      },
+      "flagged": {
+        "n": 9,
+        "wape": 0.27988291833859646
+      },
+      "flagged_fallback": {
+        "n": 9,
+        "wape": 0.3903038118337646
+      }
+    },
+    "inference": {
+      "rows": 120,
+      "status": {
+        "ok": 85,
+        "drift": 31,
+        "material_ood": 4
+      },
+      "action": {
+        "none": 116,
+        "warn": 4
+      },
+      "covered_share": 1.0,
+      "top_reasons_of_flagged": {
+        "attain_12m, attain_6m": 2,
+        "attain_12m, attain_6m, attain_3m": 1,
+        "attain_6m, attain_12m, attain_3m": 1
+      }
+    }
+  },
+  "demand": {
+    "validation": {
+      "rows": 1155,
+      "status": {
+        "ok": 1107,
+        "drift": 48
+      },
+      "action": {
+        "none": 1155
+      },
+      "covered_share": 1.0,
+      "top_reasons_of_flagged": {},
+      "all": {
+        "n": 1155,
+        "wape": 0.15805304268543766
+      },
+      "ok_or_drift": {
+        "n": 1155,
+        "wape": 0.15805304268543766
+      },
+      "flagged": {
+        "n": 0
+      },
+      "flagged_fallback": {
+        "n": 0
+      }
+    },
+    "test": {
+      "rows": 945,
+      "status": {
+        "ok": 898,
+        "drift": 47
+      },
+      "action": {
+        "none": 945
+      },
+      "covered_share": 1.0,
+      "top_reasons_of_flagged": {},
+      "all": {
+        "n": 945,
+        "wape": 0.17037347851140702
+      },
+      "ok_or_drift": {
+        "n": 945,
+        "wape": 0.17037347851140702
+      },
+      "flagged": {
+        "n": 0
+      },
+      "flagged_fallback": {
+        "n": 0
+      }
+    },
+    "inference": {
+      "rows": 105,
+      "status": {
+        "ok": 101,
+        "drift": 4
+      },
+      "action": {
+        "none": 105
+      },
+      "covered_share": 1.0,
+      "top_reasons_of_flagged": {}
+    }
+  },
+  "replacement": {
+    "validation": {
+      "rows": 101798,
+      "status": {
+        "ok": 74976,
+        "drift": 25804,
+        "material_ood": 1018
+      },
+      "action": {
+        "none": 100780,
+        "warn": 1018
+      },
+      "covered_share": 1.0,
+      "top_reasons_of_flagged": {
+        "days_since_parts, days_since_purchase": 151,
+        "upgrades_bought": 52,
+        "upgrades_bought, units_owned, acres": 33,
+        "upgrades_bought, units_owned": 26
+      },
+      "all": {
+        "n": 101798,
+        "observed": 0.08661270358946148,
+        "mean_predicted": 0.08661514358169906,
+        "brier": 0.06355022315216444,
+        "pr_auc": 0.4001160864382369
+      },
+      "ok_or_drift": {
+        "n": 100780,
+        "observed": 0.08422306013097837,
+        "mean_predicted": 0.08418691853022126,
+        "brier": 0.06293445657446811,
+        "pr_auc": 0.37714959224122163
+      },
+      "flagged": {
+        "n": 1018,
+        "observed": 0.3231827111984283,
+        "mean_predicted": 0.3270046530983296,
+        "brier": 0.12450990458658083,
+        "pr_auc": 0.7825179599303395
+      }
+    },
+    "test": {
+      "rows": 70401,
+      "status": {
+        "ok": 44667,
+        "drift": 23268,
+        "material_ood": 2466
+      },
+      "action": {
+        "none": 67935,
+        "warn": 2466
+      },
+      "covered_share": 1.0,
+      "top_reasons_of_flagged": {
+        "days_since_parts, days_since_purchase": 524,
+        "days_since_parts": 357,
+        "days_since_purchase, days_since_parts": 208,
+        "upgrades_bought, units_owned": 102
+      },
+      "all": {
+        "n": 70401,
+        "observed": 0.09110666041675544,
+        "mean_predicted": 0.08729565859820158,
+        "brier": 0.06556802511924377,
+        "pr_auc": 0.4211624145299183
+      },
+      "ok_or_drift": {
+        "n": 67935,
+        "observed": 0.08814307794215058,
+        "mean_predicted": 0.08449955373653772,
+        "brier": 0.06522904050849751,
+        "pr_auc": 0.3866515988787108
+      },
+      "flagged": {
+        "n": 2466,
+        "observed": 0.17274939172749393,
+        "mean_predicted": 0.16432460579087554,
+        "brier": 0.0749065975162621,
+        "pr_auc": 0.7579660217703749
+      }
+    },
+    "inference": {
+      "rows": 36115,
+      "status": {
+        "ok": 20371,
+        "drift": 12378,
+        "material_ood": 3366
+      },
+      "action": {
+        "none": 32749,
+        "warn": 3366
+      },
+      "covered_share": 1.0,
+      "top_reasons_of_flagged": {
+        "days_since_purchase": 911,
+        "days_since_parts, days_since_purchase": 393,
+        "days_since_parts": 314,
+        "days_since_purchase, days_since_parts": 286
+      }
+    }
+  },
+  "aftermarket": {
+    "validation": {
+      "rows": 49240,
+      "status": {
+        "ok": 39143,
+        "drift": 9623,
+        "material_ood": 474
+      },
+      "action": {
+        "none": 48766,
+        "warn": 474
+      },
+      "covered_share": 1.0,
+      "top_reasons_of_flagged": {
+        "days_since_parts, days_since_purchase": 89,
+        "upgrades_bought, units_owned": 20,
+        "days_since_parts": 14,
+        "units_owned, upgrades_bought": 12
+      },
+      "all": {
+        "n": 49240,
+        "observed": 0.5162875710804224,
+        "mean_predicted": 0.5132206921403487,
+        "brier": 0.18986640535439517,
+        "pr_auc": 0.7910275082231052
+      },
+      "ok_or_drift": {
+        "n": 48766,
+        "observed": 0.5144567936677193,
+        "mean_predicted": 0.5112509083281241,
+        "brier": 0.1913595487236097,
+        "pr_auc": 0.7850083815576971
+      },
+      "flagged": {
+        "n": 474,
+        "observed": 0.7046413502109705,
+        "mean_predicted": 0.7158757077246115,
+        "brier": 0.03624904344908856,
+        "pr_auc": 0.97733969562576
+      }
+    },
+    "test": {
+      "rows": 37673,
+      "status": {
+        "ok": 26349,
+        "drift": 9771,
+        "material_ood": 1553
+      },
+      "action": {
+        "none": 36120,
+        "warn": 1553
+      },
+      "covered_share": 1.0,
+      "top_reasons_of_flagged": {
+        "days_since_parts": 343,
+        "days_since_parts, days_since_purchase": 283,
+        "days_since_purchase": 206,
+        "days_since_purchase, days_since_parts": 157
+      },
+      "all": {
+        "n": 37673,
+        "observed": 0.5147983967297534,
+        "mean_predicted": 0.5121080905162806,
+        "brier": 0.184684296209522,
+        "pr_auc": 0.8024490129411251
+      },
+      "ok_or_drift": {
+        "n": 36120,
+        "observed": 0.5211794019933554,
+        "mean_predicted": 0.51703421693902,
+        "brier": 0.18978358653693592,
+        "pr_auc": 0.7936065969504993
+      },
+      "flagged": {
+        "n": 1553,
+        "observed": 0.3663876368319382,
+        "mean_predicted": 0.39753520810202114,
+        "brier": 0.06608393135041754,
+        "pr_auc": 0.9436088751145644
+      }
+    },
+    "inference": {
+      "rows": 12686,
+      "status": {
+        "ok": 8214,
+        "drift": 3220,
+        "material_ood": 1252
+      },
+      "action": {
+        "none": 11434,
+        "warn": 1252
+      },
+      "covered_share": 1.0,
+      "top_reasons_of_flagged": {
+        "days_since_purchase": 486,
+        "days_since_parts": 190,
+        "days_since_parts, days_since_purchase": 140,
+        "days_since_purchase, days_since_parts": 108
+      }
+    }
+  },
+  "ptx": {
+    "validation": {
+      "rows": 520752,
+      "status": {
+        "ok": 353847,
+        "drift": 164112,
+        "material_ood": 2793
+      },
+      "action": {
+        "none": 517959,
+        "warn": 2793
+      },
+      "covered_share": 1.0,
+      "top_reasons_of_flagged": {
+        "upgrades_bought": 1091,
+        "upgrades_bought, upgrade_popularity": 947,
+        "upgrade_popularity, upgrades_bought": 755
+      }
+    },
+    "test": {
+      "rows": 415484,
+      "status": {
+        "ok": 277282,
+        "material_ood": 90846,
+        "drift": 47356
+      },
+      "action": {
+        "none": 324638,
+        "warn": 90846
+      },
+      "covered_share": 1.0,
+      "top_reasons_of_flagged": {
+        "upgrade_popularity": 83777,
+        "upgrades_bought": 3067,
+        "upgrade_popularity, upgrades_bought": 2473,
+        "upgrades_bought, upgrade_popularity": 1529
+      }
+    },
+    "inference": {
+      "rows": 143669,
+      "status": {
+        "ok": 94215,
+        "material_ood": 46445,
+        "drift": 3009
+      },
+      "action": {
+        "none": 97224,
+        "warn": 46445
+      },
+      "covered_share": 1.0,
+      "top_reasons_of_flagged": {
+        "upgrade_popularity": 42471,
+        "upgrades_bought": 1870,
+        "upgrade_popularity, upgrades_bought": 1584,
+        "upgrades_bought, upgrade_popularity": 520
+      }
+    }
+  },
+  "conversion": {
+    "validation": {
+      "rows": 41515,
+      "status": {
+        "ok": 39648,
+        "drift": 1866,
+        "material_ood": 1
+      },
+      "action": {
+        "none": 41514,
+        "warn": 1
+      },
+      "covered_share": 1.0,
+      "top_reasons_of_flagged": {
+        "opp_activity_90d": 1
+      },
+      "all": {
+        "n": 41515,
+        "observed": 0.13361435625677465,
+        "mean_predicted": 0.13361527416327376,
+        "brier": 0.0894173657501148,
+        "pr_auc": 0.48878601706232905
+      },
+      "ok_or_drift": {
+        "n": 41514,
+        "observed": 0.133593486534663,
+        "mean_predicted": 0.13359915778424256,
+        "brier": 0.08941858168899747,
+        "pr_auc": 0.48857756889219617
+      },
+      "flagged": {
+        "n": 1,
+        "observed": 1.0,
+        "mean_predicted": 0.8026706332666763,
+        "brier": 0.038938878975374555
+      }
+    },
+    "test": {
+      "rows": 32436,
+      "status": {
+        "ok": 31269,
+        "drift": 1166,
+        "material_ood": 1
+      },
+      "action": {
+        "none": 32435,
+        "warn": 1
+      },
+      "covered_share": 1.0,
+      "top_reasons_of_flagged": {
+        "days_to_close_estimate, dealer_win_rate_12m": 1
+      },
+      "all": {
+        "n": 32436,
+        "observed": 0.13762486126526083,
+        "mean_predicted": 0.1532398279232852,
+        "brier": 0.10011766364137274,
+        "pr_auc": 0.4199008580689232
+      },
+      "ok_or_drift": {
+        "n": 32435,
+        "observed": 0.13759827347001696,
+        "mean_predicted": 0.15322543124916366,
+        "brier": 0.10011630296770435,
+        "pr_auc": 0.41972534938316747
+      },
+      "flagged": {
+        "n": 1,
+        "observed": 1.0,
+        "mean_predicted": 0.6201959530555746,
+        "brier": 0.14425111407536328
+      }
+    },
+    "inference": {
+      "rows": 10068,
+      "status": {
+        "ok": 9549,
+        "drift": 518,
+        "material_ood": 1
+      },
+      "action": {
+        "none": 10067,
+        "warn": 1
+      },
+      "covered_share": 1.0,
+      "top_reasons_of_flagged": {
+        "opp_activity_90d": 1
+      }
+    }
+  },
+  "winback": {
+    "validation": {
+      "rows": 3962,
+      "status": {
+        "ok": 2187,
+        "drift": 1735,
+        "material_ood": 40
+      },
+      "action": {
+        "none": 3922,
+        "withhold": 40
+      },
+      "covered_share": 0.9899040888440181,
+      "top_reasons_of_flagged": {
+        "days_since_parts, months_inactive, days_since_purchase": 5,
+        "months_inactive, days_since_parts, days_since_purchase": 5,
+        "upgrades_bought, visits, visits_per_year": 4,
+        "upgrades_bought, acres, visits": 4
+      },
+      "all": {
+        "n": 3962,
+        "observed": 0.31625441696113077,
+        "mean_predicted": 0.31625753869707846,
+        "brier": 0.1799718843573612,
+        "pr_auc": 0.5676397500562143
+      },
+      "ok_or_drift": {
+        "n": 3922,
+        "observed": 0.3179500254971953,
+        "mean_predicted": 0.31767365634001304,
+        "brier": 0.18044395577057948,
+        "pr_auc": 0.5690984110444619
+      },
+      "flagged": {
+        "n": 40,
+        "observed": 0.15,
+        "mean_predicted": 0.17740720380733943,
+        "brier": 0.13368528229130888,
+        "pr_auc": 0.191051976346094
+      }
+    },
+    "test": {
+      "rows": 3223,
+      "status": {
+        "drift": 1733,
+        "ok": 1135,
+        "material_ood": 355
+      },
+      "action": {
+        "none": 2868,
+        "withhold": 355
+      },
+      "covered_share": 0.8898541731306236,
+      "top_reasons_of_flagged": {
+        "months_inactive, days_since_parts, value_36m_usd": 95,
+        "days_since_purchase, months_inactive, days_since_parts": 77,
+        "months_inactive, days_since_purchase, days_since_parts": 60,
+        "months_inactive, days_since_parts, days_since_purchase": 42
+      },
+      "all": {
+        "n": 3223,
+        "observed": 0.25721377598510703,
+        "mean_predicted": 0.26942669282922305,
+        "brier": 0.155413491236648,
+        "pr_auc": 0.5265878688865652
+      },
+      "ok_or_drift": {
+        "n": 2868,
+        "observed": 0.2824267782426778,
+        "mean_predicted": 0.28650637111713684,
+        "brier": 0.1684395014337007,
+        "pr_auc": 0.5304973571100877
+      },
+      "flagged": {
+        "n": 355,
+        "observed": 0.05352112676056338,
+        "mean_predicted": 0.1314421369708098,
+        "brier": 0.05017800603905048,
+        "pr_auc": 0.3298336181706363
+      }
+    },
+    "inference": {
+      "rows": 1843,
+      "status": {
+        "drift": 944,
+        "ok": 455,
+        "material_ood": 444
+      },
+      "action": {
+        "none": 1399,
+        "withhold": 444
+      },
+      "covered_share": 0.7590884427563754,
+      "top_reasons_of_flagged": {
+        "months_inactive, days_since_parts, value_36m_usd": 136,
+        "months_inactive, days_since_purchase, days_since_parts": 111,
+        "days_since_purchase, months_inactive, days_since_parts": 56,
+        "months_inactive, days_since_parts, days_since_purchase": 25
+      },
+      "value_36m_usd_share_withheld": 0.2161834144034456
+    },
+    "shift_months_inactive_max": {
+      "inference": 56.99737187910644,
+      "test": 49.96714848883048,
+      "train": 28.97503285151117,
+      "unlabeled": 55.97897503285151,
+      "validation": 40.9658344283837
+    }
+  }
+}

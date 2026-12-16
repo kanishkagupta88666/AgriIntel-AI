@@ -1,5 +1,5 @@
 {
-  "model_id": "opportunity-bundle-3a0ed2a85d-7fee7a10",
+  "model_id": "opportunity-bundle-3a0ed2a85d-cfe25457",
   "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
   "compatible_data_build_ids": [
     "syn-interview-s42-v2.0-3a0ed2a85d"
@@ -121,9 +121,14 @@
         "log_loss": 0.2294848417784636,
         "ece": 0.00419860280778759
       },
+      "applicability": {
+        "ok": 20371,
+        "drift": 12378,
+        "material_ood": 3366
+      },
       "inference": {
         "rows": 36115,
-        "ms": 126.0
+        "ms": 413.7
       }
     },
     "aftermarket": {
@@ -141,9 +146,14 @@
         "log_loss": 0.5465943663717427,
         "ece": 0.009176710402068343
       },
+      "applicability": {
+        "ok": 8214,
+        "drift": 3220,
+        "material_ood": 1252
+      },
       "inference": {
         "rows": 12686,
-        "ms": 24.0
+        "ms": 127.7
       }
     },
     "ptx": {
@@ -161,9 +171,14 @@
         "log_loss": 0.02190690909742937,
         "ece": 0.0003858556817960965
       },
+      "applicability": {
+        "ok": 94215,
+        "material_ood": 46445,
+        "drift": 3009
+      },
       "inference": {
         "rows": 143669,
-        "ms": 0.8
+        "ms": 501.0
       }
     },
     "conversion": {
@@ -181,9 +196,14 @@
         "log_loss": 0.32238631880610596,
         "ece": 0.027077266256737377
       },
+      "applicability": {
+        "ok": 9549,
+        "drift": 518,
+        "material_ood": 1
+      },
       "inference": {
         "rows": 10068,
-        "ms": 30.5
+        "ms": 73.8
       }
     },
     "winback": {
@@ -201,9 +221,14 @@
         "log_loss": 0.47001069393476336,
         "ece": 0.026866688709973753
       },
+      "applicability": {
+        "drift": 944,
+        "ok": 455,
+        "material_ood": 444
+      },
       "inference": {
         "rows": 1843,
-        "ms": 4.2
+        "ms": 29.5
       }
     },
     "trades": {
@@ -229,10 +254,10 @@
       "returned_share_top_k": 0.3227303465765004
     },
     "growth": {
-      "rows": 3046,
+      "rows": 2762,
       "by_kind": {
-        "aftermarket": 2764,
-        "replacement": 282
+        "aftermarket": 2525,
+        "replacement": 237
       },
       "probability_gates": {
         "replacement": 0.17322540717892296,
@@ -278,6 +303,6 @@
     "Trade distances, carrying rate and scenario elasticities are assumptions, not estimates.",
     "Anomaly precision on labelled scenarios is low: flags are triage prompts."
   ],
-  "wall_seconds": 59.7,
-  "peak_rss_mb": 1497.2
+  "wall_seconds": 66.3,
+  "peak_rss_mb": 1347.8
 }

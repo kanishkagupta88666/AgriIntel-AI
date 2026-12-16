@@ -240,3 +240,7 @@ On the approved candidates it raises 0.26 to 0.52 flags per month. Precision is 
 - **Scenarios:** elasticities (price -1.2, rate -0.05 per point) are assumptions in `config/models.json`; outputs are `scenario_estimate` evidence.
 - **Performance:** bundle build 52 s, peak RSS 1.8 GB; batch scoring 8 to 55 ms per task; uncached services p50 8 to 23 ms.
 - **Not done:** ablations cover risk and demand only; no SHAP per prediction for the rankers (global mean TreeSHAP of the XGBoost variant is in the report, including for PTx where logistic was chosen); no competitor or public market data in the approved dataset.
+
+## 14. Ranking views and applicability (2026-12-16)
+
+Supersedes the priority rule described earlier in this document. Dealer ranking, the applicability statuses, thresholds, actions and their evidence are recorded in [ADR 0005](../adr/0005-dealer-ranking-and-applicability.md); measured coverage is in [the evaluation report](../ML_EVALUATION_REPORT.md). No model was retrained.

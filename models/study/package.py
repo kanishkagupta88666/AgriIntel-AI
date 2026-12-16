@@ -21,7 +21,7 @@ from pipelines.gold.package_candidate import sha
 
 ROOT = Path(__file__).resolve().parents[2]
 ANCHOR = candidate_run.REPORTS / "package_digest.json"
-IDS = ("risk_model_id", "forecast_model_id", "demand_model_id", "opportunity_bundle_id")
+IDS = ("risk_model_id", "forecast_model_id", "demand_model_id", "opportunity_bundle_id", "applicability_id")
 
 
 def verify(pkg: Path) -> list[str]:
@@ -68,7 +68,7 @@ def build() -> Path:
         "status": "candidate: not published, not activated, not independently verified", "ml_readiness_gate": "NOT APPROVED",
         "model_ids": {k: active[k] for k in IDS}, "libraries": {p: version(p) for p in ("scikit-learn", "xgboost", "shap", "numpy", "pandas", "scipy", "duckdb")},
         "reproduce": ["python -m models.candidate_run", "python -m models.study.classify", "python -m models.study.forecast",
-                      "python -m models.study.ops_study --scenarios <dir with seed scenario manifests>", "python -m models.opportunity_run",
+                      "python -m models.study.ops_study --scenarios <dir with seed scenario manifests>", "python -m models.applicability_build", "python -m models.opportunity_run",
                       "python -m models.evaluate_candidates", "python -m models.evaluate_opportunities", "python -m models.study.drift", "python -m models.study.documents",
                       "python -m models.study.report", "python -m models.study.package"]}, indent=2))
     files = sorted(p for p in staging.rglob("*") if p.is_file())

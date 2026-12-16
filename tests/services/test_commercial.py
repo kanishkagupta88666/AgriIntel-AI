@@ -98,3 +98,24 @@ def test_explanations_name_only_explainable_rankers():
     from services import opportunities as O
     with pytest.raises(ScopeError):
         O.explain_score(Scope(as_of_date="2026-10-31"), "churn", "x")
+
+
+def test_priority_queue_ignores_urgency_and_actionability_weights(dev_models_root):
+    root, _ = dev_models_root
+    s = Scope(as_of_date=date(2026, 10, 31))
+    rows = C.rank_priorities(s, 10_000, root=root).rows
+    for status in {r["gate_status"] for r in rows}:
+        scores = [r["expected_shortfall_score"] for r in rows if r["gate_status"] == status and r["expected_shortfall_score"] is not None]
+        assert scores == sorted(scores, reverse=True)
+    with pytest.raises(ScopeError, match="territory"):
+        C.forecast_demand(Scope(as_of_date=date(2026, 10, 31), dealer_id=rows[0]["dealer_id"]), root=root)
+
+
+def test_a_withheld_probability_goes_to_manual_review():
+    assert C.priority_scores(frame(risk_probability=np.nan), 0.5).iloc[0].gate_status == "manual_review"
+
+
+def test_forecast_explanation_is_unavailable_rather_than_invented(dev_models_root):
+    root, _ = dev_models_root
+    r = C.explain_forecast("revenue", "pred_unknown", root=root)
+    assert r.rows == [] and r.error.startswith("explanation_unavailable")

@@ -51,10 +51,10 @@
     [
       "Dealer priority ranking",
       "Provisional",
-      "priority-1.0 (current)",
-      "expected shortfall",
-      "validation capture@3 0.788 vs expected shortfall 0.809",
-      "urgency weighting does not earn its complexity; README section 11 asks for it, so the change is the owner's decision"
+      "expected shortfall (priority-2.0)",
+      "priority-1.0 weighted",
+      "validation capture@3 0.809 vs weighted 0.788",
+      "owner decision: order by provisional expected shortfall, show projected shortfall as the money, urgency and actionability as review criteria (ADR 0005)"
     ],
     [
       "CRM conversion risk",
@@ -203,13 +203,14 @@
   "limitations": [
     "Test windows and seeds 7/2026 are previously inspected.",
     "Independent confirmation of anomaly thresholds and frozen-model stress scenarios (rates, supply, demand, launches, missing public data) is blocked: new datasets need authorisation.",
-    "SARIMA, LightGBM and survival models not run: not in the lock file.",
     "F6 public macro features blocked: no eligible observations.",
     "About 69% of next-quarter sales are already open pipeline: a simulator property that flatters pipeline features.",
     "Farm-size concentration is extreme.",
     "Data defect T-44: some legacy fleet records name products launched years later.",
-    "Per-prediction explanations are stored for the top 500 records per ranker only.",
-    "PACKAGE_MANIFEST.json of the approved data packages is not covered by their checksums.",
-    "Serving has no out-of-distribution abstention: drift is measured offline only."
+    "Applicability thresholds rest on very few flagged validation rows for risk, revenue and conversion, and the 0.5 floor is an assumption.",
+    "Inactivity features grow with the length of history (left-censored from 2022): capping them needs retraining, which was not done.",
+    "PTx (a rule) has stored explanations for the top 500 records only; others return explanation_unavailable.",
+    "Expected shortfall is a provisional ordering score; no predictive distribution has been validated.",
+    "PACKAGE_MANIFEST.json of the approved data packages is not covered by their checksums."
   ]
 }

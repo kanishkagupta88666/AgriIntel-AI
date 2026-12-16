@@ -11,7 +11,7 @@ Data `syn-interview-s42-v2.0-3a0ed2a85d`, schema v2.
 | User and output | account manager: review list |
 | Costly error | chasing lost customers |
 | Accept when | ranking returns more than random eligible |
-| Abstain or fall back when | not eligible; if no ranking helps, list without a likelihood |
+| Abstain or fall back when | not eligible; quiet longer than training saw: listed without a likelihood |
 | served method | xgboost |
 | challenger | random_forest |
 | parameters | {"max_depth": 2, "min_child_weight": 20} |
@@ -25,5 +25,7 @@ Data `syn-interview-s42-v2.0-3a0ed2a85d`, schema v2.
 | validation F1 / F2 thresholds | 0.2917 / 0.1472 |
 | training seconds / inference ms per 1000 / bytes | 0.07 / 1.12 / 227001 |
 
+**Applicability at the current origin:** none 1,399, withhold 444. Policy: ADR 0005.
+**Propensity is not incremental effect.** These scores say how likely an event is, not how much outreach would change it: no outreach outcomes exist, so no lift from contacting anyone is claimed.
 **Prohibited uses:** credit, pricing or employment decisions about real people; automatic outreach or stock movement; quoting these metrics as real performance.
 **Reproduce:** `python -m models.study.classify winback`

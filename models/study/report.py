@@ -259,6 +259,9 @@ def build() -> Path:
         pg.table([f"{n}: drift, train to test", "PSI", "test share outside train range"], [[x["feature"], x["psi"], x["test_share_outside_train_range"]] for x in r["features"][:10]], n)
         pg.p(f"{n}: {r['rows_with_any_value_outside_train_range']:.1%} of test rows have some value outside the training range.")
 
+    for task, v in load(E / "applicability.json").items():
+        pg.table([f"{task}: applicability", "rows", "statuses", "actions", "covered share"], [[s, v[s]["rows"], json.dumps(v[s]["status"]), json.dumps(v[s]["action"]), v[s]["covered_share"]] for s in v if s in ("validation", "test", "inference")], task)
+
     pg.section("Temporal and seed robustness")
     for n, r in T.items():
         rows = [s for s in r["segments_test"] if s["segment"] == "as_of" and "pr_auc" in s]

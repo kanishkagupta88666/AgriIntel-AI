@@ -25,5 +25,7 @@ Data `syn-interview-s42-v2.0-3a0ed2a85d`, schema v2.
 | validation F1 / F2 thresholds | 0.4150 / 0.1047 |
 | training seconds / inference ms per 1000 / bytes | 0.03 / 3.95 / 6972 |
 
+**Applicability at the current origin:** none 107, warn 13. Policy: ADR 0005.
+
 **Prohibited uses:** credit, pricing or employment decisions about real people; automatic outreach or stock movement; quoting these metrics as real performance.
 **Reproduce:** `python -m models.study.classify risk`

@@ -54,7 +54,7 @@ def dispositions(T, F, O) -> dict:
         ["Dealer x family demand", "Rejected", "none", "none", f"{F['dealer_family_sparse']['zero_share']:.0%} zero months; best validation WAPE {f(min(v['wape'] for v in F['dealer_family_sparse']['validation'].values()))}", "too sparse to forecast usefully"],
         ["Projected shortfall", D, "max(target - forecast, 0)", "none", f"inspected test MAE USD {F['revenue']['target_errors_test']['projected_shortfall_mae_usd']:,.0f}", "arithmetic on the forecast"],
         ["Expected shortfall", P, "validation-residual mean", "projected shortfall", "no calibrated predictive distribution demonstrated", "use for ordering only, not as money at risk"],
-        ["Dealer priority ranking", P, "priority-1.0 (current)", "expected shortfall", f"validation capture@3 {f(rank['priority-1.0 (gated)']['top3']['shortfall_capture'])} vs expected shortfall {f(rank['expected shortfall']['top3']['shortfall_capture'])}", "urgency weighting does not earn its complexity; README section 11 asks for it, so the change is the owner's decision"],
+        ["Dealer priority ranking", P, "expected shortfall (priority-2.0)", "priority-1.0 weighted", f"validation capture@3 {f(rank['expected shortfall']['top3']['shortfall_capture'])} vs weighted {f(rank['priority-1.0 (gated)']['top3']['shortfall_capture'])}", "owner decision: order by provisional expected shortfall, show projected shortfall as the money, urgency and actionability as review criteria (ADR 0005)"],
         ["CRM conversion risk", A + " (ranking)", *clf("conversion"), "far above the stage-rate rule"],
         ["Parts and service", A + " (ranking)", *clf("aftermarket"), "better than trailing spend; high base rate limits lift"],
         ["Equipment replacement", A + " (prospect ranking)", *clf("replacement"), "for customers with no open quote the age-and-hours rule has no lift and the model does; precision there is modest"],
@@ -78,10 +78,13 @@ def dispositions(T, F, O) -> dict:
               ["Urgency and actionability weighting", "no capture gain on validation or test"],
               ["PTx propensity (all families)", "precision too low for outreach"]]
     limits = ["Test windows and seeds 7/2026 are previously inspected.", "Independent confirmation of anomaly thresholds and frozen-model stress scenarios (rates, supply, demand, launches, missing public data) is blocked: new datasets need authorisation.",
-              "SARIMA, LightGBM and survival models not run: not in the lock file.", "F6 public macro features blocked: no eligible observations.", "About 69% of next-quarter sales are already open pipeline: a simulator property that flatters pipeline features.",
-              "Farm-size concentration is extreme.", "Data defect T-44: some legacy fleet records name products launched years later.", "Per-prediction explanations are stored for the top 500 records per ranker only.",
-              "PACKAGE_MANIFEST.json of the approved data packages is not covered by their checksums.",
-              "Serving has no out-of-distribution abstention: drift is measured offline only."]
+              "F6 public macro features blocked: no eligible observations.", "About 69% of next-quarter sales are already open pipeline: a simulator property that flatters pipeline features.",
+              "Farm-size concentration is extreme.", "Data defect T-44: some legacy fleet records name products launched years later.",
+              "Applicability thresholds rest on very few flagged validation rows for risk, revenue and conversion, and the 0.5 floor is an assumption.",
+              "Inactivity features grow with the length of history (left-censored from 2022): capping them needs retraining, which was not done.",
+              "PTx (a rule) has stored explanations for the top 500 records only; others return explanation_unavailable.",
+              "Expected shortfall is a provisional ordering score; no predictive distribution has been validated.",
+              "PACKAGE_MANIFEST.json of the approved data packages is not covered by their checksums."]
     return {"rows": rows, "rule": RULE, "failed": failed, "limitations": limits}
 
 
@@ -127,6 +130,31 @@ def feature_dictionary(T) -> str:
             + "\n## Territory and family demand\n\n" + md(["feature", "meaning"], list(DEMAND_FEATURES.items())))
 
 
+EXCLUDED = [["SARIMA", "Monthly series with 36 training months (three seasonal cycles) per series: seasonal ARIMA orders would be poorly identified series by series, and it cannot pool across dealers. The classical seasonal option that was run (exponential smoothing) lost clearly to pooled boosting. Also statsmodels is not in the lock file"],
+            ["LightGBM", "Statistically suitable. Same model family as the histogram gradient boosting that was run, so little new information is expected; not tested. Not in the lock file"],
+            ["Survival models", "Statistically suitable for replacement and win-back timing, and not evaluated: time-to-event ordering might add value. The decision asks about a fixed window, which the quarterly panel answers while excluding immature windows (censoring). No survival library in the lock file"]]
+
+PROPENSITY = "**Propensity is not incremental effect.** These scores say how likely an event is, not how much outreach would change it: no outreach outcomes exist, so no lift from contacting anyone is claimed."
+
+
+def applicability_section() -> list[str]:
+    r = j(E / "applicability.json")
+    rows = []
+    for task, v in r.items():
+        for s in ("validation", "test", "inference"):
+            x = v[s]
+            metric = lambda g: "n/a" if not x.get(g, {}).get("n") else (f"WAPE {x[g]['wape']:.3f}" if "wape" in x[g] else f"AP {f(x[g].get('pr_auc'))}, pred {x[g]['mean_predicted']:.3f} / obs {x[g]['observed']:.3f}") + f" (n={x[g]['n']:,})"  # noqa: E731
+            act = x["action"]
+            rows.append([task, s, f"{x['rows']:,}", f"{act.get('warn', 0):,}", f"{act.get('withhold', 0) + act.get('fallback', 0):,}", f"{x['covered_share']:.1%}", metric("ok_or_drift"), metric("flagged"), metric("flagged_fallback")])
+    w = r["winback"]["inference"]
+    held = w["action"].get("withhold", 0)
+    return ["## Applicability: coverage against performance", "", "Policy and reasons: [ADR 0005](adr/0005-dealer-ranking-and-applicability.md). Thresholds come from validation; test rows are previously inspected and shown for description only.", "",
+            md(["model", "split", "rows", "warned", "withheld or fallback", "covered", "ok or drift", "flagged", "fallback on flagged"], rows),
+            f"**Commercial implication.** At the current origin {held:,} of {w['rows']:,} eligible win-back customers ({held / w['rows']:.0%}, {w['value_36m_usd_share_withheld']:.0%} of their 36-month spend) are listed without a likelihood: "
+            "they have been quiet longer than anything in training, because history starts in 2022 and inactivity can only grow. Review them by value, not by score. Elsewhere coverage is unchanged and flagged rows carry a warning. "
+            f"PTx warnings ({r['ptx']['inference']['action'].get('warn', 0):,} rows) reflect upgrade popularity rising over time; no probability is served for PTx.", ""]
+
+
 def card(n, r, disp_row) -> str:
     served = CONFIG["serving"].get(n, {}).get("use", r["champion"])
     res, k = r["results"][served], str(r["review_capacity_k"])
@@ -142,6 +170,8 @@ def card(n, r, disp_row) -> str:
                                              ["champion at review capacity (test) TP / FP / FN / TN", f"{cap['tp']} / {cap['fp']} / {cap['fn']} / {cap['tn']}"],
                                              ["validation F1 / F2 thresholds", f"{f(t['chosen']['f1_optimal']['threshold'], 4)} / {f(t['chosen']['f2_optimal']['threshold'], 4)}"],
                                              ["training seconds / inference ms per 1000 / bytes", f"{info.get('fit_seconds', 'n/a')} / {info.get('inference_ms_per_1000_rows', 'n/a')} / {info.get('artifact_bytes', 'n/a')}"]]),
+                      "**Applicability at the current origin:** " + ", ".join(f"{k} {v:,}" for k, v in j(E / "applicability.json")[n]["inference"]["action"].items()) + ". Policy: ADR 0005.",
+                      "" if n == "risk" else PROPENSITY,
                       "**Prohibited uses:** credit, pricing or employment decisions about real people; automatic outreach or stock movement; quoting these metrics as real performance.",
                       f"**Reproduce:** `python -m models.study.classify {n}`", ""])
 
@@ -154,7 +184,7 @@ def main():
     (E / "dispositions.json").write_text(json.dumps(d, indent=2))
     head = ["capability", "disposition", "champion or method", "challenger", "evidence", "reason"]
     (DOCS / "MODEL_SELECTION_REPORT.md").write_text("# Model selection report\n\n" + BANNER + "\n" + RULE + "\n\nDispositions are the implementer's recommendation, not approval.\n\n"
-        + md(head, d["rows"]) + "\n## Rejected models and failed experiments\n\n" + md(["experiment", "outcome"], d["failed"]) + "\n## Limitations and open items\n\n" + "".join(f"- {x}\n" for x in d["limitations"]))
+        + md(head, d["rows"]) + "\n" + PROPENSITY + "\n\nDemand is forecast by territory and product family. That is the supported alternative to the rejected dealer-family model and is not a dealer-family forecast.\n\n## Methods not run\n\n" + md(["method", "why"], EXCLUDED) + "\n## Rejected models and failed experiments\n\n" + md(["experiment", "outcome"], d["failed"]) + "\n## Limitations and open items\n\n" + "".join(f"- {x}\n" for x in d["limitations"]))
     body = ["# ML evaluation report", "", BANNER, "Interactive version (all plots, trials and thresholds): `$AGRIINTEL_DATA_ROOT/reports/ml_evaluation_v2.html`, built by `python -m models.study.report`.", "",
             "## Business framing", "", md(catalog.COLUMNS, catalog.TASKS)]
     for n, r in T.items():
@@ -171,7 +201,8 @@ def main():
         res = F[key]["results"]
         body += [f"## {key} forecasting", "", md(["model", "val WAPE", "test WAPE", "MAE", "RMSE", "MASE", "bias", "coverage"],
                  [[m, f(v["validation"]["wape"]), f(v["test"]["wape"]), f(v["test"]["mae"], 1), f(v["test"]["rmse"], 1), f(v["test"]["mase"], 2), f(v["test"]["aggregate_bias"]), f(v["test"]["coverage_80"])] for m, v in res.items()])]
-    body += ["## Drift and out-of-range inputs (train to test)", "", "PSI above 0.25 is the usual sign of a large shift. Serving does not yet abstain on out-of-range inputs.", "",
+    body += [*applicability_section(), "## Methods not run", "", md(["method", "why"], EXCLUDED), PROPENSITY, "",
+             "## Drift and out-of-range inputs (train to test)", "", "PSI above 0.25 is the usual sign of a large shift.", "",
              md(["task", "largest PSI feature", "PSI", "features with PSI > 0.25", "test rows with a value outside training range"],
                 [[n, r["features"][0]["feature"], f(r["features"][0]["psi"], 2), sum(x["psi"] > 0.25 for x in r["features"]), f(r["rows_with_any_value_outside_train_range"])] for n, r in j(E / "drift.json").items()])]
     an = O["anomaly"]["detectors"]

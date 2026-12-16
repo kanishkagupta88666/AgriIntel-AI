@@ -25,5 +25,7 @@ Data `syn-interview-s42-v2.0-3a0ed2a85d`, schema v2.
 | validation F1 / F2 thresholds | 0.2203 / 0.1177 |
 | training seconds / inference ms per 1000 / bytes | 5.38 / 5.21 / 6159204 |
 
+**Applicability at the current origin:** none 32,749, warn 3,366. Policy: ADR 0005.
+**Propensity is not incremental effect.** These scores say how likely an event is, not how much outreach would change it: no outreach outcomes exist, so no lift from contacting anyone is claimed.
 **Prohibited uses:** credit, pricing or employment decisions about real people; automatic outreach or stock movement; quoting these metrics as real performance.
 **Reproduce:** `python -m models.study.classify replacement`

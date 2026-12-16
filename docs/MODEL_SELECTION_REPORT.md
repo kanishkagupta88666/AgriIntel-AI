@@ -14,7 +14,7 @@ Dispositions are the implementer's recommendation, not approval.
 | Dealer x family demand | Rejected | none | none | 47% zero months; best validation WAPE 0.777 | too sparse to forecast usefully |
 | Projected shortfall | Rule-based or deterministic alternative | max(target - forecast, 0) | none | inspected test MAE USD 467,485 | arithmetic on the forecast |
 | Expected shortfall | Provisional | validation-residual mean | projected shortfall | no calibrated predictive distribution demonstrated | use for ordering only, not as money at risk |
-| Dealer priority ranking | Provisional | priority-1.0 (current) | expected shortfall | validation capture@3 0.788 vs expected shortfall 0.809 | urgency weighting does not earn its complexity; README section 11 asks for it, so the change is the owner's decision |
+| Dealer priority ranking | Provisional | expected shortfall (priority-2.0) | priority-1.0 weighted | validation capture@3 0.809 vs weighted 0.788 | owner decision: order by provisional expected shortfall, show projected shortfall as the money, urgency and actionability as review criteria (ADR 0005) |
 | CRM conversion risk | Approved candidate for its intended use (ranking) | random_forest | hist_gbm | val AP 0.489 (prevalence baseline 0.134), val P@100 0.845; inspected test AP 0.420, P@100 0.807, ECE 0.027 | far above the stage-rate rule |
 | Parts and service | Approved candidate for its intended use (ranking) | hist_gbm | xgboost | val AP 0.791 (prevalence baseline 0.516), val P@200 0.961; inspected test AP 0.802, P@200 0.978, ECE 0.009 | better than trailing spend; high base rate limits lift |
 | Equipment replacement | Approved candidate for its intended use (prospect ranking) | random_forest | hist_gbm | val AP 0.400 (prevalence baseline 0.087), val P@100 0.813; inspected test AP 0.421, P@100 0.860, ECE 0.004 | for customers with no open quote the age-and-hours rule has no lift and the model does; precision there is modest |
@@ -29,6 +29,18 @@ Dispositions are the implementer's recommendation, not approval.
 | Geographic summary | Provisional | territory totals | none | synthetic geography | no coordinates or public demand proxies joined |
 | Market risk and competitive intelligence | Blocked by missing requirements | none | none | public documents are not in the approved candidates | needs the lead's verified corpus and dated market series (RAG stage) |
 | Next-best action | Blocked by missing requirements | none | none | playbook and decision store not built | P0.6 scope |
+
+**Propensity is not incremental effect.** These scores say how likely an event is, not how much outreach would change it: no outreach outcomes exist, so no lift from contacting anyone is claimed.
+
+Demand is forecast by territory and product family. That is the supported alternative to the rejected dealer-family model and is not a dealer-family forecast.
+
+## Methods not run
+
+| method | why |
+|---|---|
+| SARIMA | Monthly series with 36 training months (three seasonal cycles) per series: seasonal ARIMA orders would be poorly identified series by series, and it cannot pool across dealers. The classical seasonal option that was run (exponential smoothing) lost clearly to pooled boosting. Also statsmodels is not in the lock file |
+| LightGBM | Statistically suitable. Same model family as the histogram gradient boosting that was run, so little new information is expected; not tested. Not in the lock file |
+| Survival models | Statistically suitable for replacement and win-back timing, and not evaluated: time-to-event ordering might add value. The decision asks about a fixed window, which the quarterly panel answers while excluding immature windows (censoring). No survival library in the lock file |
 
 ## Rejected models and failed experiments
 
@@ -46,11 +58,12 @@ Dispositions are the implementer's recommendation, not approval.
 
 - Test windows and seeds 7/2026 are previously inspected.
 - Independent confirmation of anomaly thresholds and frozen-model stress scenarios (rates, supply, demand, launches, missing public data) is blocked: new datasets need authorisation.
-- SARIMA, LightGBM and survival models not run: not in the lock file.
 - F6 public macro features blocked: no eligible observations.
 - About 69% of next-quarter sales are already open pipeline: a simulator property that flatters pipeline features.
 - Farm-size concentration is extreme.
 - Data defect T-44: some legacy fleet records name products launched years later.
-- Per-prediction explanations are stored for the top 500 records per ranker only.
+- Applicability thresholds rest on very few flagged validation rows for risk, revenue and conversion, and the 0.5 floor is an assumption.
+- Inactivity features grow with the length of history (left-censored from 2022): capping them needs retraining, which was not done.
+- PTx (a rule) has stored explanations for the top 500 records only; others return explanation_unavailable.
+- Expected shortfall is a provisional ordering score; no predictive distribution has been validated.
 - PACKAGE_MANIFEST.json of the approved data packages is not covered by their checksums.
-- Serving has no out-of-distribution abstention: drift is measured offline only.
