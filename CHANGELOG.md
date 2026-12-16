@@ -1,4 +1,6 @@
 # Changelog
+
+**2026-12-16 · [Independent ML gate](docs/ML_READINESS_INDEPENDENT.md) — NOT APPROVED.** Candidate s42-v2-a292bf340d1f remains isolated pending risk artifact alignment, applicability and cache safeguards, replacement provenance and win-back review. Active data remains 1a.2. Earlier status entries describe their original snapshots.
 Maintained by the integration lead on `main` (see CLAUDE.md, Parallel ownership).
 
 ## 2026-12-16 (P0.3 independent implementation review)

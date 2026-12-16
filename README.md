@@ -1,5 +1,7 @@
 # AgriIntel AI
 
+**2026-12-16 · [Independent ML gate](docs/ML_READINESS_INDEPENDENT.md) — NOT APPROVED.** Candidate s42-v2-a292bf340d1f remains isolated pending risk artifact alignment, applicability and cache safeguards, replacement provenance and win-back review. Active data remains 1a.2. Earlier status entries describe their original snapshots.
+
 ### Agentic Commercial Decision Intelligence for Agricultural Equipment Sales
 
 **AGCO-focused independent engineering prototype · US agricultural territories · Synthetic commercial data + public market intelligence**

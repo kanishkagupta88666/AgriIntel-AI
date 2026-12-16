@@ -71,7 +71,7 @@ def verify_model(root: Path) -> dict:
     compatible = ca.get("compatible_data_build_ids")
     if not isinstance(compatible, list) or not compatible:
         bad.append("model card has no compatible_data_build_ids")
-    if ca.get("data_build_id") not in compatible:
+    elif ca.get("data_build_id") not in compatible:
         bad.append("model data_build_id is not in compatible_data_build_ids")
     if bad:
         raise SystemExit("\n".join(bad))

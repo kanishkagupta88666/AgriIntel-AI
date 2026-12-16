@@ -62,8 +62,8 @@ Called directly by the dashboard and wrapped by the MCP server. All functions ta
 | `get_inventory_health(scope)` | Yes |
 | `predict_dealer_risk(scope)` | Yes: probability, forecast revenue, target, projected shortfall |
 | `explain_prediction(prediction_id)` | Yes: top signed contributions |
-| `rank_risks(scope, limit)` | Yes: ordered by exposure |
-| `rank_priorities(scope, limit)` | P0.3: priority-1.0 commercial ranking; not learned or causal |
+| `rank_risks(scope, limit)` | Candidate: provisional expected-shortfall score descending, including low-actionability dealers |
+| `rank_priorities(scope, limit)` | Candidate: priority-2.0 actionable review queue |
 | `forecast_demand(scope)` | P0.3: territory x family x 1–3 month unit forecast |
 | `compare_dealers(scope, dealer_ids?)` | P0.3: trailing 12-month dealer comparison |
 | `get_crm_stage_metrics(scope)` | P0.3: open funnel, win rate and median win cycle |
@@ -92,7 +92,10 @@ Definitions that must not be mixed:
 - `list_growth_opportunities` reports gross potential, probability and expected gross value; it is not incremental revenue or uplift.
 - `get_crm_stage_metrics` uses quoted product for product-family scope and quoted value for gross pipeline value. A won/lost stage event known after the origin is excluded.
 - `explain_prediction(prediction_id, top)` returns a stable prediction ID, model ID, build ID, base value, signed contributions and an additivity check.
-- `rank_priorities` is a documented rule named `priority-1.0`, not a learned model. It ranks expected shortfall weighted by urgency and actionability and must label gross pipeline potential separately.
+- Candidate rule `priority-2.0` orders the queue by gate status then provisional expected_shortfall_score. Preserve gate_status, urgency, actionability (pipeline coverage), review_reasons and prediction_id. Never multiply exposure by urgency, coverage or miss probability. Never expose weighted=True through downstream tools.
+- Consumers must label projected_shortfall_usd as the monetary estimate. The legacy risk field expected_shortfall_usd is an ordering score only. Show gross pipeline separately. Distinguish share of all realized shortfall from share of the top-K oracle. Never sum overlapping horizons.
+- Require applicability_id in snapshot and cache identity. Preserve applicability and applicability_reason, missing probabilities and fallback warnings. Keep withheld customers available for separate historical-value review. PTx provides compatibility evidence only.
+- `explain_score(scope, kind, record_key)` and `explain_forecast(kind, key)` may return explanation_unavailable. Preserve evidence identity and scale. Revenue uses prediction_id and demand uses as_of|territory_id|product_family|horizon. Downstream tools and UI must preserve these distinctions after approval.
 
 ## C5. MCP tools (producer: Agent 2, `mcp_server/`)
 - README section 14 names are final. First slice: `get_sales_metrics`, `get_dealer_performance`, `get_inventory_health`, `predict_dealer_risk`, `explain_prediction`, `search_knowledge`, `evaluate_action`.

@@ -80,3 +80,12 @@ def test_model_integrity_detects_compatibility_tamper(tmp_path):
     r = run(["--kind", "model", "--root", str(root)])
     assert r.returncode != 0
     assert "compatible_data_build_ids" in r.stderr
+
+
+def test_missing_compatibility_is_a_controlled_rejection(tmp_path):
+    (tmp_path / "card.json").write_text(json.dumps({"model_id": "policy", "data_build_id": "syn"}))
+    write_sums(tmp_path, ["card.json"])
+    result = run(["--kind", "model", "--root", str(tmp_path)])
+    assert result.returncode != 0
+    assert "no compatible_data_build_ids" in result.stderr
+    assert "Traceback" not in result.stderr
