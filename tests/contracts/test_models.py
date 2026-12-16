@@ -4,8 +4,9 @@ from datetime import date
 import pytest
 from pydantic import ValidationError
 
-from contracts.models import (ChartSpec, Column, EvidenceRecord, InvestigationResult, Recommendation, Scope,
-                              ToolResult, ValidationResult)
+from contracts.models import (BenchmarkQuestion, ChartSpec, Column, EvidenceRecord, GovernedMetricRequest,
+                              GrowthOpportunityRequest, IndexPublicationMetadata, InvestigationResult,
+                              Recommendation, Scope, ToolResult, ValidationResult)
 
 SCOPE = Scope(as_of_date=date(2026, 10, 31), dealer_id="D0001")
 
@@ -81,6 +82,35 @@ def test_scope_rejects_unknown_fields_and_reversed_periods():
 def test_chart_spec_cannot_carry_plotted_values():
     with pytest.raises(ValidationError):
         ChartSpec(chart_type="line", title="t", result_ref="r1", x="month", y=["retail_usd"], values=[1, 2])
+
+
+@pytest.mark.parametrize("chart_type", ["heatmap", "funnel", "shap", "waterfall", "before_after"])
+def test_codex_chart_contract_extensions(chart_type):
+    assert ChartSpec(chart_type=chart_type, title="t", result_ref="r1", x="x", y=["y"]).chart_type == chart_type
+
+
+def test_index_publication_metadata_contract():
+    m = IndexPublicationMetadata(index_id="idx_123456789abc", data_build_id="b1",
+                                 corpus_schema_version="rag-v1", knowledge_as_of=date(2026, 10, 31),
+                                 published_at=__import__("datetime").datetime(2026, 12, 16),
+                                 sha256="a" * 64)
+    assert m.index_id == "idx_123456789abc"
+
+
+def test_independent_benchmark_question_contract():
+    q = BenchmarkQuestion(question_id="DLR-01", text="Which dealers are likely to miss?",
+                          capability="Dealer sales risk", expected_answer_type="ranked_list",
+                          source_author="independent", schema_version="bench-v1")
+    assert q.expected_answer_type == "ranked_list"
+
+
+def test_governed_requests_do_not_accept_sql():
+    m = GovernedMetricRequest(metric="target_attainment", scope=SCOPE, grain="dealer")
+    assert m.grain == "dealer"
+    with pytest.raises(ValidationError):
+        GovernedMetricRequest(metric="target_attainment", scope=SCOPE, grain="dealer", sql="select 1")
+    g = GrowthOpportunityRequest(opportunity_type="replacement", scope=SCOPE)
+    assert g.limit == 100
 
 
 def recommendation(**kw):

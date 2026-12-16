@@ -104,7 +104,8 @@ def check_schema(tables: dict, schema: dict = TABLES) -> list[CheckResult]:
                                            "required table missing"))
             continue
         df = tables[name]
-        missing = [c for c in spec.columns if c not in df.columns]
+        missing = [c for c in spec.columns
+                   if c not in df.columns and c not in getattr(spec, "compatibility_columns", ())]
         results.append(_res(f"schema.columns.{name}", len(missing), f"missing columns {missing}"))
         per_check = {"not_null": {}, "type": {}, "enum": {}, "nonneg": {}}
         first_bad = {}
@@ -141,6 +142,9 @@ def check_schema(tables: dict, schema: dict = TABLES) -> list[CheckResult]:
             continue
         for col, ref_table, ref_col in spec.fks:
             check = f"fk.{name}.{col}->{ref_table}.{ref_col}"
+            compatibility = getattr(spec, "compatibility_columns", ())
+            if col in compatibility and col not in tables[name].columns:
+                continue
             if ref_table not in tables or col not in tables[name] or ref_col not in tables[ref_table]:
                 results.append(CheckResult(check, "skip", 0, "referenced table or column absent"))
                 continue
@@ -193,13 +197,26 @@ def check_date_ranges(t: dict, start=HISTORY_START, end=HISTORY_END,
         ("parts_transaction", "transaction_date", start, end),
         ("upgrade_purchase", "purchase_date", start, end),
         ("sales_target", "month", start, target_end), ("sales_target", "planned_on", None, end),
+        ("crm_activity", "activity_date", start, end),
+        ("crm_close_estimate", "effective_date", start, end),
+        ("financing_offer", "effective_on", start, end),
+        ("financing_offer", "expires_on", None, end),
+        ("product_cost", "effective_date", None, end),
+        ("dealer_cost_assumption", "effective_start", None, end),
+        ("dealer_cost_assumption", "effective_end", None, end),
+        ("allocation_window", "planned_on", None, end),
+        ("allocation_window", "window_start", None, end),
+        ("allocation_window", "window_end", None, end),
+        ("dealer_order", "order_date", start, end),
+        ("dealer_order", "filled_on", None, end),
     ]
     results = []
     for table, col, lo, hi in rules:
         if table not in t:
             continue
         s = t[table][col]
-        bad = s.notna() & (((s < lo) if lo is not None else False) | (s > hi))
+        bad = s.notna() & (((s < lo) if lo is not None else False) |
+                           ((s > hi) if hi is not None else False))
         results.append(_res(f"dates.range.{table}.{col}", t[table][bad],
                             f"outside [{lo and lo.date()}, {hi.date()}]"))
     ws, units = t["wholesale_shipment"], t["equipment_unit"]
@@ -672,6 +689,106 @@ def check_targets(t: dict, end=HISTORY_END, horizon_months=FORECAST_HORIZON_MONT
     return results
 
 
+def check_readiness_extensions(t: dict) -> list[CheckResult]:
+    """G-01/G-05/G-06/G-09/G-15/G-17 independent lifecycle checks.
+
+    Optional tables stay optional for old snapshots. If a table or compatibility column
+    is present, however, its declared temporal and monetary rules are fail closed.
+    """
+    results = []
+
+    if "crm_activity" in t:
+        a = t["crm_activity"]
+        bad = a[(a.outcome_status == "available") & a.outcome.isna()]
+        results.append(_res("crm.activity_available_outcome", bad,
+                            "available outcome must have an outcome value"))
+        bad = a[(a.outcome_status != "available") & a.outcome.notna()]
+        results.append(_res("crm.activity_missing_outcome", bad,
+                            "missing/not-applicable/unknown outcome must have no value"))
+
+    if "crm_close_estimate" in t:
+        c = t["crm_close_estimate"]
+        dup = c[c.duplicated(["opportunity_id", "effective_date"], keep=False)]
+        results.append(_res("crm.close_estimate_unique_revision", dup,
+                            "one close estimate per opportunity and effective date"))
+        bad = c[c.expected_close_on.notna() & (c.expected_close_on < c.effective_date)]
+        results.append(_res("crm.close_estimate_date", bad,
+                            "expected_close_on cannot precede effective_date"))
+        if "crm_opportunity" in t:
+            co = c.merge(t["crm_opportunity"][["opportunity_id", "created_on"]],
+                         on="opportunity_id", how="left")
+            bad = co[co.effective_date < co.created_on]
+            results.append(_res("crm.close_estimate_after_created", bad,
+                                "close estimate cannot predate opportunity creation"))
+
+    opp = t["crm_opportunity"]
+    if "quoted_product_id" in opp:
+        bad = opp[opp.quoted_product_id.notna() & ~opp.quoted_product_id.isin(t["product"].product_id)]
+        results.append(_res("crm.quoted_product_known", bad,
+                            "quoted_product_id must resolve to product"))
+
+    rs = t["retail_sale"]
+    finance_cols = {"finance_offer_id", "finance_rate_pct", "finance_term_months",
+                    "finance_down_payment_usd", "finance_effective_on"}
+    if finance_cols & set(rs.columns):
+        if "finance_offer_id" in rs:
+            bad = rs[rs.finance_offer_id.notna() & ~rs.finance_offer_id.isin(
+                t["financing_offer"].offer_id if "financing_offer" in t else [])]
+            results.append(_res("financing.executed_offer_known", bad,
+                                "executed retail sale must reference a known financing offer"))
+        if "finance_flag" in rs:
+            bad = rs[~rs.finance_flag & (
+                rs.get("finance_rate_pct", pd.Series(pd.NA, index=rs.index)).notna() |
+                rs.get("finance_term_months", pd.Series(pd.NA, index=rs.index)).notna() |
+                rs.get("finance_down_payment_usd", pd.Series(pd.NA, index=rs.index)).notna())]
+            results.append(_res("financing.cash_sale_has_no_terms", bad,
+                                "cash sales must not carry executed financing terms"))
+
+    if "financing_offer" in t:
+        fo = t["financing_offer"]
+        bad = fo[fo.expires_on.notna() & (fo.expires_on < fo.effective_on)]
+        results.append(_res("financing.offer_effective_window", bad,
+                            "offer expiry cannot precede offer effectivity"))
+        bad = fo[fo.term_months <= 0]
+        results.append(_res("financing.offer_positive_term", bad,
+                            "offer term months must be positive"))
+
+    if "product_cost" in t:
+        pc = t["product_cost"]
+        bad = pc[pc.manufacturer_cost_usd.isna() & pc.dealer_cost_usd.isna()]
+        results.append(_res("cost.product_cost_measure", bad,
+                            "product_cost needs at least one of manufacturer or dealer cost"))
+
+    if "dealer_cost_assumption" in t:
+        dc = t["dealer_cost_assumption"]
+        bad = dc[dc.effective_end.notna() & (dc.effective_end < dc.effective_start)]
+        results.append(_res("cost.assumption_effective_window", bad,
+                            "cost assumption end cannot precede its start"))
+
+    if "allocation_window" in t:
+        aw = t["allocation_window"]
+        bad = aw[(aw.window_end < aw.window_start) | (aw.planned_on > aw.window_start)]
+        results.append(_res("allocation.window_order", bad,
+                            "allocation plan must be dated before and cover a valid window"))
+
+    if "dealer_order" in t:
+        do = t["dealer_order"]
+        bad = do[(do.filled_quantity + do.cancelled_quantity > do.quantity)]
+        results.append(_res("allocation.order_fulfillment_total", bad,
+                            "filled plus cancelled quantity cannot exceed order quantity"))
+        bad = do[(do.status == "filled") & (do.filled_quantity != do.quantity)]
+        results.append(_res("allocation.filled_order_quantity", bad,
+                            "filled status requires full filled quantity"))
+        bad = do[(do.status == "cancelled") & (do.cancelled_quantity != do.quantity)]
+        results.append(_res("allocation.cancelled_order_quantity", bad,
+                            "cancelled status requires full cancelled quantity"))
+        bad = do[(do.filled_quantity > 0) & do.filled_on.isna()]
+        results.append(_res("allocation.partial_filled_date", bad,
+                            "a partial or full fulfillment must have filled_on"))
+
+    return results
+
+
 def check_market(t: dict) -> list[CheckResult]:
     if "market_observation" not in t:
         return [CheckResult("market.availability", "skip", 0, "market_observation absent")]
@@ -709,7 +826,9 @@ def run_all(tables: dict, history_start=HISTORY_START, history_end=HISTORY_END,
     steps = [("dates", lambda: check_date_ranges(t, history_start, history_end, horizon_months)),
              ("lifecycle", lambda: check_lifecycle(t)),
              ("inventory", lambda: check_inventory(t, age_basis, history_start, max_same_day_transfer_share)),
-             ("crm", lambda: check_crm(t)), ("targets", lambda: check_targets(t, history_end, horizon_months)),
+             ("crm", lambda: check_crm(t)),
+             ("readiness", lambda: check_readiness_extensions(t)),
+             ("targets", lambda: check_targets(t, history_end, horizon_months)),
              ("market", lambda: check_market(t))]
     for name, fn in steps:
         try:

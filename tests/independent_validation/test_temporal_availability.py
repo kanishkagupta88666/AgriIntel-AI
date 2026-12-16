@@ -85,5 +85,6 @@ def test_unclassified_dated_table_fails():
 
 
 def test_static_tables_are_not_time_bound():
-    assert {"territory", "product", "product_compatibility", "dealer_brand"} <= set(STATIC_TABLES)
+    assert {"territory", "product_compatibility", "dealer_brand"} <= set(STATIC_TABLES)
+    assert "product" not in set(STATIC_TABLES)
     assert not set(STATIC_TABLES) & set(TRUNCATION_SPEC)
