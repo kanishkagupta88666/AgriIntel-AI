@@ -157,6 +157,8 @@ These are target capabilities. Core end-to-end workflows take precedence over br
 
 ## 5. Application workspaces and visualization
 
+**React preview on feat/react-product.** [Launch instructions and safe Mac export](frontend/README.md) · [browser captures and results](docs/sessions/2026-12-16_codex_feat-react-product.md) · [architecture](docs/adr/0004-react-product.md). With the Product Python environment active run `npm --prefix frontend ci`, `npm --prefix frontend run build` and `python -m frontend.server --sample`. Open http://127.0.0.1:3000/. Sample data and Copilot output are explicitly labelled fixtures. Streamlit and its original requirements remain available.
+
 **Product Engineering checkpoint.** The [handover](docs/handover/PRODUCT_ENGINEERING_HANDOVER.md) maps P-01 through P-11 to code, evaluations, owner decisions and dependencies. The reviewed design branch passed 150 tests with two published-data checks skipped. Browser captures use isolated test records. Live investigation through measured outcome remains open.
 
 One application, three workspaces, one shared commercial data and metrics layer.
@@ -915,6 +917,8 @@ AgriIntel-AI/
   pipelines/gold/         publish a validated build as an immutable DuckDB snapshot -> $AGRIINTEL_DATA_ROOT/gold/ (ignored)
   database/               data-root and active-pointer helpers (paths.py)
   services/               metrics.py: sales, dealer performance, inventory health (C4)
+  frontend/                   React and TypeScript, Vite lockfile, Python adapter, tests and licenses
+  docs/screenshots/react/     isolated Chromium fixture evidence
   app.py  ui/  .streamlit/   product routing, analytical views, design system and browser theme
   services/ops_store.py      transactional simulation and audit history
   automation/                local monitoring, briefing and opt-in delivery

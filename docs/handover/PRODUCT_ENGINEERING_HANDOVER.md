@@ -2,6 +2,14 @@
 
 The three workspaces support local analysis and a simulated decision lifecycle. The latest browser evidence uses invented records. A complete live investigation through recorded outcome remains unverified.
 
+## React branch addendum · 2026-12-16
+
+The owner authorized a parallel React implementation after the Streamlit checkpoint below. Start with [frontend/README](../../frontend/README.md), [ADR 0004](../adr/0004-react-product.md) and [verification](../sessions/2026-12-16_codex_feat-react-product.md). Branch feat/react-product starts at 4c21ee9, preserving PRs 16 and 17. The Mac screenshot variants in f95b3be remain separate. Keep them when reconciling.
+
+P-01–04 and P-11 now have a React shell, dated reporting filters, dealer views, Plotly figures, Copilot conversation and queue. P-05–06 reuse C9 with an additional verified-only and consent gate in this adapter. Streamlit is unchanged. P-07–10 retain the earlier fallback and worker. React exposes current-scoped alerts and logged notifications. It does not install or dispatch jobs. New evidence covers isolated browser fixtures only.
+
+Independent ML closure d25be7d supersedes earlier pending ML status for the reviewed pairing only. Product has an isolated preview adapter for syn-interview-s42-v2.0-3a0ed2a85d and s42-v2-a3ef88e10f7e. Verify it on the owner's prepared root before claiming live product integration. Expected shortfall orders risk provisionally. Projected shortfall is the USD estimate. The next gate remains consolidation with the lead. No activation, merger or live C7 claim.
+
 ## Resume here
 
 Agent 3 owns Streamlit, charts, operational persistence and automation in `/workspace/AgriIntel-AI`, the only listed worktree. Preserve the review order below. No merge or model activation occurred. Retrieval, MCP and LangGraph remain paused under Agent 2.

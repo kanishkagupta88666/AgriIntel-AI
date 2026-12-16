@@ -1,0 +1,23 @@
+# 2026-12-16 · codex-feat-react-product
+
+Product Engineering on feat/react-product from 4c21ee9c3eb5c7782660853b87f778d7a6777d7b. Cloud checkout /workspace/AgriIntel-AI matched the open PR 17 head and included 62badf9. No local screenshot changes here. Per f95b3be, Mac variants 03, 04, 05 and 12 differ and must be retained with the shutdown backup. This branch writes captures only in docs/screenshots/react. The Mac was inaccessible. No branches merged.
+
+Read the shutdown report and AGENTS instructions from f95b3be, d25be7d closure, shared contracts and Product handover. Reused the Product Python environment and existing fixture warehouse. No data regeneration pipeline, training, activation, RAG, MCP, agent, validation or shared configuration changes. No Bronze, Silver, Gold, partition or temporal split changes. The product reads the snapshot and records only local operational simulations.
+
+[ADR](../adr/0004-react-product.md) and [frontend guide](../../frontend/README.md) cover module ownership, decisions and launch. README §§5 and 24, Product handover and the [source register](../../frontend/COMPONENTS.md) accompany this checkpoint.
+
+## Browser evidence
+
+- [1920×1080](../screenshots/react/1920.png), [1440×900](../screenshots/react/1440.png), [1280×800](../screenshots/react/1280.png), [1024×768](../screenshots/react/1024.png), [390×844](../screenshots/react/390.png). These are full-page captures at the indicated viewport sizes.
+- [Collapsed rail](../screenshots/react/collapsed.png), [inventory](../screenshots/react/inventory.png), [Copilot](../screenshots/react/copilot.png), [mobile Copilot](../screenshots/react/phone-copilot.png), [approval](../screenshots/react/decisions.png) and [impact](../screenshots/react/impact.png).
+- The official shadcn dashboard example informed header, tab and data table organization. Untitled UI's grouped navigation, compact status badges and detail panels informed information density. Compared with the previous product, the new interface places dealer records and revenue totals in explicitly dated windows, with separate historical gaps and projected exposure. No owner visual acceptance is claimed.
+- The first pass found repeated month ticks, missing favicon, a hidden single-series legend, insufficient inactive tab contrast and a missing ARIA panel. Fixed month intervals, icon handling, legend visibility and tab semantics. Independent SQL on the invented T02 July–September combine filter returned USD 300,000. The test expectation incorrectly included a tractor sale and was corrected. No real business inference.
+- Fixture-build-001 at 2026-10-31 supplies test observations. The deterministic fixture response is explicitly labelled and fixed, with no live agent calls. The test ledger is disposable. The local sample server persists simulations under ignored logs/react-product. The downloadable offline review uses saved fixture responses for 216 scope combinations at one cutoff. Chromium loaded the self-contained HTML using set_content and verified filtering and the saved answer. Direct file navigation was blocked by the managed browser policy.
+
+## Commands and limits
+
+- npm --prefix frontend run build passed strict TypeScript and Vite. Ruff passed on the four adapter and test modules.
+- PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium PRODUCT_CAPTURES=docs/screenshots/react python -m pytest frontend/test_product.py -q --tb=short passed 7 in 14.77s. Checks include ticket scope, approval locks, repeated deferral, incompatible model pairing, table sort/search/CSV, filters, hover, expanded chart, navigation, simulated approval and reload, measured outcome and pending feedback. No page errors, console errors or viewport overflow in the final scripted run.
+- axe-core 4.14.1 reported zero WCAG 2 A/AA and 2.1 AA tagged violations in the three initial Chromium workspaces after corrections. Screen readers, Safari, new live data and every dialog state remain unverified.
+- python -m pytest tests/ui tests/services tests/contracts -q -rs --tb=short passed 138 in 14.33s. One skip at tests/ui/test_data.py:69 requires a published snapshot. Did not run the full merge gate or regenerate prior Streamlit screenshots.
+- P0.3 approval at d25be7d is limited to the sealed pair. Neither package nor its isolated Gold root was available here. Never combine s42-v2-a3ef88e10f7e with v1a.2. Reconcile against the approved Data runtime and independently verify ranked IDs, intervals, evidence and throughput before accepting live integration. C7, trusted revalidation, hosted auth and real delivery remain dependencies. Project consolidation is pending.
