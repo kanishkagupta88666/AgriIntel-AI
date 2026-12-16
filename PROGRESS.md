@@ -197,3 +197,12 @@ Configuration only. **P0.1 is not started, and no application feature is complet
 - Candidate remains inactive and unpublished.
 - Downstream blockers: S5 consumer handling, S7 ML remediation, public vintages/regional sources, county geography, benchmark G-08, outcome store G-18 and RAG integration.
 
+## 2026-12-16 — Reconciled data branch and release preparation
+- Branch: `reconcile/data-v2`, checkpoint `b3da957`, merge commit `676cf10`.
+- Reconciled branch tests: 288 passed, 4 skipped.
+- Strict v2/fixture suite: 50 passed.
+- Three release tarballs prepared at 53 MB each; all inner and outer SHA-256 checks passed.
+- Release draft command is documented but not executed.
+- `active.json` unchanged and no dataset upload, activation or model training occurred.
+- Reconciliation PR: #20, waiting for review.
+
