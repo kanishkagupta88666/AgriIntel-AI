@@ -1,7 +1,7 @@
 """Point-in-time rows for replacement, parts/service, PTx and CRM-conversion ranking. SYNTHETIC data.
 
 Every function takes (tables, origin) and reads only rows dated on or before the origin. Current ownership: start_date <= a
-and (end_date null or > a), and only units of products launched by the origin. The pipeline product is always `quoted_product_id`. Labels live in models/opportunities.py.
+and (end_date null or > a). A product is visible only from its launch date. The pipeline product is always `quoted_product_id`. Labels live in models/opportunities.py.
 """
 import numpy as np
 import pandas as pd
@@ -17,7 +17,10 @@ def owned_units(t: dict, a: pd.Timestamp) -> pd.DataFrame:
     o = o[(o.start_date <= a) & (o.end_date.isna() | (o.end_date > a))]
     o = o[["unit_id", "customer_id"]].merge(t["equipment_unit"][["unit_id", "product_id", "manufactured_on"]], on="unit_id")
     p = t["product"]
-    o = o.merge(p[p.launched_on <= a][["product_id", "product_family"]], on="product_id")   # launch availability (some fleet units predate it)
+    # Some legacy fleet records name a product launched later (T-44). The unit is physically in the fleet, so it stays (count, age,
+    # hours), but its product and family are unknown until launch: no family replacement row and no compatibility, so no PTx row.
+    o = o.merge(p[p.launched_on <= a][["product_id", "product_family"]], on="product_id", how="left")
+    o["product_id"] = o.product_id.where(o.product_family.notna())
     sv = t["service_record"]
     hours = sv[sv.service_date <= a].groupby("unit_id").engine_hours.max()
     return o.assign(age_years=(a - o.manufactured_on).dt.days / 365.25, engine_hours=o.unit_id.map(hours).astype(float))
@@ -66,7 +69,7 @@ def replacement_rows(t: dict, a) -> pd.DataFrame:
     g = owned.groupby(["customer_id", "product_family"]).agg(family_units=("unit_id", "size"), oldest_age=("age_years", "max"),
                                                              newest_age=("age_years", "min"), max_hours=("engine_hours", "max")).reset_index()
     o = open_opportunities(t, a)
-    fam = t["product"].set_index("product_id").product_family
+    fam = t["product"][t["product"].launched_on <= a].set_index("product_id").product_family
     q = o.assign(product_family=o.quoted_product_id.map(fam)).groupby(["customer_id", "product_family"]).size().rename("family_open_quotes")
     g = g.join(q, on=["customer_id", "product_family"]).fillna({"family_open_quotes": 0})
     g = g.join(f, on="customer_id", how="inner")
@@ -84,7 +87,7 @@ def ptx_rows(t: dict, a) -> pd.DataFrame:
     comp = comp[comp.status == "compatible"].rename(columns={"base_product_id": "product_id"})[["product_id", "upgrade_product_id"]]
     launched = t["product"].set_index("product_id").launched_on
     comp = comp[comp.upgrade_product_id.map(launched) <= a]
-    r = owned.merge(comp, on="product_id")
+    r = owned.dropna(subset=["product_id"]).merge(comp, on="product_id")
     up = t["upgrade_purchase"]
     up = up[up.purchase_date <= a]
     have = pd.MultiIndex.from_frame(up[["unit_id", "upgrade_product_id"]])
@@ -120,6 +123,6 @@ def conversion_rows(t: dict, a) -> pd.DataFrame:
     dealer_of = t["crm_opportunity"].set_index("opportunity_id").dealer_id
     rate = closed.assign(d=closed.opportunity_id.map(dealer_of), w=closed.stage == "won").groupby("d").w.mean()
     o["dealer_win_rate_12m"] = o.dealer_id.map(rate)
-    o["product_family"] = o.quoted_product_id.map(t["product"].set_index("product_id").product_family)
+    o["product_family"] = o.quoted_product_id.map(t["product"][t["product"].launched_on <= a].set_index("product_id").product_family)
     o.insert(0, "as_of", a)
     return o.drop(columns=["product_id", "created_on", "expected_close_on"]).astype({"quoted_value_usd": float})

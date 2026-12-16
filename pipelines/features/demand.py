@@ -42,7 +42,7 @@ def build_demand_features(t: dict, as_of) -> pd.DataFrame:
     base = pd.DataFrame({"lag_0": lag(0), "lag_1": lag(1), "lag_2": lag(2), "mean_3": mean(3), "mean_6": mean(6), "mean_12": mean(12)}, index=idx)
 
     terr = t["dealer"].set_index("dealer_id").territory_id
-    fam_of = t["product"].set_index("product_id").product_family
+    fam_of = t["product"][t["product"].launched_on <= a].set_index("product_id").product_family
     o = open_opportunities(t, a)
     o = o.assign(territory_id=o.dealer_id.map(terr), product_family=o.quoted_product_id.map(fam_of), m=o.expected_close_on.dt.to_period("M"))
     base["pipe_open_units"] = o.groupby(KEYS[:2]).size().reindex(idx).fillna(0)
