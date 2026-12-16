@@ -28,11 +28,11 @@ SQL = {
     "mart_demand_history": """
         SELECT CAST(date_trunc('month', r.sale_date) AS DATE) AS month, d.territory_id, p.product_family, count(*) retail_units, sum(r.retail_usd) retail_usd
         FROM w.retail_sale r JOIN w.equipment_unit e USING (unit_id) JOIN w.product p USING (product_id) JOIN w.dealer d ON d.dealer_id = r.dealer_id
-        WHERE r.sale_date <= $a GROUP BY 1, 2, 3 ORDER BY 1, 2, 3""",
+        WHERE r.sale_date <= $a AND p.launched_on <= r.sale_date GROUP BY 1, 2, 3 ORDER BY 1, 2, 3""",
     "mart_inventory_health": """
         SELECT i.snapshot_date, i.dealer_id, p.product_family, count(*) units, count(*) FILTER (WHERE i.days_in_stock > 180) units_over_180d,
                count(*) FILTER (WHERE i.floorplan_expiry_on <= i.snapshot_date + 30) floorplan_due_30d, median(i.days_in_stock) median_days_in_stock
-        FROM w.inventory_snapshot i JOIN w.product p USING (product_id) WHERE i.snapshot_date <= $a GROUP BY 1, 2, 3 ORDER BY 1, 2, 3""",
+        FROM w.inventory_snapshot i JOIN w.product p USING (product_id) WHERE i.snapshot_date <= $a AND p.launched_on <= i.snapshot_date GROUP BY 1, 2, 3 ORDER BY 1, 2, 3""",
     "mart_equipment_lifecycle": """
         WITH h AS (SELECT unit_id, max(engine_hours) engine_hours, max(service_date) last_service_on, count(*) service_visits
                    FROM w.service_record WHERE service_date <= $a GROUP BY 1)

@@ -20,6 +20,7 @@ import pandas as pd
 
 from contracts.models import Column, EvidenceRecord, Scope, ToolResult
 from database import paths
+from models.candidates import CandidateError, verify_model_folder
 from services.metrics import ModelUnavailable, ScopeError, _check_scope, _open, _result
 from services.predictions import _models, _none, _read
 
@@ -96,9 +97,11 @@ def _demand(root: Path | None):
     if not a or not a.get("demand_model_id"):
         raise ModelUnavailable("no demand model is published for this snapshot")
     d = (paths.data_root() if root is None else Path(root)) / "models" / a["demand_model_id"]
+    try:
+        verify_model_folder(d, a["data_build_id"])
+    except CandidateError as exc:
+        raise ModelUnavailable(str(exc))
     card = json.loads((d / "card.json").read_text())
-    if card["data_build_id"] != a["data_build_id"]:
-        raise ModelUnavailable(f"{d.name} was trained on {card['data_build_id']}, not the active {a['data_build_id']}")
     return a, d, card
 
 

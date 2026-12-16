@@ -208,3 +208,12 @@ Configuration only. **P0.1 is not started, and no application feature is complet
 - Artifact-integrity implementation and negative/tamper tests are prepared; Claude must coordinate a revised package format without rewriting original candidate provenance.
 - S5, S7, public vintages and the independent RAG stage remain open.
 
+## 2026-12-16 — P0.3 launch and artifact integration (integration lead)
+- Integrated b2368f6 contracts and launch safeguards onto the latest data tip.
+- Latest coordinated suite: 332 passed, 4 skipped.
+- `48a5b8a` preserves fleet history while hiding product/family until launch.
+- Open-opportunity, demand, CRM conversion, inventory and demand marts now enforce launch availability.
+- Package and model integrity manifests are generated and loaded compatibility is checked before service use.
+- Read-only HTML evidence report generated locally.
+- ML Readiness Gate remains NOT APPROVED; no candidate activation or model publication.
+

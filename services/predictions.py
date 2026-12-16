@@ -16,6 +16,7 @@ import pandas as pd
 
 from contracts.models import Column, EvidenceRecord, Scope, ToolResult
 from database import paths
+from models.candidates import CandidateError, verify_model_folder
 from services.metrics import ModelUnavailable, ScopeError, _check_scope, _open
 
 NOT_CAUSAL = "attributions describe the model on synthetic data and are not causal explanations"
@@ -33,9 +34,10 @@ def _models(root: Path | None):
     rd = paths.data_root() if root is None else Path(root)
     rdir, fdir = rd / "models" / a["risk_model_id"], rd / "models" / a["forecast_model_id"]
     for d in (rdir, fdir):
-        card = json.loads((d / "card.json").read_text())
-        if card["data_build_id"] != a["data_build_id"]:
-            raise ModelUnavailable(f"{d.name} was trained on {card['data_build_id']}, not the active {a['data_build_id']}")
+        try:
+            verify_model_folder(d, a["data_build_id"])
+        except CandidateError as exc:
+            raise ModelUnavailable(str(exc))
     return a, rdir, a["risk_model_id"], a["forecast_model_id"]
 
 

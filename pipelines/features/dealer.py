@@ -22,7 +22,12 @@ def open_opportunities(t: dict, a: pd.Timestamp) -> pd.DataFrame:
     ev = t["crm_stage_event"]
     closed = ev.opportunity_id[(ev.event_date <= a) & ev.stage.isin(["won", "lost"])]
     opp = t["crm_opportunity"]
-    o = opp[(opp.created_on <= a) & ~opp.opportunity_id.isin(closed)].set_index("opportunity_id")
+    o = opp[(opp.created_on <= a) & ~opp.opportunity_id.isin(closed)].copy()
+    if "quoted_product_id" in o.columns and "launched_on" in t["product"].columns:
+        launch = t["product"].set_index("product_id").launched_on
+        o = o[(pd.to_datetime(o.quoted_product_id.map(launch)).notna()) &
+              (pd.to_datetime(o.quoted_product_id.map(launch)) <= a)]
+    o = o.set_index("opportunity_id")
     ce = t["crm_close_estimate"]
     ce = ce[ce.effective_date <= a].sort_values("effective_date", kind="stable").drop_duplicates("opportunity_id", keep="last")
     return o.assign(expected_close_on=ce.set_index("opportunity_id").expected_close_on.reindex(o.index))

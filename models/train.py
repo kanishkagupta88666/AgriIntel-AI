@@ -66,7 +66,15 @@ def _publish_dir(root: Path, mid: str, write) -> Path:
     staging.mkdir()
     try:
         write(staging)
-        (staging / "SHA256SUMS").write_text("".join(f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}\n" for f in sorted(staging.iterdir())))
+        card_path = staging / "card.json"
+        card = json.loads(card_path.read_text()) if card_path.exists() else {}
+        protected = [f for f in staging.iterdir() if f.is_file() and f.name not in ("SHA256SUMS", "INTEGRITY_MANIFEST.json")]
+        integrity = {"model_id": card.get("model_id"), "data_build_id": card.get("data_build_id"),
+                     "compatible_data_build_ids": card.get("compatible_data_build_ids", []),
+                     "artifacts": {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(protected)}}
+        (staging / "INTEGRITY_MANIFEST.json").write_text(json.dumps(integrity, indent=2))
+        covered = [f for f in staging.iterdir() if f.is_file() and f.name != "SHA256SUMS"]
+        (staging / "SHA256SUMS").write_text("".join(f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}\n" for f in sorted(covered)))
         for f in staging.iterdir():
             f.chmod(f.stat().st_mode & ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH))
         os.replace(staging, final)

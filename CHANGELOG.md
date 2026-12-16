@@ -1,6 +1,15 @@
 # Changelog
 Maintained by the integration lead on `main` (see CLAUDE.md, Parallel ownership).
 
+## 2026-12-16 (P0.3 launch and artifact integration)
+### Implemented
+- Open-opportunity, demand, CRM conversion and Gold marts enforce product launch availability.
+- Package and model integrity manifests plus load-time compatibility checks.
+- Read-only HTML ML evidence report builder and launch population tests.
+
+### Not approved
+- P0.3 ML Readiness Gate remains open; no candidate activation or model publication.
+
 ## 2026-12-16 (P0.3 independent implementation review)
 ### Prepared
 - Independent P0.3 ML evaluation and commercial-acceptance protocol.

@@ -39,11 +39,21 @@ def verify(build_id: str, root: Path | None = None) -> dict:
     for required in ("warehouse.duckdb", "bronze/manifest.json"):
         if required not in listed:
             raise CandidateError(f"{required} is not covered by SHA256SUMS")
+    if "INTEGRITY_MANIFEST.json" not in listed:
+        raise CandidateError("INTEGRITY_MANIFEST.json is not covered by SHA256SUMS")
     # PACKAGE_MANIFEST.json is written after SHA256SUMS in the approved packages, so it is cross-checked against the checksummed manifest
     m = json.loads((d / "PACKAGE_MANIFEST.json").read_text())
     bronze = json.loads((d / "bronze" / "manifest.json").read_text())
     if not (m["build_id"] == bronze["build_id"] == build_id and m["schema_version"] == CONFIG["schema_version"] and m["config_sha256"] == bronze["config_sha256"]):
         raise CandidateError(f"package declares {m['build_id']} / {m['schema_version']}, bronze manifest {bronze['build_id']}")
+    integrity = json.loads((d / "INTEGRITY_MANIFEST.json").read_text())
+    if integrity.get("build_id") != build_id or integrity.get("schema_version") != m["schema_version"] or integrity.get("config_sha256") != m["config_sha256"]:
+        raise CandidateError("integrity manifest is incompatible with the package")
+    artifacts = integrity.get("artifacts", {})
+    mismatch = [rel for rel, expected in artifacts.items()
+                if rel not in listed or listed[rel] != expected]
+    if mismatch:
+        raise CandidateError(f"integrity manifest differs from SHA256SUMS: {mismatch}")
     con = duckdb.connect(str(d / "warehouse.duckdb"), read_only=True)
     try:
         short = [n for n, e in bronze["tables"].items() if con.execute(f'SELECT count(*) FROM "{n}"').fetchone()[0] != e["rows"]]
@@ -74,6 +84,34 @@ def read_warehouse(db: Path) -> tuple[dict, dict]:
     finally:
         con.close()
     return tables, {"data_build_id": build_id, "as_of_date": pd.Timestamp(as_of)}
+
+
+def verify_model_folder(model_dir: Path, active_build_id: str) -> dict:
+    """Verify model artifacts and card compatibility before every service load."""
+    sums = model_dir / "SHA256SUMS"
+    card_path = model_dir / "card.json"
+    if not sums.exists() or not card_path.exists():
+        raise CandidateError(f"incomplete model artifact folder: {model_dir}")
+    listed = dict(reversed(line.split("  ", 1)) for line in sums.read_text().splitlines() if line)
+    for rel, expected in listed.items():
+        p = model_dir / rel
+        if not p.exists() or hashlib.sha256(p.read_bytes()).hexdigest() != expected:
+            raise CandidateError(f"model checksum mismatch: {model_dir.name}/{rel}")
+    card = json.loads(card_path.read_text())
+    compatible = card.get("compatible_data_build_ids", [])
+    if card.get("data_build_id") != active_build_id or active_build_id not in compatible:
+        raise CandidateError(f"model {card.get('model_id')} incompatible with data build {active_build_id}")
+    integrity = model_dir / "INTEGRITY_MANIFEST.json"
+    if integrity.exists():
+        im = json.loads(integrity.read_text())
+        if im.get("data_build_id") != active_build_id or im.get("model_id") != card.get("model_id"):
+            raise CandidateError("model integrity manifest incompatible with card")
+        mismatch = [rel for rel, expected in im.get("artifacts", {}).items()
+                    if rel not in listed or listed[rel] != expected]
+        if mismatch:
+            raise CandidateError(f"model integrity manifest differs from SHA256SUMS: {mismatch}")
+    return {"model_id": card.get("model_id"), "data_build_id": active_build_id,
+            "compatible_data_build_ids": compatible}
 
 
 def load(build_id: str, root: Path | None = None) -> tuple[dict, dict]:

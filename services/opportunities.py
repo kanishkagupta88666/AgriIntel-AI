@@ -11,6 +11,7 @@ import pandas as pd
 from contracts.models import Column, EvidenceRecord, Scope, ToolResult
 from database import paths
 from models import operations as ops
+from models.candidates import CandidateError, verify_model_folder
 from services.metrics import ModelUnavailable, ScopeError, _check_scope, _open, _result
 from services.predictions import _none, _read
 
@@ -24,9 +25,11 @@ def _bundle(scope: Scope, root: Path | None):
     if not a or not a.get("opportunity_bundle_id"):
         raise ModelUnavailable("no opportunity bundle is published for this snapshot")
     d = (paths.data_root() if root is None else Path(root)) / "models" / a["opportunity_bundle_id"]
+    try:
+        verify_model_folder(d, a["data_build_id"])
+    except CandidateError as exc:
+        raise ModelUnavailable(str(exc))
     card = json.loads((d / "card.json").read_text())
-    if card["data_build_id"] != a["data_build_id"]:
-        raise ModelUnavailable(f"{d.name} was built on {card['data_build_id']}, not the active {a['data_build_id']}")
     if str(scope.as_of_date) != card["as_of"]:
         raise ScopeError(f"opportunities are scored at {card['as_of']} only")
     if scope.hp_band:
