@@ -1,6 +1,6 @@
 # Requirement traceability matrix
 
-**2026-12-16 · [P0.3 independent re-verification](ML_READINESS_INDEPENDENT.md) — NOT APPROVED.** Candidate `s42-v2-a3ef88e10f7e` at d2067d1 passed package and model checks. Existing marts with incompatible contents were reused and NaN scenario inputs produced zero estimates. Both block integration. Active data remains 1a.2. Earlier entries describe historical checkpoints.
+**2026-12-16 · [Independent P0.3 decision](ML_READINESS_INDEPENDENT.md) remains NOT APPROVED.** The failures at 7721325 were corrected on feat/data-engineering at 5972952. Implementation checks passed against unchanged candidate s42-v2-a3ef88e10f7e. Handover ac5770c awaits independent review. No merge, publication or activation. Active data remains 1a.2.
 Covers all of README v2.0. **Every row is mandatory.** The gate (P0.x, P1, P2) sets the order of work, not whether it gets done. Owner of this file: integration lead. Agents report changes in their session reports, and the lead updates the row at integration.
 
 **Status:** Verified · Partial · Missing · Blocked. Paths in *italics* don't exist yet. Owners: A1 Data and ML, A2 Agentic AI, A3 Product, Lead.
@@ -95,6 +95,7 @@ Details, gap IDs (G-xx) and pass criteria: [DATA_QUALITY_AUDIT.md](DATA_QUALITY_
 | ML-01 | P0.3 Pushed implementation review | P0.3 | Lead | `7416517`, `8f46391` | 312 passed, 4 skipped on P0.3; implementation evidence reviewed, ML Readiness Gate not approved | Commercial usefulness, calibration, artifact compatibility and launch safeguards remain |
 | ML-02 | Product launch chronology | P0.3 | Lead, A1 | candidate SQL, P0.3 feature builders | 33,082/33,153/33,395 units predate launch across seeds; 31,384/31,453/31,680 owned-before-launch | P0.3 owned-unit filter exists; quoted-pipeline/release repair decision and negative fixtures remain |
 | ML-03 | Artifact integrity | P0.3 | Lead | `scripts/verify_artifact_integrity.py` | Tamper tests prepared for package, model and compatibility metadata | Revised package/model format requires Claude coordination |
+| ML-04 | Mart reuse and finite scenarios | P0.3 | A1, Lead | `scripts/check_ml_reuse.py`, feature 5972952 and ac5770c | Implemented on feature branch, probe passed. Full requirement register at `ac5770c:docs/TRACEABILITY.md` | Independent retest pending |
 | DQ-08 | Commercial question coverage matrix, 136 questions | P0.4 | Lead, A2 benchmark | `docs/DATA_QUESTION_COVERAGE.md` | Partial: matrix written; no question answerable in-app yet | A-03, D-07 |
 | DQ-09 | ML suitability per model: samples, balance, maturity | P0.3 | A1 | Audit 6 | Partial: dealer risk measured; others M-12 | Feature tables |
 | DQ-10 | Public source inventory and point-in-time fitness | P0.4 | A2, Lead reviews | Audit 8 | Partial: 96% of rows lack release dates (G-11); undated documents retrievable at every as-of (G-13); no Deere or CNH documents (G-12) | A2 |

@@ -1,6 +1,15 @@
 # Progress
 
-**2026-12-16 · [P0.3 independent re-verification](docs/ML_READINESS_INDEPENDENT.md) — NOT APPROVED.** Candidate `s42-v2-a3ef88e10f7e` at d2067d1 passed package and model checks. Existing marts with incompatible contents were reused and NaN scenario inputs produced zero estimates. Both block integration. Active data remains 1a.2. Earlier entries describe historical checkpoints.
+**2026-12-16 · [Independent P0.3 decision](docs/ML_READINESS_INDEPENDENT.md) remains NOT APPROVED.** The failures at 7721325 were corrected on feat/data-engineering at 5972952. Implementation checks passed against unchanged candidate s42-v2-a3ef88e10f7e. Handover ac5770c awaits independent review. No merge, publication or activation. Active data remains 1a.2.
+
+## 2026-12-16 · Data and ML workstream consolidation
+
+The implementation branch now verifies existing mart identity, manifest, database, schema and counts before reuse. It rejects invalid or nonfinite scenario changes before calculation. The unmodified 7721325 probe exited 0 with the corrected implementation. Implementation evidence includes 25 focused passes, 347 full-suite passes with four public-file skips and seven passes during isolated rollback rehearsal. The three existing interview packages passed strict checks and reconciliation. The integration suite separately passed 268 tests with four skips in 32.37 s. Both environments passed dependency checks for 140 packages. No model refit or data refresh for the sealed candidate.
+
+Read the branch handover with `git show ac5770c:docs/handover/CONTEXT.md`. The same directory contains DATA_ENGINEERING_HANDOVER.md and ML_ENGINEERING_HANDOVER.md. See `git show ac5770c:docs/sessions/2026-12-16_data_ml_consolidation.md` for commands and provenance. The feature register retains all 72 original rows, including both legacy DQ-17 descriptions.
+
+Next gate action belongs to the independent verifier. Use 5972952 or the documentation-only successor ac5770c with the original immutable package. Repeat the probe in isolation and confirm intended-use restrictions. No RAG or MCP work has resumed.
+
 Blueprint v1 prepared. No code, data, models, or environment have been validated yet. Next gate: Phase 0 + Phase 1A (bootstrap and dev-scale synthetic simulator). Public data acquisition follows separately. Record actual commands, tests, data counts, assumptions and blockers here.
 
 ## 2026-12-13 — Engineering configuration (integration lead, main)

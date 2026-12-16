@@ -1,6 +1,6 @@
 # AgriIntel AI
 
-**2026-12-16 · [P0.3 independent re-verification](docs/ML_READINESS_INDEPENDENT.md) — NOT APPROVED.** Candidate `s42-v2-a3ef88e10f7e` at d2067d1 passed package and model checks. Existing marts with incompatible contents were reused and NaN scenario inputs produced zero estimates. Both block integration. Active data remains 1a.2. Earlier entries describe historical checkpoints.
+**2026-12-16 · [Independent P0.3 decision](docs/ML_READINESS_INDEPENDENT.md) remains NOT APPROVED.** The failures at 7721325 were corrected on feat/data-engineering at 5972952. Implementation checks passed against unchanged candidate s42-v2-a3ef88e10f7e. Handover ac5770c awaits independent review. No merge, publication or activation. Active data remains 1a.2.
 
 ### Agentic Commercial Decision Intelligence for Agricultural Equipment Sales
 
