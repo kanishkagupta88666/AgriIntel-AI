@@ -197,3 +197,14 @@ Configuration only. **P0.1 is not started, and no application feature is complet
 - Candidate remains inactive and unpublished.
 - Downstream blockers: S5 consumer handling, S7 ML remediation, public vintages/regional sources, county geography, benchmark G-08, outcome store G-18 and RAG integration.
 
+## 2026-12-16 — P0.3 independent implementation review (integration lead)
+**ML Readiness Gate: NOT APPROVED.**
+
+- P0.3 commits `7416517` and `8f46391` are present on `feat/data-engineering`.
+- P0.3 branch test suite: 312 passed, 4 skipped.
+- Integration suite: 267 passed, 4 skipped.
+- Existing evidence covers core risk/revenue/demand, ranking, opportunities and cache, but no ML approval is inferred from aggregate accuracy.
+- Product-launch defect: 33,082 / 33,153 / 33,395 units manufactured before launch across seeds 42 / 7 / 2026; 31,384 / 31,453 / 31,680 owned-before-launch. P0.3 filters owned units; additional quoted-pipeline safeguards and a data-repair decision remain.
+- Artifact-integrity implementation and negative/tamper tests are prepared; Claude must coordinate a revised package format without rewriting original candidate provenance.
+- S5, S7, public vintages and the independent RAG stage remain open.
+

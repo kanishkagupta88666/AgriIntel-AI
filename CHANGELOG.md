@@ -1,6 +1,15 @@
 # Changelog
 Maintained by the integration lead on `main` (see CLAUDE.md, Parallel ownership).
 
+## 2026-12-16 (P0.3 independent implementation review)
+### Prepared
+- Independent P0.3 ML evaluation and commercial-acceptance protocol.
+- Typed P0.3 service contracts for demand, dealer comparison, trade, scenario, CRM conversion, opportunity ranking and explanations.
+- Independent launch chronology and artifact-integrity regression tests.
+
+### Not approved
+- P0.3 ML Readiness Gate remains blocked pending calibration, commercial-use, launch-safeguard and compatibility evidence.
+
 ## 2026-12-16 (generator 2.0 independent data gate)
 ### Approved
 - Synthetic generator 2.0 candidate is approved for ML development only. No model training, activation or publication occurred.

@@ -702,6 +702,33 @@ def check_readiness_extensions(t: dict) -> list[CheckResult]:
     """
     results = []
 
+    if "product" in t and "launched_on" in t["product"].columns:
+        launch = t["product"].set_index("product_id").launched_on
+        unit = t["equipment_unit"][["unit_id", "product_id", "manufactured_on"]].copy()
+        legacy_or_predated = unit[pd.to_datetime(unit.manufactured_on) <
+                                  pd.to_datetime(unit.product_id.map(launch))]
+        results.append(_res("launch.legacy_units_predating_product",
+                            legacy_or_predated,
+                            "historical units predating product launch; feature builders must exclude them",
+                            status_if_bad="warn"))
+
+        if "wholesale_shipment" in t:
+            ws = t["wholesale_shipment"].merge(t["equipment_unit"][["unit_id", "product_id"]], on="unit_id")
+            bad = ws[pd.to_datetime(ws.shipped_on) < pd.to_datetime(ws.product_id.map(launch))]
+            results.append(_res("launch.shipment_before_product", bad,
+                                "shipment cannot precede product launch"))
+        if "retail_sale" in t:
+            rs = t["retail_sale"].merge(t["equipment_unit"][["unit_id", "product_id"]], on="unit_id")
+            bad = rs[pd.to_datetime(rs.sale_date) < pd.to_datetime(rs.product_id.map(launch))]
+            results.append(_res("launch.retail_before_product", bad,
+                                "retail sale cannot precede product launch"))
+        if "crm_opportunity" in t:
+            opp = t["crm_opportunity"]
+            quoted = opp.quoted_product_id if "quoted_product_id" in opp else opp.product_id
+            bad = opp[pd.to_datetime(opp.created_on) < pd.to_datetime(quoted.map(launch))]
+            results.append(_res("launch.quote_before_product", bad,
+                                "quoted opportunity cannot precede product launch"))
+
     if "crm_activity" in t:
         a = t["crm_activity"]
         bad = a[(a.outcome_status == "available") & a.outcome.isna()]

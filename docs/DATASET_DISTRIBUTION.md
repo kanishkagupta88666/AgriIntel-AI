@@ -49,3 +49,14 @@ python scripts/download_dataset_release.py \
 ```
 
 The script requires `gh auth login` or an authorized `GH_TOKEN`. It downloads assets only and runs `verify_dataset_release.py`; it never creates a release or activates a snapshot.
+
+## Artifact integrity format
+
+Each revised package and model artifact folder has:
+
+- `SHA256SUMS`: SHA-256 for every artifact file except the checksum file itself.
+- `PACKAGE_MANIFEST.json` or `card.json`: build/model compatibility metadata.
+- `INTEGRITY_MANIFEST.json` for dataset packages: build ID, schema version, generation/model compatibility and the list of protected artifact files.
+- Outer release tarball checksum: the independent release-level anchor. It prevents an archive and embedded integrity metadata from being silently replaced together.
+
+The verifier fails on missing files, checksum mismatch, build-ID mismatch, schema mismatch or model/dataset compatibility mismatch. Existing approved 1a.2/v2 packages remain preserved and their original checksums remain valid; revised packages are a new format, not an edit of originals.

@@ -144,6 +144,59 @@ class DatasetReleaseMetadata(Contract):
     private: bool = True
 
 
+class SnapshotPointer(Contract):
+    """Active snapshot and optional model/index compatibility pointers."""
+    data_build_id: str
+    as_of_date: date
+    risk_model_id: str | None = None
+    forecast_model_id: str | None = None
+    demand_model_id: str | None = None
+    opportunity_bundle_id: str | None = None
+    index_id: str | None = None
+    published_at: datetime | None = None
+    status: Literal["published", "preview"] = "preview"
+
+
+class DemandForecastRequest(Contract):
+    scope: Scope
+    horizon_months: Literal[1, 2, 3] = 3
+    demand_model_id: str
+    data_build_id: str
+
+
+class DealerComparisonRequest(Contract):
+    scope: Scope
+    dealer_ids: list[str] | None = None
+    horizon_months: Literal[1, 3, 12] = 12
+
+
+class TradeCandidateRequest(Contract):
+    scope: Scope
+    limit: int = Field(default=20, ge=1, le=1000)
+    require_dealer_consent: bool = True
+
+
+class ScenarioSimulationRequest(Contract):
+    scope: Scope
+    price_change_pct: float = Field(default=0.0, ge=-15.0, le=15.0)
+    rate_change_points: float = Field(default=0.0, ge=-3.0, le=3.0)
+
+
+class CRMConversionRequest(Contract):
+    scope: Scope
+    horizon_months: Literal[3] = 3
+    quoted_product_id_required: bool = True
+
+
+class PerPredictionExplanation(Contract):
+    prediction_id: str
+    model_id: str
+    data_build_id: str
+    base_value: float
+    margin: float
+    contributions: dict[str, float]
+
+
 class RetrievedPassage(Contract):
     doc_id: str
     chunk_id: str
@@ -235,6 +288,18 @@ class GrowthOpportunity(Contract):
     score: float | None = None
     evidence_ids: list[str] = Field(min_length=1)
     data_build_id: str
+
+
+class CommercialRanking(Contract):
+    ranking_id: str
+    ranking_version: str
+    data_build_id: str
+    model_ids: list[str]
+    opportunity_bundle_id: str | None = None
+    subject_ids: list[str] = Field(min_length=1)
+    score: float
+    denominator_unit: Literal["expected_shortfall_usd", "probability", "gross_potential_usd"]
+    evidence_ids: list[str] = Field(min_length=1)
 
 
 class InvestigationResult(Contract):
