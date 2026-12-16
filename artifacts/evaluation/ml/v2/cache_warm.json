@@ -1,0 +1,24 @@
+{
+  "warm": {
+    "warmed": 10,
+    "failed": [],
+    "seconds": 0.287
+  },
+  "after_one_repeat": {
+    "entries": 10,
+    "hits": 10,
+    "misses": 10,
+    "invalidations": 0,
+    "hit_rate": 0.5,
+    "hit_latency": {
+      "n": 10,
+      "p50_ms": 0.029,
+      "p95_ms": 0.033
+    },
+    "miss_latency": {
+      "n": 10,
+      "p50_ms": 16.157,
+      "p95_ms": 28.187
+    }
+  }
+}

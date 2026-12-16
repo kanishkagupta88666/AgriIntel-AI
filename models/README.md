@@ -7,6 +7,9 @@
 | `data.py` | Loads all tables of the snapshot `gold/active.json` names (read-only) |
 | `candidates.py` | Verifies an approved candidate package (checksums, manifest, row counts) and reads it; never touches the shared `active.json` |
 | `candidate_run.py` | `python -m models.candidate_run`: trains on the seed-42 candidate into the private preview root `$AGRIINTEL_DATA_ROOT/model_candidates/s42-v2/` |
+| `opportunities.py`, `opportunity_run.py` | Replacement, parts, PTx and conversion rankers, win-back rule; builds the immutable opportunity bundle (`python -m models.opportunity_run`) |
+| `operations.py` | Anomaly, trade optimisation (SciPy assignment), allocation and scenario rules |
+| `evaluate_opportunities.py`, `evaluate_anomalies.py` | Frozen-model seed robustness, eligibility, feasibility; S7 scenarios |
 | `demand.py` | Territory x family monthly unit demand, horizons 1 to 3 |
 | `evaluate_candidates.py` | Seed 7/2026 robustness, ablations, ranking backtest, leakage, latency |
 | `features.py` | Point-in-time dealer-month features (`build_features`), forward labels (`build_labels`, all `label_*`), panel with chronological split |

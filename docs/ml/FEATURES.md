@@ -22,3 +22,6 @@ Lags 0 to 2, means over 3/6/12 months, same month last year and its ratio, open 
 
 ## Verification
 `tests/ml/test_point_in_time_v2.py`: truncation invariance for both builders, scrambling `product_id`, financing status and order status changes nothing, close estimate is the one in force. Truncation invariance also passes on the seed-42 candidate (`artifacts/evaluation/ml/v2/evidence.json`).
+
+## Customer, unit and opportunity rows (`pipelines/features/customer.py`)
+Current ownership is start_date <= origin with no earlier end. A unit counts only once its product is launched (the approved data has fleet units older than their product's `launched_on`). Aftermarket: one row per owning customer. Replacement: per customer and owned family. PTx: per owned unit and launched, `compatible`, not-yet-bought upgrade. Conversion: per open opportunity, with stage, age, close estimate, activity and offers as of the origin. Truncation invariance: `tests/ml/test_operations.py`.

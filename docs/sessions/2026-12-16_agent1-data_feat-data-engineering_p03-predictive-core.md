@@ -24,3 +24,12 @@ Synthetic data only. Models are not published or activated. SHAP exists for risk
 
 ## Next
 Replacement propensity, parts and service, PTx cross-sell, inactivity and win-back, CRM conversion risk, anomaly detection (S7 investigation), trade optimisation, allocation review, pricing and financing scenarios, growth opportunities, geographic intelligence, `find_trade_candidates`, `simulate_scenario`, persisted Gold marts, SHAP for forecasts. README sections updated: status table and performance row.
+
+## Second checkpoint: opportunity, operations and market services
+Added `pipelines/features/customer.py`, `models/{opportunities,operations,opportunity_run,evaluate_opportunities,evaluate_anomalies}.py`, `services/opportunities.py`, cache warming, tests. Results: [ML methodology](../ml/ML_METHODOLOGY.md) section 12; insights T-44 to T-47. Commands: `python -m models.opportunity_run`, `python -m models.evaluate_opportunities`, `python -m models.evaluate_anomalies --scenarios <dir>` (the S7 scenario builds are generated into scratch and are not kept).
+
+**Defect found and fixed in my own code:** the first ranker run used units whose product was not yet launched at the origin (truncation invariance failed on three builders). The feature filter was fixed, the leaked preview bundle deleted and rebuilt; no number from it is quoted.
+
+**For the integration lead:** data defect T-44 (generator, not changed here); the interface contract should add the `services/opportunities.py` functions and `opportunity_bundle_id`; the G-10 rule `product -> launched_on` drops owned legacy units from any builder that joins the product table.
+
+**Limitations now:** the "Next" list above is done except competitor and public market intelligence (not in the approved data), persisted warehouse Gold marts (scored marts are Parquet in the model folders), per-prediction SHAP beyond dealer risk, ranker ablations.

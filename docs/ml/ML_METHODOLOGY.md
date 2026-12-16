@@ -211,3 +211,32 @@ Risk probabilities (Platt, fitted on validation) rise monotonically across test 
 **Ranking backtest (8 test origins).** Share of the best achievable realized shortfall captured. Top 3: priority-1.0 0.865, expected shortfall 0.865, projected shortfall 0.865, probability 0.779, random 0.154. Top 10: priority-1.0 0.712, expected 0.712, projected 0.721, probability 0.700, random 0.219. The urgency and actionability weights add no measured capture; they stay as a documented business rule, not an accuracy claim.
 
 **Performance (Apple M4).** Panel 17.7 s, risk and revenue training 35 s, demand 1.6 s, peak RSS 930 MB (evidence run 1.33 GB). Service p95 uncached 10 to 24 ms, cache hit under 6 ms; risk inference 1.5 ms for 120 dealers. Evidence: `artifacts/evaluation/ml/v2/`.
+
+## 12. Opportunity, operations and market results (2026-12-16, synthetic data)
+
+Quarter-end origins; test = 2026 outcome windows; selection by validation PR-AUC among a rule, logistic regression and XGBoost. Lift and precision are means over test origins. Bundle `opportunity-bundle-3a0ed2a85d-4d3e3b51`; evidence `artifacts/evaluation/ml/v2/opportunity_report.json`, `opportunity_robustness.json`, `anomaly_evaluation.json`.
+
+| Task (K) | Chosen | Test PR-AUC (prevalence) | precision@K / lift | Rule on test: PR-AUC, precision@K | Seed 7 / 2026 PR-AUC, frozen |
+|---|---|---|---|---|---|
+| Replacement, 6 months (100) | XGBoost | 0.425 (0.091) | 0.855 / 9.4 | 0.349, 0.870 | 0.439 / 0.439 |
+| Parts purchase, 3 months (200) | XGBoost | 0.803 (0.515) | 0.978 / 1.9 | 0.729, 0.902 | 0.803 / 0.801 |
+| PTx cross-sell, 3 months (100) | logistic | 0.008 (0.0033) | 0.013 / 4.0 | 0.005, 0.013 | 0.008 / 0.008 |
+| CRM conversion, 3 months (100) | XGBoost | 0.423 (0.138) | 0.783 / 5.7 | 0.247, 0.467 | 0.432 / 0.438 |
+
+- **Replacement:** the model ranks better overall, but the age-and-hours rule is as good in the top 100.
+- **PTx:** the simulator gives almost no purchase signal. Ranking is better than random but 99% of top-ranked pairs do not buy. Eligibility is exact on all three seeds: 141k to 145k scored pairs, 0 not compatible, 0 already bought, every later purchase on a scored unit was eligible. Training kept 5% of negatives; validation and test use every row; probabilities are recalibrated on the full validation set.
+- **Win-back (rule):** 36% of eligible customers transact again within 6 months (seed 7: 35%, 2026: 36%); the top 100 by score return **less** often (32%, 34%, 32%). The score orders by value and silence, not likelihood of return.
+- **Anomaly (S7):** the first rule used same-month revenue against the dealer's own history. Injected demand appears as a lead spike or collapse two months earlier, while sales smear over later months. The new rule tests monthly lead counts against the dealer's trailing share of the month's total, threshold 3.5 fixed before scoring. A flag matches an injection 1 to 3 months ahead.
+
+| Scenario | Lead rule recall / precision / false alerts per month | Revenue rule |
+|---|---|---|
+| Seed 42 (design: the signal was chosen here) | 2/3, 0.13, 0.30 | 1/3, 0.02, 1.14 |
+| Seed 7 (held out) | 3/5, 0.15, 0.41 | 1/5, 0.02, 1.56 |
+| Seed 2026 (held out) | 4/5, 0.16, 0.51 | 0/5, 0.00, 1.46 |
+
+On the approved candidates it raises 0.26 to 0.52 flags per month. Precision is low: flags are triage prompts.
+- **Trades:** 140 / 116 / 151 proposed moves on seeds 42 / 7 / 2026, 0 violations of single use, donor ownership, donor need, receiver shortfall, brand or positive benefit (independent re-check). The USD 4.7M expected benefit (seed 42) rests on assumed distances, carrying rate and sale likelihood; it is not a measured saving.
+- **Allocation (seed 42):** 179 dealer-family rows short, 17 surplus, 501 balanced.
+- **Scenarios:** elasticities (price -1.2, rate -0.05 per point) are assumptions in `config/models.json`; outputs are `scenario_estimate` evidence.
+- **Performance:** bundle build 52 s, peak RSS 1.8 GB; batch scoring 8 to 55 ms per task; uncached services p50 8 to 23 ms.
+- **Not done:** ablations cover risk and demand only; no SHAP per prediction for the rankers (global mean TreeSHAP of the XGBoost variant is in the report, including for PTx where logistic was chosen); no competitor or public market data in the approved dataset.

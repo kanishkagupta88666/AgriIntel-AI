@@ -2,13 +2,37 @@
   "_comment": "ML configuration. Candidate datasets are named explicitly; the active snapshot is never used. Paths are relative to AGRIINTEL_DATA_ROOT.",
   "schema_version": "data-contract-v2",
   "candidates_dir": "candidates/schema-v2",
-  "primary": {"seed": 42, "build_id": "syn-interview-s42-v2.0-3a0ed2a85d"},
+  "primary": {
+    "seed": 42,
+    "build_id": "syn-interview-s42-v2.0-3a0ed2a85d"
+  },
   "robustness": [
-    {"seed": 7, "build_id": "syn-interview-s7-v2.0-61868c870f"},
-    {"seed": 2026, "build_id": "syn-interview-s2026-v2.0-dffae65623"}
+    {
+      "seed": 7,
+      "build_id": "syn-interview-s7-v2.0-61868c870f"
+    },
+    {
+      "seed": 2026,
+      "build_id": "syn-interview-s2026-v2.0-dffae65623"
+    }
   ],
   "model_candidates_dir": "model_candidates",
   "bundle": "s42-v2",
   "seed": 42,
-  "splits": "validation.leakage.DEFAULT_PARTITIONS (train 2022-2024, validation 2025, test 2026-01..history end); crossing windows purged"
+  "splits": "validation.leakage.DEFAULT_PARTITIONS (train 2022-2024, validation 2025, test 2026-01..history end); crossing windows purged",
+  "assumptions": {
+    "_comment": "Not observed in the data. Every output that uses one says so.",
+    "trade": {
+      "aged_days": 180,
+      "miles_same_territory": 120,
+      "miles_cross_territory": 450,
+      "carrying_rate_annual": 0.08
+    },
+    "scenario": {
+      "price_elasticity": -1.2,
+      "rate_elasticity_per_point": -0.05,
+      "max_price_change_pct": 15,
+      "max_rate_change_points": 3
+    }
+  }
 }

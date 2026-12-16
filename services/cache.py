@@ -13,7 +13,7 @@ from pathlib import Path
 from database import paths
 
 METRIC_VERSION = "metrics-2.0"
-POINTERS = ("data_build_id", "risk_model_id", "forecast_model_id", "demand_model_id", "index_id")
+POINTERS = ("data_build_id", "risk_model_id", "forecast_model_id", "demand_model_id", "opportunity_bundle_id", "index_id")
 
 
 class QueryCache:
@@ -71,3 +71,17 @@ class QueryCache:
 
 
 CACHE = QueryCache()
+
+
+def common_calls(as_of, root: Path | None = None) -> list:
+    """The queries a director's morning needs (README 3): warm these after a snapshot or model publication."""
+    from contracts.models import Scope
+    from services import commercial, metrics, opportunities, predictions
+    s = Scope(as_of_date=as_of)
+    calls = [(metrics.get_sales_metrics, s, ()), (metrics.get_dealer_performance, s, ()), (metrics.get_inventory_health, s, ()),
+             (predictions.predict_dealer_risk, s, ()), (commercial.rank_priorities, s, (3,)), (commercial.forecast_demand, s, ()),
+             (commercial.get_crm_stage_metrics, s, ())]
+    if (paths.read_active(root) or {}).get("opportunity_bundle_id"):
+        calls += [(opportunities.list_growth_opportunities, s, (20,)), (opportunities.find_trade_candidates, s, (20,)),
+                  (opportunities.get_market_summary, s, ())]
+    return calls

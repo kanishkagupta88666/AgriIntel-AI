@@ -1,0 +1,480 @@
+{
+  "model_id": "opportunity-bundle-3a0ed2a85d-4d3e3b51",
+  "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+  "compatible_data_build_ids": [
+    "syn-interview-s42-v2.0-3a0ed2a85d"
+  ],
+  "as_of": "2026-10-31",
+  "source_kind": "synthetic",
+  "assumptions": {
+    "_comment": "Not observed in the data. Every output that uses one says so.",
+    "trade": {
+      "aged_days": 180,
+      "miles_same_territory": 120,
+      "miles_cross_territory": 450,
+      "carrying_rate_annual": 0.08
+    },
+    "scenario": {
+      "price_elasticity": -1.2,
+      "rate_elasticity_per_point": -0.05,
+      "max_price_change_pct": 15,
+      "max_rate_change_points": 3
+    }
+  },
+  "training": {
+    "seed": 42,
+    "splits": "train 2022-2024, validation 2025, test 2026; boundary-crossing windows purged",
+    "selection": "validation only",
+    "environment": {
+      "python": "3.11.15",
+      "xgboost": "3.2.0",
+      "scikit-learn": "1.9.1",
+      "pandas": "3.1.1"
+    }
+  },
+  "features": {
+    "replacement": [
+      "acres",
+      "tenure_years",
+      "units_owned",
+      "service_12m",
+      "labor_12m",
+      "parts_net_12m",
+      "parts_lines_12m",
+      "days_since_parts",
+      "days_since_purchase",
+      "activity_90d",
+      "open_opps",
+      "upgrades_bought",
+      "family_units",
+      "oldest_age",
+      "newest_age",
+      "max_hours",
+      "family_open_quotes",
+      "product_family",
+      "crop_segment",
+      "state"
+    ],
+    "aftermarket": [
+      "acres",
+      "tenure_years",
+      "units_owned",
+      "service_12m",
+      "labor_12m",
+      "parts_net_12m",
+      "parts_lines_12m",
+      "days_since_parts",
+      "days_since_purchase",
+      "activity_90d",
+      "open_opps",
+      "upgrades_bought",
+      "crop_segment",
+      "state"
+    ],
+    "ptx": [
+      "acres",
+      "tenure_years",
+      "units_owned",
+      "service_12m",
+      "labor_12m",
+      "parts_net_12m",
+      "parts_lines_12m",
+      "days_since_parts",
+      "days_since_purchase",
+      "activity_90d",
+      "open_opps",
+      "upgrades_bought",
+      "age_years",
+      "engine_hours",
+      "upgrade_popularity",
+      "product_family",
+      "upgrade_product_id",
+      "crop_segment"
+    ],
+    "conversion": [
+      "quoted_value_usd",
+      "days_in_stage",
+      "age_days",
+      "days_to_close_estimate",
+      "estimate_revisions",
+      "opp_activity_90d",
+      "opp_demo",
+      "has_financing_offer",
+      "dealer_win_rate_12m",
+      "stage",
+      "product_family"
+    ]
+  },
+  "report": {
+    "replacement": {
+      "chosen": "xgboost",
+      "validation_pr_auc": {
+        "rule": 0.32660055374013397,
+        "logistic": 0.39146112119011717,
+        "xgboost": 0.402594774288385
+      },
+      "train_seconds": 3.26,
+      "splits": {
+        "train": {
+          "rows": 222423,
+          "positives": 21439.0
+        },
+        "validation": {
+          "rows": 101798,
+          "positives": 8817.0
+        },
+        "test": {
+          "rows": 70401,
+          "positives": 6414.0
+        }
+      },
+      "test": {
+        "rows": 70401,
+        "positives": 6414,
+        "prevalence": 0.09110666041675544,
+        "origins": 2,
+        "k": 100,
+        "systems": {
+          "rule": {
+            "pr_auc": 0.3485118691917846,
+            "roc_auc": 0.7503660352859816,
+            "precision_at_k": 0.87,
+            "lift_at_k": 9.555927585200747,
+            "recall_at_k": 0.027142273576097106
+          },
+          "logistic": {
+            "pr_auc": 0.4180334742767767,
+            "roc_auc": 0.8381287779997058,
+            "precision_at_k": 0.86,
+            "lift_at_k": 9.443495839169001,
+            "recall_at_k": 0.02682481325863679
+          },
+          "xgboost": {
+            "pr_auc": 0.4254999242319646,
+            "roc_auc": 0.8469014395653889,
+            "precision_at_k": 0.855,
+            "lift_at_k": 9.397774585667602,
+            "recall_at_k": 0.02668825863678805
+          }
+        },
+        "brier": 0.06532383969002703,
+        "mean_predicted": 0.08688614573439912,
+        "observed": 0.09110666041675544
+      },
+      "inference": {
+        "rows": 36115,
+        "ms": 21.6
+      },
+      "global_shap_xgboost": {
+        "num__family_open_quotes": 0.8312426209449768,
+        "cat__product_family_utility_compact_tractor": 0.24761275947093964,
+        "num__activity_90d": 0.20981575548648834,
+        "num__family_units": 0.18303072452545166,
+        "num__open_opps": 0.144661545753479,
+        "num__acres": 0.1172865480184555,
+        "num__oldest_age": 0.10476689040660858,
+        "num__newest_age": 0.0968337431550026,
+        "num__days_since_purchase": 0.068841353058815,
+        "cat__product_family_high_hp_4wd_tractor": 0.06087769940495491,
+        "num__days_since_parts": 0.06022236496210098,
+        "cat__product_family_combine": 0.04375112056732178
+      }
+    },
+    "aftermarket": {
+      "chosen": "xgboost",
+      "validation_pr_auc": {
+        "rule": 0.7106020769624429,
+        "logistic": 0.7803614078807981,
+        "xgboost": 0.7916330509562016
+      },
+      "train_seconds": 1.4,
+      "splits": {
+        "train": {
+          "rows": 95122,
+          "positives": 49147.0
+        },
+        "validation": {
+          "rows": 49203,
+          "positives": 25415.0
+        },
+        "test": {
+          "rows": 37669,
+          "positives": 19393.0
+        }
+      },
+      "test": {
+        "rows": 37669,
+        "positives": 19393,
+        "prevalence": 0.5148265151716266,
+        "origins": 3,
+        "k": 200,
+        "systems": {
+          "rule": {
+            "pr_auc": 0.7285376435223143,
+            "roc_auc": 0.7354455875456796,
+            "precision_at_k": 0.9016666666666667,
+            "lift_at_k": 1.7529103474654448,
+            "recall_at_k": 0.02791758749441627
+          },
+          "logistic": {
+            "pr_auc": 0.7890834251949139,
+            "roc_auc": 0.7790445887353988,
+            "precision_at_k": 0.9649999999999999,
+            "lift_at_k": 1.876190323132709,
+            "recall_at_k": 0.029880722709948526
+          },
+          "xgboost": {
+            "pr_auc": 0.802676645414011,
+            "roc_auc": 0.795578950666856,
+            "precision_at_k": 0.9783333333333332,
+            "lift_at_k": 1.9015547568785862,
+            "recall_at_k": 0.03028609778394066
+          }
+        },
+        "brier": 0.1842047645799406,
+        "mean_predicted": 0.5154857216238711,
+        "observed": 0.5148265151716266
+      },
+      "inference": {
+        "rows": 12686,
+        "ms": 8.5
+      },
+      "global_shap_xgboost": {
+        "num__units_owned": 0.7881994247436523,
+        "num__days_since_parts": 0.26018843054771423,
+        "num__days_since_purchase": 0.09749819338321686,
+        "num__service_12m": 0.06464036554098129,
+        "num__activity_90d": 0.030820215120911598,
+        "num__labor_12m": 0.030655620619654655,
+        "num__acres": 0.030207347124814987,
+        "num__tenure_years": 0.02433452010154724,
+        "num__open_opps": 0.023399287834763527,
+        "num__parts_net_12m": 0.021213365718722343,
+        "cat__crop_segment_livestock_hay": 0.019905880093574524,
+        "num__parts_lines_12m": 0.01518033817410469
+      }
+    },
+    "ptx": {
+      "chosen": "logistic",
+      "validation_pr_auc": {
+        "rule": 0.004595470229468808,
+        "logistic": 0.008049599893884419,
+        "xgboost": 0.007526874602927122
+      },
+      "train_seconds": 2.05,
+      "splits": {
+        "train": {
+          "rows": 48548,
+          "positives": 2524.0
+        },
+        "validation": {
+          "rows": 520752,
+          "positives": 1618.0
+        },
+        "test": {
+          "rows": 415484,
+          "positives": 1369.0
+        }
+      },
+      "test": {
+        "rows": 415484,
+        "positives": 1369,
+        "prevalence": 0.0032949523928719276,
+        "origins": 3,
+        "k": 100,
+        "systems": {
+          "rule": {
+            "pr_auc": 0.005044317294291137,
+            "roc_auc": 0.6020546654593666,
+            "precision_at_k": 0.013333333333333334,
+            "lift_at_k": 4.182394074783811,
+            "recall_at_k": 0.003051479394703132
+          },
+          "logistic": {
+            "pr_auc": 0.00833952961892367,
+            "roc_auc": 0.7203743068056447,
+            "precision_at_k": 0.013333333333333334,
+            "lift_at_k": 4.043853837955682,
+            "recall_at_k": 0.002935182967259952
+          },
+          "xgboost": {
+            "pr_auc": 0.007777519929225681,
+            "roc_auc": 0.710803732253545,
+            "precision_at_k": 0.0033333333333333335,
+            "lift_at_k": 0.9602176870748299,
+            "recall_at_k": 0.0006802721088435375
+          }
+        },
+        "brier": 0.0032766025520295137,
+        "mean_predicted": 0.0029764089882435385,
+        "observed": 0.0032949523928719276
+      },
+      "train_negative_sample": 0.05,
+      "inference": {
+        "rows": 143669,
+        "ms": 54.6
+      },
+      "global_shap_xgboost": {
+        "num__age_years": 0.5008186101913452,
+        "cat__product_family_utility_compact_tractor": 0.20615610480308533,
+        "num__acres": 0.08956485986709595,
+        "cat__product_family_sprayer": 0.054164111614227295,
+        "num__units_owned": 0.053114812821149826,
+        "num__engine_hours": 0.03235429897904396,
+        "num__days_since_parts": 0.025764225050807,
+        "cat__crop_segment_livestock_hay": 0.016040313988924026,
+        "num__days_since_purchase": 0.014152757823467255,
+        "num__parts_net_12m": 0.012941454537212849,
+        "cat__crop_segment_corn_soy": 0.011932634748518467,
+        "num__open_opps": 0.00913247000426054
+      }
+    },
+    "conversion": {
+      "chosen": "xgboost",
+      "validation_pr_auc": {
+        "rule": 0.247335631389115,
+        "logistic": 0.4698073913643004,
+        "xgboost": 0.49055873028215785
+      },
+      "train_seconds": 0.94,
+      "splits": {
+        "train": {
+          "rows": 95487,
+          "positives": 11917.0
+        },
+        "validation": {
+          "rows": 41515,
+          "positives": 5547.0
+        },
+        "test": {
+          "rows": 32436,
+          "positives": 4464.0
+        }
+      },
+      "test": {
+        "rows": 32436,
+        "positives": 4464,
+        "prevalence": 0.13762486126526083,
+        "origins": 3,
+        "k": 100,
+        "systems": {
+          "rule": {
+            "pr_auc": 0.24734909786824869,
+            "roc_auc": 0.6396524612810456,
+            "precision_at_k": 0.4666666666666666,
+            "lift_at_k": 3.4090360393666703,
+            "recall_at_k": 0.03178940245791168
+          },
+          "logistic": {
+            "pr_auc": 0.4114077768268541,
+            "roc_auc": 0.8086825384652445,
+            "precision_at_k": 0.7000000000000001,
+            "lift_at_k": 5.112465980322377,
+            "recall_at_k": 0.047857887153063085
+          },
+          "xgboost": {
+            "pr_auc": 0.42291192083908524,
+            "roc_auc": 0.8071553976851916,
+            "precision_at_k": 0.7833333333333333,
+            "lift_at_k": 5.73446287434927,
+            "recall_at_k": 0.05361756085287266
+          }
+        },
+        "brier": 0.09948212017823745,
+        "mean_predicted": 0.15185678388641047,
+        "observed": 0.13762486126526083
+      },
+      "inference": {
+        "rows": 10068,
+        "ms": 7.5
+      },
+      "global_shap_xgboost": {
+        "num__days_in_stage": 1.7259867191314697,
+        "num__opp_activity_90d": 0.6155012249946594,
+        "num__has_financing_offer": 0.2888737618923187,
+        "num__age_days": 0.28770723938941956,
+        "cat__stage_negotiation": 0.08853543549776077,
+        "num__dealer_win_rate_12m": 0.06219178065657616,
+        "num__quoted_value_usd": 0.03977827727794647,
+        "num__days_to_close_estimate": 0.03632355481386185,
+        "cat__product_family_utility_compact_tractor": 0.028714019805192947,
+        "cat__stage_quote": 0.02240525186061859,
+        "num__estimate_revisions": 0.02176649123430252,
+        "cat__stage_lead": 0.020787253975868225
+      }
+    },
+    "trades": {
+      "moves": 140,
+      "unit_moved_twice": 0,
+      "unit_not_held_by_donor": 0,
+      "receiver_over_forecast_shortfall": 0,
+      "donor_left_below_forecast_need": 0,
+      "brand_not_carried": 0,
+      "non_positive_benefit": 0,
+      "total_expected_benefit_usd": 4677638.218615113
+    },
+    "allocation": {
+      "balanced": 501,
+      "short": 179,
+      "surplus": 17
+    },
+    "winback": {
+      "k": 100,
+      "origins": 13,
+      "mean_eligible": 1010.2307692307693,
+      "returned_share": 0.3608950353493332,
+      "returned_share_top_k": 0.3227303465765004
+    },
+    "growth": {
+      "rows": 7018,
+      "by_kind": {
+        "ptx": 3783,
+        "aftermarket": 2966,
+        "replacement": 269
+      },
+      "probability_gates": {
+        "replacement": 0.17322540717892296,
+        "aftermarket": 0.7665335447025587,
+        "ptx": 0.00621409039235567,
+        "conversion": 0.2672287125135493
+      }
+    },
+    "demand_global_shap": {
+      "num__pipe_open_units": 0.5163531303405762,
+      "num__target_units": 0.275454044342041,
+      "num__target_month": 0.08290174603462219,
+      "num__same_month_last_year": 0.053111474961042404,
+      "num__same_month_ly_ratio": 0.04143214598298073,
+      "num__lag_0": 0.015601538121700287,
+      "num__alloc_units": 0.015239245258271694,
+      "num__pipe_due_units": 0.009757529944181442,
+      "cat__product_family_utility_compact_tractor": 0.009344606660306454,
+      "num__mean_12": 0.006280668079853058,
+      "num__mean_6": 0.002414864953607321,
+      "cat__product_family_planter": 0.001518269651569426
+    },
+    "revenue_global_shap": {
+      "num__r_pipe_value": 0.16628289222717285,
+      "num__month_of_origin": 0.02766082063317299,
+      "num__attain_12m": 0.023402754217386246,
+      "cat__size_band_small": 0.01834798790514469,
+      "num__r_service_12m": 0.013399734161794186,
+      "num__yoy_3m": 0.01191065926104784,
+      "num__r_ly_prev": 0.010522846132516861,
+      "num__r_6m": 0.009943713434040546,
+      "num__r_stock": 0.00921728927642107,
+      "num__tenure_years": 0.009023649618029594,
+      "num__r_target": 0.008375616744160652,
+      "cat__territory_id_T01": 0.006220754701644182
+    }
+  },
+  "limitations": [
+    "Synthetic data only.",
+    "PTx purchase signal is very weak: treat its probabilities as near the base rate.",
+    "Win-back ranking does not predict who returns better than the eligibility rule alone.",
+    "Trade distances, carrying rate and scenario elasticities are assumptions, not estimates.",
+    "Anomaly precision on labelled scenarios is low: flags are triage prompts."
+  ],
+  "wall_seconds": 51.6,
+  "peak_rss_mb": 1802.6
+}
