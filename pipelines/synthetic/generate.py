@@ -143,6 +143,12 @@ def build(cfg: dict) -> dict:
             drop[[FAM.index("combine"), FAM.index("high_hp_4wd_tractor")]] |= g.random(2) < 0.6
         drop[FAM.index("utility_compact_tractor")] = False
         carried[d] = ~drop
+    if cfg.get("sparse_small_dealer_share", 0) > 0:   # scenario S4: some small dealers carry only a few families (own rng: defaults untouched)
+        rs4 = np.random.default_rng([cfg["seed"], 4])
+        small = np.flatnonzero(d_size == "small")
+        for d in rs4.choice(small, int(round(len(small) * cfg["sparse_small_dealer_share"])), replace=False):
+            keep = set(rs4.choice(F, cfg["sparse_families_carried"], replace=False).tolist()) | {FAM.index("utility_compact_tractor")}
+            carried[d] = [f in keep for f in range(F)]
     d_brands = []
     for d in range(D):
         k = g.choice([1, 2, 3], p=[0.5, 0.35, 0.15])
@@ -309,6 +315,9 @@ def build(cfg: dict) -> dict:
     lam = base * mmult[:, None, None] * perf[:, pidx].T[:, :, None] * shk[:, :, None]
     scale = cfg["target_retail_units"] / lam.sum()
     lam *= scale
+    for inj in cfg.get("anomaly_injections", []):   # scenario S7: a labelled demand spike or drop for one dealer-month
+        m0 = int(months_of([day(inj["month"] + "-01")])[0][0])
+        lam[w_mo == m0, inj["dealer_index"], :] *= inj["demand_multiplier"]
     plan = base * scale  # dealer planning view: no latent performance, shocks or noise
 
     def planned_8wk(w):
@@ -807,7 +816,7 @@ def write(cfg: dict, out_root: Path, manifest_copy: Path | None = None) -> dict:
         "config_hash": chash, "history_start": cfg["start_date"], "history_end": cfg["end_date"],
         "snapshot_weekday": "sunday", "inventory_age_basis": "original",
         "forecast_horizon_months": cfg["forecast_horizon_months"], "retail_usd_basis": "net_of_discount",
-        "generator_version": GENERATOR_VERSION, "source_kind": "synthetic",
+        "generator_version": GENERATOR_VERSION, "source_kind": "synthetic", "injected_anomalies": cfg.get("anomaly_injections", []),
         "note": "All tables are simulated. No real dealers, customers, prices or public observations.",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "timing_seconds": {"build": round(t_build, 2), "validate": round(t_valid, 2), "total_incl_write": round(elapsed, 2)},

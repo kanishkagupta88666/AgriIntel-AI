@@ -1,0 +1,375 @@
+{
+  "S0_base": {
+    "validation": {
+      "validator_exit": 0,
+      "validator_summary": "{\"pass\": 208, \"fail\": 0, \"warn\": 0, \"skip\": 2} elapsed=1.11s",
+      "reconcile_passed": true
+    },
+    "measures": {
+      "retail_units_by_year": {
+        "2022": 1850,
+        "2023": 1313,
+        "2024": 1253,
+        "2025": 1318,
+        "2026": 1233
+      },
+      "retail_usd_by_year": {
+        "2022": 415540911.89,
+        "2023": 304316268.46,
+        "2024": 307261778.85,
+        "2025": 331953264.64,
+        "2026": 310482572.97
+      },
+      "wholesale_units_by_year": {
+        "2022": 1576,
+        "2023": 1528,
+        "2024": 1247,
+        "2025": 1339,
+        "2026": 1163
+      },
+      "finance_share_by_year": {
+        "2022": 0.6270270270270271,
+        "2023": 0.48286367098248284,
+        "2024": 0.45411013567438147,
+        "2025": 0.5250379362670713,
+        "2026": 0.527169505271695
+      },
+      "opportunities_won_share": 0.25661914460285135,
+      "opportunities": 25041,
+      "units_on_hand_mean_2025": 292.9807692307692,
+      "dealer_families_with_target": 118,
+      "dealers": 20,
+      "rate_2025_mean": 4.250333333333333,
+      "crop_idx_2025_mean": 0.9860249999999998
+    },
+    "vs_base": {
+      "retail_units_2025_pct": 0.0,
+      "retail_units_2026_pct": 0.0,
+      "wholesale_units_2025_pct": 0.0,
+      "finance_share_2025_points": 0.0,
+      "units_on_hand_2025_pct": 0.0
+    }
+  },
+  "S1_weak_demand": {
+    "validation": {
+      "validator_exit": 0,
+      "validator_summary": "{\"pass\": 208, \"fail\": 0, \"warn\": 0, \"skip\": 2} elapsed=1.29s",
+      "reconcile_passed": true
+    },
+    "measures": {
+      "retail_units_by_year": {
+        "2022": 1894,
+        "2023": 1325,
+        "2024": 1338,
+        "2025": 1172,
+        "2026": 1265
+      },
+      "retail_usd_by_year": {
+        "2022": 423451833.91,
+        "2023": 314002518.98,
+        "2024": 313944057.81,
+        "2025": 295434003.81,
+        "2026": 332212455.92
+      },
+      "wholesale_units_by_year": {
+        "2022": 1619,
+        "2023": 1537,
+        "2024": 1340,
+        "2025": 1143,
+        "2026": 1238
+      },
+      "finance_share_by_year": {
+        "2022": 0.6267159450897571,
+        "2023": 0.499622641509434,
+        "2024": 0.47458893871449925,
+        "2025": 0.5307167235494881,
+        "2026": 0.5509881422924902
+      },
+      "opportunities_won_share": 0.2581451644906544,
+      "opportunities": 25199,
+      "units_on_hand_mean_2025": 270.9423076923077,
+      "dealer_families_with_target": 118,
+      "dealers": 20,
+      "rate_2025_mean": 4.250333333333333,
+      "crop_idx_2025_mean": 0.7395083333333335
+    },
+    "vs_base": {
+      "retail_units_2025_pct": -11.1,
+      "retail_units_2026_pct": 2.6,
+      "wholesale_units_2025_pct": -14.6,
+      "finance_share_2025_points": 0.6,
+      "units_on_hand_2025_pct": -7.5
+    }
+  },
+  "S2_financing_shock": {
+    "validation": {
+      "validator_exit": 0,
+      "validator_summary": "{\"pass\": 208, \"fail\": 0, \"warn\": 0, \"skip\": 2} elapsed=1.21s",
+      "reconcile_passed": true
+    },
+    "measures": {
+      "retail_units_by_year": {
+        "2022": 1899,
+        "2023": 1328,
+        "2024": 1354,
+        "2025": 1199,
+        "2026": 1268
+      },
+      "retail_usd_by_year": {
+        "2022": 426769808.79,
+        "2023": 310586758.38,
+        "2024": 324211613.74,
+        "2025": 293373717.21,
+        "2026": 323443373.8
+      },
+      "wholesale_units_by_year": {
+        "2022": 1611,
+        "2023": 1551,
+        "2024": 1359,
+        "2025": 1190,
+        "2026": 1225
+      },
+      "finance_share_by_year": {
+        "2022": 0.6187467087941022,
+        "2023": 0.47816265060240964,
+        "2024": 0.45790251107828656,
+        "2025": 0.4078398665554629,
+        "2026": 0.5189274447949527
+      },
+      "opportunities_won_share": 0.25860568172825826,
+      "opportunities": 25274,
+      "units_on_hand_mean_2025": 273.3076923076923,
+      "dealer_families_with_target": 118,
+      "dealers": 20,
+      "rate_2025_mean": 7.250333333333333,
+      "crop_idx_2025_mean": 0.9860249999999998
+    },
+    "vs_base": {
+      "retail_units_2025_pct": -9.0,
+      "retail_units_2026_pct": 2.8,
+      "wholesale_units_2025_pct": -11.1,
+      "finance_share_2025_points": -11.7,
+      "units_on_hand_2025_pct": -6.7
+    }
+  },
+  "S3_supply_constraint": {
+    "validation": {
+      "validator_exit": 0,
+      "validator_summary": "{\"pass\": 208, \"fail\": 0, \"warn\": 0, \"skip\": 2} elapsed=1.23s",
+      "reconcile_passed": true
+    },
+    "measures": {
+      "retail_units_by_year": {
+        "2022": 1850,
+        "2023": 1313,
+        "2024": 1253,
+        "2025": 1273,
+        "2026": 1185
+      },
+      "retail_usd_by_year": {
+        "2022": 415540911.89,
+        "2023": 304316268.46,
+        "2024": 307261778.85,
+        "2025": 323389016.56,
+        "2026": 298772656.74
+      },
+      "wholesale_units_by_year": {
+        "2022": 1576,
+        "2023": 1528,
+        "2024": 1247,
+        "2025": 1153,
+        "2026": 1253
+      },
+      "finance_share_by_year": {
+        "2022": 0.6270270270270271,
+        "2023": 0.48286367098248284,
+        "2024": 0.45411013567438147,
+        "2025": 0.5396700706991359,
+        "2026": 0.5367088607594936
+      },
+      "opportunities_won_share": 0.25358412203985464,
+      "opportunities": 25041,
+      "units_on_hand_mean_2025": 278.86538461538464,
+      "dealer_families_with_target": 118,
+      "dealers": 20,
+      "rate_2025_mean": 4.250333333333333,
+      "crop_idx_2025_mean": 0.9860249999999998
+    },
+    "vs_base": {
+      "retail_units_2025_pct": -3.4,
+      "retail_units_2026_pct": -3.9,
+      "wholesale_units_2025_pct": -13.9,
+      "finance_share_2025_points": 1.5,
+      "units_on_hand_2025_pct": -4.8
+    }
+  },
+  "S4_sparse_dealers": {
+    "validation": {
+      "validator_exit": 0,
+      "validator_summary": "{\"pass\": 208, \"fail\": 0, \"warn\": 0, \"skip\": 2} elapsed=1.33s",
+      "reconcile_passed": true
+    },
+    "measures": {
+      "retail_units_by_year": {
+        "2022": 1838,
+        "2023": 1317,
+        "2024": 1285,
+        "2025": 1332,
+        "2026": 1232
+      },
+      "retail_usd_by_year": {
+        "2022": 412879220.11,
+        "2023": 304921636.37,
+        "2024": 316725655.96,
+        "2025": 328321796.36,
+        "2026": 321140992.57
+      },
+      "wholesale_units_by_year": {
+        "2022": 1579,
+        "2023": 1507,
+        "2024": 1306,
+        "2025": 1331,
+        "2026": 1167
+      },
+      "finance_share_by_year": {
+        "2022": 0.6430903155603918,
+        "2023": 0.4753227031131359,
+        "2024": 0.46459143968871597,
+        "2025": 0.4924924924924925,
+        "2026": 0.5625
+      },
+      "opportunities_won_share": 0.25725893177201575,
+      "opportunities": 25107,
+      "units_on_hand_mean_2025": 284.71153846153845,
+      "dealer_families_with_target": 111,
+      "dealers": 20,
+      "rate_2025_mean": 4.250333333333333,
+      "crop_idx_2025_mean": 0.9860249999999998
+    },
+    "vs_base": {
+      "retail_units_2025_pct": 1.1,
+      "retail_units_2026_pct": -0.1,
+      "wholesale_units_2025_pct": -0.6,
+      "finance_share_2025_points": -3.3,
+      "units_on_hand_2025_pct": -2.8
+    }
+  },
+  "S7_injected_anomalies": {
+    "validation": {
+      "validator_exit": 0,
+      "validator_summary": "{\"pass\": 208, \"fail\": 0, \"warn\": 0, \"skip\": 2} elapsed=1.18s",
+      "reconcile_passed": true
+    },
+    "measures": {
+      "retail_units_by_year": {
+        "2022": 1840,
+        "2023": 1331,
+        "2024": 1259,
+        "2025": 1319,
+        "2026": 1233
+      },
+      "retail_usd_by_year": {
+        "2022": 418580274.94,
+        "2023": 303973379.58,
+        "2024": 307425129.76,
+        "2025": 336959254.29,
+        "2026": 315623351.92
+      },
+      "wholesale_units_by_year": {
+        "2022": 1576,
+        "2023": 1523,
+        "2024": 1290,
+        "2025": 1319,
+        "2026": 1157
+      },
+      "finance_share_by_year": {
+        "2022": 0.6304347826086957,
+        "2023": 0.5101427498121713,
+        "2024": 0.4805401111993646,
+        "2025": 0.5140257771038665,
+        "2026": 0.5085158150851582
+      },
+      "opportunities_won_share": 0.2572695318741013,
+      "opportunities": 25036,
+      "units_on_hand_mean_2025": 288.21153846153845,
+      "dealer_families_with_target": 118,
+      "dealers": 20,
+      "rate_2025_mean": 4.250333333333333,
+      "crop_idx_2025_mean": 0.9860249999999998
+    },
+    "vs_base": {
+      "retail_units_2025_pct": 0.1,
+      "retail_units_2026_pct": 0.0,
+      "wholesale_units_2025_pct": -1.5,
+      "finance_share_2025_points": -1.1,
+      "units_on_hand_2025_pct": -1.6
+    },
+    "rule_check": {
+      "injected": 3,
+      "flagged_total": 8,
+      "injected_found": 0,
+      "recall": 0.0,
+      "precision": 0.0,
+      "rule": "rolling 12-month median/std z-score > 3.5"
+    }
+  },
+  "S8_boom_then_fall": {
+    "validation": {
+      "validator_exit": 0,
+      "validator_summary": "{\"pass\": 208, \"fail\": 0, \"warn\": 0, \"skip\": 2} elapsed=1.21s",
+      "reconcile_passed": true
+    },
+    "measures": {
+      "retail_units_by_year": {
+        "2022": 1876,
+        "2023": 1285,
+        "2024": 1276,
+        "2025": 1419,
+        "2026": 1092
+      },
+      "retail_usd_by_year": {
+        "2022": 423478178.78,
+        "2023": 300384520.22,
+        "2024": 313364086.24,
+        "2025": 347917409.97,
+        "2026": 282395521.37
+      },
+      "wholesale_units_by_year": {
+        "2022": 1604,
+        "2023": 1511,
+        "2024": 1271,
+        "2025": 1393,
+        "2026": 1054
+      },
+      "finance_share_by_year": {
+        "2022": 0.6082089552238806,
+        "2023": 0.4910505836575875,
+        "2024": 0.4702194357366771,
+        "2025": 0.5193798449612403,
+        "2026": 0.5119047619047619
+      },
+      "opportunities_won_share": 0.25869565217391305,
+      "opportunities": 24840,
+      "units_on_hand_mean_2025": 307.65384615384613,
+      "dealer_families_with_target": 118,
+      "dealers": 20,
+      "rate_2025_mean": 4.250333333333333,
+      "crop_idx_2025_mean": 1.00715
+    },
+    "vs_base": {
+      "retail_units_2025_pct": 7.7,
+      "retail_units_2026_pct": -11.4,
+      "wholesale_units_2025_pct": 4.0,
+      "finance_share_2025_points": -0.6,
+      "units_on_hand_2025_pct": 5.0
+    }
+  },
+  "S5_missing_public_observations": {
+    "status": "BLOCKED",
+    "reason": "consumers (metric service, MCP, UI) must handle removed public rows; the generator has no public data to remove"
+  },
+  "S6_new_product": {
+    "status": "BLOCKED",
+    "reason": "needs product.launched_on (G-15), a lead-owned schema change"
+  }
+}
