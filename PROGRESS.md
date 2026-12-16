@@ -1,6 +1,6 @@
 # Progress
 
-**2026-12-16 · [Independent P0.3 decision](docs/ML_READINESS_INDEPENDENT.md) remains NOT APPROVED.** The failures at 7721325 were corrected on feat/data-engineering at 5972952. Implementation checks passed against unchanged candidate s42-v2-a3ef88e10f7e. Handover ac5770c awaits independent review. No merge, publication or activation. Active data remains 1a.2.
+**P0.3 · 16 December 2026 · APPROVED FOR RAG AND MCP INTEGRATION — SUBJECT TO DOCUMENTED CAPABILITY LIMITATIONS.** [Independent decision](docs/ML_READINESS_INDEPENDENT.md) · [Verification and isolated preview](docs/sessions/2026-12-16_independent-ml-closure.md). Runtime 5972952 with s42-v2-a3ef88e10f7e only. Shared 1a.2 remains active. No production or activation approval. Earlier entries are historical.
 
 ## 2026-12-16 · Data and ML workstream consolidation
 
@@ -8,7 +8,7 @@ The implementation branch now verifies existing mart identity, manifest, databas
 
 Read the branch handover with `git show ac5770c:docs/handover/CONTEXT.md`. The same directory contains DATA_ENGINEERING_HANDOVER.md and ML_ENGINEERING_HANDOVER.md. See `git show ac5770c:docs/sessions/2026-12-16_data_ml_consolidation.md` for commands and provenance. The feature register retains all 72 original rows, including both legacy DQ-17 descriptions.
 
-Next gate action belongs to the independent verifier. Use 5972952 or the documentation-only successor ac5770c with the original immutable package. Repeat the probe in isolation and confirm intended-use restrictions. No RAG or MCP work has resumed.
+The subsequent R5 review closed these two findings. No downstream work was started.
 
 Blueprint v1 prepared. No code, data, models, or environment have been validated yet. Next gate: Phase 0 + Phase 1A (bootstrap and dev-scale synthetic simulator). Public data acquisition follows separately. Record actual commands, tests, data counts, assumptions and blockers here.
 

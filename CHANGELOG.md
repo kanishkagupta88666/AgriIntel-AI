@@ -1,6 +1,6 @@
 # Changelog
 
-**2026-12-16 · [Independent P0.3 decision](docs/ML_READINESS_INDEPENDENT.md) remains NOT APPROVED.** The failures at 7721325 were corrected on feat/data-engineering at 5972952. Implementation checks passed against unchanged candidate s42-v2-a3ef88e10f7e. Handover ac5770c awaits independent review. No merge, publication or activation. Active data remains 1a.2.
+**P0.3 · 16 December 2026 · APPROVED FOR RAG AND MCP INTEGRATION — SUBJECT TO DOCUMENTED CAPABILITY LIMITATIONS.** [Independent decision](docs/ML_READINESS_INDEPENDENT.md) · [Verification and isolated preview](docs/sessions/2026-12-16_independent-ml-closure.md). Runtime 5972952 with s42-v2-a3ef88e10f7e only. Shared 1a.2 remains active. No production or activation approval. Earlier entries are historical.
 
 ### Implementation handover recorded · P0.3-R4
 

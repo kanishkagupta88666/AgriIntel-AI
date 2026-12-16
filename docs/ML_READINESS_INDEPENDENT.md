@@ -1,4 +1,13 @@
-# Independent ML re-verification · 16 December 2026
+# P0.3 final independent decision · 16 December 2026
+
+**APPROVED FOR RAG AND MCP INTEGRATION — SUBJECT TO DOCUMENTED CAPABILITY LIMITATIONS.**
+
+Runtime 5972952, documentation ac5770c, package `s42-v2-a3ef88e10f7e`, build `syn-interview-s42-v2.0-3a0ed2a85d`. The two blockers at 7721325 passed independent regression. Valid marts were reusable and incompatible contents rejected. Invalid scenarios raised before producing estimates. [Commands, results and isolated installation](sessions/2026-12-16_independent-ml-closure.md). Production, activation and publication require separate owner authorization.
+
+The capability table below remains binding with one update. Pricing and financing are now permitted as bounded assumption-based scenarios only. Preserve provisional forecast intervals and bias warnings, calibrated risk for review, expected shortfall for ordering, projected shortfall as the monetary estimate, replacement review only, parts-only growth, compatibility-only PTx, conservative win-back withholding with historical review, monitor-only S7 and dealer consent for voluntary trades. Unsupported predictions stay unavailable. All evidence is synthetic.
+
+## Historical decision at 7721325 and retained evidence
+
 
 **NOT APPROVED** for RAG and MCP integration. Reviewed d2067d1, package `s42-v2-a3ef88e10f7e`, against b458d09. Two implementation blockers remain. The supplied package itself passed integrity and content checks. All performance evidence is synthetic and previously inspected. [Verification record and regression command](sessions/2026-12-16_independent-ml-recheck.md).
 
@@ -70,7 +79,7 @@ The service returns family rows. First 100 rows represented 95, 99 and 99 unique
 | Qualified growth | 2,525 unique parts records only. Gross assumed potential |
 | Trades | 140 voluntary proposals only. Both dealers' consent and human approval required |
 | Allocation | 697 deterministic reviews within trailing-sales scope |
-| Scenario pricing and financing | Blocked until finite-input validation passes. Elasticities assumed |
+| Scenario pricing and financing | R5 verified finite bounds. Assumed elasticities only |
 | Dealer comparison, CRM stages, inventory, geography | Descriptive synthetic summaries only |
 | Public market and competitive analysis, S5, RAG/MCP, playbook, next-best action and app workflows | Separate later acceptance. No authorization to start or deploy |
 
