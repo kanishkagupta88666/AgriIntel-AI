@@ -1,5 +1,7 @@
 # AgriIntel AI
 
+[Shutdown checkpoint and restart instructions](docs/handover/SHUTDOWN_CHECKPOINT.md) · Resume with the integration lead. Product handover and consolidation remain pending.
+
 **P0.3 · 16 December 2026 · APPROVED FOR RAG AND MCP INTEGRATION — SUBJECT TO DOCUMENTED CAPABILITY LIMITATIONS.** [Independent decision](docs/ML_READINESS_INDEPENDENT.md) · [Verification and isolated preview](docs/sessions/2026-12-16_independent-ml-closure.md). Runtime 5972952 with s42-v2-a3ef88e10f7e only. Shared 1a.2 remains active. No production or activation approval. Earlier entries are historical.
 
 ### Agentic Commercial Decision Intelligence for Agricultural Equipment Sales
