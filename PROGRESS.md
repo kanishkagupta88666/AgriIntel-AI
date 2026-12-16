@@ -167,3 +167,14 @@ Configuration only. **P0.1 is not started, and no application feature is complet
 - Robustness dev builds S1, S2, S3 and S8 pass structural validator and reconciliation checks.
 - Remaining blockers: G-01, G-03, G-04, G-06, G-07, G-09, G-15, G-17 and G-23; CRM expected-close revisions and quoted/purchased product remain missing.
 
+## 2026-12-16 — Schema v2 handoff (integration lead)
+**Status:** implemented and pushed on a feature integration branch for Claude data-generator remediation.
+
+- Added optional v2 tables and compatibility fields for G-01, G-05, G-06, G-09, G-15 and G-17.
+- Existing v1 snapshots remain readable; present extension data is validated independently.
+- Temporal truncation classifies and bounds every new dated table.
+- Added typed chart, provenance, index publication and governed-query contracts.
+- Established a versioned independent 50-question benchmark and private release verification mechanism.
+- No bulk dataset, generated 1a.4 artifact or snapshot was uploaded or activated.
+- Targeted contract suite: 82 passed.
+

@@ -46,6 +46,15 @@ TRUNCATION_SPEC = {
     # for month m's demand), and nothing after the end of history is ever visible.
     "synthetic_macro_scenario": ("month", ()),
     "upgrade_purchase": ("purchase_date", ()),
+    "crm_activity": ("activity_date", ()),
+    "crm_close_estimate": ("effective_date", ()),
+    "financing_offer": ("effective_on", ()),
+    "retail_sale": ("sale_date", ("finance_effective_on",)),
+    "product": ("launched_on", ()),
+    "product_cost": ("effective_date", ()),
+    "dealer_cost_assumption": ("effective_start", ("effective_end",)),
+    "allocation_window": ("planned_on", ()),
+    "dealer_order": ("order_date", ("filled_on",)),
 }
 
 # Rows become visible at a time derived from a column, not at the column's own date.
@@ -61,10 +70,15 @@ SCRIPTED_TABLES = {"synthetic_macro_scenario": "month"}
 # Forecasts are model outputs: they belong to their origin and are never stored in these tables.
 TEMPORAL_CLASS = {name: "observed" for name in TRUNCATION_SPEC}
 TEMPORAL_CLASS |= {"sales_target": "plan", "synthetic_macro_scenario": "scenario_observation",
-                   "market_observation": "public_observation"}
+                   "market_observation": "public_observation",
+                   "crm_activity": "observed", "crm_close_estimate": "observed",
+                   "financing_offer": "plan", "retail_sale": "observed",
+                   "product": "observed", "product_cost": "observed",
+                   "dealer_cost_assumption": "assumption", "allocation_window": "plan",
+                   "dealer_order": "observed"}
 # Reference tables with no time dimension. ASSUMPTION: product and compatibility do not change
 # over history (no launch dates exist, audit G-15).
-STATIC_TABLES = ("territory", "dealer_brand", "product", "product_compatibility")
+STATIC_TABLES = ("territory", "dealer_brand", "product_compatibility")
 
 
 def window_end(as_of, horizon_months: int) -> pd.Timestamp:
@@ -150,12 +164,18 @@ def truncate(tables: dict, as_of, spec: dict = TRUNCATION_SPEC, data_end: str = 
             out[name] = df
             continue
         row_col, mask_cols = spec[name]
+        if row_col not in df.columns:
+            # Backward compatibility: v1 snapshots without a launch/availability column remain
+            # readable and retain their historical rows. A v2 producer with the column must use it.
+            out[name] = df.copy()
+            continue
         visible = (AVAILABLE_AT[name](df) if name in AVAILABLE_AT else pd.to_datetime(df[row_col])) <= a
         if name in SCRIPTED_TABLES:
             visible &= pd.to_datetime(df[SCRIPTED_TABLES[name]]) <= pd.Timestamp(data_end)
         d = df[visible.to_numpy()].copy()
         for c in mask_cols:
-            d.loc[pd.to_datetime(d[c]) > a, c] = pd.NaT
+            if c in d.columns:
+                d.loc[pd.to_datetime(d[c]) > a, c] = pd.NaT
         out[name] = d
     return out
 

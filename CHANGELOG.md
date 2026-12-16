@@ -1,6 +1,14 @@
 # Changelog
 Maintained by the integration lead on `main` (see CLAUDE.md, Parallel ownership).
 
+## 2026-12-16 (schema v2 handoff)
+### Added
+- Optional, backward-compatible schema contracts for CRM activity, close-estimate revisions, quoted/purchased product separation, financing offers and executed terms, synthetic costs, allocation windows and dealer fulfillment, and product launch dates.
+- Independent validators and fixture tests for every schema extension.
+- Typed index publication metadata, dataset release metadata, governed query and growth-opportunity contracts, and the five Codex chart types.
+- Independent 50-question benchmark JSON and dataset-release checksum/verifier.
+- Private release preparation documentation; no candidate artifact uploaded or activated.
+
 ## 2026-12-15 (independent generator 1a.4 readiness gate)
 ### Blocked
 - Publication of generator 1a.4 remains blocked by open G-01, G-03, G-04, G-06, G-07, G-09, G-15, G-17 and G-23 requirements, plus missing expected-close revisions and original-quoted-product history.
