@@ -45,12 +45,12 @@ def main(a):
     bronze_rows = {n: e["rows"] for n, e in m["tables"].items()}
     ok = all(wh_rows.get(n) == r for n, r in bronze_rows.items())
     files = sorted(p for p in out.rglob("*") if p.is_file() and p.name != "SHA256SUMS")
-    (out / "SHA256SUMS").write_text("".join(f"{sha(p)}  {p.relative_to(out)}\n" for p in files))
     (out / "PACKAGE_MANIFEST.json").write_text(json.dumps({
         "build_id": m["build_id"], "generator_version": m["generator_version"], "schema_version": "data-contract-v2", "seed": m["seed"], "profile": m["profile"], "source_kind": "synthetic",
         "status": "candidate: not published, not activated, not independently verified", "history": [m["history_start"], m["history_end"]], "tables": len(bronze_rows), "bronze_rows": sum(bronze_rows.values()),
         "bronze_bytes": m["total_bytes"], "warehouse_bytes": (out / "warehouse.duckdb").stat().st_size, "warehouse_rows_match_bronze": ok, "config_sha256": m["config_sha256"],
-        "files": len(files) + 1, "checksums": "SHA256SUMS (sha256sum -c SHA256SUMS from the package directory)"}, indent=2))
+        "files": len(files) + 2, "checksums": "SHA256SUMS (sha256sum -c SHA256SUMS from the package directory)"}, indent=2))
+    (out / "SHA256SUMS").write_text("".join(f"{sha(p)}  {p.relative_to(out)}\n" for p in [*files, out / "PACKAGE_MANIFEST.json"]))
     print(out, "rows match" if ok else "ROW MISMATCH", f"{sum(p.stat().st_size for p in files) / 1e6:.1f} MB")
     return 0 if ok else 1
 

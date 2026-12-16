@@ -1,0 +1,1420 @@
+{
+  "risk": {
+    "model_id": "risk-logistic-3a0ed2a85d-016b4891",
+    "kind": "dealer 3-month target-miss risk",
+    "family": "logistic",
+    "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+    "source_kind": "synthetic",
+    "features": [
+      "rev_1m",
+      "rev_3m",
+      "rev_6m",
+      "rev_12m",
+      "units_3m",
+      "units_12m",
+      "rev_3m_last_year",
+      "yoy_3m",
+      "rev_next3_last_year",
+      "attain_3m",
+      "attain_6m",
+      "attain_12m",
+      "target_next3m",
+      "seasonal_naive_attainment",
+      "target_next3m_over_rev12",
+      "pipe_lead",
+      "pipe_quote",
+      "pipe_negotiation",
+      "pipe_value_usd",
+      "conv_12m",
+      "stock_units",
+      "aged_180",
+      "aged_365",
+      "floorplan_60d",
+      "mos_proxy",
+      "service_labor_3m",
+      "service_labor_12m",
+      "parts_net_3m",
+      "parts_net_12m",
+      "capacity_units",
+      "tenure_years",
+      "brand_count",
+      "month_of_origin",
+      "activity_90d",
+      "demo_90d",
+      "pipe_due_value_usd",
+      "pipe_due_count",
+      "pipe_overdue_share",
+      "fin_offers_90d",
+      "fin_offer_rate_90d",
+      "fin_share_12m",
+      "alloc_next3m_units",
+      "alloc_over_units_3m",
+      "unfilled_order_units_180d",
+      "gross_margin_12m",
+      "territory_id",
+      "size_band"
+    ],
+    "hyperparameters": {
+      "C": 1.0
+    },
+    "calibration": "Platt, fitted on validation margins of the train-fitted model",
+    "threshold": 0.4779,
+    "shap_additivity_max_abs_error_all_rows": 8.43769498715119e-15,
+    "report": {
+      "splits": {
+        "train": {
+          "rows": 2280,
+          "positives": 1559,
+          "prevalence": 0.6837719298245614,
+          "origins": 19,
+          "dealers": 120
+        },
+        "validation": {
+          "rows": 1200,
+          "positives": 705,
+          "prevalence": 0.5875,
+          "origins": 10,
+          "dealers": 120
+        },
+        "test": {
+          "rows": 960,
+          "positives": 427,
+          "prevalence": 0.44479166666666664,
+          "origins": 8,
+          "dealers": 120
+        }
+      },
+      "train_prevalence": 0.6837719298245614,
+      "candidates": {
+        "logistic C=0.01": {
+          "validation_pr_auc": 0.8053184102071557,
+          "hyper": {
+            "C": 0.01
+          }
+        },
+        "logistic C=0.1": {
+          "validation_pr_auc": 0.8222309512091888,
+          "hyper": {
+            "C": 0.1
+          }
+        },
+        "logistic C=1.0": {
+          "validation_pr_auc": 0.8294361494619539,
+          "hyper": {
+            "C": 1.0
+          }
+        },
+        "logistic C=10.0": {
+          "validation_pr_auc": 0.8290892796862568,
+          "hyper": {
+            "C": 10.0
+          }
+        },
+        "xgboost depth=2 mcw=1": {
+          "validation_pr_auc": 0.769339145536075,
+          "hyper": {
+            "max_depth": 2,
+            "min_child_weight": 1,
+            "n_trees": 204
+          }
+        },
+        "xgboost depth=2 mcw=5": {
+          "validation_pr_auc": 0.7583943786086967,
+          "hyper": {
+            "max_depth": 2,
+            "min_child_weight": 5,
+            "n_trees": 167
+          }
+        },
+        "xgboost depth=3 mcw=1": {
+          "validation_pr_auc": 0.7571775478691358,
+          "hyper": {
+            "max_depth": 3,
+            "min_child_weight": 1,
+            "n_trees": 84
+          }
+        },
+        "xgboost depth=3 mcw=5": {
+          "validation_pr_auc": 0.7551252007466122,
+          "hyper": {
+            "max_depth": 3,
+            "min_child_weight": 5,
+            "n_trees": 86
+          }
+        },
+        "xgboost depth=4 mcw=1": {
+          "validation_pr_auc": 0.765842105559783,
+          "hyper": {
+            "max_depth": 4,
+            "min_child_weight": 1,
+            "n_trees": 86
+          }
+        },
+        "xgboost depth=4 mcw=5": {
+          "validation_pr_auc": 0.7607831374204174,
+          "hyper": {
+            "max_depth": 4,
+            "min_child_weight": 5,
+            "n_trees": 80
+          }
+        }
+      },
+      "selected": {
+        "logistic": {
+          "name": "logistic C=1.0",
+          "hyper": {
+            "C": 1.0
+          },
+          "validation_pr_auc": 0.8294361494619539,
+          "threshold": 0.4779,
+          "platt_a": 0.7670360417766732,
+          "platt_b": -0.46600268264342914
+        },
+        "xgboost": {
+          "name": "xgboost depth=2 mcw=1",
+          "hyper": {
+            "max_depth": 2,
+            "min_child_weight": 1,
+            "n_trees": 204
+          },
+          "validation_pr_auc": 0.769339145536075,
+          "threshold": 0.4676,
+          "platt_a": 0.8270586476683885,
+          "platt_b": -0.3740912271540161
+        }
+      },
+      "validation_paired_pr_auc_diff_xgboost_minus_logistic": {
+        "estimate": -0.06009700392587891,
+        "lo": -0.08896487385676588,
+        "hi": -0.03249727270945809,
+        "n_resamples": 1000
+      },
+      "chosen_family": "logistic",
+      "chosen_rule": "XGBoost only if the dealer-cluster bootstrap 95% CI of its validation PR-AUC gain over logistic excludes 0; otherwise the simpler logistic model",
+      "split_metrics": {
+        "validation": {
+          "majority": {
+            "n": 1200,
+            "positives": 705,
+            "prevalence": 0.5875,
+            "pr_auc": 0.5875,
+            "roc_auc": 0.5,
+            "brier": 0.4125,
+            "threshold": 0.5,
+            "precision": 0.5875,
+            "recall": 1.0,
+            "precision_at_10": 0.62,
+            "lift_at_10": 1.0553191489361702
+          },
+          "prevalence": {
+            "n": 1200,
+            "positives": 705,
+            "prevalence": 0.5875,
+            "pr_auc": 0.5875,
+            "roc_auc": 0.5,
+            "brier": 0.25161203447214525,
+            "threshold": 0.5,
+            "precision": 0.5875,
+            "recall": 1.0,
+            "precision_at_10": 0.62,
+            "lift_at_10": 1.0553191489361702
+          },
+          "rule_seasonal_naive": {
+            "n": 1200,
+            "positives": 705,
+            "prevalence": 0.5875,
+            "pr_auc": 0.5932180700193179,
+            "roc_auc": 0.5184726699620317,
+            "brier": 0.24207635940977587,
+            "threshold": 0.0,
+            "precision": 0.6051948051948052,
+            "recall": 0.6609929078014184,
+            "precision_at_10": 0.5599999999999999,
+            "lift_at_10": 0.953191489361702
+          },
+          "rule_trailing_attainment": {
+            "n": 1200,
+            "positives": 705,
+            "prevalence": 0.5875,
+            "pr_auc": 0.6392648700314764,
+            "roc_auc": 0.5777691811734365,
+            "brier": 0.2373901854249262,
+            "threshold": 0.0,
+            "precision": 0.6388140161725068,
+            "recall": 0.6723404255319149,
+            "precision_at_10": 0.58,
+            "lift_at_10": 0.9872340425531914
+          },
+          "logistic": {
+            "n": 1200,
+            "positives": 705,
+            "prevalence": 0.5875,
+            "pr_auc": 0.8294361494619539,
+            "roc_auc": 0.770086682427108,
+            "brier": 0.19095866822119548,
+            "threshold": 0.4779,
+            "precision": 0.7154861944777912,
+            "recall": 0.8453900709219858,
+            "precision_at_10": 0.9400000000000001,
+            "lift_at_10": 1.6
+          },
+          "xgboost": {
+            "n": 1200,
+            "positives": 705,
+            "prevalence": 0.5875,
+            "pr_auc": 0.769339145536075,
+            "roc_auc": 0.7071022279532917,
+            "brier": 0.21110412129428,
+            "threshold": 0.4676,
+            "precision": 0.6953316953316954,
+            "recall": 0.8028368794326242,
+            "precision_at_10": 0.89,
+            "lift_at_10": 1.5148936170212766
+          }
+        },
+        "test": {
+          "majority": {
+            "n": 960,
+            "positives": 427,
+            "prevalence": 0.44479166666666664,
+            "pr_auc": 0.44479166666666664,
+            "roc_auc": 0.5,
+            "brier": 0.5552083333333333,
+            "threshold": 0.5,
+            "precision": 0.44479166666666664,
+            "recall": 1.0,
+            "precision_at_10": 0.725,
+            "lift_at_10": 1.629976580796253
+          },
+          "prevalence": {
+            "n": 960,
+            "positives": 427,
+            "prevalence": 0.44479166666666664,
+            "pr_auc": 0.44479166666666664,
+            "roc_auc": 0.5,
+            "brier": 0.30406360610957217,
+            "threshold": 0.5,
+            "precision": 0.44479166666666664,
+            "recall": 1.0,
+            "precision_at_10": 0.725,
+            "lift_at_10": 1.629976580796253
+          },
+          "rule_seasonal_naive": {
+            "n": 960,
+            "positives": 427,
+            "prevalence": 0.44479166666666664,
+            "pr_auc": 0.4211543473158674,
+            "roc_auc": 0.47714101172717727,
+            "brier": 0.26752915136979555,
+            "threshold": 0.0,
+            "precision": 0.4265486725663717,
+            "recall": 0.5644028103044496,
+            "precision_at_10": 0.3375,
+            "lift_at_10": 0.7587822014051523
+          },
+          "rule_trailing_attainment": {
+            "n": 960,
+            "positives": 427,
+            "prevalence": 0.44479166666666664,
+            "pr_auc": 0.561721529995268,
+            "roc_auc": 0.6213426717225198,
+            "brier": 0.25212546648120854,
+            "threshold": 0.0,
+            "precision": 0.5314401622718052,
+            "recall": 0.6135831381733021,
+            "precision_at_10": 0.6624999999999999,
+            "lift_at_10": 1.4894613583138172
+          },
+          "logistic": {
+            "n": 960,
+            "positives": 427,
+            "prevalence": 0.44479166666666664,
+            "pr_auc": 0.7353372579746633,
+            "roc_auc": 0.7698195447095887,
+            "brier": 0.19640079727446766,
+            "threshold": 0.4779,
+            "precision": 0.6223506743737958,
+            "recall": 0.7564402810304449,
+            "precision_at_10": 0.9125,
+            "lift_at_10": 2.0515222482435598
+          },
+          "xgboost": {
+            "n": 960,
+            "positives": 427,
+            "prevalence": 0.44479166666666664,
+            "pr_auc": 0.6847628333295173,
+            "roc_auc": 0.7338339389518918,
+            "brier": 0.20905029849120263,
+            "threshold": 0.4676,
+            "precision": 0.6194331983805668,
+            "recall": 0.7166276346604216,
+            "precision_at_10": 0.875,
+            "lift_at_10": 1.9672131147540985
+          }
+        }
+      },
+      "by_year": [
+        {
+          "year_of_origin": 2023,
+          "role": "train (in-sample)",
+          "rows": 1200,
+          "actual_prevalence": 0.8375,
+          "majority": {
+            "pr_auc": 0.8375,
+            "roc_auc": 0.5,
+            "precision_at_10": 0.9299999999999999
+          },
+          "prevalence": {
+            "pr_auc": 0.8375,
+            "roc_auc": 0.5,
+            "precision_at_10": 0.9299999999999999
+          },
+          "rule_seasonal_naive": {
+            "pr_auc": 0.8596030792687417,
+            "roc_auc": 0.5470697793085852,
+            "precision_at_10": 0.82
+          },
+          "rule_trailing_attainment": {
+            "pr_auc": 0.8474760252331456,
+            "roc_auc": 0.5549687460135221,
+            "precision_at_10": 0.86
+          },
+          "logistic": {
+            "pr_auc": 0.9660549669639681,
+            "roc_auc": 0.8574461028192372,
+            "precision_at_10": 0.99
+          },
+          "xgboost": {
+            "pr_auc": 0.9771171437906877,
+            "roc_auc": 0.9004668962877918,
+            "precision_at_10": 1.0
+          }
+        },
+        {
+          "year_of_origin": 2024,
+          "role": "train (in-sample)",
+          "rows": 1080,
+          "actual_prevalence": 0.512962962962963,
+          "majority": {
+            "pr_auc": 0.512962962962963,
+            "roc_auc": 0.5,
+            "precision_at_10": 0.43333333333333335
+          },
+          "prevalence": {
+            "pr_auc": 0.512962962962963,
+            "roc_auc": 0.5,
+            "precision_at_10": 0.43333333333333335
+          },
+          "rule_seasonal_naive": {
+            "pr_auc": 0.5371785049780097,
+            "roc_auc": 0.5248623903584028,
+            "precision_at_10": 0.5777777777777778
+          },
+          "rule_trailing_attainment": {
+            "pr_auc": 0.6155467478848231,
+            "roc_auc": 0.6256571632510192,
+            "precision_at_10": 0.6666666666666666
+          },
+          "logistic": {
+            "pr_auc": 0.8262433362988428,
+            "roc_auc": 0.8217903666387557,
+            "precision_at_10": 0.9555555555555555
+          },
+          "xgboost": {
+            "pr_auc": 0.8892854063973932,
+            "roc_auc": 0.8806502312940111,
+            "precision_at_10": 0.9777777777777779
+          }
+        },
+        {
+          "year_of_origin": 2024,
+          "role": "validation",
+          "rows": 120,
+          "actual_prevalence": 0.6416666666666667,
+          "majority": {
+            "pr_auc": 0.6416666666666667,
+            "roc_auc": 0.5,
+            "precision_at_10": 0.8
+          },
+          "prevalence": {
+            "pr_auc": 0.6416666666666667,
+            "roc_auc": 0.5,
+            "precision_at_10": 0.8
+          },
+          "rule_seasonal_naive": {
+            "pr_auc": 0.6651536551868893,
+            "roc_auc": 0.48958018725460584,
+            "precision_at_10": 0.8
+          },
+          "rule_trailing_attainment": {
+            "pr_auc": 0.661347959275974,
+            "roc_auc": 0.5031712473572938,
+            "precision_at_10": 0.6
+          },
+          "logistic": {
+            "pr_auc": 0.8585411402279017,
+            "roc_auc": 0.7798248263364543,
+            "precision_at_10": 0.9
+          },
+          "xgboost": {
+            "pr_auc": 0.7970321918569439,
+            "roc_auc": 0.6650558743582,
+            "precision_at_10": 0.9
+          }
+        },
+        {
+          "year_of_origin": 2025,
+          "role": "test",
+          "rows": 120,
+          "actual_prevalence": 0.43333333333333335,
+          "majority": {
+            "pr_auc": 0.43333333333333335,
+            "roc_auc": 0.5,
+            "precision_at_10": 0.7
+          },
+          "prevalence": {
+            "pr_auc": 0.43333333333333335,
+            "roc_auc": 0.5,
+            "precision_at_10": 0.7
+          },
+          "rule_seasonal_naive": {
+            "pr_auc": 0.3763668959680271,
+            "roc_auc": 0.4083710407239819,
+            "precision_at_10": 0.2
+          },
+          "rule_trailing_attainment": {
+            "pr_auc": 0.5629625427064526,
+            "roc_auc": 0.6425339366515836,
+            "precision_at_10": 0.5
+          },
+          "logistic": {
+            "pr_auc": 0.7510975101147566,
+            "roc_auc": 0.7743212669683258,
+            "precision_at_10": 0.9
+          },
+          "xgboost": {
+            "pr_auc": 0.7659089458042203,
+            "roc_auc": 0.7853506787330317,
+            "precision_at_10": 1.0
+          }
+        },
+        {
+          "year_of_origin": 2025,
+          "role": "validation",
+          "rows": 1080,
+          "actual_prevalence": 0.5814814814814815,
+          "majority": {
+            "pr_auc": 0.5814814814814815,
+            "roc_auc": 0.5,
+            "precision_at_10": 0.6000000000000001
+          },
+          "prevalence": {
+            "pr_auc": 0.5814814814814815,
+            "roc_auc": 0.5,
+            "precision_at_10": 0.6000000000000001
+          },
+          "rule_seasonal_naive": {
+            "pr_auc": 0.5876012253576378,
+            "roc_auc": 0.522039343892678,
+            "precision_at_10": 0.5333333333333333
+          },
+          "rule_trailing_attainment": {
+            "pr_auc": 0.6364888256305226,
+            "roc_auc": 0.584299785806888,
+            "precision_at_10": 0.5777777777777778
+          },
+          "logistic": {
+            "pr_auc": 0.8264186064255538,
+            "roc_auc": 0.7691576010371455,
+            "precision_at_10": 0.9444444444444444
+          },
+          "xgboost": {
+            "pr_auc": 0.767472733130617,
+            "roc_auc": 0.710793500930049,
+            "precision_at_10": 0.8888888888888888
+          }
+        },
+        {
+          "year_of_origin": 2026,
+          "role": "test",
+          "rows": 840,
+          "actual_prevalence": 0.44642857142857145,
+          "majority": {
+            "pr_auc": 0.44642857142857145,
+            "roc_auc": 0.5,
+            "precision_at_10": 0.7285714285714286
+          },
+          "prevalence": {
+            "pr_auc": 0.44642857142857145,
+            "roc_auc": 0.5,
+            "precision_at_10": 0.7285714285714286
+          },
+          "rule_seasonal_naive": {
+            "pr_auc": 0.43080772883394375,
+            "roc_auc": 0.48649749103942647,
+            "precision_at_10": 0.35714285714285715
+          },
+          "rule_trailing_attainment": {
+            "pr_auc": 0.5635566448208627,
+            "roc_auc": 0.6182021505376345,
+            "precision_at_10": 0.6857142857142857
+          },
+          "logistic": {
+            "pr_auc": 0.7391732400909704,
+            "roc_auc": 0.7748874551971326,
+            "precision_at_10": 0.9142857142857144
+          },
+          "xgboost": {
+            "pr_auc": 0.6792408502696683,
+            "roc_auc": 0.734078853046595,
+            "precision_at_10": 0.8571428571428571
+          }
+        }
+      ],
+      "by_segment": [
+        {
+          "segment": "size_band",
+          "value": "large",
+          "rows": 144,
+          "actual_prevalence": 0.5694444444444444,
+          "logistic": {
+            "pr_auc": 0.9002178074940214,
+            "roc_auc": 0.8550354051927617
+          },
+          "xgboost": {
+            "pr_auc": 0.8287628930104677,
+            "roc_auc": 0.7899291896144769
+          },
+          "rule_seasonal_naive": {
+            "pr_auc": 0.5861881079162233,
+            "roc_auc": 0.5149488591660111
+          }
+        },
+        {
+          "segment": "size_band",
+          "value": "medium",
+          "rows": 376,
+          "actual_prevalence": 0.4574468085106383,
+          "logistic": {
+            "pr_auc": 0.7354407861045746,
+            "roc_auc": 0.7741678066575467
+          },
+          "xgboost": {
+            "pr_auc": 0.6845204758817474,
+            "roc_auc": 0.7348951208390333
+          },
+          "rule_seasonal_naive": {
+            "pr_auc": 0.4277840734522457,
+            "roc_auc": 0.4615823073415413
+          }
+        },
+        {
+          "segment": "size_band",
+          "value": "small",
+          "rows": 440,
+          "actual_prevalence": 0.3931818181818182,
+          "logistic": {
+            "pr_auc": 0.6336033251018395,
+            "roc_auc": 0.7366370072091967
+          },
+          "xgboost": {
+            "pr_auc": 0.6214958824143381,
+            "roc_auc": 0.7051373644216405
+          },
+          "rule_seasonal_naive": {
+            "pr_auc": 0.37989043931295663,
+            "roc_auc": 0.481457426771449
+          }
+        },
+        {
+          "segment": "territory_id",
+          "value": "T01",
+          "rows": 272,
+          "actual_prevalence": 0.4522058823529412,
+          "logistic": {
+            "pr_auc": 0.7540456222489409,
+            "roc_auc": 0.7613357341627108
+          },
+          "xgboost": {
+            "pr_auc": 0.6825005742887118,
+            "roc_auc": 0.7343809679707535
+          },
+          "rule_seasonal_naive": {
+            "pr_auc": 0.413088564102196,
+            "roc_auc": 0.46325094123424454
+          }
+        },
+        {
+          "segment": "territory_id",
+          "value": "T02",
+          "rows": 192,
+          "actual_prevalence": 0.4739583333333333,
+          "logistic": {
+            "pr_auc": 0.732739137998246,
+            "roc_auc": 0.7811989990207813
+          },
+          "xgboost": {
+            "pr_auc": 0.681515178760929,
+            "roc_auc": 0.7445326950277446
+          },
+          "rule_seasonal_naive": {
+            "pr_auc": 0.4397464932754126,
+            "roc_auc": 0.4780763790664781
+          }
+        },
+        {
+          "segment": "territory_id",
+          "value": "T03",
+          "rows": 184,
+          "actual_prevalence": 0.33695652173913043,
+          "logistic": {
+            "pr_auc": 0.7723400580935758,
+            "roc_auc": 0.8167636171337916
+          },
+          "xgboost": {
+            "pr_auc": 0.7098265207913546,
+            "roc_auc": 0.7826546800634585
+          },
+          "rule_seasonal_naive": {
+            "pr_auc": 0.3750239658047888,
+            "roc_auc": 0.5405869910100476
+          }
+        },
+        {
+          "segment": "territory_id",
+          "value": "T04",
+          "rows": 168,
+          "actual_prevalence": 0.3333333333333333,
+          "logistic": {
+            "pr_auc": 0.5525823851145109,
+            "roc_auc": 0.6693239795918368
+          },
+          "xgboost": {
+            "pr_auc": 0.4625063207960476,
+            "roc_auc": 0.6168686224489797
+          },
+          "rule_seasonal_naive": {
+            "pr_auc": 0.3050705281011309,
+            "roc_auc": 0.45408163265306123
+          }
+        },
+        {
+          "segment": "territory_id",
+          "value": "T05",
+          "rows": 144,
+          "actual_prevalence": 0.6597222222222222,
+          "logistic": {
+            "pr_auc": 0.8053073212322353,
+            "roc_auc": 0.7462943071965629
+          },
+          "xgboost": {
+            "pr_auc": 0.8394058511083808,
+            "roc_auc": 0.7349087003222341
+          },
+          "rule_seasonal_naive": {
+            "pr_auc": 0.6620422113451301,
+            "roc_auc": 0.4491944146079485
+          }
+        }
+      ],
+      "calibration": {
+        "logistic": [
+          {
+            "bin": 0,
+            "n": 96,
+            "mean_predicted": 0.1074,
+            "observed": 0.0729
+          },
+          {
+            "bin": 1,
+            "n": 96,
+            "mean_predicted": 0.2358,
+            "observed": 0.2292
+          },
+          {
+            "bin": 2,
+            "n": 96,
+            "mean_predicted": 0.3261,
+            "observed": 0.2604
+          },
+          {
+            "bin": 3,
+            "n": 96,
+            "mean_predicted": 0.401,
+            "observed": 0.2812
+          },
+          {
+            "bin": 4,
+            "n": 96,
+            "mean_predicted": 0.4701,
+            "observed": 0.4062
+          },
+          {
+            "bin": 5,
+            "n": 96,
+            "mean_predicted": 0.5367,
+            "observed": 0.4792
+          },
+          {
+            "bin": 6,
+            "n": 96,
+            "mean_predicted": 0.6071,
+            "observed": 0.5625
+          },
+          {
+            "bin": 7,
+            "n": 96,
+            "mean_predicted": 0.6841,
+            "observed": 0.5417
+          },
+          {
+            "bin": 8,
+            "n": 96,
+            "mean_predicted": 0.7791,
+            "observed": 0.7188
+          },
+          {
+            "bin": 9,
+            "n": 96,
+            "mean_predicted": 0.9081,
+            "observed": 0.8958
+          }
+        ],
+        "xgboost": [
+          {
+            "bin": 0,
+            "n": 96,
+            "mean_predicted": 0.1779,
+            "observed": 0.0833
+          },
+          {
+            "bin": 1,
+            "n": 96,
+            "mean_predicted": 0.2705,
+            "observed": 0.2604
+          },
+          {
+            "bin": 2,
+            "n": 96,
+            "mean_predicted": 0.356,
+            "observed": 0.2917
+          },
+          {
+            "bin": 3,
+            "n": 96,
+            "mean_predicted": 0.4225,
+            "observed": 0.3125
+          },
+          {
+            "bin": 4,
+            "n": 96,
+            "mean_predicted": 0.4815,
+            "observed": 0.3958
+          },
+          {
+            "bin": 5,
+            "n": 96,
+            "mean_predicted": 0.5385,
+            "observed": 0.5938
+          },
+          {
+            "bin": 6,
+            "n": 96,
+            "mean_predicted": 0.5851,
+            "observed": 0.5104
+          },
+          {
+            "bin": 7,
+            "n": 96,
+            "mean_predicted": 0.6376,
+            "observed": 0.5312
+          },
+          {
+            "bin": 8,
+            "n": 96,
+            "mean_predicted": 0.7155,
+            "observed": 0.6458
+          },
+          {
+            "bin": 9,
+            "n": 96,
+            "mean_predicted": 0.8124,
+            "observed": 0.8229
+          }
+        ]
+      },
+      "bootstrap": {
+        "logistic_pr_auc": {
+          "estimate": 0.7353372579746633,
+          "lo": 0.6600492291508722,
+          "hi": 0.8024348350995406,
+          "n_resamples": 1000
+        },
+        "xgboost_pr_auc": {
+          "estimate": 0.6847628333295173,
+          "lo": 0.6007598825785179,
+          "hi": 0.7636442946274081,
+          "n_resamples": 1000
+        },
+        "rule_seasonal_naive_pr_auc": {
+          "estimate": 0.4211543473158674,
+          "lo": 0.36774802331436035,
+          "hi": 0.4815860286631299,
+          "n_resamples": 1000
+        },
+        "xgboost_minus_logistic_pr_auc": {
+          "estimate": -0.050574424645146054,
+          "lo": -0.09594212050717146,
+          "hi": -0.006908540277183249,
+          "n_resamples": 1000
+        },
+        "logistic_minus_rule_pr_auc": {
+          "estimate": 0.31418291065879594,
+          "lo": 0.2427460188340204,
+          "hi": 0.3711645041463814,
+          "n_resamples": 1000
+        }
+      }
+    },
+    "trained_at_utc": "2026-12-16T01:46:09+00:00",
+    "compatible_data_build_ids": [
+      "syn-interview-s42-v2.0-3a0ed2a85d"
+    ],
+    "feature_definitions": "docs/ml/FEATURES.md",
+    "training": {
+      "seed": 42,
+      "splits": "train 2022-2024, validation 2025, test 2026; boundary-crossing windows purged",
+      "selection": "validation only",
+      "environment": {
+        "python": "3.11.15",
+        "xgboost": "3.2.0",
+        "scikit-learn": "1.9.1",
+        "pandas": "3.1.1"
+      }
+    },
+    "global_shap_mean_abs_logodds": {
+      "target_next3m": 2.5107141326103,
+      "pipe_value_usd": 1.1327289205917328,
+      "pipe_due_value_usd": 0.8723968194444748,
+      "pipe_due_count": 0.68564177927274,
+      "rev_6m": 0.6696832532761243,
+      "activity_90d": 0.4792393644048778,
+      "size_band": 0.45357474889506993,
+      "units_12m": 0.41916601698813927,
+      "fin_offers_90d": 0.39009572273095305,
+      "capacity_units": 0.3862685297741633,
+      "units_3m": 0.3775785123014318,
+      "pipe_lead": 0.34760077218586927,
+      "attain_12m": 0.3444364166890633,
+      "parts_net_3m": 0.324354203508684,
+      "pipe_negotiation": 0.32388997786085705,
+      "rev_3m_last_year": 0.2969985986635174,
+      "attain_6m": 0.26891884831478663,
+      "target_next3m_over_rev12": 0.2583160177580339,
+      "alloc_next3m_units": 0.24841920388330618,
+      "parts_net_12m": 0.213452073047428
+    },
+    "limitations": [
+      "Synthetic data: scores show the pipeline works, not external validity.",
+      "Targets are backward-looking and the macro path is scripted: miss prevalence shifts between train, validation and test.",
+      "Pipeline coverage (about 69% of next-quarter sales already open) and extreme farm-size concentration are simulator properties.",
+      "The shipped model is the train-fitted model, not a train+validation refit, so the calibrator matches what was tested.",
+      "No synthetic macro or public observations are used."
+    ]
+  },
+  "forecast": {
+    "model_id": "forecast-xgboost-3a0ed2a85d-b93e9b6e",
+    "kind": "dealer 3-month revenue forecast",
+    "system": "xgboost",
+    "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+    "source_kind": "synthetic",
+    "compatible_data_build_ids": [
+      "syn-interview-s42-v2.0-3a0ed2a85d"
+    ],
+    "features": [
+      "r_3m",
+      "r_6m",
+      "r_ly_window",
+      "r_ly_prev",
+      "r_target",
+      "r_pipe_value",
+      "r_service_12m",
+      "r_stock",
+      "yoy_3m",
+      "attain_3m",
+      "attain_6m",
+      "attain_12m",
+      "seasonal_naive_attainment",
+      "target_next3m_over_rev12",
+      "conv_12m",
+      "mos_proxy",
+      "month_of_origin",
+      "tenure_years",
+      "brand_count"
+    ],
+    "training": {
+      "seed": 42,
+      "splits": "train 2022-2024, validation 2025, test 2026; boundary-crossing windows purged",
+      "selection": "validation only",
+      "environment": {
+        "python": "3.11.15",
+        "xgboost": "3.2.0",
+        "scikit-learn": "1.9.1",
+        "pandas": "3.1.1"
+      }
+    },
+    "report": {
+      "splits": {
+        "train": {
+          "rows": 2280,
+          "origins": 19,
+          "dealers": 120,
+          "zero_revenue_rows": 1
+        },
+        "validation": {
+          "rows": 1200,
+          "origins": 10,
+          "dealers": 120,
+          "zero_revenue_rows": 0
+        },
+        "test": {
+          "rows": 960,
+          "origins": 8,
+          "dealers": 120,
+          "zero_revenue_rows": 0
+        }
+      },
+      "candidates": {
+        "xgboost depth=2 mcw=1": {
+          "validation_wape": 0.21612886561727815,
+          "hyper": {
+            "max_depth": 2,
+            "min_child_weight": 1,
+            "n_trees": 120
+          }
+        },
+        "xgboost depth=2 mcw=5": {
+          "validation_wape": 0.21612886561727815,
+          "hyper": {
+            "max_depth": 2,
+            "min_child_weight": 5,
+            "n_trees": 120
+          }
+        },
+        "xgboost depth=3 mcw=1": {
+          "validation_wape": 0.21513318724990035,
+          "hyper": {
+            "max_depth": 3,
+            "min_child_weight": 1,
+            "n_trees": 189
+          }
+        },
+        "xgboost depth=3 mcw=5": {
+          "validation_wape": 0.21513318724990035,
+          "hyper": {
+            "max_depth": 3,
+            "min_child_weight": 5,
+            "n_trees": 189
+          }
+        },
+        "xgboost depth=4 mcw=1": {
+          "validation_wape": 0.2155990437981174,
+          "hyper": {
+            "max_depth": 4,
+            "min_child_weight": 1,
+            "n_trees": 83
+          }
+        },
+        "xgboost depth=4 mcw=5": {
+          "validation_wape": 0.2155990437981174,
+          "hyper": {
+            "max_depth": 4,
+            "min_child_weight": 5,
+            "n_trees": 83
+          }
+        }
+      },
+      "selected_xgboost": {
+        "name": "xgboost depth=3 mcw=1",
+        "hyper": {
+          "max_depth": 3,
+          "min_child_weight": 1,
+          "n_trees": 189
+        },
+        "validation_wape": 0.21513318724990035
+      },
+      "validation_paired_wape_gain_seasonal_naive_minus_xgboost": {
+        "estimate": 0.11307402348910792,
+        "lo": 0.09029115034093434,
+        "hi": 0.13809618866634038,
+        "n_resamples": 1000
+      },
+      "chosen_system": "xgboost",
+      "chosen_rule": "XGBoost only if the dealer-cluster bootstrap 95% CI of its validation WAPE improvement over seasonal naive excludes 0; otherwise seasonal naive",
+      "interval_80": {
+        "residual_q10_over_base": -0.33346291910621045,
+        "residual_q90_over_base": 0.4926976728360533,
+        "test_coverage": 0.7875,
+        "nominal": 0.8
+      },
+      "split_metrics": {
+        "validation": {
+          "seasonal_naive": {
+            "n": 1200,
+            "actual_usd": 5055996101.620001,
+            "wape": 0.32820721073900827,
+            "mae_usd": 1382845.3150166667,
+            "bias": 0.004639509574084524
+          },
+          "trailing_3m": {
+            "n": 1200,
+            "actual_usd": 5055996101.620001,
+            "wape": 0.32468051740863035,
+            "mae_usd": 1367986.1919083332,
+            "bias": -0.0005779036319002948
+          },
+          "trailing_12m_quarter": {
+            "n": 1200,
+            "actual_usd": 5055996101.620001,
+            "wape": 0.2636880041808824,
+            "mae_usd": 1111004.6009854167,
+            "bias": -0.015573670703043194
+          },
+          "xgboost": {
+            "n": 1200,
+            "actual_usd": 5055996101.620001,
+            "wape": 0.21513318724990035,
+            "mae_usd": 906427.1300538182,
+            "bias": -0.06357798454823868
+          }
+        },
+        "test": {
+          "seasonal_naive": {
+            "n": 960,
+            "actual_usd": 4453800515.74,
+            "wape": 0.33157641874416854,
+            "mae_usd": 1538307.52584375,
+            "bias": -0.07595379460182093
+          },
+          "trailing_3m": {
+            "n": 960,
+            "actual_usd": 4453800515.74,
+            "wape": 0.3350838666338513,
+            "mae_usd": 1554579.89378125,
+            "bias": 0.0004136263677480624
+          },
+          "trailing_12m_quarter": {
+            "n": 960,
+            "actual_usd": 4453800515.74,
+            "wape": 0.2761038147356681,
+            "mae_usd": 1280949.2838203125,
+            "bias": -0.07498381814188909
+          },
+          "xgboost": {
+            "n": 960,
+            "actual_usd": 4453800515.74,
+            "wape": 0.22275825752769912,
+            "mae_usd": 1033459.2106898021,
+            "bias": -0.06187518622999413
+          }
+        }
+      },
+      "by_year": [
+        {
+          "year_of_origin": 2023,
+          "role": "train (in-sample)",
+          "rows": 1200,
+          "seasonal_naive": {
+            "n": 1200,
+            "actual_usd": 5011086442.549999,
+            "wape": 0.43390882135003306,
+            "mae_usd": 1811962.1766416668,
+            "bias": 0.042237786543209914
+          },
+          "xgboost": {
+            "n": 1200,
+            "actual_usd": 5011086442.549999,
+            "wape": 0.19151346748370818,
+            "mae_usd": 799742.1170611251,
+            "bias": -0.0006985754704538447
+          }
+        },
+        {
+          "year_of_origin": 2024,
+          "role": "train (in-sample)",
+          "rows": 1080,
+          "seasonal_naive": {
+            "n": 1080,
+            "actual_usd": 4559988710.1,
+            "wape": 0.3461100583504271,
+            "mae_usd": 1461349.9616018515,
+            "bias": 0.046871722992777504
+          },
+          "xgboost": {
+            "n": 1080,
+            "actual_usd": 4559988710.1,
+            "wape": 0.17547579956557127,
+            "mae_usd": 740895.9860321997,
+            "bias": -0.02160930438846188
+          }
+        },
+        {
+          "year_of_origin": 2024,
+          "role": "validation",
+          "rows": 120,
+          "seasonal_naive": {
+            "n": 120,
+            "actual_usd": 514369827.4,
+            "wape": 0.32721293896796716,
+            "mae_usd": 1402570.5245,
+            "bias": 0.009905142503698897
+          },
+          "xgboost": {
+            "n": 120,
+            "actual_usd": 514369827.4,
+            "wape": 0.22205627047993942,
+            "mae_usd": 951825.3793321179,
+            "bias": -0.1301406364052454
+          }
+        },
+        {
+          "year_of_origin": 2025,
+          "role": "test",
+          "rows": 120,
+          "seasonal_naive": {
+            "n": 120,
+            "actual_usd": 566428128.3399999,
+            "wape": 0.31282801759738615,
+            "mae_usd": 1476621.5708333333,
+            "bias": -0.09190627784069347
+          },
+          "xgboost": {
+            "n": 120,
+            "actual_usd": 566428128.3399999,
+            "wape": 0.24762517300820483,
+            "mae_usd": 1168848.8606408844,
+            "bias": -0.17982727431078382
+          }
+        },
+        {
+          "year_of_origin": 2025,
+          "role": "validation",
+          "rows": 1080,
+          "seasonal_naive": {
+            "n": 1080,
+            "actual_usd": 4541626274.219999,
+            "wape": 0.3283198187275085,
+            "mae_usd": 1380653.625074074,
+            "bias": 0.004043141106575011
+          },
+          "xgboost": {
+            "n": 1080,
+            "actual_usd": 4541626274.219999,
+            "wape": 0.21434910134958654,
+            "mae_usd": 901382.8801340072,
+            "bias": -0.05603931498810299
+          }
+        },
+        {
+          "year_of_origin": 2026,
+          "role": "test",
+          "rows": 840,
+          "seasonal_naive": {
+            "n": 840,
+            "actual_usd": 3887372387.3999996,
+            "wape": 0.3343082439239122,
+            "mae_usd": 1547119.8051309523,
+            "bias": -0.07362936197152863
+          },
+          "xgboost": {
+            "n": 840,
+            "actual_usd": 3887372387.3999996,
+            "wape": 0.21913490504444694,
+            "mae_usd": 1014117.8321253618,
+            "bias": -0.044688414851478946
+          }
+        }
+      ],
+      "by_segment": [
+        {
+          "segment": "size_band",
+          "value": "large",
+          "rows": 144,
+          "seasonal_naive": {
+            "n": 144,
+            "actual_usd": 1250545087.81,
+            "wape": 0.28481662961368986,
+            "mae_usd": 2473444.7020138893,
+            "bias": 0.005987123889400735
+          },
+          "xgboost": {
+            "n": 144,
+            "actual_usd": 1250545087.81,
+            "wape": 0.17038403400593005,
+            "mae_usd": 1479673.033106721,
+            "bias": -0.03436922550676484
+          }
+        },
+        {
+          "segment": "size_band",
+          "value": "medium",
+          "rows": 376,
+          "seasonal_naive": {
+            "n": 376,
+            "actual_usd": 2032765537.3300002,
+            "wape": 0.3366013186049609,
+            "mae_usd": 1819764.7879787234,
+            "bias": -0.0828885036103634
+          },
+          "xgboost": {
+            "n": 376,
+            "actual_usd": 2032765537.3300002,
+            "wape": 0.23159802289270037,
+            "mae_usd": 1252086.3815160792,
+            "bias": -0.057885656479978384
+          }
+        },
+        {
+          "segment": "size_band",
+          "value": "small",
+          "rows": 440,
+          "seasonal_naive": {
+            "n": 440,
+            "actual_usd": 1170489890.6,
+            "wape": 0.3728076858624686,
+            "mae_usd": 991744.6078181819,
+            "bias": -0.15145566466116733
+          },
+          "xgboost": {
+            "n": 440,
+            "actual_usd": 1170489890.6,
+            "wape": 0.2633627582095381,
+            "mae_usd": 700598.741010901,
+            "bias": -0.09819093999709799
+          }
+        },
+        {
+          "segment": "territory_id",
+          "value": "T01",
+          "rows": 272,
+          "seasonal_naive": {
+            "n": 272,
+            "actual_usd": 1329789389.0600002,
+            "wape": 0.32793834542345235,
+            "mae_usd": 1603268.1323897059,
+            "bias": -0.033484098486810034
+          },
+          "xgboost": {
+            "n": 272,
+            "actual_usd": 1329789389.0600002,
+            "wape": 0.2097436846535724,
+            "mae_usd": 1025422.5230686301,
+            "bias": -0.052276800245363325
+          }
+        },
+        {
+          "segment": "territory_id",
+          "value": "T02",
+          "rows": 192,
+          "seasonal_naive": {
+            "n": 192,
+            "actual_usd": 736269838.9499999,
+            "wape": 0.3764501673126699,
+            "mae_usd": 1443588.0419791667,
+            "bias": -0.10231661124056428
+          },
+          "xgboost": {
+            "n": 192,
+            "actual_usd": 736269838.9499999,
+            "wape": 0.23307010605802173,
+            "mae_usd": 893762.9658927034,
+            "bias": 0.005205696340380399
+          }
+        },
+        {
+          "segment": "territory_id",
+          "value": "T03",
+          "rows": 184,
+          "seasonal_naive": {
+            "n": 184,
+            "actual_usd": 1022388974.99,
+            "wape": 0.33396542669421847,
+            "mae_usd": 1855666.142826087,
+            "bias": -0.15958039262072032
+          },
+          "xgboost": {
+            "n": 184,
+            "actual_usd": 1022388974.99,
+            "wape": 0.22434427624496475,
+            "mae_usd": 1246560.4056247985,
+            "bias": -0.0918048088147523
+          }
+        },
+        {
+          "segment": "territory_id",
+          "value": "T04",
+          "rows": 168,
+          "seasonal_naive": {
+            "n": 168,
+            "actual_usd": 779976732.94,
+            "wape": 0.27011440210000065,
+            "mae_usd": 1254065.1718452382,
+            "bias": -0.11938558633538512
+          },
+          "xgboost": {
+            "n": 168,
+            "actual_usd": 779976732.94,
+            "wape": 0.2195788975996328,
+            "mae_usd": 1019443.042692431,
+            "bias": -0.08872189984170331
+          }
+        },
+        {
+          "segment": "territory_id",
+          "value": "T05",
+          "rows": 144,
+          "seasonal_naive": {
+            "n": 144,
+            "actual_usd": 585375579.8,
+            "wape": 0.3611217770003736,
+            "mae_usd": 1467999.094375,
+            "bias": 0.06465523864683774
+          },
+          "xgboost": {
+            "n": 144,
+            "actual_usd": 585375579.8,
+            "wape": 0.24081954490998098,
+            "mae_usd": 978957.5050614739,
+            "bias": -0.08000702274339783
+          }
+        }
+      ],
+      "bootstrap": {
+        "seasonal_naive_wape": {
+          "estimate": 0.33157641874416854,
+          "lo": 0.30612448173230106,
+          "hi": 0.35880996915148383,
+          "n_resamples": 1000
+        },
+        "xgboost_wape": {
+          "estimate": 0.22275825752769912,
+          "lo": 0.20538888726750087,
+          "hi": 0.2419416410259067,
+          "n_resamples": 1000
+        },
+        "wape_gain_seasonal_naive_minus_xgboost": {
+          "estimate": 0.10881816121646942,
+          "lo": 0.08705071934382742,
+          "hi": 0.1308245215322116,
+          "n_resamples": 1000
+        }
+      }
+    },
+    "trained_at_utc": "2026-12-16T01:46:09+00:00",
+    "limitations": [
+      "Synthetic data; interval and expected shortfall use empirical validation residuals and assume they stay stable."
+    ]
+  },
+  "panel_rows": 5280,
+  "panel_seconds": 17.65
+}

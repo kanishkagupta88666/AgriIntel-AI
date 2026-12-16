@@ -193,3 +193,21 @@ P3); 12-month labels are therefore not used for any supervised model.
 No training, tuning or feature tables until a validated dataset exists; no dependency additions for
 ML libraries (XGBoost, LightGBM, SHAP, scikit-learn, SciPy) until their Mac arm64 compatibility is
 checked in the project venv at the modeling gate.
+
+## 11. Measured results on schema v2 (2026-12-16, synthetic data)
+
+Build `syn-interview-s42-v2.0-3a0ed2a85d`; test = outcome windows in 2026. Selection used validation only. Sections 1 to 10 are the design; where they differ, this section says what was built (demand is XGBoost, not LightGBM).
+
+| Model | Validation | Test | Baseline on test | Seed 7 / seed 2026 test (frozen model) |
+|---|---|---|---|---|
+| Dealer miss risk, logistic (XGBoost lost) | PR-AUC 0.829 vs XGB 0.769 | PR-AUC 0.735 (95% CI 0.660 to 0.802), ROC 0.770, precision 0.622, recall 0.756, precision@10 0.912, Brier 0.196; prevalence 0.445 | trailing-attainment rule PR-AUC 0.562 | PR-AUC 0.734 / 0.774 (prevalence 0.414 / 0.503) |
+| Dealer 3-month retail revenue, XGBoost | WAPE 0.215 vs naive 0.328 | WAPE 0.223, MAE USD 1.03M, bias -6.2%, 80% interval coverage 0.788 | seasonal naive 0.332, trailing-12m 0.276 | WAPE 0.236 / 0.205 |
+| Territory x family demand units, XGBoost | WAPE 0.158 vs trailing-12m 0.218 | WAPE 0.170, MAE 3.5 units, coverage 0.750 | seasonal naive 0.222 | WAPE 0.188 / 0.177, coverage 0.722 / 0.746 |
+
+Risk probabilities (Platt, fitted on validation) rise monotonically across test deciles except bin 7, and run above the observed rate in most bins. Demand intervals under-cover (0.75 against 0.80).
+
+**Ablations (validation only).** Risk PR-AUC 0.829; without targets 0.766, without CRM pipeline 0.786, without all v2 columns 0.826, without inventory 0.832, without service and parts 0.831. So v2 columns add little and inventory and aftermarket columns add nothing measurable to this label. Demand WAPE 0.159; without CRM pipeline 0.174, other groups within 0.003.
+
+**Ranking backtest (8 test origins).** Share of the best achievable realized shortfall captured. Top 3: priority-1.0 0.865, expected shortfall 0.865, projected shortfall 0.865, probability 0.779, random 0.154. Top 10: priority-1.0 0.712, expected 0.712, projected 0.721, probability 0.700, random 0.219. The urgency and actionability weights add no measured capture; they stay as a documented business rule, not an accuracy claim.
+
+**Performance (Apple M4).** Panel 17.7 s, risk and revenue training 35 s, demand 1.6 s, peak RSS 930 MB (evidence run 1.33 GB). Service p95 uncached 10 to 24 ms, cache hit under 6 ms; risk inference 1.5 ms for 120 dealers. Evidence: `artifacts/evaluation/ml/v2/`.

@@ -1,0 +1,14 @@
+{
+  "_comment": "ML configuration. Candidate datasets are named explicitly; the active snapshot is never used. Paths are relative to AGRIINTEL_DATA_ROOT.",
+  "schema_version": "data-contract-v2",
+  "candidates_dir": "candidates/schema-v2",
+  "primary": {"seed": 42, "build_id": "syn-interview-s42-v2.0-3a0ed2a85d"},
+  "robustness": [
+    {"seed": 7, "build_id": "syn-interview-s7-v2.0-61868c870f"},
+    {"seed": 2026, "build_id": "syn-interview-s2026-v2.0-dffae65623"}
+  ],
+  "model_candidates_dir": "model_candidates",
+  "bundle": "s42-v2",
+  "seed": 42,
+  "splits": "validation.leakage.DEFAULT_PARTITIONS (train 2022-2024, validation 2025, test 2026-01..history end); crossing windows purged"
+}

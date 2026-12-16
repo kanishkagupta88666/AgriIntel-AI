@@ -143,7 +143,7 @@ def _unavailable(s: _Snap, cls: str, metric: str, unit: str, scope: Scope, avail
 def _result(s: _Snap, root: Path | None, columns, rows, evidence, warnings) -> ToolResult:
     """Attach freshness: current only if the build served is still the active one when the answer is assembled."""
     active = paths.read_active(root)
-    if not active or "published_at" not in active:
+    if not active or not active.get("published_at"):
         return ToolResult(data_build_id=s.build_id, columns=columns, rows=rows, evidence=evidence, warnings=warnings)  # unknown
     published = datetime.fromisoformat(active["published_at"])
     fresh = "current" if active["data_build_id"] == s.build_id else "stale"

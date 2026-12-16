@@ -1,0 +1,221 @@
+{
+  "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+  "models": {
+    "risk": "risk-logistic-3a0ed2a85d-016b4891",
+    "forecast": "forecast-xgboost-3a0ed2a85d-b93e9b6e",
+    "demand": "demand-xgboost-3a0ed2a85d-527b99d8"
+  },
+  "robustness": {
+    "7": {
+      "build_id": "syn-interview-s7-v2.0-61868c870f",
+      "risk": {
+        "n": 960,
+        "positives": 397,
+        "prevalence": 0.41354166666666664,
+        "pr_auc": 0.7344493614845198,
+        "roc_auc": 0.7885473198187114,
+        "brier": 0.18472032946967948,
+        "threshold": 0.4779,
+        "precision": 0.652073732718894,
+        "recall": 0.7128463476070529
+      },
+      "revenue": {
+        "wape": 0.23582206277473772,
+        "seasonal_naive_wape": 0.33005717582701993
+      },
+      "demand": {
+        "n": 945,
+        "actual_units": 20929.0,
+        "wape": 0.18843169821573744,
+        "mae_units": 4.173213769266845,
+        "bias": -0.0993953402883444,
+        "coverage_80": 0.7216931216931217,
+        "seasonal_naive_wape": 0.22246643413445458
+      }
+    },
+    "2026": {
+      "build_id": "syn-interview-s2026-v2.0-dffae65623",
+      "risk": {
+        "n": 960,
+        "positives": 483,
+        "prevalence": 0.503125,
+        "pr_auc": 0.7739994905606943,
+        "roc_auc": 0.7869231002947163,
+        "brier": 0.1905332392225265,
+        "threshold": 0.4779,
+        "precision": 0.6672384219554031,
+        "recall": 0.8053830227743272
+      },
+      "revenue": {
+        "wape": 0.20504503883662886,
+        "seasonal_naive_wape": 0.3060938131275113
+      },
+      "demand": {
+        "n": 945,
+        "actual_units": 20473.0,
+        "wape": 0.17733112255177116,
+        "mae_units": 3.841799017991969,
+        "bias": -0.05361100882386414,
+        "coverage_80": 0.746031746031746,
+        "seasonal_naive_wape": 0.23846041127338446
+      }
+    }
+  },
+  "ablations_validation_only": {
+    "risk_validation_pr_auc": {
+      "none": 0.8294361494619539,
+      "schema_v2": 0.825975984832211,
+      "crm_pipeline": 0.7857403049842095,
+      "targets": 0.7657828340309802,
+      "inventory": 0.831655141642698,
+      "service_parts": 0.8308346514927706
+    },
+    "demand_validation_wape": {
+      "none": 0.15894043645599173,
+      "crm_pipeline": 0.173970085347885,
+      "targets": 0.1619425353116619,
+      "allocation": 0.1610304652341292,
+      "lags": 0.16009084444288588,
+      "seasonality": 0.15929266371295048
+    }
+  },
+  "ranking_backtest_test_origins": {
+    "top3": {
+      "priority": {
+        "shortfall_capture": 0.8648777016770235,
+        "precision": 1.0
+      },
+      "expected_shortfall": {
+        "shortfall_capture": 0.8648777016770235,
+        "precision": 1.0
+      },
+      "probability": {
+        "shortfall_capture": 0.7792732376486993,
+        "precision": 0.9583333333333333
+      },
+      "projected_shortfall": {
+        "shortfall_capture": 0.8648777016770235,
+        "precision": 1.0
+      },
+      "random": {
+        "shortfall_capture": 0.1542312473872362,
+        "precision": 0.41666666666666663
+      }
+    },
+    "top10": {
+      "priority": {
+        "shortfall_capture": 0.7116506545450785,
+        "precision": 0.8625
+      },
+      "expected_shortfall": {
+        "shortfall_capture": 0.7116985887304033,
+        "precision": 0.8500000000000001
+      },
+      "probability": {
+        "shortfall_capture": 0.7002306306065966,
+        "precision": 0.9125
+      },
+      "projected_shortfall": {
+        "shortfall_capture": 0.7207255594119412,
+        "precision": 0.875
+      },
+      "random": {
+        "shortfall_capture": 0.21923660363355743,
+        "precision": 0.4
+      }
+    },
+    "origins": 8
+  },
+  "leakage_on_seed42": {
+    "dealer_features": {
+      "status": "pass",
+      "detail": "CheckResult(check='leakage.truncation_invariance', status='pass', n_violations=0, message='', sample=[])",
+      "seconds": 2.4
+    },
+    "demand_features": {
+      "status": "pass",
+      "detail": "CheckResult(check='leakage.truncation_invariance', status='pass', n_violations=0, message='', sample=[])",
+      "seconds": 1.6
+    }
+  },
+  "latency": {
+    "get_sales_metrics": {
+      "cold_p50_ms": 17.18,
+      "cold_p95_ms": 18.14,
+      "warm_p50_ms": 0.29,
+      "warm_p95_ms": 0.3
+    },
+    "get_dealer_performance": {
+      "cold_p50_ms": 14.93,
+      "cold_p95_ms": 15.42,
+      "warm_p50_ms": 2.65,
+      "warm_p95_ms": 2.68
+    },
+    "get_inventory_health": {
+      "cold_p50_ms": 12.02,
+      "cold_p95_ms": 12.83,
+      "warm_p50_ms": 1.77,
+      "warm_p95_ms": 1.79
+    },
+    "predict_dealer_risk": {
+      "cold_p50_ms": 13.13,
+      "cold_p95_ms": 14.05,
+      "warm_p50_ms": 3.75,
+      "warm_p95_ms": 5.73
+    },
+    "rank_risks": {
+      "cold_p50_ms": 9.41,
+      "cold_p95_ms": 9.93,
+      "warm_p50_ms": 0.37,
+      "warm_p95_ms": 0.39
+    },
+    "rank_priorities": {
+      "cold_p50_ms": 12.44,
+      "cold_p95_ms": 14.19,
+      "warm_p50_ms": 0.08,
+      "warm_p95_ms": 0.09
+    },
+    "forecast_demand": {
+      "cold_p50_ms": 9.87,
+      "cold_p95_ms": 11.12,
+      "warm_p50_ms": 1.35,
+      "warm_p95_ms": 1.38
+    },
+    "compare_dealers": {
+      "cold_p50_ms": 11.22,
+      "cold_p95_ms": 11.78,
+      "warm_p50_ms": 1.32,
+      "warm_p95_ms": 3.8
+    },
+    "get_crm_stage_metrics": {
+      "cold_p50_ms": 20.06,
+      "cold_p95_ms": 23.85,
+      "warm_p50_ms": 0.09,
+      "warm_p95_ms": 0.1
+    },
+    "explain_prediction_first_ms": 6.08,
+    "cache": {
+      "entries": 9,
+      "hits": 900,
+      "misses": 9,
+      "invalidations": 0,
+      "hit_rate": 0.99,
+      "hit_latency": {
+        "n": 900,
+        "p50_ms": 0.025,
+        "p95_ms": 0.049
+      },
+      "miss_latency": {
+        "n": 9,
+        "p50_ms": 12.121,
+        "p95_ms": 17.456
+      }
+    },
+    "note": "cold = uncached service call in a warm process (OS file cache warm); warm = QueryCache hit"
+  },
+  "inference": {
+    "risk_batch_rows": 120,
+    "risk_batch_ms": 1.492,
+    "peak_rss_mb": 1327.1
+  }
+}

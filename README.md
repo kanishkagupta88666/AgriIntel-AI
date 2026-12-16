@@ -25,8 +25,10 @@
 | Public market data and document corpus | Implemented and verified: 2,794 observations, 21 documents, checksums match | `pipelines/public_data/`; 6/6 tests where the files are present |
 | Warehouse snapshot | Implemented and verified: `pipelines/gold/publish.py` published build `syn-dev-s42-v1a.2-7ed5833cc9` (276,683 rows, 8.66 MB DuckDB) with `active.json`; 6 tests | [`pipelines/gold/README.md`](pipelines/gold/README.md) |
 | Shared metric service (sales, dealer performance, inventory health) | Implemented and verified on the dev snapshot: 16 tests with hand-calculated fixtures, independent SQL and the validator's wholesale reference ($1,446,324,363.21, difference 0.00). Risk, explanation and ranking functions are missing | [`services/README.md`](services/README.md) |
-| Gold marts, shared cache | Missing | No code yet |
-| Features, risk model, revenue forecast, SHAP, impact ranking | Implemented and verified on the interview snapshot: risk `risk-logistic-00e438b8bd-4a2e6753`, forecast `forecast-xgboost-00e438b8bd-8adcfd4e`; `predict_dealer_risk`, `rank_risks`, `explain_prediction`. Propensity, demand and anomaly models: Missing | [`models/README.md`](models/README.md), 202 tests |
+| Gold marts | Missing | No persisted feature or mart tables yet |
+| Shared version-aware cache | Implemented and verified: invalidation, warming, hit/miss and p50/p95; cache hit p95 under 6 ms, uncached p95 10 to 24 ms on the v2 candidate | `services/cache.py`, `tests/services/test_commercial.py` |
+| Schema v2 predictive core (2026-12-16) | Implemented and verified on the approved candidate, **not published or activated**: risk, dealer revenue forecast, territory x family demand, calibration, intervals, SHAP (risk), projected and expected shortfall, priority ranking, `compare_dealers`, CRM stage metrics. Test PR-AUC 0.735 (rule 0.562), revenue WAPE 0.223 (naive 0.332), demand WAPE 0.170 (naive 0.222). Remaining capabilities (replacement, aftermarket, PTx, win-back, conversion, anomaly, trade optimisation, allocation, scenarios, growth) are Missing | [ML methodology 11](docs/ml/ML_METHODOLOGY.md), [features](docs/ml/FEATURES.md), `artifacts/evaluation/ml/v2/` |
+| Features, risk model, revenue forecast, SHAP, impact ranking | Implemented and verified on the interview snapshot: risk `risk-logistic-00e438b8bd-4a2e6753`, forecast `forecast-xgboost-00e438b8bd-8adcfd4e`; `predict_dealer_risk`, `rank_risks`, `explain_prediction`. These are the earlier 1a.2 models, superseded by the v2 row below | [`models/README.md`](models/README.md) |
 | Chunking, embeddings, BM25, hybrid search | Missing: design document only | `docs/rag/RAG_DESIGN.md` |
 | MCP server and client, LangGraph, playbook | Missing | No code on any branch |
 | Live LLM answers | Missing: no Copilot yet. Gemini access is verified with one live call | `scripts/gemini_smoke.py` |
@@ -877,7 +879,7 @@ Measured on 2026-12-13 (Apple M4, 16 GB, Python 3.11.15). Details: [audit](docs/
 | Held-out ML and forecasting performance | **Provisional; the active 1a.2 models and the 1a.2 and 1a.3 scores are superseded** (insights T-16, T-22 to T-24). On generator 1a.4, seed 42 (scratch root, test 960 rows, prevalence 44.2%): risk logistic PR-AUC 0.745 (95% CI 0.661 to 0.810), ROC-AUC 0.760 vs 0.596 trailing-attainment rule; revenue WAPE 0.224 vs 0.343 seasonal naive. Unseen-seed holdout (seed 7): risk PR-AUC 0.712 (prevalence 0.424), revenue WAPE 0.233. Not published; `active.json` unchanged |
 | BM25 vs vector vs hybrid retrieval results | Not verified |
 | Copilot benchmark and single-agent comparison | Not verified |
-| Cold/warm query latency and dashboard load | Not verified |
+| Cold/warm query latency and dashboard load | Services: uncached p95 10 to 24 ms, cache hit p95 under 6 ms (2026-12-16, v2 candidate, Apple M4). Dashboard load: not verified |
 | External MCP client test | Not verified |
 | Scheduled jobs, Slack delivery and action persistence | Not verified |
 | Deployed application URL | Not verified |
