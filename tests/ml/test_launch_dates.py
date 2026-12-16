@@ -3,6 +3,8 @@ import pandas as pd
 
 from models import data
 from pipelines.features import customer as C
+from pipelines.features import demand as F
+from pipelines.features import dealer as D
 from validation.leakage import check_truncation_invariance
 
 A = pd.Timestamp("2024-06-30")
@@ -36,3 +38,31 @@ def test_builders_stay_truncation_invariant_on_defective_records(dev_models_root
                      (C.ptx_rows, ["unit_id", "upgrade_product_id"])):
         r = check_truncation_invariance(fn, t, [str(A.date())], keys)
         assert r.status == "pass", r
+
+
+def test_original_and_launch_safeguarded_populations_are_compared(dev_models_root):
+    tables = data.load_tables(dev_models_root[0])[0]
+    t, units = defective(tables)
+
+    original_owned = C.owned_units(tables, A)
+    guarded_owned = C.owned_units(t, A)
+    assert len(guarded_owned) <= len(original_owned)
+
+    original_replacement = C.replacement_rows(tables, A)
+    guarded_replacement = C.replacement_rows(t, A)
+    assert len(guarded_replacement) <= len(original_replacement)
+
+    original_demand = F.build_demand_features(tables, A)
+    guarded_demand = F.build_demand_features(t, A)
+    assert guarded_demand.products_launched.sum() <= original_demand.products_launched.sum()
+
+    original_opps = D.open_opportunities(tables, A)
+    guarded_opps = D.open_opportunities(t, A)
+    assert len(guarded_opps) <= len(original_opps)
+
+    guarded_conversion = C.conversion_rows(t, A)
+    launch = t["product"].set_index("product_id").launched_on
+    if len(guarded_conversion):
+        quoted = guarded_conversion.quoted_product_id.map(launch)
+        assert quoted.notna().all()
+        assert (pd.to_datetime(quoted) <= A).all()
