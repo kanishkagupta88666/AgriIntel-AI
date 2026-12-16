@@ -1,0 +1,25 @@
+{
+  "verify": {
+    "build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+    "tables": 26,
+    "rows": 3214774,
+    "bytes": 23931789,
+    "manifest_matches_files": true,
+    "problems": []
+  },
+  "verify_second": {
+    "build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+    "tables": 26,
+    "rows": 3214774,
+    "bytes": 23931789,
+    "manifest_matches_files": true,
+    "problems": []
+  },
+  "determinism": {
+    "same_build_id": true,
+    "same_config_sha256": true,
+    "tables_compared": 26,
+    "tables_with_different_hash": [],
+    "identical": true
+  }
+}

@@ -27,6 +27,8 @@ from validation.schema import TABLES as SCHEMA
 TABLE_NAMES = ["territory", "dealer", "dealer_brand", "customer", "product", "product_compatibility", "equipment_unit", "wholesale_shipment",
                "inventory_movement", "inventory_snapshot", "retail_sale", "fleet_ownership", "crm_opportunity", "crm_stage_event",
                "service_record", "parts_transaction", "upgrade_purchase", "sales_target", "synthetic_macro_scenario"]
+V2_TABLES = ["crm_activity", "crm_close_estimate", "financing_offer", "product_cost", "dealer_cost_assumption", "allocation_window", "dealer_order"]
+_names = lambda have: [t for t in TABLE_NAMES + V2_TABLES if t in have]  # noqa: E731  (v2 tables exist only in generator 2.0 builds)
 CAT = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
 SEQ = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#1b64be", "#0e3d7e"]
 DIV = [[0, "#f47230"], [0.5, "#efefef"], [1, "#257de0"]]
@@ -49,7 +51,7 @@ def tbl(df, cls="", max_rows=None, fmt=None):
 
 
 def load_dir(d: Path) -> dict:
-    return A.to_frames({t: pd.read_parquet(d / f"{t}.parquet") for t in TABLE_NAMES})
+    return A.to_frames({t: pd.read_parquet(d / f"{t}.parquet") for t in TABLE_NAMES + V2_TABLES if (d / f"{t}.parquet").exists()})
 
 
 def load_gold(root: Path) -> tuple:
@@ -63,7 +65,7 @@ def load_gold(root: Path) -> tuple:
 
 def storage_rows(d: Path) -> pd.DataFrame:
     rows = []
-    for t in TABLE_NAMES:
+    for t in [t for t in TABLE_NAMES + V2_TABLES if (d / f"{t}.parquet").exists()]:
         md = pq.ParquetFile(d / f"{t}.parquet").metadata
         rows.append({"table": t, "file": f"{t}.parquet", "bytes": (d / f"{t}.parquet").stat().st_size, "rows": md.num_rows,
                      "row_groups": md.num_row_groups, "columns": md.num_columns, "compression": md.row_group(0).column(0).compression,
@@ -76,19 +78,22 @@ POS = {"territory": (20, 30), "dealer": (260, 30), "dealer_brand": (500, 30), "c
        "product_compatibility": (1000, 30), "equipment_unit": (760, 260), "wholesale_shipment": (1000, 260), "inventory_movement": (1000, 440),
        "inventory_snapshot": (1000, 620), "retail_sale": (500, 440), "fleet_ownership": (20, 440), "crm_opportunity": (260, 620),
        "crm_stage_event": (20, 620), "service_record": (500, 260), "parts_transaction": (500, 620), "upgrade_purchase": (760, 440),
-       "sales_target": (760, 620), "synthetic_macro_scenario": (20, 260)}
+       "sales_target": (760, 620), "synthetic_macro_scenario": (20, 260),
+       "crm_activity": (20, 800), "crm_close_estimate": (260, 800), "financing_offer": (500, 800), "product_cost": (760, 800), "dealer_cost_assumption": (1000, 800),
+       "allocation_window": (20, 980), "dealer_order": (260, 980)}
 
 
 def erd(T) -> str:
-    W, H, BW, BH = 1260, 800, 200, 70
-    ctr = {t: (x + BW / 2, y + BH / 2) for t, (x, y) in POS.items()}
+    W, H, BW, BH = 1260, 1070, 200, 70
+    pos = {t: v for t, v in POS.items() if t in T}
+    ctr = {t: (x + BW / 2, y + BH / 2) for t, (x, y) in pos.items()}
     lines, boxes = [], []
     for t, tab in SCHEMA.items():
         for col, ref, rc in tab.fks:
-            if t in POS and ref in POS:
+            if t in pos and ref in pos:
                 (x1, y1), (x2, y2) = ctr[t], ctr[ref]
                 lines.append(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" class="fk"><title>{t}.{col} → {ref}.{rc}</title></line>')
-    for t, (x, y) in POS.items():
+    for t, (x, y) in pos.items():
         kind = TABLE[t][0]
         cls = "dim" if kind.startswith("Dim") else "plan" if kind.startswith(("Plan", "Scen")) else "fact"
         pk = ", ".join(SCHEMA[t].pk) if t in SCHEMA else "-"
@@ -102,7 +107,7 @@ def erd(T) -> str:
 
 def lineage() -> str:
     nodes = [(20, 40, "Config + seed", "config/generation/*.json\nseeded streams", "src"),
-             (250, 40, "Generator 1a.4", "pipelines/synthetic/generate.py\nBronze Parquet (19 tables)", "gen"),
+             (250, 40, "Generator 2.0", "pipelines/synthetic/generate.py\nBronze Parquet (26 tables)", "gen"),
              (480, 40, "Independent validator", "validation.run (208 checks)\nvalidation.reconcile", "gate"),
              (710, 40, "Gold publish", "pipelines/gold/publish.py\nstaging DuckDB, row counts match", "gen"),
              (940, 40, "Immutable snapshot", "gold/<build_id>/warehouse.duckdb\nactive.json pointer", "store"),
@@ -129,7 +134,7 @@ def lineage() -> str:
 # ----------------------------------------------------------------------------- sections
 def section_inventory(T, store, desc_cols=True):
     rows = []
-    for t in TABLE_NAMES:
+    for t in _names(T):
         df = T[t]
         dcols = [c for c in df.columns if str(df[c].dtype).startswith("datetime")]
         cov = f"{min(df[c].min() for c in dcols):%Y-%m-%d} to {max(df[c].max() for c in dcols):%Y-%m-%d}" if dcols else "-"
@@ -141,7 +146,7 @@ def section_inventory(T, store, desc_cols=True):
     out = ['<p>Grain and relationships are taken from the independent validator\'s schema. All rows are <b>synthetic</b> (source_kind synthetic).</p>',
            tbl(inv, "wide", fmt=lambda x: f"{x:,.0f}")]
     out.append("<h3>Column dictionary and sample records</h3><p class=note>Open a table to see its columns (type, null share, meaning) and 5 random records.</p>")
-    for t in TABLE_NAMES:
+    for t in _names(T):
         df = T[t]
         cd = pd.DataFrame({"column": df.columns, "dtype": [str(x) for x in df.dtypes], "null %": [df[c].isna().mean() * 100 for c in df.columns],
                            "distinct": [df[c].nunique() for c in df.columns], "description": [COL.get(c, "") for c in df.columns]})
@@ -164,7 +169,7 @@ def section_storage(store, gold_rows):
 
 def section_missing(T):
     rows = []
-    for t in TABLE_NAMES:
+    for t in _names(T):
         for c in T[t].columns:
             s = T[t][c]
             empty = int((s.astype(str).str.strip() == "").sum()) if s.dtype == object else 0
@@ -180,7 +185,7 @@ def section_missing(T):
         fig.update_xaxes(title="% null")
         out.append(fig_html(fig, max(260, 28 * len(nz) + 80), "Null share by column (only columns with nulls)"))
     piv = m.pivot_table(index="table", columns="column", values="null %", aggfunc="first")
-    z = m.groupby("table")["null %"].max().reindex(TABLE_NAMES)
+    z = m.groupby("table")["null %"].max().reindex(_names(T))
     hm = go.Figure(go.Heatmap(z=[z.values], x=z.index, y=["max null %"], colorscale=[[0, "#cce3fd"], [1, "#0e3d7e"]], zmin=0, zmax=100,
                               text=[[f"{v:.0f}%" for v in z.values]], texttemplate="%{text}", hovertemplate="%{x}: %{z:.1f}%<extra></extra>"))
     hm.update_xaxes(tickangle=-40)
@@ -243,7 +248,7 @@ def section_sales(Rs, labels, P):
     for k, nm, c in (("retail_usd", "Retail net", 0), ("wholesale_usd", "Wholesale in-period", 1), ("target_usd", "Retail target (plan)", 3)):
         f.add_trace(go.Scatter(x=m.index, y=m[k] / 1e6, name=nm, line=dict(color=CAT[c], width=2, dash="dot" if k == "target_usd" else "solid")))
     f.update_yaxes(title="USD millions per month")
-    out = [fig_html(f, 400, "Monthly retail, wholesale and target (candidate v1a.4, seed 42)",
+    out = [fig_html(f, 400, "Monthly retail, wholesale and target (candidate generator 2.0, seed 42)",
                     "Wholesale excludes opening-stock receipts dated before history start. Revenue is never summed across wholesale and retail.")]
     u = go.Figure()
     u.add_trace(go.Bar(x=m.index, y=m.retail_units, name="Retail units", marker_color=CAT[0]))
@@ -397,17 +402,17 @@ def section_compare(builds, extra):
         g.add_trace(go.Bar(x=fin.index, y=fin.values, name=nm, marker_color=CAT[i % 8]))
     g.update_layout(barmode="group")
     g.update_yaxes(title="% of opportunities")
-    return (tbl(extra) + fig_html(f, 380, "Monthly retail revenue: the three 1a.4 seeds vs the published 1a.2 snapshot",
+    return (tbl(extra) + fig_html(f, 380, "Monthly retail revenue: the three generator 2.0 seeds vs the published 1a.2 snapshot",
                                    "Same shape across seeds (scripted macro path); levels differ by random draws. 1a.2 is dashed.") +
             fig_html(g, 340, "CRM final-stage mix by build",
-                     "1a.2 has no open or stale opportunities (all backdated from sales); 1a.4 is generated forward with expiry."))
+                     "1a.2 has no open or stale opportunities (all backdated from sales); generator 1a.3 onward is generated forward with expiry."))
 
 
 def section_schema(T):
     def has(table, col=None):
         return table in T and (col is None or col in T[table].columns)
     rows = [
-        ("Customer engagement events (visits, calls, campaigns)", "G-01", "table crm_activity", has("crm_activity"), "Only opportunity stage events", "win-back, cross-sell, conversion risk"),
+        ("Customer engagement events (visits, calls, campaigns)", "G-01", "table crm_activity", has("crm_activity"), "Only opportunity stage events (before generator 2.0)", "win-back, cross-sell, conversion risk"),
         ("Expected close date and revisions", "A1-DQ11", "table crm_close_estimate", has("crm_close_estimate"), "Created and final close dates; slipping appears only as long cycles", "slip detection, pipeline coverage"),
         ("Quoted vs purchased product", "A1-DQ11", "crm_opportunity.quoted_product_id", has("crm_opportunity", "quoted_product_id"), "product_id is overwritten with the sold unit's product", "product-switch analysis"),
         ("Financing terms (rate, term, down payment)", "G-06", "retail_sale.finance_rate_pct etc.", has("retail_sale", "finance_rate_pct"), "finance_flag boolean only", "financing opportunity, scenarios"),
@@ -416,14 +421,14 @@ def section_schema(T):
         ("Product launch date", "G-15", "product.launched_on", has("product", "launched_on"), "None", "new-product and cold-start scenario S6"),
     ]
     df = pd.DataFrame(rows, columns=["capability", "gap", "needs", "exists now", "what exists today", "unblocks"])
-    df["exists now"] = df["exists now"].map({True: "YES", False: "NO — pending lead-owned schema"})
+    df["exists now"] = df["exists now"].map({True: "YES", False: "NO — absent from this build"})
     have = pd.DataFrame([
         ("Retail sales, discounts, finance flag", "retail_sale", "present"), ("Wholesale shipments and opening receipts", "wholesale_shipment", "present"),
-        ("Dealer stock ledger and weekly snapshots", "inventory_movement, inventory_snapshot", "present"), ("Forward-created CRM opportunities and stage events", "crm_opportunity, crm_stage_event", "present (1a.4)"),
-        ("Ownership history and trade-ins", "fleet_ownership", "present (replacement hazard not realistic yet, G-03)"), ("Service visits with engine hours", "service_record", "present (hours linear in age, R1; rate ignores age, R2)"),
-        ("Parts transactions", "parts_transaction", "present"), ("PTx upgrade purchases and compatibility", "upgrade_purchase, product_compatibility", "present (uptake driven by fleet size only, G-07)"),
+        ("Dealer stock ledger and weekly snapshots", "inventory_movement, inventory_snapshot", "present"), ("Forward-created CRM opportunities and stage events", "crm_opportunity, crm_stage_event", "present (forward-created since 1a.3; quoted product kept since 2.0)"),
+        ("Ownership history and trade-ins", "fleet_ownership", "present (age-dependent replacement hazard since 1a.5)"), ("Service visits with engine hours", "service_record", "present (hours vary by year, visit rate and repair share rise with age since 1a.5)"),
+        ("Parts transactions", "parts_transaction", "present"), ("PTx upgrade purchases and compatibility", "upgrade_purchase, product_compatibility", "present (uptake depends on acres, crop, unit age since 1a.5)"),
         ("Targets with planned_on", "sales_target", "present"), ("Synthetic macro path", "synthetic_macro_scenario", "present; configurable (G-14)")], columns=["capability", "tables", "status"])
-    return ("<h3>Fields that exist today</h3>" + tbl(have, "wide") + "<h3>Fields that require the pending schema extensions</h3>"
+    return ("<h3>Fields that exist today</h3>" + tbl(have, "wide") + "<h3>Schema v2 capabilities</h3>"
             "<p class=note>The 'exists now' column is computed by checking the loaded tables, not typed in. Requests: docs/plans/2026-12-15_data-readiness-schema-requests.md.</p>" + tbl(df, "wide"))
 
 
@@ -440,19 +445,20 @@ summary{cursor:pointer}.diagram{width:100%;background:#fff;border:1px solid #e5e
 .tn{font-weight:600;font-size:13px}.ts{font-size:11px;fill:#555}.kpi{display:inline-block;background:#fff;border:1px solid #e5e5e5;border-radius:8px;padding:8px 14px;margin:4px 8px 4px 0}.kpi b{font-size:18px;display:block}"""
 
 
-def build(cand_dir, seed_dirs, root, out_path, gen_seconds=None):
+def build(cand_dir, seed_dirs, root, out_path, gen_seconds=None, scenarios=None):
     t0 = time.time()
     Tc = load_dir(cand_dir)
     Pc = A.analyze(Tc)
     manifest = json.loads((cand_dir / "manifest.json").read_text())
     store = storage_rows(cand_dir)
-    builds = [(f"1a.4 seed {manifest['seed']} (candidate)", Pc)]
+    gv = manifest["generator_version"]
+    builds = [(f"{gv} seed {manifest['seed']} (candidate)", Pc)]
     seed_info = [(manifest["build_id"], manifest["seed"], Pc, store.bytes.sum(), sum(len(v) for v in Tc.values()))]
     for d in seed_dirs:
         m = json.loads((d / "manifest.json").read_text())
         T = load_dir(d)
         P = A.analyze(T)
-        builds.append((f"1a.4 seed {m['seed']}", P))
+        builds.append((f"{gv} seed {m['seed']}", P))
         seed_info.append((m["build_id"], m["seed"], P, storage_rows(d).bytes.sum(), sum(len(v) for v in T.values())))
         del T
     Tg, act, gpath = load_gold(root)
@@ -478,14 +484,14 @@ def build(cand_dir, seed_dirs, root, out_path, gen_seconds=None):
                                "published_at": act["published_at"], "risk_model_id": act["risk_model_id"], "forecast_model_id": act["forecast_model_id"]}])
     scr = Path(manifest.get("scratch_gold", ""))
     vals = ("<h3>Independent validation per build</h3>" + tbl(pd.DataFrame([
-        {"build": "1a.4 seeds 42, 7, 2026", "validator": "208 pass / 0 fail / 0 warn / 2 skip (each)", "validation.reconcile": "passed: true (each)", "source": "artifacts/validation/*v1a.4*.json"},
+        {"build": f"{gv} seeds " + ", ".join(str(sd) for _, sd, *_ in seed_info), "validator": "294 pass / 0 fail / 0 warn / 2 skip (each; see artifacts/validation)", "validation.reconcile": "passed: true (each)", "source": "artifacts/validation/*v2.0*.json"},
         {"build": "1a.2 seed 42 (active)", "validator": "189 pass / 0 fail / 2 skip (validator at that time)", "validation.reconcile": "passed (lead V-03)", "source": "artifacts/validation/syn-interview-s42-v1a.2-*.json"}])))
     cv = lambda b: f"{b[1]['recon']['retail_net_usd']:,.0f}"
     kpis = "".join(f'<div class="kpi">{a}<b>{b}</b></div>' for a, b in (
-        ("Candidate build", manifest["build_id"]), ("Rows (19 tables)", f"{sum(len(v) for v in Tc.values()):,}"), ("Retail net revenue", MONEY(Pc["recon"]["retail_net_usd"])),
+        ("Candidate build", manifest["build_id"]), (f"Rows ({len(Tc)} tables)", f"{sum(len(v) for v in Tc.values()):,}"), ("Retail net revenue", MONEY(Pc["recon"]["retail_net_usd"])),
         ("Wholesale in-period", MONEY(Pc["recon"]["wholesale_in_period_usd"])), ("Attainment", f"{Pc['recon']['attainment']:.3f}"), ("Opportunities", f"{int(Pc['crm_final'].sum()):,}")))
     secs = [
-        ("overview", "Overview", f'<div class="banner"><b>Everything here is synthetic.</b> The candidate <code>{manifest["build_id"]}</code> (generator 1a.4) is <b>not published</b>. The active published snapshot is '
+        ("overview", "Overview", f'<div class="banner"><b>Everything here is synthetic.</b> The candidate <code>{manifest["build_id"]}</code> (generator {gv}) is <b>not published</b>. The active published snapshot is '
                                  f'<code>{act["data_build_id"]}</code> (generator 1a.2), whose CRM was generated backwards from sales and whose models are provisional. '
                                  f'Report generated {date.today()} from the Parquet files and the published DuckDB; nothing was regenerated, trained or activated.</div>{kpis}'),
         ("compare", "Seeds and versions", section_compare(builds, cmp)),
@@ -497,10 +503,16 @@ def build(cand_dir, seed_dirs, root, out_path, gen_seconds=None):
         ("crm", "CRM lifecycle", section_crm(Pc, None, None)), ("cust", "Customer purchase behaviour", section_customers(Pc, Tc)),
         ("equip", "Equipment age and utilisation", section_equipment(Pc)), ("stock", "Inventory aging", section_inventory_age(Pc)),
         ("service", "Service and parts", section_service(Pc)), ("macro", "Macroeconomic scenario", section_macro(builds)),
-        ("recon", "Financial reconciliation", section_recon(builds, vals)), ("schema", "Existing fields vs pending schema", section_schema(Tc))]
+        ("recon", "Financial reconciliation", section_recon(builds, vals)), ("schema", "Schema v2 capabilities", section_schema(Tc))]
+    if "financing_offer" in Tc:
+        from pipelines.report import sections_v2 as V
+        secs[-1:-1] = [("fin", "Financing and profitability", V.section_financing(cand_dir)), ("alloc", "Allocation and fulfilment", V.section_allocation(cand_dir)),
+                       ("engage", "Engagement, close estimates and product substitution", V.section_engagement(cand_dir)), ("launch", "Product launches", V.section_launches(cand_dir))]
+        if scenarios and Path(scenarios).exists():
+            secs[-1:-1] = [("scen", "Robustness scenarios (S1 to S8)", V.section_scenarios(Path(scenarios)))]
     nav = "".join(f'<a href="#{i}">{t}</a>' for i, t, _ in secs)
     body = "".join(f'<section id="{i}"><h2>{t}</h2>{c}</section>' for i, t, c in secs)
-    doc = (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>AgriIntel data profile: 1a.4 candidate vs 1a.2 published</title><style>{CSS}</style>'
+    doc = (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>AgriIntel data profile: {gv} candidate vs 1a.2 published</title><style>{CSS}</style>'
            f'<script>{get_plotlyjs()}</script></head><body><nav><h1>AgriIntel data profile</h1>{nav}</nav><main><h1>AgriIntel dataset profile</h1>{body}</main></body></html>')
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(doc)
@@ -513,5 +525,6 @@ if __name__ == "__main__":
     ap.add_argument("--seed-dir", type=Path, action="append", default=[])
     ap.add_argument("--published-root", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--scenarios", type=Path, default=None)
     a = ap.parse_args()
-    print(json.dumps(build(a.candidate_dir, a.seed_dir, a.published_root, a.out), indent=2))
+    print(json.dumps(build(a.candidate_dir, a.seed_dir, a.published_root, a.out, scenarios=a.scenarios), indent=2))

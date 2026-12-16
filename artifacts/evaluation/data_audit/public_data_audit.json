@@ -1,0 +1,576 @@
+{
+  "sources": [
+    {
+      "source_id": "fred_fedfunds",
+      "kind": "market_data",
+      "publisher": "Board of Governors of the Federal Reserve System via FRED, Federal Reserve Bank of St. Louis",
+      "status": "ok",
+      "publication_or_release_date": null,
+      "retrieved_utc": "2026-11-30T11:23:51Z",
+      "geography": "United States (national)",
+      "coverage": [
+        "2022-01-01",
+        "2026-10-31"
+      ],
+      "overlaps_synthetic_history": true,
+      "records": "58",
+      "local_file_present": false,
+      "sha256_verified": null,
+      "license_notes": "Public domain (Federal Reserve data); cite FRED. Revised series, no vintage history."
+    },
+    {
+      "source_id": "ers_feed_grains",
+      "kind": "market_data",
+      "publisher": "USDA Economic Research Service (compiled from USDA NASS)",
+      "status": "ok",
+      "publication_or_release_date": null,
+      "retrieved_utc": "2026-11-30T11:23:51Z",
+      "geography": "United States (national)",
+      "coverage": [
+        "2022-01-01",
+        "2026-09-30"
+      ],
+      "overlaps_synthetic_history": true,
+      "records": "57",
+      "local_file_present": false,
+      "sha256_verified": null,
+      "license_notes": "US federal government work, public domain; cite USDA ERS."
+    },
+    {
+      "source_id": "ers_oil_crops",
+      "kind": "market_data",
+      "publisher": "USDA Economic Research Service (compiled from USDA NASS)",
+      "status": "ok",
+      "publication_or_release_date": null,
+      "retrieved_utc": "2026-11-30T11:23:55Z",
+      "geography": "United States (national)",
+      "coverage": [
+        "2022-01-01",
+        "2025-12-31"
+      ],
+      "overlaps_synthetic_history": true,
+      "records": "48",
+      "local_file_present": false,
+      "sha256_verified": null,
+      "license_notes": "US federal government work, public domain; cite USDA ERS."
+    },
+    {
+      "source_id": "nass_agpr_1026",
+      "kind": "market_data",
+      "publisher": "USDA National Agricultural Statistics Service",
+      "status": "ok",
+      "publication_or_release_date": "2026-10-30",
+      "retrieved_utc": "2026-11-30T11:23:58Z",
+      "geography": "United States (national)",
+      "coverage": [
+        "2024-01-01",
+        "2026-09-30"
+      ],
+      "overlaps_synthetic_history": true,
+      "records": "66",
+      "local_file_present": false,
+      "sha256_verified": null,
+      "license_notes": "US federal government work, public domain; cite USDA NASS. Latest month is preliminary."
+    },
+    {
+      "source_id": "ers_farm_income",
+      "kind": "market_data",
+      "publisher": "USDA Economic Research Service",
+      "status": "ok",
+      "publication_or_release_date": "2026-09-03",
+      "retrieved_utc": "2026-11-30T11:23:58Z",
+      "geography": "United States (national)",
+      "coverage": [
+        "2022-01-01",
+        "2026-12-31"
+      ],
+      "overlaps_synthetic_history": true,
+      "records": "10",
+      "local_file_present": false,
+      "sha256_verified": null,
+      "license_notes": "US federal government work, public domain; 2026 values are forecasts."
+    },
+    {
+      "source_id": "usdm_conus",
+      "kind": "market_data",
+      "publisher": "National Drought Mitigation Center (UNL), USDA, NOAA",
+      "status": "ok",
+      "publication_or_release_date": null,
+      "retrieved_utc": "2026-11-30T11:24:01Z",
+      "geography": "CONUS and US total",
+      "coverage": [
+        "2022-01-04",
+        "2026-11-02"
+      ],
+      "overlaps_synthetic_history": true,
+      "records": "2520",
+      "local_file_present": false,
+      "sha256_verified": null,
+      "license_notes": "Public; credit 'U.S. Drought Monitor, NDMC/USDA/NOAA'."
+    },
+    {
+      "source_id": "aem_flash_2026_10",
+      "kind": "market_data",
+      "publisher": "Association of Equipment Manufacturers (AEM)",
+      "status": "ok",
+      "publication_or_release_date": "2026-11-10",
+      "retrieved_utc": "2026-11-30T11:24:01Z",
+      "geography": "United States (national)",
+      "coverage": [
+        "2025-01-01",
+        "2026-10-31"
+      ],
+      "overlaps_synthetic_history": true,
+      "records": "35",
+      "local_file_present": false,
+      "sha256_verified": null,
+      "license_notes": "Copyright AEM, all rights reserved; public trade-press flash; reference with AEM attribution. Raw PDF not committed. Mon"
+    },
+    {
+      "source_id": "nass_quickstats_api",
+      "kind": "market_data",
+      "publisher": "USDA NASS",
+      "status": "not_attempted_no_key",
+      "publication_or_release_date": null,
+      "retrieved_utc": "2026-11-30T11:24:02Z",
+      "geography": "United States (national)",
+      "coverage": [
+        null,
+        null
+      ],
+      "overlaps_synthetic_history": null,
+      "records": "0",
+      "local_file_present": false,
+      "sha256_verified": null,
+      "license_notes": ""
+    },
+    {
+      "source_id": "aem_monthly_history",
+      "kind": "market_data",
+      "publisher": "Association of Equipment Manufacturers",
+      "status": "unavailable_paywalled",
+      "publication_or_release_date": null,
+      "retrieved_utc": "2026-11-30T11:24:02Z",
+      "geography": "United States (national)",
+      "coverage": [
+        null,
+        null
+      ],
+      "overlaps_synthetic_history": null,
+      "records": "0",
+      "local_file_present": false,
+      "sha256_verified": null,
+      "license_notes": ""
+    },
+    {
+      "source_id": "agco_10k_fy2025",
+      "kind": "agco_annual_report",
+      "publisher": "AGCO Corporation (SEC EDGAR)",
+      "status": "ok",
+      "publication_or_release_date": "2026-02-13",
+      "retrieved_utc": "2026-11-30T11:21:10Z",
+      "geography": "Global (AGCO segments incl. North America)",
+      "coverage": [
+        null,
+        null
+      ],
+      "overlaps_synthetic_history": null,
+      "records": "523430",
+      "local_file_present": false,
+      "sha256_verified": null,
+      "license_notes": "Public SEC filing; quotation with citation."
+    },
+    {
+      "source_id": "agco_10k_fy2024",
+      "kind": "agco_annual_report",
+      "publisher": "AGCO Corporation (SEC EDGAR)",
+      "status": "ok",
+      "publication_or_release_date": "2025-02-24",
+      "retrieved_utc": "2026-11-30T11:21:11Z",
+      "geography": "Global (AGCO segments incl. North America)",
+      "coverage": [
+        null,
+        null
+      ],
+      "overlaps_synthetic_history": null,
+      "records": "516076",
+      "local_file_present": false,
+      "sha256_verified": null,
+      "license_notes": "Public SEC filing; quotation with citation."
+    },
+    {
+      "source_id": "agco_10k_fy2023",
+      "kind": "agco_annual_report",
+      "publisher": "AGCO Corporation (SEC EDGAR)",
+      "status": "ok",
+      "publication_or_release_date": "2024-02-27",
+      "retrieved_utc": "2026-11-30T11:21:12Z",
+      "geography": "Global (AGCO segments incl. North America)",
+      "coverage": [
+        null,
+        null
+      ],
+      "overlaps_synthetic_history": null,
+      "records": "505506",
+      "local_file_present": false,
+      "sha256_verified": null,
+      "license_notes": "Public SEC filing; quotation with citation."
+    },
+    {
+      "source_id": "agco_er_2026q3",
+      "kind": "agco_earnings_release",
+      "publisher": "AGCO Corporation (SEC EDGAR)",
+      "status": "ok",
+      "publication_or_release_date": "2026-10-29",
+      "retrieved_utc": "2026-11-30T11:21:13Z",
+      "geography": "Global (AGCO segments incl. North America)",
+      "coverage": [
+        null,
+        null
+      ],
+      "overlaps_synthetic_history": null,
+      "records": "43544",
+      "local_file_present": false,
+      "sha256_verified": null,
+      "license_notes": "Public SEC filing; quotation with citation."
+    },
+    {
+      "source_id": "agco_er_2026q2",
+      "kind": "agco_earnings_release",
+      "publisher": "AGCO Corporation (SEC EDGAR)",
+      "status": "ok",
+      "publication_or_release_date": "2026-07-30",
+      "retrieved_utc": "2026-11-30T11:21:14Z",
+      "geography": "Global (AGCO segments incl. North America)",
+      "coverage": [
+        null,
+        null
+      ],
+      "overlaps_synthetic_history": null,
+      "records": "43738",
+      "local_file_present": false,
+      "sha256_verified": null,
+      "license_notes": "Public SEC filing; quotation with citation."
+    },
+    {
+      "source_id": "agco_er_2026q1",
+      "kind": "agco_earnings_release",
+      "publisher": "AGCO Corporation (SEC EDGAR)",
+      "status": "ok",
+      "publication_or_release_date": "2026-05-05",
+      "retrieved_utc": "2026-11-30T11:21:15Z",
+      "geography": "Global (AGCO segments incl. North America)",
+      "coverage": [
+        null,
+        null
+      ],
+      "overlaps_synthetic_history": null,
+      "records": "36904",
+      "local_file_present": false,
+      "sha256_verified": null,
+      "license_notes": "Public SEC filing; quotation with citation."
+    },
+    {
+      "source_id": "agco_er_2025q4",
+      "kind": "agco_earnings_release",
+      "publisher": "AGCO Corporation (SEC EDGAR)",
+      "status": "ok",
+      "publication_or_release_date": "2026-02-05",
+      "retrieved_utc": "2026-11-30T11:21:16Z",
+      "geography": "Global (AGCO segments incl. North America)",
+      "coverage": [
+        null,
+        null
+      ],
+      "overlaps_synthetic_history": null,
+      "records": "54216",
+      "local_file_present": false,
+      "sha256_verified": null,
+      "license_notes": "Public SEC filing; quotation with citation."
+    },
+    {
+      "source_id": "agco_er_2025q3",
+      "kind": "agco_earnings_release",
+      "publisher": "AGCO Corporation (SEC EDGAR)",
+      "status": "ok",
+      "publication_or_release_date": "2025-10-31",
+      "retrieved_utc": "2026-11-30T11:21:17Z",
+      "geography": "Global (AGCO segments incl. North America)",
+      "coverage": [
+        null,
+        null
+      ],
+      "overlaps_synthetic_history": null,
+      "records": "51227",
+      "local_file_present": false,
+      "sha256_verified": null,
+      "license_notes": "Public SEC filing; quotation with citation."
+    },
+    {
+      "source_id": "usda_ers_farm_income_forecast",
+      "kind": "ag_market_report",
+      "publisher": "USDA Economic Research Service",
+      "status": "ok",
+      "publication_or_release_date": "2026-09-03",
+      "retrieved_utc": "2026-11-30T11:21:18Z",
+      "geography": "United States",
+      "coverage": [
+        null,
+        null
+      ],
+      "overlaps_synthetic_history": null,
+      "records": "10285",
+      "local_file_present": false,
+      "sha256_verified": null,
+      "license_notes": "US federal government work, public domain."
+    },
+    {
+      "source_id": "usda_wasde_2026_11",
+      "kind": "ag_market_report",
+      "publisher": "USDA Office of the Chief Economist / World Agricultural Outlook Board",
+      "status": "ok",
+      "publication_or_release_date": "2026-11-10",
+      "retrieved_utc": "2026-11-30T11:21:18Z",
+      "geography": "United States and world",
+      "coverage": [
+        null,
+        null
+      ],
+      "overlaps_synthetic_history": null,
+      "records": "115116",
+      "local_file_present": false,
+      "sha256_verified": null,
+      "license_notes": "US federal government work, public domain."
+    },
+    {
+      "source_id": "purdue_barometer_2026_10",
+      "kind": "industry_report",
+      "publisher": "Purdue University / CME Group Ag Economy Barometer",
+      "status": "ok",
+      "publication_or_release_date": "2026-11-03 (page meta: article:published_time)",
+      "retrieved_utc": "2026-11-30T11:21:21Z",
+      "geography": "United States (farmer survey)",
+      "coverage": [
+        null,
+        null
+      ],
+      "overlaps_synthetic_history": null,
+      "records": "4998",
+      "local_file_present": false,
+      "sha256_verified": null,
+      "license_notes": "Copyright Purdue University; cache locally for research, cite, do not redistribute."
+    },
+    {
+      "source_id": "purdue_barometer_input_costs",
+      "kind": "industry_report",
+      "publisher": "Purdue University / CME Group Ag Economy Barometer",
+      "status": "ok",
+      "publication_or_release_date": "2026-10-06 (page meta: article:published_time)",
+      "retrieved_utc": "2026-11-30T11:21:22Z",
+      "geography": "United States (farmer survey)",
+      "coverage": [
+        null,
+        null
+      ],
+      "overlaps_synthetic_history": null,
+      "records": "5164",
+      "local_file_present": false,
+      "sha256_verified": null,
+      "license_notes": "Copyright Purdue University; cache locally for research, cite, do not redistribute."
+    },
+    {
+      "source_id": "purdue_barometer_2026_08",
+      "kind": "industry_report",
+      "publisher": "Purdue University / CME Group Ag Economy Barometer",
+      "status": "ok",
+      "publication_or_release_date": "2026-09-01 (page meta: article:published_time)",
+      "retrieved_utc": "2026-11-30T11:21:22Z",
+      "geography": "United States (farmer survey)",
+      "coverage": [
+        null,
+        null
+      ],
+      "overlaps_synthetic_history": null,
+      "records": "4922",
+      "local_file_present": false,
+      "sha256_verified": null,
+      "license_notes": "Copyright Purdue University; cache locally for research, cite, do not redistribute."
+    },
+    {
+      "source_id": "fendt_1000_vario_gen4",
+      "kind": "fendt_product",
+      "publisher": "AGCO / Fendt",
+      "status": "ok",
+      "publication_or_release_date": "not stated",
+      "retrieved_utc": "2026-11-30T11:21:23Z",
+      "geography": "United States",
+      "coverage": [
+        null,
+        null
+      ],
+      "overlaps_synthetic_history": null,
+      "records": "19708",
+      "local_file_present": false,
+      "sha256_verified": null,
+      "license_notes": "Copyright AGCO; marketing content; cache locally, cite, do not redistribute. Specs may change without notice."
+    },
+    {
+      "source_id": "fendt_ideal_combine",
+      "kind": "fendt_product",
+      "publisher": "AGCO / Fendt",
+      "status": "ok",
+      "publication_or_release_date": "not stated",
+      "retrieved_utc": "2026-11-30T11:21:24Z",
+      "geography": "United States",
+      "coverage": [
+        null,
+        null
+      ],
+      "overlaps_synthetic_history": null,
+      "records": "15451",
+      "local_file_present": false,
+      "sha256_verified": null,
+      "license_notes": "Copyright AGCO; marketing content; cache locally, cite, do not redistribute."
+    },
+    {
+      "source_id": "fendt_200_vario",
+      "kind": "fendt_product",
+      "publisher": "AGCO / Fendt",
+      "status": "ok",
+      "publication_or_release_date": "not stated",
+      "retrieved_utc": "2026-11-30T11:21:25Z",
+      "geography": "United States",
+      "coverage": [
+        null,
+        null
+      ],
+      "overlaps_synthetic_history": null,
+      "records": "6519",
+      "local_file_present": false,
+      "sha256_verified": null,
+      "license_notes": "Copyright AGCO; marketing content; cache locally, cite, do not redistribute."
+    },
+    {
+      "source_id": "mf_high_hp_tractors",
+      "kind": "massey_ferguson_product",
+      "publisher": "AGCO / Massey Ferguson",
+      "status": "ok",
+      "publication_or_release_date": "not stated",
+      "retrieved_utc": "2026-11-30T11:21:25Z",
+      "geography": "United States",
+      "coverage": [
+        null,
+        null
+      ],
+      "overlaps_synthetic_history": null,
+      "records": "6711",
+      "local_file_present": false,
+      "sha256_verified": null,
+      "license_notes": "Copyright AGCO; marketing content; cache locally, cite, do not redistribute."
+    },
+    {
+      "source_id": "mf_mid_range_tractors",
+      "kind": "massey_ferguson_product",
+      "publisher": "AGCO / Massey Ferguson",
+      "status": "ok",
+      "publication_or_release_date": "not stated",
+      "retrieved_utc": "2026-11-30T11:21:26Z",
+      "geography": "United States",
+      "coverage": [
+        null,
+        null
+      ],
+      "overlaps_synthetic_history": null,
+      "records": "5777",
+      "local_file_present": false,
+      "sha256_verified": null,
+      "license_notes": "Copyright AGCO; marketing content; cache locally, cite, do not redistribute."
+    },
+    {
+      "source_id": "precision_planting_panorama",
+      "kind": "ptx_precision_ag",
+      "publisher": "Precision Planting (PTx brand, AGCO)",
+      "status": "ok",
+      "publication_or_release_date": "not stated",
+      "retrieved_utc": "2026-11-30T11:21:27Z",
+      "geography": "United States",
+      "coverage": [
+        null,
+        null
+      ],
+      "overlaps_synthetic_history": null,
+      "records": "9005",
+      "local_file_present": false,
+      "sha256_verified": null,
+      "license_notes": "Copyright Precision Planting; cache locally, cite, do not redistribute."
+    },
+    {
+      "source_id": "precision_planting_2020",
+      "kind": "ptx_precision_ag",
+      "publisher": "Precision Planting (PTx brand, AGCO)",
+      "status": "ok",
+      "publication_or_release_date": "not stated",
+      "retrieved_utc": "2026-11-30T11:21:28Z",
+      "geography": "United States",
+      "coverage": [
+        null,
+        null
+      ],
+      "overlaps_synthetic_history": null,
+      "records": "6628",
+      "local_file_present": false,
+      "sha256_verified": null,
+      "license_notes": "Copyright Precision Planting; cache locally, cite, do not redistribute."
+    },
+    {
+      "source_id": "precision_planting_deltaforce",
+      "kind": "ptx_precision_ag",
+      "publisher": "Precision Planting (PTx brand, AGCO)",
+      "status": "ok",
+      "publication_or_release_date": "not stated",
+      "retrieved_utc": "2026-11-30T11:21:29Z",
+      "geography": "United States",
+      "coverage": [
+        null,
+        null
+      ],
+      "overlaps_synthetic_history": null,
+      "records": "5182",
+      "local_file_present": false,
+      "sha256_verified": null,
+      "license_notes": "Copyright Precision Planting; cache locally, cite, do not redistribute."
+    }
+  ],
+  "summary": {
+    "market_series_sources": 9,
+    "document_sources": 21,
+    "status_counts": {
+      "not_attempted_no_key": 1,
+      "ok": 28,
+      "unavailable_paywalled": 1
+    },
+    "files_present": 0,
+    "sha256_verified": 0,
+    "sha256_mismatch": 0,
+    "national_only_market_sources": 9,
+    "sub_national_market_sources": 0,
+    "competitor_sources": [],
+    "agco_brand_sources": 16
+  },
+  "credentials": {
+    "project_env_variable_names": [
+      "GEMINI_API_KEY"
+    ],
+    "FRED_API_KEY_in_environment": false,
+    "NASS_API_KEY_in_environment": false,
+    "fred": "FEDFUNDS was retrieved without a key (status ok); no FRED credential is required for the series used.",
+    "nass": "NASS Quick Stats API needs a free API key (HTTP 401 without it); none is configured, so the source is recorded 'not_attempted_no_key'. National price series come from ERS yearbooks and the NASS Agricultural Prices release instead. State/county series need the key.",
+    "values_printed": false
+  },
+  "findings": [
+    "Every market series is national: regional or county macro conditions (G-11) cannot be supported by public evidence in this build.",
+    "No Deere, CNH, Kubota or CLAAS document is present (G-12); competitive questions must abstain or cite AGCO-only material.",
+    "AEM monthly history (Jan 2022 to Sep 2026) is paywalled; only the October 2026 flash report is available, so public industry unit volumes cannot be compared month by month with the synthetic series.",
+    "Synthetic county FIPS and the synthetic macro scenario are not public observations and are labelled synthetic_scenario; they must never be cited as public data."
+  ]
+}
