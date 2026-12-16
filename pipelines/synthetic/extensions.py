@@ -94,7 +94,7 @@ def activities(rng, opps, stages, service, c_dealer, c_reg, active, start: int, 
     return a.sort_values(["activity_date", "customer_id"], kind="stable").reset_index(drop=True)
 
 
-def financing(rng, rs, opps, stages, cust_acres, macro_rate, months_of, end: int, cfg: dict):
+def financing(rng, rs, opps, stages, cust_acres, macro_rate, months_of, start: int, end: int, cfg: dict):
     """Executed terms for every financed sale and an offer per financed sale; plus unaccepted offers on a share of other opportunities.
     Returns (financing_offer, sale_columns)."""
     fin = np.flatnonzero(rs["finance_flag"].to_numpy())
@@ -104,7 +104,8 @@ def financing(rng, rs, opps, stages, cust_acres, macro_rate, months_of, end: int
     opp = rs["opportunity_id"].fillna(-1).to_numpy(np.int64)[fin]
     created = np.where(opp >= 0, opps["created_on"].to_numpy()[np.maximum(opp, 0)], sd - rng.integers(0, 11, len(fin)))
     created = np.minimum(created, sd)
-    eff = np.minimum(np.maximum(created + (rng.random(len(fin)) * np.maximum(sd - created, 0)).astype(np.int64), created), sd)
+    eff = np.minimum(np.maximum(created + (rng.random(len(fin)) * np.maximum(sd - created, 0)).astype(np.int64), max(created.min(), start)), sd)
+    eff = np.maximum(eff, start)    # opportunities opened in the pre-history burn-in: the offer is first recorded at history start
     rate_pol = np.array([macro_rate[int(m)] for m in months_of(eff)[0]])
     small = cust_acres[cust] < np.median(cust_acres) / 2
     apr = np.clip(rate_pol + cfg["lender_spread_pct"] + rng.normal(0, 0.6, len(fin)) + np.where(small, 0.6, 0.0), 0.9, 14.0).round(2)
@@ -120,7 +121,7 @@ def financing(rng, rs, opps, stages, cust_acres, macro_rate, months_of, end: int
     cand = np.array([i for i in range(len(opps)) if i not in won])
     pick = cand[rng.random(len(cand)) < cfg["unaccepted_offer_share"]]
     cr = opps["created_on"].to_numpy()[pick]
-    eff2 = np.minimum(cr + rng.integers(0, 61, len(pick)), end)
+    eff2 = np.minimum(np.maximum(cr + rng.integers(0, 61, len(pick)), start), end)
     exp2 = eff2 + rng.integers(30, 121, len(pick))
     rate2 = np.array([macro_rate[int(m)] for m in months_of(eff2)[0]])
     apr2 = np.clip(rate2 + cfg["lender_spread_pct"] + rng.normal(0, 0.6, len(pick)), 0.9, 14.0).round(2)

@@ -753,7 +753,7 @@ def build(cfg: dict) -> dict:
     ev = crm_stage_event
     close_estimate = extensions.close_estimates(ext[1], crm_opportunity, ev, END, cfg)
     crm_activity = extensions.activities(ext[2], crm_opportunity, ev, service_record, c_dealer, c_reg, active, START, END, cfg)
-    financing_offer, fin_cols = extensions.financing(ext[3], retail_sale, crm_opportunity, ev, c_acres, macro_rate, months_of, END, cfg)
+    financing_offer, fin_cols = extensions.financing(ext[3], retail_sale, crm_opportunity, ev, c_acres, macro_rate, months_of, START, END, cfg)
     retail_sale = pd.concat([retail_sale, fin_cols], axis=1)
     product_cost = extensions.product_costs(ext[4], product, launch_p, list_cents, esc, START, END, day, cfg)
     dealer_cost = extensions.dealer_costs(ext[4], dealer_frame := pd.DataFrame({"size_band": d_size}), retail_sale.assign(fam=fam_idx[equipment_unit["product_id"].to_numpy()[retail_sale["unit_id"]]]), FAM, day, years_of, END, cfg)
