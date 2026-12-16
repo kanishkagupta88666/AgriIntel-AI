@@ -73,6 +73,11 @@ def _type_errors(s: pd.Series, kind: str) -> tuple[pd.Series, str]:
     if kind == "int":
         if pd.api.types.is_integer_dtype(s) and not pd.api.types.is_bool_dtype(s):
             return pd.Series(False, index=s.index), ""
+        if pd.api.types.is_float_dtype(s) and not pd.api.types.is_bool_dtype(s):
+            fractional = s.notna() & (s % 1 != 0)
+            if not fractional.any():
+                return pd.Series(False, index=s.index), ""
+            return fractional, "whole-valued integer or null required"
         return nn, "must be an integer dtype"
     if kind == "num":
         if pd.api.types.is_numeric_dtype(s) and not pd.api.types.is_bool_dtype(s):
@@ -789,6 +794,65 @@ def check_readiness_extensions(t: dict) -> list[CheckResult]:
     return results
 
 
+def check_data_contract_v2(t: dict, manifest_schema_version: str | None = None) -> list[CheckResult]:
+    """Fail closed for a declared or explicitly requested data-contract-v2 candidate."""
+    results = []
+    if manifest_schema_version != "data-contract-v2":
+        results.append(CheckResult("readiness.v2.schema_version", "fail", 1,
+                                   "manifest schema_version must be data-contract-v2"))
+        return results
+
+    mandatory_tables = (
+        "crm_activity", "crm_close_estimate", "financing_offer", "product_cost",
+        "dealer_cost_assumption", "allocation_window", "dealer_order",
+    )
+    for name in mandatory_tables:
+        df = t.get(name)
+        n = 0 if df is None else len(df)
+        results.append(CheckResult(f"readiness.v2.table.{name}",
+                                   "pass" if n > 0 else "fail",
+                                   0 if n > 0 else 1,
+                                   f"{n} meaningful rows" if n > 0 else "mandatory table missing or empty"))
+
+    for table, field in (
+        ("crm_activity", "activity_type"), ("crm_close_estimate", "expected_close_on"),
+        ("financing_offer", "annual_rate_pct"), ("product_cost", "manufacturer_cost_usd"),
+        ("product_cost", "dealer_cost_usd"),
+        ("dealer_cost_assumption", "amount_usd"), ("allocation_window", "planned_units"),
+        ("dealer_order", "quantity"),
+    ):
+        df = t.get(table)
+        populated = 0 if df is None or field not in df.columns else int(df[field].notna().sum())
+        results.append(CheckResult(f"readiness.v2.field.{table}.{field}",
+                                   "pass" if populated > 0 else "fail",
+                                   0 if populated > 0 else 1,
+                                   f"{populated} populated values"))
+
+    opp = t.get("crm_opportunity")
+    quoted = 0 if opp is None or "quoted_product_id" not in opp.columns else int(opp["quoted_product_id"].notna().sum())
+    results.append(CheckResult("readiness.v2.field.crm_opportunity.quoted_product_id",
+                               "pass" if quoted > 0 else "fail", 0 if quoted > 0 else 1,
+                               f"{quoted} populated quoted products"))
+
+    rs = t.get("retail_sale")
+    finance_terms = 0
+    if rs is not None:
+        cols = [c for c in ("finance_offer_id", "finance_rate_pct", "finance_term_months",
+                            "finance_down_payment_usd", "finance_effective_on") if c in rs.columns]
+        if cols:
+            finance_terms = int(rs[cols].notna().any(axis=1).sum())
+    results.append(CheckResult("readiness.v2.field.retail_sale.financing_terms",
+                               "pass" if finance_terms > 0 else "fail", 0 if finance_terms > 0 else 1,
+                               f"{finance_terms} sales with executed financing terms"))
+
+    product = t.get("product")
+    launches = 0 if product is None or "launched_on" not in product.columns else int(product["launched_on"].notna().sum())
+    results.append(CheckResult("readiness.v2.field.product.launched_on",
+                               "pass" if launches > 0 else "fail", 0 if launches > 0 else 1,
+                               f"{launches} known launch dates"))
+    return results
+
+
 def check_market(t: dict) -> list[CheckResult]:
     if "market_observation" not in t:
         return [CheckResult("market.availability", "skip", 0, "market_observation absent")]
@@ -806,7 +870,8 @@ def check_market(t: dict) -> list[CheckResult]:
 
 def run_all(tables: dict, history_start=HISTORY_START, history_end=HISTORY_END,
             age_basis: str | None = None, horizon_months=FORECAST_HORIZON_MONTHS,
-            max_same_day_transfer_share=MAX_SAME_DAY_TRANSFER_SALES) -> list[CheckResult]:
+            max_same_day_transfer_share=MAX_SAME_DAY_TRANSFER_SALES,
+            strict_v2: bool = False, manifest_schema_version: str | None = None) -> list[CheckResult]:
     """`max_same_day_transfer_share` is for the validator's operator; never read it from the data."""
     if horizon_months < FORECAST_HORIZON_MONTHS:  # a producer may lengthen the horizon, never shorten it
         bad = CheckResult("targets.horizon_declared", "fail", 1,
@@ -817,11 +882,15 @@ def run_all(tables: dict, history_start=HISTORY_START, history_end=HISTORY_END,
         bad = None
     results = check_schema(tables)
     if not structurally_valid(results):
+        if strict_v2:
+            results.extend(check_data_contract_v2(tables, manifest_schema_version))
         results.append(CheckResult("domain_checks", "skip", 0,
                                    "skipped: structural schema failures (fail closed)"))
         return results
     if bad:
         results.append(bad)
+    if strict_v2:
+        results.extend(check_data_contract_v2(tables, manifest_schema_version))
     t = normalize(tables)
     steps = [("dates", lambda: check_date_ranges(t, history_start, history_end, horizon_months)),
              ("lifecycle", lambda: check_lifecycle(t)),

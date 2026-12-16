@@ -26,7 +26,15 @@ def with_extensions(t):
     t["retail_sale"]["finance_term_months"] = None
     t["retail_sale"]["finance_down_payment_usd"] = None
     t["retail_sale"]["finance_effective_on"] = None
+    financed = t["retail_sale"]["finance_flag"].fillna(False)
+    t["retail_sale"].loc[financed, "finance_offer_id"] = "F1"
+    t["retail_sale"].loc[financed, "finance_rate_pct"] = 5.25
+    t["retail_sale"].loc[financed, "finance_term_months"] = 36
+    t["retail_sale"]["finance_term_months"] = t["retail_sale"]["finance_term_months"].astype("Int64")
+    t["retail_sale"].loc[financed, "finance_down_payment_usd"] = Decimal("1000.00")
+    t["retail_sale"].loc[financed, "finance_effective_on"] = date(2022, 2, 8)
     t["product"]["launched_on"] = None
+    t["product"].loc[t["product"]["product_id"] == "P1", "launched_on"] = date(2020, 1, 1)
     t["financing_offer"] = pd.DataFrame([{
         "offer_id": "F1", "opportunity_id": "O1", "customer_id": "C1", "dealer_id": "D1",
         "effective_on": date(2022, 1, 1), "expires_on": date(2022, 4, 1),
@@ -87,3 +95,35 @@ def test_old_snapshot_extensions_remain_optional(tables):
     names = {r.check for r in results if r.status == "skip"}
     assert "schema.table_present.crm_activity" in names
     assert "schema.table_present.crm_close_estimate" in names
+
+
+def test_strict_v2_rejects_legacy_snapshot(tables):
+    results = run_all(tables, strict_v2=True, manifest_schema_version="v1")
+    assert "readiness.v2.schema_version" in {r.check for r in failed(results)}
+
+
+def test_strict_v2_accepts_complete_extension_fixture(tables):
+    results = run_all(with_extensions(tables), strict_v2=True,
+                      manifest_schema_version="data-contract-v2")
+    assert not [r for r in failed(results) if r.check.startswith("readiness.v2.")]
+
+
+def test_nullable_integer_accepts_null_and_whole_values(tables):
+    t = with_extensions(tables)
+    t["retail_sale"]["finance_term_months"] = pd.array([36, None], dtype="Int64")
+    names = {r.check for r in failed(run_all(t))}
+    assert "schema.type.retail_sale" not in names
+
+
+def test_nullable_integer_accepts_whole_float_with_nulls(tables):
+    t = with_extensions(tables)
+    t["retail_sale"]["finance_term_months"] = pd.array([36.0, None], dtype="Float64")
+    names = {r.check for r in failed(run_all(t))}
+    assert "schema.type.retail_sale" not in names
+
+
+def test_nullable_integer_rejects_fractional_values(tables):
+    t = with_extensions(tables)
+    t["retail_sale"]["finance_term_months"] = pd.array([36.5, None], dtype="Float64")
+    names = {r.check for r in failed(run_all(t))}
+    assert "schema.type.retail_sale" in names
