@@ -106,3 +106,24 @@ def test_strict_v2_accepts_complete_extension_fixture(tables):
     results = run_all(with_extensions(tables), strict_v2=True,
                       manifest_schema_version="data-contract-v2")
     assert not [r for r in failed(results) if r.check.startswith("readiness.v2.")]
+
+
+def test_nullable_integer_accepts_null_and_whole_values(tables):
+    t = with_extensions(tables)
+    t["retail_sale"]["finance_term_months"] = pd.array([36, None], dtype="Int64")
+    names = {r.check for r in failed(run_all(t))}
+    assert "schema.type.retail_sale" not in names
+
+
+def test_nullable_integer_accepts_whole_float_with_nulls(tables):
+    t = with_extensions(tables)
+    t["retail_sale"]["finance_term_months"] = pd.array([36.0, None], dtype="Float64")
+    names = {r.check for r in failed(run_all(t))}
+    assert "schema.type.retail_sale" not in names
+
+
+def test_nullable_integer_rejects_fractional_values(tables):
+    t = with_extensions(tables)
+    t["retail_sale"]["finance_term_months"] = pd.array([36.5, None], dtype="Float64")
+    names = {r.check for r in failed(run_all(t))}
+    assert "schema.type.retail_sale" in names

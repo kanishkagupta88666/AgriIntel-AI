@@ -1,10 +1,24 @@
 # Changelog
 Maintained by the integration lead on `main` (see CLAUDE.md, Parallel ownership).
 
+## 2026-12-16 (generator 2.0 independent data gate)
+### Approved
+- Synthetic generator 2.0 candidate is approved for ML development only. No model training, activation or publication occurred.
+
+### Verified
+- Three candidate seeds pass package checksums, strict v2 validation and reconciliation.
+- Seed 42 passes independent temporal integrity and deterministic table comparison.
+- Nullable integer validator accepts legitimate null/whole values and rejects fractional values.
+
 ## 2026-12-16 (data-contract-v2 strict readiness)
 ### Added
 - Strict `--strict-v2` validation requiring all mandatory G-01, G-05, G-06, G-09, G-15 and G-17 tables and capability fields.
 - Private GitHub Release download helper and synthetic-bundle verification tests.
+
+### Integration
+- PR #18 conflict reconciliation push `029d123`.
+- PR #19 strict schema handoff push `e06ee42`.
+- PR #16 and PR #17 remain independently coordinated; no merge approval or dataset activation performed.
 
 ## 2026-12-16 (schema v2 handoff)
 ### Added

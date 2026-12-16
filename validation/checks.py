@@ -73,6 +73,11 @@ def _type_errors(s: pd.Series, kind: str) -> tuple[pd.Series, str]:
     if kind == "int":
         if pd.api.types.is_integer_dtype(s) and not pd.api.types.is_bool_dtype(s):
             return pd.Series(False, index=s.index), ""
+        if pd.api.types.is_float_dtype(s) and not pd.api.types.is_bool_dtype(s):
+            fractional = s.notna() & (s % 1 != 0)
+            if not fractional.any():
+                return pd.Series(False, index=s.index), ""
+            return fractional, "whole-valued integer or null required"
         return nn, "must be an integer dtype"
     if kind == "num":
         if pd.api.types.is_numeric_dtype(s) and not pd.api.types.is_bool_dtype(s):

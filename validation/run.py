@@ -45,7 +45,9 @@ def main(argv=None) -> int:
     t0 = time.perf_counter()
     tables = load_tables(a.data_dir)
     load_s = time.perf_counter() - t0
-    declared_schema = a.schema_version or manifest.get("schema_version")
+    package_manifest_path = a.data_dir.parent / "PACKAGE_MANIFEST.json"
+    package_manifest = json.loads(package_manifest_path.read_text()) if package_manifest_path.exists() else {}
+    declared_schema = a.schema_version or manifest.get("schema_version") or package_manifest.get("schema_version")
     strict_v2 = a.strict_v2 or declared_schema == "data-contract-v2"
     results = run_all(tables,
                       a.history_start or manifest.get("history_start", HISTORY_START),
