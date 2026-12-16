@@ -17,8 +17,9 @@ POINTERS = ("data_build_id", "risk_model_id", "forecast_model_id", "demand_model
 
 
 class QueryCache:
-    def __init__(self, max_entries: int = 512, ttl_seconds: float = 3600.0, clock=time.monotonic):
-        self.max_entries, self.ttl, self.clock = max_entries, ttl_seconds, clock
+    def __init__(self, max_entries: int = 512, ttl_seconds: float = 3600.0, clock=time.monotonic, max_bytes: int = 64 * 1024 * 1024):
+        self.max_entries, self.ttl, self.clock, self.max_bytes = max_entries, ttl_seconds, clock, max_bytes
+        self.bytes = 0
         self._d: OrderedDict = OrderedDict()
         self._lock = threading.Lock()
         self._version = None
@@ -37,6 +38,7 @@ class QueryCache:
             if self._version is not None and self._version != ver:
                 self.invalidations += len(self._d)
                 self._d.clear()
+                self.bytes = 0
             self._version = ver
             hit = self._d.get(key)
             if hit and self.clock() - hit[0] <= self.ttl:
@@ -45,11 +47,16 @@ class QueryCache:
                 self.timings["hit"].append((time.perf_counter() - t0) * 1000)
                 return hit[1].model_copy(deep=True)
         value = fn(scope, *args, root=root, **kwargs)
+        size = len(value.model_dump_json())                  # serialised size: a lower bound on the memory held
         with self._lock:
             self.misses += 1
-            self._d[key] = (self.clock(), value)
-            while len(self._d) > self.max_entries:
-                self._d.popitem(last=False)
+            old = self._d.pop(key, None)
+            self.bytes -= old[2] if old else 0
+            if size <= self.max_bytes:
+                self._d[key] = (self.clock(), value, size)
+                self.bytes += size
+            while self._d and (len(self._d) > self.max_entries or self.bytes > self.max_bytes):
+                self.bytes -= self._d.popitem(last=False)[1][2]
             self.timings["miss"].append((time.perf_counter() - t0) * 1000)
         return value.model_copy(deep=True)
 
@@ -66,7 +73,7 @@ class QueryCache:
 
     def stats(self) -> dict:
         pct = lambda xs: None if not xs else {"n": len(xs), "p50_ms": round(statistics.median(xs), 3), "p95_ms": round(sorted(xs)[int(0.95 * (len(xs) - 1))], 3)}  # noqa: E731
-        return {"entries": len(self._d), "hits": self.hits, "misses": self.misses, "invalidations": self.invalidations,
+        return {"entries": len(self._d), "bytes": self.bytes, "max_bytes": self.max_bytes, "hits": self.hits, "misses": self.misses, "invalidations": self.invalidations,
                 "hit_rate": round(self.hits / max(self.hits + self.misses, 1), 3), "hit_latency": pct(self.timings["hit"]), "miss_latency": pct(self.timings["miss"])}
 
 

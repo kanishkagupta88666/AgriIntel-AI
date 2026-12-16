@@ -77,3 +77,18 @@ def test_unpublished_snapshot_reports_unknown_freshness(dev_models_root, tmp_pat
     p = tmp_path / "gold" / "active.json"
     p.write_text(json.dumps(json.loads(p.read_text()) | {"published_at": None}))
     assert C.compare_dealers(Scope(as_of_date=date(2026, 10, 31)), root=tmp_path).freshness == "unknown"
+
+
+def test_cache_respects_its_memory_limit_and_ttl(dev_models_root):
+    root, _ = dev_models_root
+    s, now = Scope(as_of_date=date(2026, 10, 31)), [0.0]
+    one = len(C.compare_dealers(s, root=root).model_dump_json())
+    cache = QueryCache(max_bytes=int(one * 1.5), ttl_seconds=10, clock=lambda: now[0])
+    cache.call(C.compare_dealers, s, root=root)
+    cache.call(C.get_crm_stage_metrics, s, root=root)
+    cache.call(C.rank_priorities, s, 3, root=root)
+    assert cache.stats()["bytes"] <= cache.max_bytes
+    now[0] = 11.0
+    before = cache.misses
+    cache.call(C.rank_priorities, s, 3, root=root)          # expired
+    assert cache.misses == before + 1

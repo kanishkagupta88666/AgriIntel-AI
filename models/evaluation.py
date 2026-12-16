@@ -64,13 +64,14 @@ def fit_platt(margin, y):
 
 def cluster_bootstrap(df: pd.DataFrame, fn, n: int = 1000, seed: int = 42, cluster: str = "dealer_id") -> dict:
     """95% interval of fn(resample) when whole clusters (dealers) are resampled with replacement."""
-    groups = {k: g for k, g in df.groupby(cluster)}
+    groups = df.groupby(cluster).indices                       # key -> row positions (sorted keys, as groupby iterates)
     keys = np.array(list(groups))
+    pos = list(groups.values())
     rng = np.random.default_rng(seed)
     vals = []
     for _ in range(n):
-        pick = rng.choice(keys, len(keys), replace=True)
-        v = fn(pd.concat([groups[k] for k in pick], ignore_index=True))
+        pick = rng.choice(len(keys), len(keys), replace=True)
+        v = fn(df.iloc[np.concatenate([pos[k] for k in pick])].reset_index(drop=True))
         if not np.isnan(v):
             vals.append(v)
     lo, hi = (np.percentile(vals, [2.5, 97.5]) if vals else (float("nan"),) * 2)

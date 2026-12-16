@@ -51,6 +51,19 @@ def trade_candidates(stock: pd.DataFrame, need: pd.DataFrame, brands: set, unit_
     its shortfall (forecast - stock), only brands it carries. benefit = (p_receiver - p_donor) x margin
     + p_receiver x carrying cost avoided - transport. p = forecast need / units competing for it, capped at 1.
     """
+    out = []
+    for fam, units, slots, w, miles in trade_problems(stock, need, brands, unit_value, assume, rate_per_mile):
+        for i, j in zip(*linear_sum_assignment(w, maximize=True)):
+            if w[i, j] > 0:
+                u = units.iloc[i]
+                out.append([u.unit_id, u.dealer_id, slots[j], fam, int(u.days_in_stock), float(miles[i, j]),
+                            float(miles[i, j] * rate_per_mile[u.dealer_id]), float(w[i, j])])
+    cols = ["unit_id", "from_dealer_id", "to_dealer_id", "product_family", "days_in_stock", "miles_assumed", "transport_usd", "expected_benefit_usd"]
+    return pd.DataFrame(out, columns=cols).sort_values(["expected_benefit_usd", "unit_id"], ascending=[False, True]).reset_index(drop=True)
+
+
+def trade_problems(stock, need, brands, unit_value, assume, rate_per_mile):
+    """One (family, donor units, receiver slots, benefit >= 0, miles) problem per family; a zero benefit means "do not move"."""
     have = stock.groupby(["dealer_id", "product_family"]).size()
     n = need.set_index(["dealer_id", "product_family"]).forecast_units
     short = (n - have.reindex(n.index).fillna(0)).round().clip(lower=0)
@@ -60,8 +73,6 @@ def trade_candidates(stock: pd.DataFrame, need: pd.DataFrame, brands: set, unit_
                     < donors.set_index(["dealer_id", "product_family"]).index.map(surplus.to_dict()).to_numpy()]
     donors = donors.join(unit_value.set_index("unit_id"), on="unit_id").reset_index(drop=True)
     terr = stock.drop_duplicates("dealer_id").set_index("dealer_id").territory_id.to_dict() | need.set_index("dealer_id").territory_id.to_dict()
-    cols = ["unit_id", "from_dealer_id", "to_dealer_id", "product_family", "days_in_stock", "miles_assumed", "transport_usd", "expected_benefit_usd"]
-    out = []
     for fam, units in donors.groupby("product_family"):
         slots = [d for (d, f), k in short[short > 0].items() if f == fam for _ in range(int(k))]
         if not slots:
@@ -78,13 +89,7 @@ def trade_candidates(stock: pd.DataFrame, need: pd.DataFrame, brands: set, unit_
                 p_to = min(n[(to, fam)] / (have.get((to, fam), 0) + 1), 1.0)
                 carry = u.dealer_cost_usd * assume["carrying_rate_annual"] * 0.25
                 benefit[i, j] = (p_to - p_from) * u.margin_usd + p_to * carry - miles[i, j] * rate_per_mile[u.dealer_id]
-        w = np.where(benefit > 0, benefit, 0.0)     # a zero weight means "do not move"
-        for i, j in zip(*linear_sum_assignment(w, maximize=True)):
-            if w[i, j] > 0:
-                u = units.iloc[i]
-                out.append([u.unit_id, u.dealer_id, slots[j], fam, int(u.days_in_stock), float(miles[i, j]),
-                            float(miles[i, j] * rate_per_mile[u.dealer_id]), float(w[i, j])])
-    return pd.DataFrame(out, columns=cols).sort_values(["expected_benefit_usd", "unit_id"], ascending=[False, True]).reset_index(drop=True)
+        yield fam, units, slots, np.where(benefit > 0, benefit, 0.0), miles
 
 
 def check_trades(trades: pd.DataFrame, stock: pd.DataFrame, need: pd.DataFrame, brands: set) -> dict:
