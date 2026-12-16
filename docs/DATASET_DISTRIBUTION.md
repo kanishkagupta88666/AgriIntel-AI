@@ -34,3 +34,18 @@ python scripts/verify_dataset_release.py \
 ```
 
 The script fails closed on missing manifest fields, missing files or checksum mismatch. GitHub Release authorization is an access-control concern; assets are private and synthetic.
+
+## Download through GitHub
+
+```bash
+python scripts/download_dataset_release.py \
+  --repo kanishkagupta88666/AgriIntel-AI \
+  --tag DATASET_TAG \
+  --destination /secure/local/dataset \
+  --pattern "SHA256SUMS" \
+  --pattern "*.json" \
+  --pattern "*.parquet" \
+  --pattern "*.duckdb"
+```
+
+The script requires `gh auth login` or an authorized `GH_TOKEN`. It downloads assets only and runs `verify_dataset_release.py`; it never creates a release or activates a snapshot.

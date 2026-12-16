@@ -130,3 +130,17 @@ Unknown launch dates remain `null`; they are not interpreted as pre-history avai
 - New tables and compatibility columns are optional in the validator.
 - Temporal truncation rejects unclassified tables and truncates extension events by their availability date.
 - A v1 snapshot must not gain support claims for a v2 capability merely by this contract change.
+
+## Strict readiness gate
+
+Legacy validation remains the default. A v2 candidate must declare `schema_version: data-contract-v2` in `manifest.json` and run:
+
+```bash
+.venv/bin/python -m validation.run \
+  --data-dir /path/to/v2/build \
+  --schema-version data-contract-v2 \
+  --strict-v2 \
+  --report /path/to/v2-validation.json
+```
+
+The strict gate fails a candidate if any mandatory v2 table is missing or empty, or if a mandatory capability field is absent or unpopulated. Missing the manifest declaration is itself a failure.
