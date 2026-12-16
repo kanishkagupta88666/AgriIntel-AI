@@ -157,6 +157,8 @@ These are target capabilities. Core end-to-end workflows take precedence over br
 
 ## 5. Application workspaces and visualization
 
+**Product Engineering checkpoint.** The [handover](docs/handover/PRODUCT_ENGINEERING_HANDOVER.md) maps P-01 through P-11 to code, evaluations, owner decisions and dependencies. The reviewed design branch passed 150 tests with two published-data checks skipped. Browser captures use isolated test records. Live investigation through measured outcome remains open.
+
 One application, three workspaces, one shared commercial data and metrics layer.
 
 | Workspace | Primary question | Experience |
@@ -898,7 +900,7 @@ GitHub Actions is the proposed CI/CD mechanism. Pin tested direct and transitive
 
 ### 24.1 Repository structure
 
-**Actual today**, on `main` and in every worktree:
+**Shared baseline and Product Engineering branch paths.** Product paths below describe the design branch. See the handover for exact revisions.
 
 ```text
 AgriIntel-AI/
@@ -913,6 +915,12 @@ AgriIntel-AI/
   pipelines/gold/         publish a validated build as an immutable DuckDB snapshot -> $AGRIINTEL_DATA_ROOT/gold/ (ignored)
   database/               data-root and active-pointer helpers (paths.py)
   services/               metrics.py: sales, dealer performance, inventory health (C4)
+  app.py  ui/  .streamlit/   product routing, analytical views, design system and browser theme
+  services/ops_store.py      transactional simulation and audit history
+  automation/                local monitoring, briefing and opt-in delivery
+  tests/ui/  tests/e2e/      product regression and browser evidence
+  docs/handover/             workstream evidence, dependencies and restart guidance
+  docs/screenshots/          historical and fixture browser captures
   validation/             independent validator and leakage checks; only the integration lead edits it
   scripts/                gemini_smoke.py: one live API check
   data/manifests/         public source URLs, dates, licences, checksums
