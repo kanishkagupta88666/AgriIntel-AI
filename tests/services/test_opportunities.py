@@ -48,3 +48,14 @@ def test_scenario_is_labelled_as_assumption(root):
 def test_no_bundle_fails_closed(dev_models_root):
     with pytest.raises(ModelUnavailable):
         O.find_trade_candidates(AS_OF, root=dev_models_root[0])
+
+
+def test_scenario_rejects_invalid_values_before_estimation(root):
+    for name, bound in (("price_change_pct", 15), ("rate_change_points", 3)):
+        for value in (float("nan"), float("inf"), -float("inf"), None, "2", True, 1j, [], bound + .01, -bound - .01):
+            with pytest.raises(ValueError, match=name):
+                O.simulate_scenario(AS_OF, root=root, **{name: value})
+    for price, rate in ((-15, -3), (15, 3), (0, 0), (1.25, -.5)):
+        result = O.simulate_scenario(AS_OF, price, rate, root=root)
+        assert result.rows[0]["scenario_units"] == round(2 * (1 - price / 100), 2)
+        assert result.evidence[0].source_kind == "assumption"

@@ -51,3 +51,35 @@ def test_compare_dealers_matches_the_dealer_month_mart(built):
 def test_marts_are_versioned_and_not_rebuilt_in_place(built):
     root, out, _, _ = built
     assert marts.build(root) == out and json.loads((out / "manifest.json").read_text())["mart_id"] == out.name
+
+
+def test_mart_reuse_checks_files_and_dependencies(built, tmp_path, monkeypatch):
+    import shutil
+
+    root, original, *_ = built
+    folder = shutil.copytree(original, tmp_path / original.name)
+    active = json.loads((root / "gold/active.json").read_text())
+    ids = json.loads((folder / "manifest.json").read_text())["model_ids"]
+    trusted = marts._local[original.absolute()]
+    with pytest.raises(ValueError, match="trusted"):
+        marts._reuse(folder, active, ids)
+    monkeypatch.setitem(marts._local, folder.absolute(), trusted)
+    assert marts._reuse(folder, active, ids) == folder
+    for key in ("risk_model_id", "applicability_id", "policy_sha256"):
+        with pytest.raises(ValueError, match="incompatible"):
+            marts._reuse(folder, active, ids | {key: "changed"})
+    for key in ("data_build_id", "as_of_date"):
+        with pytest.raises(ValueError, match="incompatible"):
+            marts._reuse(folder, active | {key: "other"}, ids)
+    for name in ("manifest.json", "marts.duckdb"):
+        file = folder / name
+        file.unlink()
+        with pytest.raises(ValueError, match="missing"):
+            marts._reuse(folder, active, ids)
+        file.write_bytes(b"{}")
+        with pytest.raises(ValueError, match="checksum"):
+            marts._reuse(folder, active, ids)
+        shutil.copyfile(original / name, file)
+    monkeypatch.setitem(marts._local, folder.absolute(), (*trusted[:2], "different schema"))
+    with pytest.raises(ValueError, match="schema"):
+        marts._reuse(folder, active, ids)

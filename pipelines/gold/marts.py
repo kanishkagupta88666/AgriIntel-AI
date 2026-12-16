@@ -14,6 +14,7 @@ from pathlib import Path
 import duckdb
 
 from database import paths
+from pipelines.gold.package_candidate import sha
 from services.integrity import verify
 
 # every mart is history up to the build's as_of date; forecasts and scores are only in the two model marts
@@ -55,6 +56,52 @@ SQL = {
 }
 
 
+# From the independently checked s42-v2-a3ef88e10f7e inventory. Never trust
+# checksums supplied by the directory whose contents we are about to reuse.
+_SEALED = {
+    "marts-3a0ed2a85d-3dbd6594": (
+        "3ece5b7590e40ebc1625009294773ad81ab03118fc4b79eaa5f84ecb599420bf",
+        "a3973e053ba357b57840b3c0f8d5c9d46b7551b02141890d4c2179123186f2ff",
+        "9c50179bbff2c70676b166a3efac3abc0af96aa17d591047d28e29ba894347fb",
+    )
+}
+# Scratch builds have no release authority. Only their creator can vouch for them.
+_local: dict[Path, tuple[str, str, str]] = {}
+
+
+def _schema(con):
+    columns = con.execute("""SELECT table_name, column_name, data_type FROM information_schema.columns
+                             WHERE table_schema='main' ORDER BY table_name, ordinal_position""").fetchall()
+    return hashlib.sha256(json.dumps(columns).encode()).hexdigest()
+
+
+def _reuse(folder, active, ids):
+    expected = _local.get(folder.absolute(), _SEALED.get(folder.name))
+    if not expected:
+        raise ValueError(f"No trusted checksums for {folder.name}. Build in a fresh isolated root.")
+    manifest, database = folder / "manifest.json", folder / "marts.duckdb"
+    try:
+        if folder.is_symlink() or set(folder.iterdir()) != {manifest, database}:
+            raise ValueError("missing or unexpected mart files")
+        for file, digest in zip((manifest, database), expected[:2]):
+            if file.is_symlink() or not file.is_file() or sha(file) != digest:
+                raise ValueError(f"mart checksum mismatch for {file.name}")
+        meta = json.loads(manifest.read_text())
+        identity = {"mart_id": folder.name, "data_build_id": active["data_build_id"], "model_ids": ids,
+                    "as_of": active["as_of_date"], "source_kind": "synthetic", "bytes": database.stat().st_size}
+        if any(meta.get(k) != v for k, v in identity.items()):
+            raise ValueError("incompatible mart manifest")
+        with duckdb.connect(str(database), read_only=True) as con:
+            tables = {n for n, in con.execute("SHOW TABLES").fetchall()}
+            if _schema(con) != expected[2] or tables != set(meta["rows"]):
+                raise ValueError("incompatible mart schema")
+            if any(con.table(n).aggregate("count(*)").fetchall()[0][0] != count for n, count in meta["rows"].items()):
+                raise ValueError("mart row count mismatch")
+    except (OSError, duckdb.Error, KeyError) as exc:
+        raise ValueError(f"Cannot verify mart {folder.name}") from exc
+    return folder
+
+
 def build(root: Path, customer_features=True) -> Path:
     active = paths.read_active(root)
     verify(active, root)
@@ -62,8 +109,12 @@ def build(root: Path, customer_features=True) -> Path:
     ids = {k: active.get(k) for k in ("risk_model_id", "forecast_model_id", "demand_model_id", "opportunity_bundle_id", "applicability_id", "policy_sha256")}
     mid = "marts-" + active["data_build_id"].rsplit("-", 1)[-1] + "-" + hashlib.sha256(json.dumps([SQL, ids, customer_features, "policy-adjusted-v1"], sort_keys=True).encode()).hexdigest()[:8]
     final = root / "marts" / mid
-    if final.exists():
-        return final
+    with duckdb.connect(str(db), read_only=True) as warehouse:
+        info = warehouse.execute("SELECT data_build_id, as_of_date FROM build_info").fetchall()
+    if len(info) != 1 or info[0][0] != active["data_build_id"] or str(info[0][1]) != active.get("as_of_date"):
+        raise ValueError("mart warehouse identity or origin mismatch")
+    if final.exists() or final.is_symlink():
+        return _reuse(final, active, ids)
     tmp = root / "marts" / f".staging-{mid}-{os.getpid()}"
     tmp.mkdir(parents=True)
     try:
@@ -108,7 +159,11 @@ def build(root: Path, customer_features=True) -> Path:
         con.close()
         (tmp / "manifest.json").write_text(json.dumps({"mart_id": mid, "data_build_id": active["data_build_id"], "as_of": str(a), "model_ids": ids,
                                                        "source_kind": "synthetic", "rows": counts, "bytes": (tmp / "marts.duckdb").stat().st_size}, indent=2))
+        with duckdb.connect(str(tmp / "marts.duckdb"), read_only=True) as built:
+            schema = _schema(built)
+        seal = (sha(tmp / "manifest.json"), sha(tmp / "marts.duckdb"), schema)
         os.replace(tmp, final)
+        _local[final.absolute()] = seal
     except BaseException:
         shutil.rmtree(tmp, ignore_errors=True)
         raise

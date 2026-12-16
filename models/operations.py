@@ -2,6 +2,9 @@
 
 Nothing here is learned. Parameters that are not observed in the data are ASSUMPTIONS from config/models.json.
 """
+from math import isfinite
+from numbers import Real
+
 import numpy as np
 import pandas as pd
 from scipy.optimize import linear_sum_assignment
@@ -124,8 +127,12 @@ def scenario(base: pd.DataFrame, price_change_pct: float, rate_change_points: fl
 
     base: product_family, forecast_units, price_usd, cost_usd, finance_share, rate_pct, term_months, down_usd.
     """
-    if abs(price_change_pct) > assume["max_price_change_pct"] or abs(rate_change_points) > assume["max_rate_change_points"]:
-        raise ValueError(f"outside the supported range: price +/-{assume['max_price_change_pct']}%, rate +/-{assume['max_rate_change_points']} points")
+    inputs = {"price_change_pct": price_change_pct, "rate_change_points": rate_change_points}
+    for name, value in inputs.items():
+        limit = assume["max_" + name]
+        if isinstance(value, bool) or not isinstance(value, Real) or not -limit <= value <= limit or not isfinite(value):
+            raise ValueError(f"{name} must be a finite number in [{-limit}, {limit}]")
+    price_change_pct, rate_change_points = float(price_change_pct), float(rate_change_points)
     r = base.copy()
     price = r.price_usd * (1 + price_change_pct / 100)
     units = r.forecast_units * max(1 + assume["price_elasticity"] * price_change_pct / 100, 0)
