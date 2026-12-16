@@ -178,3 +178,11 @@ Configuration only. **P0.1 is not started, and no application feature is complet
 - No bulk dataset, generated 1a.4 artifact or snapshot was uploaded or activated.
 - Targeted contract suite: 82 passed.
 
+## 2026-12-16 — Final schema reconciliation and strict readiness (integration lead)
+- PR #19: reviewed against `main`, mergeable; exact Claude handoff posted. Commit `e06ee42` adds strict v2 readiness and private-release download verification.
+- PR #18: conflict reconciliation pushed at `029d123`; `CHANGELOG.md` and `PROGRESS.md` preserve both sides. Reconciled checkout: 236 passed, 4 skipped.
+- PR #16 and PR #17: coordinated independently; PR #16 remains the functional product checkpoint and PR #17 remains the separate visual redesign.
+- Strict v2/release tests: 36 passed; full suite: 254 passed, 4 skipped; 140 dependencies compatible.
+- PR #19 and PR #18 require authorized external merge approval. No merge was performed by this session.
+- Claude 1a.5 commit `186cbe9` is delivered on the data branch, but its readiness report remains explicitly 1a.4/not approved and no final candidate bundle was verified by the independent gate. Publication stays blocked.
+

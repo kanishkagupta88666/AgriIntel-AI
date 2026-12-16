@@ -6,6 +6,11 @@ Maintained by the integration lead on `main` (see CLAUDE.md, Parallel ownership)
 - Strict `--strict-v2` validation requiring all mandatory G-01, G-05, G-06, G-09, G-15 and G-17 tables and capability fields.
 - Private GitHub Release download helper and synthetic-bundle verification tests.
 
+### Integration
+- PR #18 conflict reconciliation push `029d123`.
+- PR #19 strict schema handoff push `e06ee42`.
+- PR #16 and PR #17 remain independently coordinated; no merge approval or dataset activation performed.
+
 ## 2026-12-16 (schema v2 handoff)
 ### Added
 - Optional, backward-compatible schema contracts for CRM activity, close-estimate revisions, quoted/purchased product separation, financing offers and executed terms, synthetic costs, allocation windows and dealer fulfillment, and product launch dates.
