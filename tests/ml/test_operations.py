@@ -62,3 +62,14 @@ def test_customer_rows_do_not_change_when_the_future_is_removed(dev_models_root,
     tables = data.load_tables(dev_models_root[0])[0]
     r = check_truncation_invariance(fn, tables, ["2023-12-31", "2025-06-30"], keys)
     assert r.status == "pass", r
+
+
+def test_winback_features_do_not_change_when_the_future_is_removed(dev_models_root):
+    from models.study.tasks import winback_panel
+    tables = data.load_tables(dev_models_root[0])[0]
+    a = "2025-06-30"
+    def at(t, as_of):
+        p = winback_panel(t, "2026-10-31")
+        return p[p.as_of == pd.Timestamp(as_of)].drop(columns=["y", "split"]).reset_index(drop=True)
+    r = check_truncation_invariance(at, tables, [a], ["customer_id"])
+    assert r.status == "pass", r

@@ -92,3 +92,9 @@ def test_cache_respects_its_memory_limit_and_ttl(dev_models_root):
     before = cache.misses
     cache.call(C.rank_priorities, s, 3, root=root)          # expired
     assert cache.misses == before + 1
+
+
+def test_explanations_name_only_explainable_rankers():
+    from services import opportunities as O
+    with pytest.raises(ScopeError):
+        O.explain_score(Scope(as_of_date="2026-10-31"), "churn", "x")

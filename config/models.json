@@ -34,5 +34,13 @@
       "max_price_change_pct": 15,
       "max_rate_change_points": 3
     }
+  },
+  "serving": {
+    "_comment": "Where the served method differs from the study champion, with the validation evidence for it.",
+    "ptx": {
+      "use": "rule: popularity x prior upgrades",
+      "eligibility_only": true,
+      "why": "validation precision@100 of the best model is 0.03: no usable propensity"
+    }
   }
 }

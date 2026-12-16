@@ -10,19 +10,46 @@ import joblib
 import numpy as np
 import pandas as pd
 
+from sklearn.metrics import average_precision_score
+
 from models import candidate_run, candidates, demand, opportunities as O, operations as ops
+from models.study import metrics as M
+from models.study.tasks import spec
 from models.candidates import CONFIG
 from models.opportunity_run import operating_frames
 
 
-def frozen(task: str, saved: dict) -> dict:
-    """Rebuild the scoring functions from the saved objects (no fitting)."""
-    (lpre, lr), (xpre, bst), ref = saved["logistic"], saved["xgboost"], saved["stage_rate"]
-    systems = {"rule": lambda d: np.asarray(O.TASKS[task]["baseline"](d, ref), float),
-               "logistic": lambda d: lr.decision_function(lpre.transform(d)),
-               "xgboost": lambda d: bst.predict(xpre.transform(d), output_margin=True)}
-    a, b = saved["platt"]
-    return {"systems": systems, "score": systems[saved["chosen"]], "calibrate": lambda m: 1 / (1 + np.exp(-(a * m + b)))}
+def frozen(task: str, saved: dict, t: dict, a) -> tuple[dict, pd.DataFrame]:
+    """The served champion's scoring function on another seed's panel; nothing is fitted there (rules use that panel's own inputs)."""
+    s = spec(task)
+    p = s["panel"](t, a)
+    tr, te = p[(p.split == "train") & p.y.notna()], p[(p.split == "test") & p.y.notna()].reset_index(drop=True)
+    model = saved["model"]
+    score = model.score(te) if model else np.asarray(s["rules"][saved["champion"]](te, tr), float)
+    rule_name = "rule: cycle-adjusted (least overdue first)" if task == "winback" else next(iter(s["rules"]))
+    out = {"champion": saved["champion"], "prevalence": float(te.y.mean())}
+    for label, sc in (("champion", score), ("rule", np.asarray(s["rules"][rule_name](te, tr), float))):
+        k = str(s["k"])
+        rank = M.ranking(pd.DataFrame({"as_of": te.as_of, "y": te.y, "s": sc}), [s["k"]])[k]
+        out |= {f"pr_auc_{label}": float(average_precision_score(te.y, sc)), f"precision_at_k_{label}": rank["precision"], f"lift_at_k_{label}": rank["lift"]}
+    return out, te
+
+
+def segments(task: str, te: pd.DataFrame, saved: dict, t: dict, a) -> list:
+    """Served method by farm size and fleet size (test rows, previously inspected)."""
+    s, out = spec(task), []
+    model = saved["model"]
+    score = model.score(te) if model else np.asarray(s["rules"][saved["champion"]](te, None), float)
+    bands = {"farm_size": pd.qcut(te.acres.rank(method="first"), 3, labels=["small farm", "mid farm", "large farm"]),
+             "fleet_size": pd.cut(te.units_owned, [-1, 2, 6, 1e9], labels=["0-2 units", "3-6 units", "7+ units"])}
+    for name, b in bands.items():
+        for v, i in te.groupby(b, observed=True).indices.items():
+            y = te.y.to_numpy()[i]
+            row = {"segment": name, "value": str(v), "n": int(len(i)), "positives": int(y.sum()), "prevalence": float(y.mean())}
+            if 0 < y.sum() < len(y):
+                row |= M.scores_only(y, score[i])
+            out.append(row)
+    return out
 
 
 def eligibility(t: dict, a) -> dict:
@@ -52,14 +79,11 @@ def main():
         t, i = candidates.load(r["build_id"])
         res = {"build_id": r["build_id"]}
         if r["seed"] != CONFIG["primary"]["seed"]:
-            for task in O.TASKS:
-                p = O.panel(task, t, i["as_of_date"])
-                f = frozen(task, saved[task])
-                e = O.evaluate(task, f, p[(p.split == "test") & p.y.notna()])
-                chosen = saved[task]["chosen"]
-                res[task] = {"prevalence": e["prevalence"], "chosen": chosen, "brier": e["brier"], **{f"{k}_{n}": e["systems"][n][k]
-                             for n in dict.fromkeys([chosen, "rule"]) for k in ("pr_auc", "precision_at_k", "lift_at_k")}}
-            res["winback"] = O.evaluate_winback(t, i["as_of_date"])
+            for task in [*O.TASKS, "winback"]:
+                res[task], _ = frozen(task, saved[task], t, i["as_of_date"])
+        else:
+            subgroups = {task: segments(task, frozen(task, saved[task], t, i["as_of_date"])[1], saved[task], t, i["as_of_date"]) for task in ("aftermarket", "replacement", "ptx", "winback")}
+            (candidate_run.REPORTS / "subgroups.json").write_text(json.dumps(subgroups, indent=2))
         dp = demand.panel(t, i["as_of_date"])
         dp = dp[dp.split == "inference"]
         preds = dp.assign(forecast_units=demand.predict(dm, dp))

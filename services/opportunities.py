@@ -15,6 +15,7 @@ from services.metrics import ModelUnavailable, ScopeError, _check_scope, _open, 
 from services.predictions import _none, _read
 
 KINDS = ("replacement", "aftermarket", "ptx", "conversion")
+EXPLAINABLE = (*KINDS, "winback")
 UNITS = {"probability": "probability", "transport_usd": "USD", "expected_benefit_usd": "USD", "value_usd": "USD", "expected_value_usd": "USD",
          "quoted_value_usd": "USD", "value_36m_usd": "USD", "forecast_units": "units", "miles_assumed": "miles"}
 
@@ -89,9 +90,33 @@ def list_scores(scope: Scope, kind: str, limit: int = 20, *, root: Path | None =
             "conversion": ["opportunity_id", "dealer_id", "product_family", "stage", "quoted_value_usd", "probability"]}[kind]
     w = {"replacement": "probability of buying the same family within 6 months",
          "aftermarket": "probability of a parts purchase within 3 months",
-         "ptx": "compatible, not-yet-bought pairs only (unknown compatibility abstains); purchase signal is very weak",
+         "ptx": "ELIGIBLE opportunities only (compatible, not yet bought; unknown compatibility abstains); no purchase probability is supported",
          "conversion": "probability of winning within 3 months"}[kind]
-    return _serve(scope, root, f"scores_{kind}", cols, limit, "probability", "prediction", [w], sort=["score", cols[0]])
+    cls = "synthetic_policy" if kind in ("ptx", "replacement") else "prediction"      # served by a documented rule, not a model
+    return _serve(scope, root, f"scores_{kind}", cols, limit, "probability", cls, [w], sort=["score", cols[0]])
+
+
+def explain_score(scope: Scope, kind: str, record_key: str, *, root: Path | None = None) -> ToolResult:
+    """Why one ranked record scored as it did. `record_key` is the id columns joined by '|' (e.g. customer_id|product_family)."""
+    if kind not in EXPLAINABLE:
+        raise ScopeError(f"kind must be one of {EXPLAINABLE}")
+    mdir, card = _bundle(scope, root)
+    d = _read(str(mdir / f"explanations_{kind}.parquet"))
+    hit = d[d.record_key == record_key].sort_values("rank")
+    if hit.empty:
+        raise ScopeError(f"no stored explanation for {record_key!r}: explanations exist for the top-ranked records only")
+    rule = hit.contribution.isna().all()
+    cols = [Column(name="rank", type="integer"), Column(name="feature", type="string"), Column(name="value", type="string"),
+            Column(name="contribution", type="number"), Column(name="scale", type="string")]
+    rows = [{k: _none(v) for k, v in r.items()} for r in hit[[c.name for c in cols]].to_dict("records")]
+    ev = [EvidenceRecord(evidence_class="synthetic_policy" if rule else "attribution", metric=f"contribution:{r['feature']}",
+                         value=r["value"] if rule else r["contribution"], unit=None, scope=scope, source_kind="synthetic",
+                         data_build_id=card["data_build_id"], model_id=card["model_id"]) for r in rows[:5]]
+    warn = ["ranked by a transparent rule; these are its inputs"] if rule else ["contributions describe the model on synthetic data; they are not causes",
+                                                                                 "they add up on the model's own scale, before probability calibration"]
+    with _open(root) as s:
+        _check_scope(s, scope)
+        return _result(s, root, cols, rows, ev, warn)
 
 
 def list_growth_opportunities(scope: Scope, limit: int = 20, *, root: Path | None = None) -> ToolResult:
@@ -102,9 +127,9 @@ def list_growth_opportunities(scope: Scope, limit: int = 20, *, root: Path | Non
 
 
 def list_inactive_customers(scope: Scope, limit: int = 20, *, root: Path | None = None) -> ToolResult:
-    return _serve(scope, root, "winback", ["customer_id", "dealer_id", "months_inactive", "inactivity_ratio", "value_36m_usd", "score"], limit,
-                  "score", "synthetic_policy", ["rule: quiet 12+ months and 1.5x the customer's usual gap; the score orders by value and silence, "
-                                                "not by likelihood of return"], sort=["score", "customer_id"])
+    return _serve(scope, root, "winback", ["customer_id", "dealer_id", "months_inactive", "inactivity_ratio", "value_36m_usd", "probability"], limit,
+                  "probability", "prediction", ["eligible: quiet 12+ months and 1.5x the usual gap; probability of any transaction within 6 months",
+                                                "this is likelihood of return, not the effect of contacting them"], sort=["probability", "customer_id"])
 
 
 def list_anomalies(scope: Scope, limit: int = 50, *, root: Path | None = None) -> ToolResult:

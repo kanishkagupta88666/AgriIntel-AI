@@ -130,92 +130,94 @@
     "dealer_features": {
       "status": "pass",
       "detail": "CheckResult(check='leakage.truncation_invariance', status='pass', n_violations=0, message='', sample=[])",
-      "seconds": 2.4
+      "seconds": 4.0
     },
     "demand_features": {
       "status": "pass",
       "detail": "CheckResult(check='leakage.truncation_invariance', status='pass', n_violations=0, message='', sample=[])",
-      "seconds": 1.6
+      "seconds": 2.7
     }
   },
   "latency": {
     "get_sales_metrics": {
-      "cold_p50_ms": 17.31,
-      "cold_p95_ms": 19.24,
-      "warm_p50_ms": 0.3,
-      "warm_p95_ms": 0.32
+      "cold_p50_ms": 31.03,
+      "cold_p95_ms": 33.59,
+      "warm_p50_ms": 0.51,
+      "warm_p95_ms": 0.54
     },
     "get_dealer_performance": {
-      "cold_p50_ms": 15.06,
-      "cold_p95_ms": 15.47,
-      "warm_p50_ms": 2.62,
-      "warm_p95_ms": 2.66
+      "cold_p50_ms": 26.75,
+      "cold_p95_ms": 29.96,
+      "warm_p50_ms": 5.24,
+      "warm_p95_ms": 5.63
     },
     "get_inventory_health": {
-      "cold_p50_ms": 12.13,
-      "cold_p95_ms": 13.41,
-      "warm_p50_ms": 1.7,
-      "warm_p95_ms": 1.72
+      "cold_p50_ms": 21.42,
+      "cold_p95_ms": 24.59,
+      "warm_p50_ms": 4.16,
+      "warm_p95_ms": 5.16
     },
     "predict_dealer_risk": {
-      "cold_p50_ms": 13.48,
-      "cold_p95_ms": 14.18,
-      "warm_p50_ms": 3.72,
-      "warm_p95_ms": 3.81
+      "cold_p50_ms": 27.7,
+      "cold_p95_ms": 32.18,
+      "warm_p50_ms": 6.55,
+      "warm_p95_ms": 7.84
     },
     "rank_risks": {
-      "cold_p50_ms": 9.37,
-      "cold_p95_ms": 9.95,
-      "warm_p50_ms": 0.37,
-      "warm_p95_ms": 0.38
+      "cold_p50_ms": 17.16,
+      "cold_p95_ms": 17.62,
+      "warm_p50_ms": 0.63,
+      "warm_p95_ms": 0.7
     },
     "rank_priorities": {
-      "cold_p50_ms": 12.27,
-      "cold_p95_ms": 13.02,
-      "warm_p50_ms": 0.08,
-      "warm_p95_ms": 0.09
+      "cold_p50_ms": 22.2,
+      "cold_p95_ms": 23.29,
+      "warm_p50_ms": 0.13,
+      "warm_p95_ms": 0.15
     },
     "forecast_demand": {
-      "cold_p50_ms": 9.65,
-      "cold_p95_ms": 10.53,
-      "warm_p50_ms": 1.36,
-      "warm_p95_ms": 1.4
+      "cold_p50_ms": 16.16,
+      "cold_p95_ms": 17.93,
+      "warm_p50_ms": 2.35,
+      "warm_p95_ms": 2.5
     },
     "compare_dealers": {
-      "cold_p50_ms": 11.53,
-      "cold_p95_ms": 12.21,
-      "warm_p50_ms": 1.32,
-      "warm_p95_ms": 1.35
+      "cold_p50_ms": 19.92,
+      "cold_p95_ms": 21.6,
+      "warm_p50_ms": 2.63,
+      "warm_p95_ms": 3.55
     },
     "get_crm_stage_metrics": {
-      "cold_p50_ms": 20.2,
-      "cold_p95_ms": 21.96,
-      "warm_p50_ms": 0.09,
-      "warm_p95_ms": 0.1
+      "cold_p50_ms": 42.36,
+      "cold_p95_ms": 45.91,
+      "warm_p50_ms": 0.21,
+      "warm_p95_ms": 0.27
     },
-    "explain_prediction_first_ms": 6.77,
+    "explain_prediction_first_ms": 9.57,
     "cache": {
       "entries": 9,
+      "bytes": 919906,
+      "max_bytes": 67108864,
       "hits": 900,
       "misses": 9,
       "invalidations": 0,
       "hit_rate": 0.99,
       "hit_latency": {
         "n": 900,
-        "p50_ms": 0.025,
-        "p95_ms": 0.032
+        "p50_ms": 0.053,
+        "p95_ms": 0.198
       },
       "miss_latency": {
         "n": 9,
-        "p50_ms": 12.368,
-        "p95_ms": 17.003
+        "p50_ms": 24.396,
+        "p95_ms": 31.143
       }
     },
     "note": "cold = uncached service call in a warm process (OS file cache warm); warm = QueryCache hit"
   },
   "inference": {
     "risk_batch_rows": 120,
-    "risk_batch_ms": 1.452,
-    "peak_rss_mb": 1411.6
+    "risk_batch_ms": 3.066,
+    "peak_rss_mb": 1178.7
   }
 }

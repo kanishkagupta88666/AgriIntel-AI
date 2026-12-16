@@ -13,8 +13,10 @@ import xgboost as xgb
 
 from models import candidate_run, data, demand, opportunities as O, operations as ops, revenue, train
 from models.candidates import CONFIG
+from models.study.classify import calibrators, raw_name, shap_values, study_dir
+from models.study.tasks import spec
 
-KEY = {"replacement": ["customer_id", "product_family"], "aftermarket": ["customer_id"], "ptx": ["customer_id", "unit_id", "upgrade_product_id"],
+KEY = {"winback": ["customer_id"], "replacement": ["customer_id", "product_family"], "aftermarket": ["customer_id"], "ptx": ["customer_id", "unit_id", "upgrade_product_id"],
        "conversion": ["opportunity_id", "customer_id", "dealer_id", "product_family", "stage", "quoted_value_usd"]}
 ASSUME = CONFIG["assumptions"]
 
@@ -85,6 +87,63 @@ def territory_mart(t: dict, a: pd.Timestamp, frames: dict) -> pd.DataFrame:
     return m.reset_index()
 
 
+EXPLAIN_TOP = 500
+
+
+def record_key(task: str, row) -> str:
+    return "|".join(str(row[c]) for c in O_KEYS[task])
+
+
+O_KEYS = {"replacement": ["customer_id", "product_family"], "aftermarket": ["customer_id"], "ptx": ["unit_id", "upgrade_product_id"], "conversion": ["opportunity_id"], "winback": ["customer_id"]}
+
+
+def champion(task: str, t: dict, a) -> dict:
+    """The model the comparison study selected on validation (python -m models.study.classify), with its calibrator."""
+    d = study_dir()
+    saved = joblib.load(d / f"{task}_models.joblib")
+    result = json.loads((d / f"{task}.json").read_text())
+    serving = CONFIG["serving"].get(task, {})
+    s, name = spec(task), serving.get("use", saved["champion"])
+    p = s["panel"](t, a)
+    sp = {k: p[(p.split == k) & p.y.notna()] for k in ("train", "validation")}
+    model = saved["models"].get(name)
+    score = model.score if model else (lambda df: np.asarray(s["rules"][name](df, sp["train"]), float))
+    how = saved["calibration"].get(name, "platt")
+    cal = calibrators(score(sp["validation"]), sp["validation"].y.astype(int).to_numpy())[how]
+    return {"champion": name, "study_champion": saved["champion"], "eligibility_only": serving.get("eligibility_only", False), "serving_reason": serving.get("why"), "challenger": saved["challenger"], "calibration": how, "validation_pr_auc": result["results"][name]["validation_pr_auc"],
+            "test": result["results"][name]["test"], "model": model, "score": score, "calibrate": cal, "panel": p, "train": sp["train"],
+            "background": sp["validation"].head(500), "spec": s}
+
+
+def explain_top(task: str, champ: dict, now: pd.DataFrame) -> pd.DataFrame:
+    """Contributions for the rows a user will see (top 500 by score). A rule is explained by its own inputs."""
+    top = now.sort_values("score", ascending=False, kind="stable").head(EXPLAIN_TOP).reset_index(drop=True)
+    keys = [record_key(task, r) for r in top.to_dict("records")]
+    model, out = champ["model"], []
+    if model is None:
+        inputs = RULE_INPUTS[champ["champion"]]
+        for k, r in zip(keys, top.to_dict("records")):
+            out += [{"record_key": k, "rank": i, "feature": c, "value": str(r.get(c)), "contribution": None, "scale": "rule input"} for i, c in enumerate(inputs, 1)]
+        return pd.DataFrame(out)
+    X = model.pre.transform(top).astype(np.float32)
+    v, base, margin = shap_values(model, X, model.pre.transform(champ["background"]).astype(np.float32))
+    names = np.array([raw_name(n, model.categorical) for n in model.pre.get_feature_names_out()])
+    g = pd.DataFrame(v).T.groupby(names, sort=False).sum().T
+    scale = "probability" if model.family in ("tree", "random_forest") else "log-odds"
+    for i, k in enumerate(keys):
+        row = g.iloc[i]
+        lead = row.abs().sort_values(ascending=False).index[:5]
+        out += [{"record_key": k, "rank": j, "feature": c, "value": str(top[c].iloc[i]), "contribution": float(row[c]), "scale": scale} for j, c in enumerate(lead, 1)]
+        out += [{"record_key": k, "rank": 6, "feature": "(all other features)", "value": None, "contribution": float(row.drop(lead).sum()), "scale": scale},
+                {"record_key": k, "rank": 7, "feature": "(base value)", "value": None, "contribution": base, "scale": scale}]
+    return pd.DataFrame(out)
+
+
+RULE_INPUTS = {"rule: age and hours": ["oldest_age", "max_hours", "family_open_quotes"], "rule: trailing parts spend": ["parts_net_12m"],
+               "rule: popularity x prior upgrades": ["upgrade_popularity", "upgrades_bought"], "rule: acreage (compatibility + farm size)": ["acres"],
+               "rule: compatibility only (random order)": [], "rule: stage win rate": ["stage", "age_days"]}
+
+
 def growth_list(scores: dict, gates: dict, values: dict) -> pd.DataFrame:
     """Qualified growth opportunities ranked by probability x value; separate from dealer risk. One row per customer and type."""
     out = []
@@ -108,32 +167,28 @@ def main():
     a = info["as_of_date"]
     home = t["customer"].set_index("customer_id").home_dealer_id
     models, report, scores, gates, frames_out = {}, {}, {}, {}, {}
-    for task in O.TASKS:
-        p = O.panel(task, t, a)
-        f = O.fit(task, p)
-        test = p[(p.split == "test") & p.y.notna()]
-        report[task] = {"chosen": f["chosen"], "validation_pr_auc": f["validation_pr_auc"], "train_seconds": f["train_seconds"],
-                        "splits": {s: {"rows": int((p.split == s).sum()), "positives": float(p[(p.split == s)].y.sum())} for s in ("train", "validation", "test")},
-                        "test": O.evaluate(task, f, test)}
-        if task == "ptx":
-            report[task]["train_negative_sample"] = O.NEGATIVE_SAMPLE
+    explanations = {}
+    for task in [*O.TASKS, "winback"]:
+        champ = champion(task, t, a)
+        p, score, cal = champ["panel"], champ["score"], champ["calibrate"]
+        report[task] = {k: champ[k] for k in ("champion", "study_champion", "eligibility_only", "serving_reason", "challenger", "calibration", "validation_pr_auc", "test")}
         now = p[p.split == "inference"].reset_index(drop=True)
         t1 = time.perf_counter()
-        now["probability"] = f["calibrate"](f["score"](now))
+        scored = score(now)
+        now["rule_score"] = now["score"] if "score" in now else np.nan
+        now["score"] = scored
+        now["probability"] = np.nan if champ["eligibility_only"] else cal(scored)
         report[task]["inference"] = {"rows": int(len(now)), "ms": round((time.perf_counter() - t1) * 1000, 1)}
-        now["score"] = f["score"](now)
         if "dealer_id" not in now:
             now["dealer_id"] = now.customer_id.map(home)
         keep = list(dict.fromkeys(KEY[task] + ["dealer_id", "probability", "score"] + (["family_open_quotes"] if task == "replacement" else [])
-                                  + (["parts_net_12m"] if task == "aftermarket" else [])))
+                                  + (["parts_net_12m"] if task == "aftermarket" else [])
+                                  + (["months_inactive", "inactivity_ratio", "value_36m_usd", "rule_score"] if task == "winback" else [])))
         scores[task] = now[keep]
+        explanations[task] = explain_top(task, champ, now)
         val = p[(p.split == "validation") & p.y.notna()].y.mean()
         gates[task] = float(min(2 * val, val + 0.25))
-        pre, bst = f["objects"]["xgboost"]
-        report[task]["global_shap_xgboost"] = shap_global(bst.get_booster(), pre.transform(now.iloc[::max(len(now) // 2000, 1)]), pre.get_feature_names_out())
-        lpre, lr = f["objects"]["logistic"]
-        models[task] = {"chosen": f["chosen"], "logistic": (lpre, lr), "xgboost": (pre, bst), "stage_rate": f["objects"]["stage_rate"],
-                        "platt": [f["calibrate"].a, f["calibrate"].b]}
+        models[task] = {"champion": champ["champion"], "model": champ["model"], "calibration": champ["calibration"]}
 
     demand_preds = pd.read_parquet(root / "models" / active["demand_model_id"] / "predictions.parquet")
     frames = operating_frames(t, a, demand_preds)
@@ -144,15 +199,12 @@ def main():
     report["allocation"] = allocation.flag.value_counts().to_dict()
     anomalies = ops.lead_anomalies(t["crm_opportunity"], a)
     anomalies = anomalies.assign(month=anomalies.month.dt.to_timestamp(), demand_month=anomalies.demand_month.dt.to_timestamp())
-    winback = O.winback(t, a)
-    winback["dealer_id"] = winback.customer_id.map(home)
-    report["winback"] = O.evaluate_winback(t, a)
+    winback = scores.pop("winback").sort_values(["probability", "customer_id"], ascending=[False, True])
+    report["winback_spec_rule_retrospective"] = O.evaluate_winback(t, a)
 
     price = frames["sales_12m"].groupby("product_family").retail_usd.median()
-    up = t["upgrade_purchase"]
-    up_price = up[up.purchase_date <= a].groupby("upgrade_product_id").net_usd.median()
-    values = {"replacement": lambda d: d.product_family.map(price), "ptx": lambda d: d.upgrade_product_id.map(up_price),
-              "aftermarket": lambda d: d.parts_net_12m / 4}
+    # PTx is eligibility only (no usable probability), so it has no expected value and is not in the growth list
+    values = {"replacement": lambda d: d.product_family.map(price), "aftermarket": lambda d: d.parts_net_12m / 4}
     growth = growth_list({k: scores[k] for k in values}, gates, values)
     report["growth"] = {"rows": int(len(growth)), "by_kind": growth.kind.value_counts().to_dict(), "probability_gates": gates}
 
@@ -166,12 +218,12 @@ def main():
         fv = pd.read_parquet(root / "models" / active["risk_model_id"] / "feature_values.parquet")
         report["revenue_global_shap"] = shap_global(fc["model"].get_booster(), revenue.matrix(fc["pre"], fv), fc["pre"].get_feature_names_out())
 
-    frames_out = {f"scores_{k}": v for k, v in scores.items()} | {"winback": winback, "anomalies": anomalies, "trades": trades,
+    frames_out = {f"scores_{k}": v for k, v in scores.items()} | {f"explanations_{k}": v for k, v in explanations.items()} | {"winback": winback, "anomalies": anomalies, "trades": trades,
                   "allocation": allocation, "scenario_base": frames["scenario_base"], "growth": growth, "territory": territory_mart(t, a, frames)}
-    bid = train.model_id("opportunity", "bundle", info["data_build_id"], {"config": CONFIG["assumptions"], "tasks": list(O.TASKS), "z": ops.ANOMALY_Z, "features": 2})
+    bid = train.model_id("opportunity", "bundle", info["data_build_id"], {"config": CONFIG["assumptions"], "tasks": list(O.TASKS), "z": ops.ANOMALY_Z, "features": 4, "champions": {k: v["champion"] for k, v in models.items()}})
     card = {"model_id": bid, "data_build_id": info["data_build_id"], "compatible_data_build_ids": [info["data_build_id"]], "as_of": str(a.date()),
             "source_kind": "synthetic", "assumptions": ASSUME, "training": train.TRAINING,
-            "features": {k: v["numeric"] + v["categorical"] for k, v in O.TASKS.items()}, "report": report,
+            "features": {k: list(spec(k)["numeric"]) + list(spec(k)["categorical"]) for k in O.TASKS}, "report": report,
             "limitations": ["Synthetic data only.", "PTx purchase signal is very weak: treat its probabilities as near the base rate.",
                             "Win-back ranking does not predict who returns better than the eligibility rule alone.",
                             "Trade distances, carrying rate and scenario elasticities are assumptions, not estimates.",

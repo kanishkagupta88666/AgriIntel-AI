@@ -1,5 +1,5 @@
 {
-  "bundle": "opportunity-bundle-3a0ed2a85d-4d3e3b51",
+  "bundle": "opportunity-bundle-3a0ed2a85d-7fee7a10",
   "seeds": {
     "42": {
       "build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
@@ -24,55 +24,54 @@
     "7": {
       "build_id": "syn-interview-s7-v2.0-61868c870f",
       "replacement": {
+        "champion": "random_forest",
         "prevalence": 0.09747606614447346,
-        "chosen": "xgboost",
-        "brier": 0.0689798829471167,
-        "pr_auc_xgboost": 0.4385804777068229,
-        "precision_at_k_xgboost": 0.875,
-        "lift_at_k_xgboost": 8.979192268657414,
+        "pr_auc_champion": 0.43547707142908576,
+        "precision_at_k_champion": 0.87,
+        "lift_at_k_champion": 8.927610082897086,
         "pr_auc_rule": 0.35304324895641503,
         "precision_at_k_rule": 0.8600000000000001,
         "lift_at_k_rule": 8.826169454969204
       },
       "aftermarket": {
+        "champion": "hist_gbm",
         "prevalence": 0.5214211632050634,
-        "chosen": "xgboost",
-        "brier": 0.18592499276324004,
-        "pr_auc_xgboost": 0.8031337776823294,
-        "precision_at_k_xgboost": 0.9716666666666667,
-        "lift_at_k_xgboost": 1.8648904507587272,
+        "pr_auc_champion": 0.8026245537317371,
+        "precision_at_k_champion": 0.9733333333333333,
+        "lift_at_k_champion": 1.8679411860528445,
         "pr_auc_rule": 0.7277628683806322,
         "precision_at_k_rule": 0.9133333333333334,
         "lift_at_k_rule": 1.7536808681787797
       },
       "ptx": {
+        "champion": "rule: popularity x prior upgrades",
         "prevalence": 0.003307808816609742,
-        "chosen": "logistic",
-        "brier": 0.003289244805077607,
-        "pr_auc_logistic": 0.008310816981802785,
-        "precision_at_k_logistic": 0.023333333333333334,
-        "lift_at_k_logistic": 7.114505745168209,
+        "pr_auc_champion": 0.005355158901736698,
+        "precision_at_k_champion": 0.013333333333333334,
+        "lift_at_k_champion": 4.037017111240343,
         "pr_auc_rule": 0.005355158901736698,
         "precision_at_k_rule": 0.013333333333333334,
         "lift_at_k_rule": 4.037017111240343
       },
       "conversion": {
+        "champion": "random_forest",
         "prevalence": 0.14182348650619986,
-        "chosen": "xgboost",
-        "brier": 0.10098042235539408,
-        "pr_auc_xgboost": 0.43222279181097,
-        "precision_at_k_xgboost": 0.7999999999999999,
-        "lift_at_k_xgboost": 5.719556514891721,
+        "pr_auc_champion": 0.42988097093036204,
+        "precision_at_k_champion": 0.8300000000000001,
+        "lift_at_k_champion": 5.927517824735358,
         "pr_auc_rule": 0.25530988130160637,
         "precision_at_k_rule": 0.42333333333333334,
         "lift_at_k_rule": 3.0339557911135517
       },
       "winback": {
-        "k": 100,
-        "origins": 13,
-        "mean_eligible": 998.6923076923077,
-        "returned_share": 0.3539304888067488,
-        "returned_share_top_k": 0.34076923076923077
+        "champion": "xgboost",
+        "prevalence": 0.2481366459627329,
+        "pr_auc_champion": 0.5291152242193584,
+        "precision_at_k_champion": 0.72,
+        "lift_at_k_champion": 2.9083407967687718,
+        "pr_auc_rule": 0.3385556667227375,
+        "precision_at_k_rule": 0.36,
+        "lift_at_k_rule": 1.455202390808058
       },
       "trades": {
         "moves": 116,
@@ -95,55 +94,54 @@
     "2026": {
       "build_id": "syn-interview-s2026-v2.0-dffae65623",
       "replacement": {
+        "champion": "random_forest",
         "prevalence": 0.09599076436298334,
-        "chosen": "xgboost",
-        "brier": 0.06761511205766231,
-        "pr_auc_xgboost": 0.4392794803897243,
-        "precision_at_k_xgboost": 0.845,
-        "lift_at_k_xgboost": 8.802932431737693,
+        "pr_auc_champion": 0.4368460257089152,
+        "precision_at_k_champion": 0.84,
+        "lift_at_k_champion": 8.758204899282688,
         "pr_auc_rule": 0.3593628194678855,
         "precision_at_k_rule": 0.79,
         "lift_at_k_rule": 8.246242643496863
       },
       "aftermarket": {
-        "prevalence": 0.5156109672988536,
-        "chosen": "xgboost",
-        "brier": 0.18477527108464747,
-        "pr_auc_xgboost": 0.8013372339570992,
-        "precision_at_k_xgboost": 0.9700000000000001,
-        "lift_at_k_xgboost": 1.8820923333088277,
-        "pr_auc_rule": 0.7253635905298434,
+        "champion": "hist_gbm",
+        "prevalence": 0.5153730437307013,
+        "pr_auc_champion": 0.80086792166233,
+        "precision_at_k_champion": 0.9683333333333334,
+        "lift_at_k_champion": 1.8800507350742868,
+        "pr_auc_rule": 0.725280228323701,
         "precision_at_k_rule": 0.9116666666666667,
-        "lift_at_k_rule": 1.7689090163726735
+        "lift_at_k_rule": 1.7697389105465309
       },
       "ptx": {
+        "champion": "rule: popularity x prior upgrades",
         "prevalence": 0.0032541778711115688,
-        "chosen": "logistic",
-        "brier": 0.0032369766522268428,
-        "pr_auc_logistic": 0.007890349604146665,
-        "precision_at_k_logistic": 0.02666666666666667,
-        "lift_at_k_logistic": 8.307928080454879,
-        "pr_auc_rule": 0.0051397829680598865,
+        "pr_auc_champion": 0.0051401765373836825,
+        "precision_at_k_champion": 0.01,
+        "lift_at_k_champion": 3.179934805489772,
+        "pr_auc_rule": 0.0051401765373836825,
         "precision_at_k_rule": 0.01,
         "lift_at_k_rule": 3.179934805489772
       },
       "conversion": {
+        "champion": "random_forest",
         "prevalence": 0.1378529153569507,
-        "chosen": "xgboost",
-        "brier": 0.09747637252991301,
-        "pr_auc_xgboost": 0.43762326617516634,
-        "precision_at_k_xgboost": 0.7833333333333332,
-        "lift_at_k_xgboost": 5.724128324864092,
+        "pr_auc_champion": 0.42924344861569014,
+        "precision_at_k_champion": 0.7933333333333333,
+        "lift_at_k_champion": 5.793930969889622,
         "pr_auc_rule": 0.2587717925995246,
         "precision_at_k_rule": 0.49333333333333335,
         "lift_at_k_rule": 3.6099131114209624
       },
       "winback": {
-        "k": 100,
-        "origins": 13,
-        "mean_eligible": 1017.8461538461538,
-        "returned_share": 0.3560561261510279,
-        "returned_share_top_k": 0.3192150706436421
+        "champion": "xgboost",
+        "prevalence": 0.25962399283795884,
+        "pr_auc_champion": 0.5396489008352683,
+        "precision_at_k_champion": 0.715,
+        "lift_at_k_champion": 2.753093607305936,
+        "pr_auc_rule": 0.37534206937098136,
+        "precision_at_k_rule": 0.39,
+        "lift_at_k_rule": 1.506408231861999
       },
       "trades": {
         "moves": 151,
@@ -164,5 +162,5 @@
       }
     }
   },
-  "peak_rss_mb": 1831.2
+  "peak_rss_mb": 1625.4
 }
