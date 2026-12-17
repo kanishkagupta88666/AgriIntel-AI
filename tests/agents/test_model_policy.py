@@ -187,15 +187,13 @@ class Budgets(unittest.TestCase):
 
         async def fake(system, question, schema, model, timeout_s, limit):
             sent.append((system, question, model, limit))
-            with self.assertRaises(ValueError):
-                schema(label="approve_everything")
-            return schema(label="regions" if "area" in question else "unsupported"), LlmMeta(model, 1.0, 30, 4)
+            return schema(label="regions" if "area" in question else "approve_everything"), LlmMeta(model, 1.0, 30, 4)
 
         models.forget_limits()
         with env(GEMINI_API_KEY="fake"), mock.patch.object(models, "structured", fake):
             label, event = models.choose_label("Which area lags?", meanings)
             self.assertEqual((label, event["arguments"]["model"], event["arguments"]["tokens_in"]), ("regions", LITE, 30))
-            self.assertEqual(models.choose_label("Sing", meanings)[0], "")
+            self.assertEqual(models.choose_label("Sing", meanings)[0], "")  # a label outside the list is dropped
             self.assertEqual(models.choose_label("Mail a.b@example.com about the area", meanings)[1]["error"], outbound.WITHHELD)
         with env(GEMINI_API_KEY=""), mock.patch.object(models, "structured", fake):
             self.assertIn("no model", models.choose_label("Which area lags?", meanings)[1]["error"])
