@@ -16,3 +16,7 @@ Contract: C6 in [docs/INTERFACE_CONTRACTS.md](../docs/INTERFACE_CONTRACTS.md). D
 **Verify:** `.venv/bin/python -m pytest tests/rag -q` (33 tests). Compare alternatives: `python -m evaluation.retrieval_compare`.
 
 **Evaluation:** [docs/rag/RETRIEVAL_EVALUATION.md](../docs/rag/RETRIEVAL_EVALUATION.md). **Abstention:** deliberately not a score threshold in `search()` (scores overlap). Full state: [handover](../docs/handover/RAG_MCP_AGENTS_HANDOVER.md).
+
+## P0.4 remediation
+
+Chunks are capped at 480 model tokens with no overlap (`TOKEN_CAP`, `TOKEN_OVERLAP`); chosen by `python -m evaluation.chunk_ablation`. `meta.json` records the recipe, token counts, source checksums and embedding digest; `load()` refuses an index whose text, vectors, identity or directory name disagree. Passages carry `index_id` and `source_version`. Older indexes without text digests are checked with the legacy formula; `idx_d0a3b968a3e3` (no `retrieved_on`) is refused. Table and page-span fidelity is not verified.

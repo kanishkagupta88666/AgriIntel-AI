@@ -24,6 +24,7 @@ class Document:
     published_on: date | None  # None: the source states no date (8 of the 21 documents)
     text: str
     retrieved_on: date | None = None  # when this copy was fetched; the latest date its content can be known
+    source_sha256: str | None = None  # checksum of the raw source file, the passage's source revision
 
 
 
@@ -45,5 +46,6 @@ def load_documents(manifest: Path = MANIFEST, root: Path = ROOT) -> list[Documen
             path = root / text_ref.strip()[len("text="):]
             docs.append(Document(row["source_id"], row["title"], row["publisher"], row["url"],
                                  row["kind"], _parse_date(row["publication_date"]),
-                                 path.read_text(encoding="utf-8"), date.fromisoformat(row["retrieved_utc"][:10])))
+                                 path.read_text(encoding="utf-8"), date.fromisoformat(row["retrieved_utc"][:10]),
+                                 row["sha256"] or None))
     return docs

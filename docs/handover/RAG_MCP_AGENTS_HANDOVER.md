@@ -1,6 +1,10 @@
 # RAG, MCP and LangGraph handover
 
-## P0.4 checkpoint · 2026-12-17 (supersedes the older state below where they differ)
+## P0.4 remediation · 2026-12-17 (supersedes everything below where they differ)
+
+Branch `fix/p04-remediation`. Status per finding and retest steps: [P04_REMEDIATION_STATUS.md](../rag/P04_REMEDIATION_STATUS.md). Product items: [P04_PRODUCT_HANDOFF.md](P04_PRODUCT_HANDOFF.md). Demo: `AGRIINTEL_RUNTIME=<runtime> AGRIINTEL_DATA_ROOT=<private v2 root> python -m evaluation.demo_journeys` (`--offline` avoids model calls). Current index: `idx_43f1ae99b483`, private roots only.
+
+## P0.4 checkpoint · 2026-12-17 (earlier slice)
 
 **In plain English:** a manager's question about the riskiest dealer is now answered on the approved v2 data through real MCP calls, with the figures checked, or the system says it could not answer. It has not been independently verified.
 

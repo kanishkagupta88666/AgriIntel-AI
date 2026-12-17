@@ -11,6 +11,34 @@ Run: 2026-12-15, index `idx_d0a3b968a3e3` (1,190 chunks, 21 real public document
 
 Latency is one `search()` call including query embedding: 125 calls per method (25 questions x 5 repeats) after a warm-up. The first search after loading the index took 379 ms (model warm-up). Index load: 0.2 s.
 
+## P0.4 remediation: token-bounded chunking (2026-12-17)
+
+`python -m evaluation.chunk_ablation`, temporary indexes, development questions only (40 answerable from `retrieval_questions.json` and `heldout_questions.json`). The frozen independent set was not opened. Full output: `evaluation/results/chunk_ablation.json`.
+
+| Split | Token cap | Overlap | Chunks | Over 512 tokens | Top 5 | MRR | MB |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| window | none | - | 2065 | 216 | 32/40 | 0.653 | 4.9 |
+| section | none | - | 2635 | 120 | 34/40 | 0.705 | 5.7 |
+| window | 128 | 32 | 11674 | 0 | 32/40 | 0.628 | 20.6 |
+| window | 256 | 32 | 5757 | 0 | 31/40 | 0.650 | 10.9 |
+| window | 384 | 32 | 3530 | 0 | 32/40 | 0.711 | 7.3 |
+| window | 480 | 32 | 3002 | 0 | 32/40 | 0.653 | 6.4 |
+| section | 128 | 32 | 11196 | 0 | 29/40 | 0.644 | 19.7 |
+| section | 256 | 32 | 5692 | 0 | 31/40 | 0.708 | 10.7 |
+| section | 384 | 32 | 3872 | 0 | 33/40 | 0.712 | 7.7 |
+| section | 480 | 32 | 3457 | 0 | 33/40 | 0.713 | 7.1 |
+| section | 480 | 0 | 3411 | 0 | 33/40 | 0.713 | 7.0 |
+| section | 480 | 64 | 3511 | 0 | 33/40 | 0.713 | 7.2 |
+| page | 480 | 0 | 3416 | 0 | 33/40 | 0.713 | 7.0 |
+| table | 480 | 0 | 3786 | 0 | 31/40 | 0.629 | 7.6 |
+| hard | 480 | 0 | 2064 | 0 | 33/40 | 0.678 | 4.9 |
+
+Read it as:
+- Without a cap, 120 section chunks and 216 window chunks exceed the embedding model's 512 tokens, so about 310,000 tokens were never embedded.
+- **Adopted: section split, 480 tokens, no overlap** (index `idx_43f1ae99b483`, 3,411 chunks, private roots only). Against uncapped section it finds 33/40 rather than 34/40 with slightly higher MRR. One question is within noise; the reason to cap is that every passage is now wholly embedded.
+- Overlap changed nothing. Page-aware splitting was identical. The table-aware variant was worse. Plain hard splitting matched top 5 with lower MRR.
+- Table rows, columns and page spans were not checked for fidelity.
+
 ## P0.4: chunking, retrieval, filtering and reranking compared (2026-12-17)
 
 `python -m evaluation.retrieval_compare` (results: `evaluation/results/retrieval_compare.json`). Strict historical eligibility, CPU, warm index, same 27-document corpus. Dev set 1 has 25 answerable questions, dev set 2 has 15. **Both were written by the implementer and both have been used for design, so they choose between options and are not acceptance evidence.** The independent 50 and 136 questions were not opened or tuned against.

@@ -13,7 +13,7 @@ import pandas as pd
 from rank_bm25 import BM25Okapi
 
 from contracts.models import RetrievedPassage
-from rag.index import Embedder
+from rag.index import Embedder, verify_index
 
 RRF_K = 60
 CANDIDATES = 50
@@ -49,8 +49,9 @@ class KnowledgeIndex:
         meta = json.loads((directory / "meta.json").read_text())
         if meta["embedding_model"] != embedder.model_id:
             raise ValueError(f"index built with {meta['embedding_model']}, not {embedder.model_id}")
-        return cls(pd.read_parquet(directory / "chunks.parquet"), np.load(directory / "embeddings.npy"),
-                   embedder, meta["index_id"])
+        frame, vectors = pd.read_parquet(directory / "chunks.parquet"), np.load(directory / "embeddings.npy")
+        verify_index(directory, frame, vectors, meta)
+        return cls(frame, vectors, embedder, meta["index_id"])
 
     def entity_docs(self, query: str) -> set[str] | None:
         """doc_ids of the companies the question names, or None when it names none (no restriction)."""
@@ -149,7 +150,8 @@ class KnowledgeIndex:
             out.append(RetrievedPassage(
                 doc_id=r["doc_id"], chunk_id=r["chunk_id"], title=r["title"], publisher=r["publisher"],
                 url=r["url"], text=r["text"], score=hit["score"],
-                published_on=self._published[hit["row"]]))
+                published_on=self._published[hit["row"]], index_id=self.index_id,
+                source_version=r.get("source_sha256")))
             if len(out) == k:
                 break
         return out

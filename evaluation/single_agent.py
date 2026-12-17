@@ -36,7 +36,9 @@ async def _run(connection, question: str, scope: Scope, generate) -> dict:
             except RuntimeError as e:
                 out["failures"] = [str(e)[:200]]
             else:
-                args = (answer.answer, answer.citations, passages, evidence, question)
+                # same rendering and check as the workflow: code writes the sentences for the facts the model selected
+                written = [statement(e) for e in evidence if e.evidence_id in answer.citations]
+                args = ("\n".join([answer.answer, *written]), answer.citations, passages, evidence, question)
                 failures = validate_answer(*args).failures + check_claims(*args, scope.as_of_date) \
                     if answer.answerable else []
                 out.update(answered=answer.answerable and not failures, passed=not failures, failures=failures[:3],

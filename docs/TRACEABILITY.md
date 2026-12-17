@@ -149,3 +149,14 @@ Details, gap IDs (G-xx) and pass criteria: [DATA_QUALITY_AUDIT.md](DATA_QUALITY_
 | Competitive intelligence | A-07 |
 | Pricing and financing scenarios | M-09 |
 | Next-best action | A-09, P-04 to P-06 |
+
+## P0.4 remediation · 17 December 2026 (branch `fix/p04-remediation`, not independently verified)
+
+| Requirement | Implementation | Developer verification | Open |
+|---|---|---|---|
+| Evidence-supported statements only | `agents/entailment.py`, `validator.py` | `tests/agents/test_guardrails.py` | Not semantic entailment |
+| Commercial prerequisites | `agents/playbook.py`, ten actions | `tests/agents/test_containment.py` | Decision store enforcement (Product) |
+| Routing, abstention, deadline, traces | `agents/router.py`, `workflow.py` | same | Keyword routing |
+| 15 MCP tools | `mcp_server/` | `tests/mcp_server/` | External client check |
+| Token-bounded, verified index | `rag/` | `tests/rag/test_token_bounds.py`, ablation | Table fidelity |
+| Judge adapter and baseline | `evaluation/judge.py`, `single_agent.py` | `tests/agents/test_evaluation_tools.py` | No human labels, no judge run |
