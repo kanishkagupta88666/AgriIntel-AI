@@ -1,3 +1,23 @@
+# Emergency checkpoint · 17 December 2026 · independent P0.4 review
+
+Resume in the existing AgriIntel-P04-Independent worktree, branch integrate/p04-independent-verification. Verification evidence 8cffb72 and benchmark freeze da4f379 are complete. This documentation commit is the shutdown tip. [Session handover](../sessions/2026-12-17_codex_integrate-p04-independent-verification_gate.md) · [Hold and results](../P04_VERIFICATION.md) · [Remediation list](../P04_REMEDIATION.md).
+
+```sh
+cd "$HOME/Projects/AgriIntel-P04-Independent"
+git status --short --branch
+git log -1 --oneline
+git ls-remote origin refs/heads/integrate/p04-independent-verification refs/heads/fix/p04-remediation
+git diff --stat 71cc7ad 687c4f5
+```
+
+Resume prompt
+
+> Resume independent P0.4 verification from the December 17 shutdown handover. Confirm the remediation candidate with the owner, compare 71cc7ad to 687c4f5 against P04_REMEDIATION.md, then plan focused rechecks in a fresh isolated checkout. Preserve the frozen benchmark, local evidence and Interview work. Keep acceptance pending. Do not merge, activate, regenerate, retrain, tune or start later phases.
+
+The inventory below is historical. Keep existing local storage intact. No app process is needed to resume the review.
+
+---
+
 # AgriIntel shutdown checkpoint · 16 December 2026
 
 **Resume with the integration lead first.** P0.3 closed at [d25be7d](../ML_READINESS_INDEPENDENT.md), approved for RAG and MCP integration subject to documented capability limitations. This permits downstream integration only. Shared Gold remains syn-interview-s42-v1a.2-00e438b8bd. No release, activation, consolidation or new development occurred in this checkpoint.
