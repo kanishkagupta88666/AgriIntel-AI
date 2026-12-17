@@ -14,7 +14,8 @@ PLAYBOOK = json.loads((Path(__file__).parents[1] / "config" / "playbook.json").r
 SUPPORTED = ("ACT-03", "ACT-10")
 
 
-RISK_THRESHOLD = 0.5  # assumption: a model risk probability at or above this counts as a forecast trigger
+# Commercial trigger (assumption), configured apart from the model's own classification threshold.
+RISK_THRESHOLD = PLAYBOOK["actions"]["ACT-03"]["trigger"]["forecast_risk_threshold"]
 
 
 def _forecast_trigger(pred: dict | None) -> bool:
@@ -42,15 +43,16 @@ def judge(action_id: str, row: dict | None, pred: dict | None = None) -> dict:
     out["trigger_basis"] = [b for b, hit in (("observed_attainment", att is not None and att < threshold),
                                              ("model_forecast", forecast)) if hit]
     if action_id == "ACT-03":
-        if att is None and not forecast:
+        # Prerequisite first: a forecast trigger never stands in for a defined, positive target.
+        if att is None or ("target_retail_usd" in row and not (row["target_retail_usd"] or 0) > 0):
             out.update(feasibility="conditional")
             out["reasons"].append("prerequisite missing: attainment is undefined (no non-zero retail target)")
         elif not out["trigger_basis"]:
             out["reasons"].append(f"trigger not met: attainment {att:.3f} is not below {threshold} and no forecast trigger")
         else:
             out.update(feasibility="verified")
-            out["reasons"].append("trigger met by " + " and ".join(out["trigger_basis"]) + (
-                f": attainment {att:.3f} vs {threshold}" if att is not None else "")
+            out["reasons"].append("trigger met by " + " and ".join(out["trigger_basis"])
+                + f": attainment {att:.3f} vs {threshold}"
                 + (f"; model risk {pred['risk_probability']:.2f}, projected shortfall ${pred['projected_shortfall_usd']:,.0f}"
                    if forecast else ""))
         return out
@@ -71,11 +73,18 @@ def evaluate_action(action_id: str, scope: Scope, *, root: Path | None = None) -
     """Runs the metric service for the scope's dealer and judges the action. Returns (decision, source result)."""
     if scope.dealer_id is None:
         raise ValueError("evaluate_action needs scope.dealer_id")
+    # The triggers are defined on the last 3 complete months: a caller's custom period must not change the test.
+    scope = scope.model_copy(update={"period_start": None, "period_end": None})
     result = get_dealer_performance(scope, root=root)
     row = next((r for r in result.rows if r["dealer_id"] == scope.dealer_id), None)
     try:
         pred_result = predict_dealer_risk(scope, root=root)
         pred = next((r for r in pred_result.rows if r["dealer_id"] == scope.dealer_id), None)
+        # The trigger needs a forecast for a later window, from the model: not a fallback baseline or a past one.
+        if pred and (pred["window_start"] <= scope.as_of_date or any(
+                e.evidence_class != "prediction" for e in pred_result.evidence
+                if e.scope.dealer_id == scope.dealer_id and e.metric == "projected_shortfall_usd")):
+            pred = None
     except Exception:  # no model for this snapshot or date: judge on observed data only, and say so
         pred_result, pred = None, None
     decision = judge(action_id, row, pred)

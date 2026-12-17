@@ -24,6 +24,7 @@ class InvestigationState(TypedDict, total=False):
     chosen: dict
     signal: str                                    # deterministic check of the forecast against observed results
     unavailable: str                               # why a model forecast could not be served
+    outage: bool                                   # generation failed or ran out of time
     index_id: str
     passages: list[RetrievedPassage]
     answerable: bool

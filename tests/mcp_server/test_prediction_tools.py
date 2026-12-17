@@ -63,7 +63,7 @@ class PredictionToolTests(unittest.TestCase):
 
     def test_investigation_ranks_by_the_verified_shortfall_and_labels_predictions(self):
         with mock.patch("agents.workflow.llm_available", return_value=False):
-            r = investigate("Which dealerships are likely to miss their targets, and what should management do?", SCOPE)
+            r = investigate("Which dealerships have a priority risk of missing targets, and what should management do?", SCOPE)
         direct = metrics.rank_risks(SCOPE, 5)
         self.assertEqual(r.route, "investigation")
         self.assertEqual([x["dealer_id"] for x in r.results["rank_risks"].rows], [x["dealer_id"] for x in direct.rows])

@@ -89,8 +89,11 @@ class NoKeyTests(unittest.TestCase):
         self.assertNotEqual(r.recommendation.feasibility, "infeasible")
 
     def test_unknown_dealer_is_an_error_not_a_made_up_answer(self):
-        with self.assertRaises(Exception):
-            self.run_no_key("Why is D9999 missing its target?")
+        # P0.4 remediation: a nonexistent entity now gets a specific, bounded refusal instead of an exception.
+        r = self.run_no_key("Why is D9999 missing its target?")
+        self.assertEqual((r.route, r.validation.passed), ("abstain", False))
+        self.assertIn("D9999", r.answer)
+        self.assertEqual((r.results, r.evidence, r.recommendation), ({}, [], None))
 
 
 class FixtureLlmTests(unittest.TestCase):

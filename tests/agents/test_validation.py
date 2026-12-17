@@ -87,15 +87,16 @@ class ClaimTests(unittest.TestCase):
         drv = evidence("logodds_contribution:x", 1.2, "log-odds", "attribution")
         args = ([], [att, drv], "Why is it behind?", SCOPE.as_of_date)
         self.assertTrue(check_claims("Attainment was 50%.", [att.evidence_id], *args))
-        self.assertEqual(check_claims("Attainment was 50%; the model is driven by x.",
+        self.assertEqual(check_claims("Attainment was 50%. Model attribution: x raises the score by 1.20 log-odds.",
                                       [att.evidence_id, drv.evidence_id], *args), [])
 
 
 class LabelTests(unittest.TestCase):
     def test_a_generated_answer_over_synthetic_data_carries_the_labels_itself(self):
         async def gen(question, as_of, passages, failures=None, facts=None, **kw):
-            ids = [f.split("]")[0][1:] for f in facts if f.startswith("[ev_") and "retail_attainment" in f]
-            return (Answer(answerable=True, answer="Attainment is listed in the evidence.", citations=ids[:1]),
+            fact = next(f for f in facts if f.startswith("[ev_") and "retail_attainment" in f)
+            said = fact.split("STATEMENT: ")[1].split(" (metric ")[0]  # copy the canonical wording
+            return (Answer(answerable=True, answer=said, citations=[fact.split("]")[0][1:]]),
                     LlmMeta("fixture", 1.0, 1, 1))
         r = investigate("Which dealers have the lowest sales attainment?", SCOPE, generate=gen)
         self.assertEqual(r.mode, "llm")

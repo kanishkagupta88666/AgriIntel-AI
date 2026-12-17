@@ -7,6 +7,7 @@
       "name": "Dealer performance discussion",
       "owner_role": "territory_manager",
       "trigger": {"metric": "retail_attainment", "operator": "<", "threshold": 0.9, "window": "last 3 complete months",
+                  "forecast_risk_threshold": 0.5,
                   "or_forecast": "model risk_probability >= 0.5 with projected_shortfall_usd > 0 (assumption)"},
       "prerequisites": ["dealer has a performance row in the window", "attainment is defined (a non-zero retail target exists)"],
       "required_approvals": [],
