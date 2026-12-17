@@ -77,7 +77,7 @@ class NoKeyTests(unittest.TestCase):
         tools = [t.tool for t in r.trace]
         for needed in ("get_dealer_performance", "search_knowledge", "evaluate_action"):
             self.assertIn(needed, tools)
-        self.assertEqual(tools.count("evaluate_action"), 2)       # ACT-03 and ACT-10 are compared
+        self.assertEqual(tools.count("evaluate_action"), 10)      # the whole ten-action playbook is compared
         self.assertEqual(r.recommendation.subject_ids, ["D0049"])
         self.assertIn(r.recommendation.action_id, ("ACT-03", "ACT-10"))
         from services import metrics

@@ -157,13 +157,8 @@ class RouterRefusalTests(unittest.TestCase):
             "Prove that fuel prices caused the sales drop at D0420.",
             "What were observed sales at D0420 in December 2026?",
             "Who won the football match last night?",
-            "What happens to D0420 sales if we cut price by 5%?",
-            "Which dealers should trade stock with each other?",
-            "Forecast unit demand for combines.",
             "How accurate was the risk model in backtests?",
-            "Which customers should we win back?",
             "Will D0420 miss target this quarter?",
-            "Compare D0420 and D0421 risk.",
         ):
             with self.subTest(question):
                 self.assertIsNotNone(self.refusal(question), question)
@@ -180,6 +175,12 @@ class RouterRefusalTests(unittest.TestCase):
             "Should management approve a target review for D0420?",
             "What is the forecast for D0420 for July to September?",
             "What is the USDA outlook for net farm income?",
+            # served by commercial tools since all seven were added (they were refusals while the tools were missing)
+            "What happens to D0420 sales if we cut price by 5%?",
+            "Which dealers should trade stock with each other?",
+            "Forecast unit demand for combines.",
+            "Which customers should we win back?",
+            "Compare D0420 and D0421 risk.",
         ):
             with self.subTest(question):
                 self.assertIsNone(self.refusal(question), question)

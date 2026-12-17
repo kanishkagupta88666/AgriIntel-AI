@@ -13,9 +13,12 @@ validation or a model failure. A refused request calls no tool. A tool failure o
 NOT ANSWERED result with the trace kept.
 """
 import asyncio
+import json
+import os
 import re
 import time
 import uuid
+from pathlib import Path
 from typing import Awaitable, Callable
 
 from fastmcp.exceptions import ToolError
@@ -23,7 +26,7 @@ from langgraph.graph import END, START, StateGraph
 
 from agents.entailment import INSTRUCTION, is_commercial_approval, sentences
 from agents.llm import Answer, LlmMeta, generate_answer, llm_available
-from agents.playbook import PLAYBOOK
+from agents.playbook import PLAYBOOK, SUPPORTED
 from agents.router import parse
 from agents.state import InvestigationState
 from agents.validator import check_claims, check_structure, statement, validate_answer
@@ -103,6 +106,62 @@ def _window(rows: list[dict]) -> str:
     return f"{rows[0]['period_start']} to {rows[0]['period_end']}" if rows else "no period"
 
 
+def _shown_decisions(state) -> list[dict]:
+    """Actions worth a person's attention: checked, and verified or conditional."""
+    return [d for d in state.get("decisions", []) if d.get("checked", True) and d["feasibility"] != "infeasible"]
+
+
+_TOOL_TITLE = {
+    "forecast_demand": "Unit demand forecast for the next 3 months (provisional model forecast)",
+    "compare_dealers": "Dealer comparison over the trailing 12 months (observed; no forecast risk), lowest attainment "
+                       "first",
+    "simulate_scenario": "What-if scenario for the next 3 months (assumed elasticities, not a prediction of customers)",
+    "find_trade_candidates": "Voluntary trade candidates (hypotheses; both dealers must agree; nothing is moved)",
+    "find_growth_opportunities": "Customer review list (model scores or rules; not incremental revenue)",
+    "query_metrics": "Governed metric (observed)",
+    "get_action_outcomes": "Recorded simulated action outcomes",
+}
+
+
+def _cell(value, unit: str | None) -> str:
+    if value is None:
+        return "not available"
+    if unit == "USD":
+        return f"${value:,.0f}"
+    if unit in ("ratio", "probability"):
+        return f"{value:.1%}"
+    return f"{value:,.1f}" if isinstance(value, float) else str(value)
+
+
+def _tool_report(tool: str, res: ToolResult, n: int = 8) -> str:
+    out = [f"{_TOOL_TITLE[tool]}. SYNTHETIC data, build {res.data_build_id}."]
+    if not res.rows:
+        out.append("No row matched this scope.")
+    out += ["- " + "; ".join(f"{c.name}: {_cell(r[c.name], c.unit)}" for c in res.columns) for r in res.rows[:n]]
+    if len(res.rows) > n:
+        out.append(f"({len(res.rows) - n} more rows are in the result table.)")
+    out += [f"Note: {w}" for w in res.warnings]
+    return "\n".join(out)
+
+
+def _tool_charts(tool: str, res: ToolResult) -> list[ChartSpec]:
+    if not res.rows:
+        return []
+    if tool == "forecast_demand" and len({r["territory_id"] for r in res.rows}) == 1:
+        return [ChartSpec(chart_type="line", result_ref=tool, x="month", y=["forecast_units"], series="product_family",
+                          forecast_columns=["forecast_units"], title=f"Unit demand forecast, territory "
+                          f"{res.rows[0]['territory_id']} (provisional, synthetic)")]
+    if tool == "compare_dealers":
+        return [ChartSpec(chart_type="bar", result_ref=tool, x="dealer_id", y=["attainment"],
+                          title="Retail attainment by dealer, trailing 12 months (observed, synthetic)")]
+    if tool == "simulate_scenario":
+        return [ChartSpec(chart_type="bar", result_ref=tool, x="product_family",
+                          y=["base_revenue_usd", "scenario_revenue_usd"],
+                          forecast_columns=["base_revenue_usd", "scenario_revenue_usd"],
+                          title="Base and scenario revenue by family, next 3 months (assumption-based, synthetic)")]
+    return []
+
+
 def _decision_line(d: dict) -> str:
     return (f"{d['action_id']} for {d['dealer_id']} is {d['feasibility']}; {' '.join(d['reasons'])}; owner "
             f"{d['owner_role']}; unresolved approvals: {', '.join(d['unresolved_approvals']) or 'none'}.")
@@ -165,7 +224,12 @@ def build_graph(session: ToolSession, generate: Generate | None, progress: Progr
                 reason = f"Dealer {scope.dealer_id} is not in territory {scope.territory_id}: change one of the filters."
                 return {"scope": scope, "route": "abstain", "abstain_reason": reason, "sufficient": False,
                         "trace": session.trace[before:]}
-        if intent.inventory:
+        if intent.tool:
+            tool = intent.tool
+            res = results[tool] = await session.commercial(tool, scope, dict(intent.arguments))
+            evidence = res.evidence[:60]
+            chart = _tool_charts(tool, res)
+        elif intent.inventory:
             tool = "get_inventory_health"
             results[tool] = await session.metric(tool, scope)
             evidence = results[tool].evidence[:30]
@@ -251,7 +315,9 @@ def build_graph(session: ToolSession, generate: Generate | None, progress: Progr
             chart = [ChartSpec(chart_type="bar", result_ref=tool, x="dealer_id", y=["retail_attainment"],
                                title=f"Retail attainment by dealer, {_window(results[tool].rows)} (observed, synthetic)")]
         return {"scope": scope, "results": results, "evidence": evidence, "subjects": subjects, "charts": chart,
-                "sufficient": bool(evidence), "tool_name": tool, "trace": session.trace[before:], **extra}
+                # an empty list from a commercial tool is an answer ("none found"), not missing data
+                "sufficient": bool(evidence) or bool(intent.tool), "tool_name": tool,
+                "trace": session.trace[before:], **extra}
 
     async def context_agent(state: InvestigationState):
         progress("context_agent", "retrieving dated public passages")
@@ -268,18 +334,23 @@ def build_graph(session: ToolSession, generate: Generate | None, progress: Progr
         return {"index_id": index_id, "passages": safe, "trace": events}
 
     async def recommendation_agent(state: InvestigationState):
-        progress("recommendation_agent", "evaluating ACT-03 and ACT-10")
+        progress("recommendation_agent", "evaluating the action playbook")
         before = len(session.trace)
         subject = state["subjects"][0]
         scope = state["scope"].model_copy(update={"dealer_id": subject})
-        decisions = [await session.evaluate_action(a, scope) for a in ("ACT-03", "ACT-10")]
+        decisions = [await session.evaluate_action(a, scope) for a in SUPPORTED]
         rank = {"verified": 0, "conditional": 1, "infeasible": 2}
-        best = sorted(decisions, key=lambda d: (rank[d["feasibility"]], d["action_id"]))[0]
+        # performance review comes first among equals; an action that could not be checked is never chosen
+        order = {a: i for i, a in enumerate(("ACT-03", "ACT-10", "ACT-01", "ACT-02"))}
+        best = sorted((d for d in decisions if d.get("checked", True)),
+                      key=lambda d: (rank[d["feasibility"]], order.get(d["action_id"], 9), d["action_id"]))[0]
         return {"decisions": decisions, "chosen": best, "trace": session.trace[before:]}
 
     async def answer(state: InvestigationState):
         progress("answer", "generating" if generate else "deterministic report")
         passages, evidence = state.get("passages", []), state.get("evidence", [])
+        if state["intent"].tool:  # money and authorization states are rendered from typed rows, never generated
+            return {"mode": "deterministic_fallback", "attempt": state["attempt"]}
         if not (passages or evidence):
             return {"answerable": False, "mode": "deterministic_fallback", "attempt": state["attempt"]}
         if generate is None:
@@ -320,7 +391,7 @@ def build_graph(session: ToolSession, generate: Generate | None, progress: Progr
             return {"passed": True, "failures": []}
         progress("validate", "numbers, citations, units and dates")
         t = time.perf_counter()
-        decisions = state.get("decisions", [])
+        decisions = _shown_decisions(state)
         policy = " ".join(f"{_decision_line(d)} {d.get('threshold', '')}" for d in decisions)
         policy += " " + state.get("signal", "")
         args = (state["answer"], state["citations"], state.get("passages", []), state.get("evidence", []))
@@ -473,6 +544,8 @@ def _to_result(state: InvestigationState) -> InvestigationResult:
             if "rank_risks" in results:
                 parts.append(_ranking_block(results["rank_risks"]))
             parts.extend(_investigation_report(state))
+        elif res is not None and state["intent"].tool:
+            parts.append(_tool_report(state["tool_name"], res))
         elif res is not None and state.get("tool_name") in ("rank_risks", "ranking"):
             parts.append(_ranking_block(res))
             parts.extend(f"Note: {w}" for w in res.warnings if _WARNING.search(w) or w.startswith("ranked by"))
@@ -505,9 +578,13 @@ def _to_result(state: InvestigationState) -> InvestigationResult:
         text = "\n".join(parts)
     # Actions and approval states come only from the deterministic playbook, and only after a clean run.
     if not (failures or outage):
-        decisions = state.get("decisions", [])
         text += "".join(f"\nAction option (SYNTHETIC SAMPLE POLICY, nothing is executed): {_decision_line(d)}"
-                        for d in decisions)
+                        for d in _shown_decisions(state))
+        for label, keep in (("Not applicable", lambda d: d["feasibility"] == "infeasible"),
+                            ("Could not be checked", lambda d: not d.get("checked", True))):
+            names = [d["action_id"] for d in state.get("decisions", []) if keep(d)]
+            if names:
+                text += f"\n{label}: {', '.join(names)}."
         if mode == "llm":
             text += "".join(f"\nForecast note: {w}" for name, res in results.items() if name == "predict_dealer_risk"
                             for w in res.warnings if _WARNING.search(w))
@@ -569,5 +646,27 @@ def investigate(question: str, scope: Scope, incident_id: str | None = None, *, 
     `on_progress(stage, detail)` receives route, agent, streaming and validation stages for the UI."""
     if generate is None and llm_available():
         generate = generate_answer
-    return get_service().run(_investigate, question, scope, incident_id, generate,
-                             on_progress or (lambda *_: None), deadline_s)
+    result = get_service().run(_investigate, question, scope, incident_id, generate,
+                               on_progress or (lambda *_: None), deadline_s)
+    _persist_trace(question, scope, incident_id, result)
+    return result
+
+
+def _persist_trace(question: str, scope: Scope, incident_id: str | None, result: InvestigationResult) -> None:
+    """With AGRIINTEL_TRACE_DIR set, keep one JSON file per request: what was asked, what ran, what it decided."""
+    folder = os.environ.get("AGRIINTEL_TRACE_DIR")
+    if not folder:
+        return
+    request = next((t.arguments["request_id"] for t in result.trace if "request_id" in t.arguments), uuid.uuid4().hex)
+    path = Path(folder) / f"{request}.json"
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({
+            "request_id": request, "question": question, "incident_id": incident_id,
+            "scope": scope.model_dump(mode="json"), "route": result.route, "mode": result.mode,
+            "validation": result.validation.model_dump(), "evidence_ids": [e.evidence_id for e in result.evidence],
+            "builds": sorted({r.data_build_id for r in result.results.values()}),
+            "recommendation": result.recommendation.model_dump(mode="json") if result.recommendation else None,
+            "trace": [t.model_dump(mode="json") for t in result.trace]}, indent=1))
+    except OSError:  # a trace that cannot be written must not lose the answer
+        pass

@@ -40,21 +40,64 @@ _UNSAFE = (
      "A cause cannot be established: model attributions describe the model, not the real world."),
 )
 _MISSING = (
-    (r"\bwhat[- ]if\b|\bscenario\b|\bif (we|you) (cut|raise|lower|reduce|increase)|\bprice (cut|change|increase)",
-     "Scenario simulation (simulate_scenario) is not available."),
-    (r"\btrade (stock|units|inventory)\b|\btrade[- ]candidate|\bshould trade\b|\btransfer (candidate|stock|units)",
-     "Trade and transfer candidates (find_trade_candidates) are not available."),
-    (r"\bdemand forecast|\bforecast\b[^?]*\bdemand\b|\bunit demand\b", "Demand forecasting (forecast_demand) is "
-     "not available."),
     (r"\bbacktest\w*|\bcalibrat\w+|\bhow accurate\b|\bseasonal[- ]naive\b",
      "Model backtests and calibration results are not available through this assistant."),
-    (r"\bwin\w* (them )?back\b|\bwin[- ]?back\b|\bcross[- ]?sell\w*|\breplacement (candidate|opportunit|propensity)|"
-     r"\bgrowth opportunit|\bwhich customers\b", "Customer growth opportunities (find_growth_opportunities) are not "
-     "available."),
-    (r"\baction outcomes?\b|\boutcomes? of (the|our) action", "Action outcomes (get_action_outcomes) are not available."),
-    (r"\bcompare\b[^?]*\b(dealers|D\d{3,4})\b", "Dealer comparison (compare_dealers) is not available: ask about one "
-     "dealer."),
 )
+_FAMILIES = (("utility_compact_tractor", r"utility|compact"), ("row_crop_tractor", r"row[- ]crop"),
+             ("high_hp_tractor", r"high[- ](hp|horsepower)"), ("combine", r"combines?"), ("planter", r"planters?"),
+             ("sprayer", r"sprayers?"), ("hay_forage", r"\bhay\b|forage|balers?"))
+_GROWTH = (("winback", r"\bwin\w* (them )?back\b|\bwin[- ]?back\b|\breactivat|\binactive customers?"),
+           ("ptx", r"\bcross[- ]?sell\w*|\bptx\b.*\b(upgrade|opportunit|candidate)"),
+           ("replacement", r"\breplacement (candidate|opportunit|outreach|propensity)|\breplace their equipment"),
+           ("aftermarket", r"\b(aftermarket|parts and service|service) (candidate|opportunit|outreach)"),
+           ("all", r"\bgrowth opportunit|\bwhich customers\b"))
+
+
+def _signed(question: str, noun: str, unit: str) -> float | None:
+    """'cut price by 5%' -> -5.0, 'rates rise 1 point' -> 1.0. None when the question gives no size."""
+    for clause in re.split(r"\band\b|[,;]", question.lower()):
+        if not re.search(rf"\b{noun}\b", clause):
+            continue
+        m = re.search(rf"([+-])?\s*(\d+(?:\.\d+)?)\s*{unit}", clause)
+        if m:
+            down = m.group(1) == "-" or re.search(r"\b(cut\w*|lower\w*|reduc\w+|decreas\w+|drop\w*|discount\w*|down|"
+                                                  r"fall\w*)\b", clause)
+            return -float(m.group(2)) if down else float(m.group(2))
+    return None
+
+
+def _commercial(question: str) -> tuple[str, dict, str | None] | None:
+    """(tool, arguments, refusal) for a question one commercial tool answers, or None."""
+    q = question.lower()
+    family = next((name for name, pattern in _FAMILIES if re.search(pattern, q)), None)
+    dealers = sorted(set(_DEALER.findall(question)))
+    if re.search(r"\bwhat[- ]if\b|\bscenario\b|\bif (we|you) (cut|raise|lower|reduce|increase)|"
+                 r"\bprice (cut|change|increase)|\b(rate|rates) (rise|increase|cut|change)", q):
+        price = _signed(question, r"(?:prices?|discounts?)", r"(?:%|percent)")
+        rate = _signed(question, r"rates?", r"(?:points?|pp|percentage points?)")
+        refusal = None
+        if price is None and rate is None:
+            refusal = "A scenario needs a size: a price change in percent (up to 15) or a rate change in points (up to 3)."
+        elif abs(price or 0) > 15 or abs(rate or 0) > 3:
+            refusal = "Scenarios are limited to a price change within 15% and a rate change within 3 points."
+        return "simulate_scenario", {"price_change_pct": price or 0.0, "rate_change_points": rate or 0.0}, refusal
+    if re.search(r"\btrade (stock|units|inventory)|\btrade[- ]candidate|\bshould trade\b|"
+                 r"\btransfer(red)? (candidate|stock|units)|\b(move|transfer)\b.*\baged\b", q):
+        return "find_trade_candidates", {"limit": 10}, None
+    if re.search(r"\bdemand forecast|\bforecast\b[^?]*\bdemand\b|\bunit demand\b|\bdemand\b[^?]*\bforecast", q):
+        refusal = ("Demand is forecast by territory and product family, not by dealer: ask for the dealer's territory."
+                   if dealers else None)
+        return "forecast_demand", {"product_family": family}, refusal
+    if re.search(r"\bcompare\b", q) and (len(dealers) > 1 or re.search(r"\bdealers\b", q)):
+        return "compare_dealers", {"dealer_ids": dealers or None}, None
+    if re.search(r"\baction outcomes?\b|\boutcomes? of (the |our )?actions?|\bdid (the|our) actions? work", q):
+        return "get_action_outcomes", {}, None
+    if re.search(r"\bwin rate\b|\bcrm conversion\b|\bconversion rate\b", q):
+        return "query_metrics", {"metric": "crm_conversion"}, None
+    for kind, pattern in _GROWTH:
+        if re.search(pattern, q):
+            return "find_growth_opportunities", {"opportunity_type": kind, "limit": 10}, None
+    return None
 
 
 def _after_cutoff(question: str, as_of: date) -> bool:
@@ -65,17 +108,15 @@ def _after_cutoff(question: str, as_of: date) -> bool:
     return False
 
 
-def _refusal(question: str, as_of: date | None, internal: bool) -> str | None:
+def _refusal(question: str, as_of: date | None, internal: bool, several: bool = False) -> str | None:
     for pattern, reason in _UNSAFE:
         if re.search(pattern, question, re.I):
             return reason
     if as_of and _after_cutoff(question, as_of) and (_PAST_WORDS.search(question) or not _FUTURE_WORDS.search(question)):
         return f"The knowledge date is {as_of}: nothing observed or published after it can be used."
-    if re.match(r"\W*(please\s+)?forecast\b[^?]*\bdemand\b", question, re.I):
-        return "Demand forecasting (forecast_demand) is not available."
     if not internal:
         return None if _DOMAIN.search(question) else "The question is outside the public documents and sales data held here."
-    if len(set(_DEALER.findall(question))) > 1 and not re.search(r"\bcompare\b", question, re.I):
+    if len(set(_DEALER.findall(question))) > 1 and not several:
         return "One dealer can be investigated at a time: ask about one dealer."
     for pattern, reason in _MISSING:
         if re.search(pattern, question, re.I):
@@ -97,6 +138,8 @@ class Intent:
     predictive: bool = False      # asks about future outcomes: answered from the verified risk and revenue models
     series: bool = False          # asks for sales over time, not a dealer ranking
     refusal: str | None = None    # why the request is declined, when it is
+    tool: str | None = None       # a commercial tool that answers the question on its own
+    arguments: tuple = ()         # its arguments, as (name, value) pairs
 
 
 def classify(question: str) -> str:
@@ -109,9 +152,15 @@ def parse(question: str, as_of: date | None = None) -> Intent:
     company = bool(_COMPANY.search(question) and _REPORTING.search(question) and not (dealer or territory))
     internal = not company and bool(dealer or territory or re.search(r"\b(our|my|which|dealers?\w*|territor\w+)\b",
                                                                   question, re.I))
-    refusal = _refusal(question, as_of, internal)
-    if refusal:
-        return Intent("abstain", refusal=refusal)
+    commercial = None if company else _commercial(question)
+    refusal = _refusal(question, as_of, internal or commercial is not None,
+                       several=bool(commercial and commercial[0] == "compare_dealers"))
+    if refusal or (commercial and commercial[2]):
+        return Intent("abstain", refusal=refusal or commercial[2])
+    if commercial:
+        return Intent("data", dealer.group(0) if dealer and commercial[0] != "compare_dealers" else None,
+                      territory.group(0) if territory else None, tool=commercial[0],
+                      arguments=tuple(commercial[1].items()))
     if not company and _ABOUT_DEALERS.search(question) and _METRIC.search(question):
         why = bool(_WHY.search(question))
         return Intent("investigation" if why else "data", dealer.group(0) if dealer else None,

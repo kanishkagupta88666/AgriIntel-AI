@@ -166,6 +166,17 @@ class ToolSession:
         self.data_build_id = self.data_build_id or result.data_build_id
         return result
 
+    async def commercial(self, tool: str, scope: Scope, arguments: dict) -> ToolResult:
+        """A commercial tool: scope-level arguments (product family) go into the scope, the rest are passed on."""
+        family = arguments.pop("product_family", None)
+        if family:
+            scope = scope.model_copy(update={"product_family": family})
+        out = await self.call(tool, scope=scope.model_dump(mode="json"), expected_build_id=self.data_build_id,
+                              **arguments)
+        result = ToolResult.model_validate(out)
+        self.data_build_id = self.data_build_id or result.data_build_id
+        return result
+
     async def explain(self, prediction_id: str, top: int = 5) -> ToolResult:
         out = await self.call("explain_prediction", prediction_id=prediction_id, top=top,
                               expected_build_id=self.data_build_id)
