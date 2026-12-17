@@ -1,0 +1,8 @@
+{
+  "primary": "#aa1736",
+  "observed": "#156c64",
+  "comparison": "#365c80",
+  "muted-foreground": "#526173",
+  "border": "#dfe4e9",
+  "chart-grid": "#e8edf2"
+}

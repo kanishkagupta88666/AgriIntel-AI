@@ -1,0 +1,240 @@
+"""Local boundary and Chromium checks using a disposable isolated test ledger."""
+
+import os
+import threading
+from datetime import date, timedelta
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+import pytest
+
+from frontend.server import DIST, Filters, Handler, Input, Product
+from tests.e2e.fixture_entry import investigate
+from tests.services.fixture_snapshot import make
+
+
+@pytest.fixture
+def sample(tmp_path):
+    return Product(
+        make(tmp_path), tmp_path / "ops.sqlite", sample=True, provider=investigate
+    )
+
+
+def test_scope_and_ticket(sample):
+    scoped = Filters(dealer="D0000")
+    result = sample.handle(
+        "ask", Input(build=sample.build, scope=scoped, question="Why?")
+    )
+    assert result["mode"] == "deterministic_fallback" and result["charts"]
+    with pytest.raises(ValueError):
+        sample.handle("submit", Input(build=sample.build, ticket=result["ticket"]))
+    with pytest.raises(ValueError):
+        sample.handle("decision", Input(build="other"))
+    with pytest.raises(ValueError):
+        Filters(through="2035-04-30").resolve(sample.cutoff)
+    assert not sample.store.proposals()
+
+
+@pytest.mark.parametrize("status", ["conditional", "infeasible", "verified"])
+def test_approval_lock(sample, status):
+    rec = investigate("why", Filters().resolve(sample.cutoff)).recommendation
+    p = sample.store.submit(
+        "new", rec.model_copy(update={"feasibility": status}), "tester"
+    )
+    b = Input(
+        build=sample.build,
+        proposal=p.proposal_id,
+        event="approve",
+        reason="Reviewed",
+        request="a",
+    )
+    with pytest.raises(ValueError):
+        sample.handle("decision", b)
+    if status == "verified":
+        sample.handle(
+            "decision", b.model_copy(update={"event": "modify", "request": "m"})
+        )
+    with pytest.raises(ValueError):
+        sample.handle("decision", b.model_copy(update={"consent": "on"}))
+    assert sample.store.proposals()[0].to_state == "Proposed"
+
+
+def test_defer_and_retry(sample):
+    rec = investigate("why", Filters().resolve(sample.cutoff)).recommendation
+    p = sample.store.submit("new", rec, "tester")
+    b = Input(
+        build=sample.build,
+        proposal=p.proposal_id,
+        event="defer",
+        reason="Review",
+        request="d",
+        review=date.today() + timedelta(days=2),
+    )
+    sample.handle("decision", b)
+    sample.handle("decision", b)
+    assert len(sample.store.history(p.proposal_id)) == 2
+    assert sample.store.proposals()[0].to_state == "Deferred"
+
+
+def test_reject_unpaired_preview(sample, tmp_path):
+    with pytest.raises(ValueError):
+        Product(sample.root, tmp_path / "other.sqlite", repo=tmp_path, sample=True)
+
+
+def test_browser(sample):
+    from playwright.sync_api import expect, sync_playwright
+
+    assert (DIST / "index.html").is_file(), "Build frontend first"
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server.product = sample
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(
+                executable_path=os.getenv("PLAYWRIGHT_CHROMIUM_EXECUTABLE")
+            )
+            page = browser.new_page()
+            page.set_default_timeout(7500)
+            errors = []
+            page.on("pageerror", lambda exc: errors.append(str(exc)))
+            page.on(
+                "console",
+                lambda msg: errors.append(msg.text) if msg.type == "error" else None,
+            )
+
+            def button(name):
+                return page.get_by_role("button", name=name, exact=True).first
+
+            def capture(name):
+                page.wait_for_timeout(400)
+                assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                if location := os.getenv("PRODUCT_CAPTURES"):
+                    page.screenshot(
+                        path=str(Path(location) / f"{name}.png"), full_page=True
+                    )
+
+            page.goto(f"http://127.0.0.1:{server.server_port}")
+            page.locator(".js-plotly-plot").first.wait_for()
+            for width, height in [
+                (1920, 1080),
+                (1440, 900),
+                (1280, 800),
+                (1024, 768),
+                (390, 844),
+            ]:
+                page.set_viewport_size({"width": width, "height": height})
+                page.evaluate("document.fonts.ready")
+                assert page.evaluate(
+                    """[...document.fonts].some(f=>f.family.includes('Inter Variable')&&f.status==='loaded')"""
+                )
+                capture(str(width))
+            button("Navigation").click()
+            page.get_by_role("dialog").get_by_text("AI Copilot").click()
+            page.get_by_label("Question", exact=True).wait_for()
+            capture("phone-copilot")
+            button("Navigation").click()
+            page.get_by_role("dialog").get_by_text("Command Center").click()
+            page.set_viewport_size({"width": 1440, "height": 950})
+            button("Toggle sidebar").click()
+            capture("collapsed")
+            page.keyboard.press("Control+k")
+            page.get_by_label("Search destinations", exact=True).fill("Inventory")
+            page.get_by_role("dialog").get_by_text("Inventory health").click()
+            page.get_by_text("Stock ledger").wait_for()
+            capture("inventory")
+            button("Notifications").click()
+            page.get_by_text("Observed attainment alerts").wait_for()
+            page.keyboard.press("Escape")
+            button("Toggle sidebar").click()
+            button("Commercial Command Center").click()
+            page.get_by_label("Through", exact=True).select_option("2026-09-30")
+            page.get_by_text("2026-07-01 – 2026-09-30 · USD").wait_for()
+            page.get_by_label("Territory", exact=True).select_option("T02")
+            expect(page.locator(".kpis strong").first).to_have_text("$330,000")
+            page.get_by_label("Product family", exact=True).select_option("combine")
+            expect(page.locator(".kpis strong").first).to_have_text("$300,000")
+            button("Reset filters").click()
+            expect(page.locator(".kpis strong").first).to_have_text("$850,000")
+            page.get_by_role("tab", name="Wholesale").click()
+            page.locator(".legendtext", has_text="Wholesale").wait_for()
+            page.get_by_role("tab", name="Retail").click()
+            page.wait_for_timeout(400)
+            page.locator(".scatterlayer .point").first.hover(force=True)
+            page.locator(".hoverlayer").get_by_text("USD", exact=False).first.wait_for()
+            button("Expand").click()
+            page.get_by_role("dialog").locator(".js-plotly-plot").wait_for()
+            page.keyboard.press("Escape")
+            page.get_by_label("Search table").last.fill("D0000")
+            page.get_by_role("columnheader", name="Retail sales").last.click()
+            with page.expect_download() as download:
+                button("CSV").click()
+            payload = download.value.path().read_text()
+            assert (
+                sample.build in payload
+                and "D0000" in payload
+                and "D0001" not in payload
+            )
+            button("D0000").click()
+            button("Investigate").click()
+            page.locator(".question").first.click()
+            button("Ask").click()
+            page.get_by_text("Fixture answer", exact=False).wait_for()
+            page.evaluate("scrollTo(0,0)")
+            capture("copilot")
+            button("Send for decision review").click()
+            button("Approve").click()
+            page.get_by_role("textbox").fill("Verified with manager")
+            page.get_by_role("checkbox").check()
+            button("Confirm approve").click()
+            button("Assign owner").wait_for()
+            page.reload()
+            page.locator(".js-plotly-plot").first.wait_for()
+            button("Decision and Impact Center").click()
+            button("Assign owner").wait_for()
+            capture("decisions")
+            for name, confirm in [
+                ("Assign owner", "assign owner"),
+                ("Complete", "complete"),
+                ("Review outcome", "review outcome"),
+            ]:
+                button(name).click()
+                if name == "Assign owner":
+                    page.get_by_label("Owner", exact=True).fill("Demo manager")
+                page.locator("textarea").fill("Test only")
+                button("Confirm " + confirm).click()
+            button("Outcome").click()
+            for k, v in {
+                "metric": "Units",
+                "baseline": "2",
+                "follow_up": "3",
+                "unit": "units",
+                "observed_on": str(date.today()),
+                "horizon_days": "30",
+            }.items():
+                page.locator(f'input[name="{k}"]').fill(v)
+            page.locator("textarea").fill("Test observation")
+            button("Confirm outcome").click()
+            page.get_by_role("tab", name="Impact").click()
+            page.locator(".js-plotly-plot").wait_for()
+            capture("impact")
+            page.get_by_role("tab", name="Feedback").click()
+            button("Add feedback").click()
+            page.locator("textarea").fill("Check evidence")
+            button("Confirm feedback").click()
+            page.get_by_role("tab", name="Feedback").click()
+            page.get_by_text("pending_review").wait_for()
+            for name in [
+                "Risk and forecasts",
+                "CRM conversion",
+                "Market intelligence",
+                "Growth opportunities",
+                "Dealer performance",
+            ]:
+                button(name).click()
+                page.get_by_role("heading", name=name, exact=True, level=1).wait_for()
+                assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            assert not errors, errors
+            browser.close()
+    finally:
+        server.shutdown()
+        server.server_close()

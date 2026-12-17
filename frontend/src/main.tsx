@@ -1,0 +1,473 @@
+import { useState, useEffect } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  Sprout,
+  LayoutDashboard,
+  MessagesSquare,
+  ListChecks,
+  PanelLeft,
+  ChevronRight,
+  Bell,
+  Search,
+  Database,
+  Menu,
+  ChartNoAxesCombined,
+  Boxes,
+  Target,
+  Globe2,
+  FileChartColumn,
+  ArrowRight,
+  Users,
+  RotateCcw,
+  CalendarDays,
+} from "lucide-react";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { LoadingIndicator } from "./ui/loading";
+import { BadgeWithDot as Badge } from "./ui/badge";
+import { Grid, Modal, Empty } from "./shared";
+import { api, review, initial, type Dashboard, type Scope } from "./types";
+import { Command } from "./command";
+import { Copilot, Decisions, type Thread } from "./workspaces";
+import "./style.css";
+import palette from "./palette.json";
+for (const [name, value] of Object.entries(palette))
+  document.documentElement.style.setProperty("--color-" + name, value);
+
+const routes = {
+  Overview: LayoutDashboard,
+  Copilot: MessagesSquare,
+  Decisions: ListChecks,
+  Dealers: Users,
+  Forecasts: ChartNoAxesCombined,
+  Inventory: Boxes,
+  Growth: Target,
+  CRM: FileChartColumn,
+  Market: Globe2,
+};
+export type Page = keyof typeof routes;
+export const pages = Object.keys(routes) as Page[];
+const labels: Record<Page, string> = {
+  Overview: "Commercial Command Center",
+  Copilot: "AI Copilot",
+  Decisions: "Decision and Impact Center",
+  Dealers: "Dealer performance",
+  Forecasts: "Risk and forecasts",
+  Inventory: "Inventory health",
+  Growth: "Growth opportunities",
+  CRM: "CRM conversion",
+  Market: "Market intelligence",
+};
+export type Workspace = {
+  d: Dashboard;
+  scope: Scope;
+  go: (p: Page) => void;
+  filter: (s: Scope) => void;
+  refresh: () => void;
+};
+function App() {
+  const [page, go] = useState<Page>("Overview"),
+    [scope, filter] = useState(initial),
+    [d, update] = useState<Dashboard>(),
+    [error, setError] = useState(""),
+    [version, reload] = useState(0);
+  const [dialog, show] = useState(""),
+    [q, search] = useState(""),
+    [compact, collapse] = useState(false),
+    [threads, setThreads] = useState<Thread[]>(
+      review
+        ? [
+            {
+              question: "Which dealers are furthest behind target?",
+              context:
+                "fixture-build-001 · Saved browser fixture · All dealers",
+              result: review.answer,
+            },
+          ]
+        : [],
+    );
+  const refresh = () => reload((v) => v + 1);
+  useEffect(() => {
+    let ok = true;
+    setError("");
+    update(undefined);
+    api<Dashboard>("dashboard", { scope })
+      .then((data) => {
+        if (ok) update(data);
+      })
+      .catch((e) => {
+        if (ok) setError(e.message);
+      });
+    return () => {
+      ok = false;
+    };
+  }, [version, scope]);
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key === "k") {
+        e.preventDefault();
+        show("Search");
+      }
+    }
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, []);
+  function visit(p: Page) {
+    go(p);
+    show("");
+    search("");
+    window.scrollTo(0, 0);
+  }
+  const ws = d && { d, scope, go: visit, filter, refresh };
+  const navigation = (
+    <nav>
+      {pages.map((p, i) => {
+        const Icon = routes[p];
+        return (
+          <div key={p}>
+            {(i === 0 || i === 3) && (
+              <small>{i ? "Intelligence" : "Workspaces"}</small>
+            )}
+            <button
+              aria-label={labels[p]}
+              title={labels[p]}
+              aria-current={p === page ? "page" : undefined}
+              onClick={() => visit(p)}
+            >
+              <Icon />
+              <span>
+                {p === "Overview"
+                  ? "Command Center"
+                  : p === "Decisions"
+                    ? "Decisions & impact"
+                    : labels[p]}
+              </span>
+            </button>
+          </div>
+        );
+      })}
+    </nav>
+  );
+  return (
+    <div className={"shell " + (compact ? "compact" : "")}>
+      <a className="sr-only focus:not-sr-only" href="#content">
+        Skip to content
+      </a>
+      <aside>
+        <div className="brand">
+          <b>
+            <Sprout />
+          </b>
+          <span>
+            AgriIntel <strong>AI</strong>
+          </span>
+        </div>
+        {navigation}
+        <div className="mt-auto">
+          <button
+            onClick={() => show("Data health")}
+            title="Data health"
+            aria-label="Data health"
+          >
+            <Database />
+            <span>Data health</span>
+          </button>
+          <p>
+            Independent prototype
+            <br />
+            No AGCO affiliation
+          </p>
+        </div>
+      </aside>
+      <div className="min-w-0">
+        <header>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="desktop"
+            aria-label="Toggle sidebar"
+            aria-expanded={!compact}
+            onClick={() => collapse(!compact)}
+          >
+            <PanelLeft />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="mobile"
+            aria-label="Navigation"
+            onClick={() => show("Navigation")}
+          >
+            <Menu />
+          </Button>
+          <button className="crumb" onClick={() => visit("Overview")}>
+            AgriIntel AI
+          </button>
+          <ChevronRight size={14} />
+          <strong className="truncate">
+            {page === "Copilot" ? "AI Copilot" : page}
+          </strong>
+          <Button
+            className="search ml-auto"
+            variant="outline"
+            aria-label="Global search"
+            onClick={() => {
+              search("");
+              show("Search");
+            }}
+          >
+            <Search />
+            <span>
+              Search <kbd>⌘ K</kbd>
+            </span>
+          </Button>
+          <Button
+            className="relative"
+            size="icon"
+            variant="ghost"
+            aria-label="Notifications"
+            onClick={() => show("Notifications")}
+          >
+            <Bell />
+            {!!d?.alerts.length && <i />}
+          </Button>
+        </header>
+        <main id="content">
+          {review && (
+            <p className="notice">
+              Offline review · Saved test records at a fixed cutoff. Run the
+              local app for new investigations and decisions.
+            </p>
+          )}
+          <div className="between heading">
+            <div>
+              <small className="eyebrow">US commercial intelligence</small>
+              <h1>{labels[page]}</h1>
+            </div>
+            {d && (
+              <button
+                title="View data health"
+                className="stamp"
+                onClick={() => show("Data health")}
+              >
+                <Badge color={d.sample || d.stale ? "warning" : "gray"}>
+                  {d.sample
+                    ? "Test fixture"
+                    : d.provenance
+                      ? "Synthetic demo v2"
+                      : d.stale
+                        ? "Stale snapshot"
+                        : "Synthetic data"}
+                </Badge>
+                <CalendarDays size={15} />
+                As of {d.date}
+                {d.stale ? " · Stale" : ""}
+              </button>
+            )}
+          </div>
+          {error ? (
+            <Empty>
+              {error}
+              <Button onClick={refresh}>Retry</Button>
+              <Button variant="outline" onClick={() => filter(initial)}>
+                Clear filters
+              </Button>
+            </Empty>
+          ) : !ws ? (
+            <div role="status" className="py-24">
+              <LoadingIndicator label="Reading snapshot" />
+            </div>
+          ) : (
+            <>
+              {page !== "Decisions" && (
+                <div className="filters">
+                  <label>
+                    Through
+                    <select
+                      aria-label="Through"
+                      value={scope.through}
+                      onChange={(e) =>
+                        filter({ ...scope, through: e.target.value })
+                      }
+                    >
+                      {ws.d.ends.map((v, i) => (
+                        <option key={v} value={i ? v : ""}>
+                          {v}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {(["months", "territory", "dealer", "family"] as const).map(
+                    (k, i) => (
+                      <label key={k}>
+                        {
+                          [
+                            "Reporting window",
+                            "Territory",
+                            "Dealer",
+                            "Product family",
+                          ][i]
+                        }
+                        <select
+                          aria-label={
+                            [
+                              "Reporting window",
+                              "Territory",
+                              "Dealer",
+                              "Product family",
+                            ][i]
+                          }
+                          value={scope[k]}
+                          onChange={(e) =>
+                            filter({
+                              ...scope,
+                              ...(k === "territory" ? { dealer: "" } : {}),
+                              [k]: i ? e.target.value : Number(e.target.value),
+                            })
+                          }
+                        >
+                          {i ? (
+                            <>
+                              <option value="">
+                                All{" "}
+                                {["", "territories", "dealers", "families"][i]}
+                              </option>
+                              {ws.d.options[k as "dealer"].map((o) => (
+                                <option key={o} value={o}>
+                                  {o.replaceAll("_", " ")}
+                                </option>
+                              ))}
+                            </>
+                          ) : (
+                            [1, 3, 6, 12].map((n) => (
+                              <option key={n} value={n}>
+                                Last {n} month{n > 1 ? "s" : ""}
+                              </option>
+                            ))
+                          )}
+                        </select>
+                      </label>
+                    ),
+                  )}
+                  <Button
+                    variant="outline"
+                    title="Reset filters"
+                    aria-label="Reset filters"
+                    onClick={() => filter(initial)}
+                  >
+                    <RotateCcw />
+                    <span className="reset-label">Reset</span>
+                  </Button>
+                </div>
+              )}
+              {page === "Copilot" ? (
+                <Copilot {...ws} threads={threads} setThreads={setThreads} />
+              ) : page === "Decisions" ? (
+                <Decisions {...ws} />
+              ) : (
+                <Command key={page} {...ws} page={page} />
+              )}
+            </>
+          )}
+          <footer>
+            Independent prototype · No AGCO affiliation ·{" "}
+            {d?.build || "No snapshot"}{" "}
+            {d?.sample ? "· Invented test records" : d?.provenance ? "· Synthetic demonstration data" : ""}
+          </footer>
+        </main>
+      </div>
+      {dialog && (
+        <Modal
+          name={dialog}
+          hint={
+            dialog === "Search"
+              ? "Jump to a workspace or dealer."
+              : dialog === "Navigation"
+                ? "Choose a workspace"
+                : d?.build || "No dataset"
+          }
+          close={() => {
+            show("");
+            search("");
+          }}
+        >
+          {dialog === "Navigation" ? (
+            navigation
+          ) : dialog === "Search" ? (
+            <>
+              <Input
+                autoFocus
+                placeholder="Search destinations or dealer ID"
+                aria-label="Search destinations"
+                value={q}
+                onChange={(e) => search(e.target.value)}
+              />
+              {pages
+                .filter((p) =>
+                  labels[p].toLowerCase().includes(q.toLowerCase()),
+                )
+                .map((p) => (
+                  <Button
+                    key={p}
+                    variant="ghost"
+                    className="justify-between"
+                    onClick={() => visit(p)}
+                  >
+                    {labels[p]}
+                    <ArrowRight />
+                  </Button>
+                ))}
+              {d?.options.dealer
+                .filter((s) => s.toLowerCase().includes(q.toLowerCase()))
+                .slice(0, 6)
+                .map((id) => (
+                  <Button
+                    key={id}
+                    variant="outline"
+                    onClick={() => {
+                      filter({ ...scope, territory: "", dealer: id });
+                      visit("Dealers");
+                    }}
+                  >
+                    {id}
+                  </Button>
+                ))}
+            </>
+          ) : !d ? null : dialog === "Notifications" ? (
+            <>
+              <h2>Observed attainment alerts</h2>
+              <Grid rows={d.alerts} build={d.build} />
+              <h2>Notification history</h2>
+              <Grid rows={d.notifications} build={d.build} />
+            </>
+          ) : (
+            <>
+              <p>
+                Cutoff {d.date} · {d.stale ? "Stale" : "Snapshot"} · Validation{" "}
+                {d.validation}
+              </p>
+              <p>
+                {d.sample
+                  ? "Isolated test warehouse. No live models or agent calls."
+                  : "Synthetic enterprise observations. Projections are estimates."}
+              </p>
+              {d.provenance && (
+                <dl>
+                  {Object.entries(d.provenance).map(([name, value]) => (
+                    <div key={name}><dt><strong>{name}</strong></dt><dd>{value}</dd></div>
+                  ))}
+                </dl>
+              )}
+              {Object.entries(d.issues).map(([k, v]) => (
+                <p key={k}>
+                  {k} · {v}
+                </p>
+              ))}
+            </>
+          )}
+        </Modal>
+      )}
+    </div>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);

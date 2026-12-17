@@ -1,8 +1,10 @@
 # AgriIntel AI
 
-[Shutdown checkpoint and restart instructions](docs/handover/SHUTDOWN_CHECKPOINT.md) · Resume with the integration lead. Product handover and consolidation remain pending.
+[Shutdown checkpoint and restart instructions](docs/handover/SHUTDOWN_CHECKPOINT.md) · Historical inventory and restart evidence.
 
 **P0.3 · 16 December 2026 · APPROVED FOR RAG AND MCP INTEGRATION — SUBJECT TO DOCUMENTED CAPABILITY LIMITATIONS.** [Independent decision](docs/ML_READINESS_INDEPENDENT.md) · [Verification and isolated preview](docs/sessions/2026-12-16_independent-ml-closure.md). Runtime 5972952 with s42-v2-a3ef88e10f7e only. Shared 1a.2 remains active. No production or activation approval. Earlier entries are historical.
+
+**Product checkpoint · 17 December 2026.** The owner approved React commit `1062dbc` on `feat/react-product` as the visual baseline. The local preview pairs it with the independently reviewed seed-42 v2 warehouse, sealed ML package and analytical mart. Streamlit remains the fallback. [Launch and verification](frontend/README.md) · [Product handover](docs/handover/PRODUCT_ENGINEERING_HANDOVER.md) · [Design decision](docs/adr/0004-react-product.md).
 
 ### Agentic Commercial Decision Intelligence for Agricultural Equipment Sales
 
@@ -12,9 +14,9 @@
 
 `ML` · `Hybrid RAG` · `MCP` · `LangGraph` · `SQL` · `Interactive Visualization` · `Scheduled Intelligence` · `Human-in-the-Loop`
 
-> **Project status (2026-12-13):** the architecture is confirmed and the foundations are merged to `main`: a synthetic data generator, an independent validator, a public document corpus, shared typed contracts and one verified dependency set. **This is a development baseline, not release-ready.** Since 2026-12-15 the dev dataset passes independent validation on three seeds; an initial [data-quality and answerability audit](docs/DATA_QUALITY_AUDIT.md) lists the realism gaps that remain. There is no warehouse, trained model, search index, MCP server, agent workflow, dashboard or Slack integration yet. Three development sessions are ready to start. This README defines the full agreed system (revision 2, 2026-12-05), and all of it is mandatory; targets below are not results. See [Implementation status](#implementation-status-2026-12-13) and the [traceability matrix](docs/TRACEABILITY.md).
+> The following table includes historical development milestones. The isolated React preview is the current product checkpoint. The full agreed system remains specified below and tracked in the [traceability matrix](docs/TRACEABILITY.md).
 
-### Implementation status (2026-12-13)
+### Implementation status
 
 | Capability | Status | Evidence |
 | --- | --- | --- |
@@ -30,15 +32,16 @@
 | Public market data and document corpus | Implemented and verified: 2,794 observations, 21 documents, checksums match | `pipelines/public_data/`; 6/6 tests where the files are present |
 | Warehouse snapshot | Implemented and verified: `pipelines/gold/publish.py` published build `syn-dev-s42-v1a.2-7ed5833cc9` (276,683 rows, 8.66 MB DuckDB) with `active.json`; 6 tests | [`pipelines/gold/README.md`](pipelines/gold/README.md) |
 | Shared metric service (sales, dealer performance, inventory health) | Implemented and verified on the dev snapshot: 16 tests with hand-calculated fixtures, independent SQL and the validator's wholesale reference ($1,446,324,363.21, difference 0.00). Risk, explanation and ranking functions are missing | [`services/README.md`](services/README.md) |
-| Gold marts, shared cache | Missing | No code yet |
+| Gold marts, shared cache | Verified isolated pairing: ten sealed marts for the seed-42 preview. React caches scoped analytical responses locally. Shared cache warming and broader benchmarks remain separate requirements. | [Independent closure](docs/sessions/2026-12-16_independent-ml-closure.md) |
 | Features, risk model, revenue forecast, SHAP, impact ranking | Implemented and verified on the interview snapshot: risk `risk-logistic-00e438b8bd-4a2e6753`, forecast `forecast-xgboost-00e438b8bd-8adcfd4e`; `predict_dealer_risk`, `rank_risks`, `explain_prediction`. Propensity, demand and anomaly models: Missing | [`models/README.md`](models/README.md), 202 tests |
-| Chunking, embeddings, BM25, hybrid search | Missing: design document only | `docs/rag/RAG_DESIGN.md` |
-| MCP server and client, LangGraph, playbook | Missing | No code on any branch |
-| Live LLM answers | Missing: no Copilot yet. Gemini access is verified with one live call | `scripts/gemini_smoke.py` |
-| Dashboard, Copilot, charts, decisions, outcomes | Missing | No code on any branch |
+| Chunking, embeddings, BM25, hybrid search | Separate RAG branch work remains paused and outside the product checkpoint. Independent v2 verification is pending. | [RAG handover at b06f283](https://github.com/kanishkagupta88666/AgriIntel-AI/blob/b06f283/docs/handover/RAG_MCP_AGENTS_HANDOVER.md) |
+| MCP server and client, LangGraph, playbook | Separate RAG branch work remains paused and outside the product checkpoint. Independent v2 verification is pending. | [RAG handover at b06f283](https://github.com/kanishkagupta88666/AgriIntel-AI/blob/b06f283/docs/handover/RAG_MCP_AGENTS_HANDOVER.md) |
+| Live LLM answers | Separate RAG branch work remains paused and outside the product checkpoint. Independent v2 verification is pending. | [RAG handover at b06f283](https://github.com/kanishkagupta88666/AgriIntel-AI/blob/b06f283/docs/handover/RAG_MCP_AGENTS_HANDOVER.md) |
+| Product workspaces, charts, decisions and exports | Connect-style navigation, in-workspace filters, dealer drill-down and decision tabs verified on labelled fixtures. All eight chart renderers are tested. CRM stage counts and the live feasibility evaluator remain blocked. See [product verification](ui/README.md) and [Connect-inspired design measurements and screenshots](docs/UI_DESIGN_SYSTEM.md). | `app.py`, `ui/`, `services/ops_store.py` |
+| Forecasts, Copilot, Data Health and monitoring | Partially implemented. Public C4 interface exercised with invented model artifacts. Published models and live C7 answers await integration verification. Read-only dealer and decision replay, locked scheduled briefing and local alert recovery implemented. Slack tested with a transport double. | [Operations](automation/README.md), [browser evidence](docs/screenshots/) |
 | Monitoring, Slack, deployment, CI | Missing | No code on any branch |
 
-Everything above is merged to `main` (`581099f`). Decisions: [docs/adr/](docs/adr/). Findings: [insights register](docs/INSIGHTS_REGISTER.md). Next step: [parallel launch plan](docs/plans/2026-12-13_parallel-launch.md).
+Earlier merges and isolated previews have separate histories. Decisions: [docs/adr/](docs/adr/). Findings: [insights register](docs/INSIGHTS_REGISTER.md).
 
 > **Independence notice:** AgriIntel AI is an independent portfolio project inspired by AGCO's agricultural equipment commercial operations. It is not an official AGCO product, is not affiliated with or endorsed by AGCO, and does not use confidential AGCO data. Dealer and customer identities, internal transactions, targets, sample policies and intervention outcomes are simulated. Public information about AGCO, Fendt, Massey Ferguson, PTx and competitors is attributed to its publishers. No real dealer inventory, pricing, financing, customer outreach or CRM records are changed by this system.
 
@@ -164,6 +167,10 @@ These are target capabilities. Core end-to-end workflows take precedence over br
 
 
 ## 5. Application workspaces and visualization
+
+**React preview on feat/react-product.** [Launch instructions and safe Mac export](frontend/README.md) · [browser captures and results](docs/sessions/2026-12-16_codex_feat-react-product.md) · [architecture](docs/adr/0004-react-product.md). With the Product Python environment active run `npm --prefix frontend ci`, `npm --prefix frontend run build` and `python -m frontend.server --sample`. Open http://127.0.0.1:3000/. Sample data and Copilot output are explicitly labelled fixtures. Streamlit and its original requirements remain available.
+
+**Product Engineering checkpoint.** The [handover](docs/handover/PRODUCT_ENGINEERING_HANDOVER.md) maps P-01 through P-11 to code, evaluations, owner decisions and dependencies. The reviewed design branch passed 150 tests with two published-data checks skipped. Browser captures use isolated test records. Live investigation through measured outcome remains open.
 
 One application, three workspaces, one shared commercial data and metrics layer.
 
@@ -911,7 +918,7 @@ GitHub Actions is the proposed CI/CD mechanism. Pin tested direct and transitive
 
 ### 24.1 Repository structure
 
-**Actual today**, on `main` and in every worktree:
+**Shared baseline and Product Engineering branch paths.** Product paths below describe the design branch. See the handover for exact revisions.
 
 ```text
 AgriIntel-AI/
@@ -926,6 +933,14 @@ AgriIntel-AI/
   pipelines/gold/         publish a validated build as an immutable DuckDB snapshot -> $AGRIINTEL_DATA_ROOT/gold/ (ignored)
   database/               data-root and active-pointer helpers (paths.py)
   services/               metrics.py: sales, dealer performance, inventory health (C4)
+  frontend/                   React and TypeScript, Vite lockfile, Python adapter, tests and licenses
+  docs/screenshots/react/     isolated Chromium fixture evidence
+  app.py  ui/  .streamlit/   product routing, analytical views, design system and browser theme
+  services/ops_store.py      transactional simulation and audit history
+  automation/                local monitoring, briefing and opt-in delivery
+  tests/ui/  tests/e2e/      product regression and browser evidence
+  docs/handover/             workstream evidence, dependencies and restart guidance
+  docs/screenshots/          historical and fixture browser captures
   validation/             independent validator, leakage checks, dataset_audit.py and reconcile.py; only the integration lead edits it
   scripts/                gemini_smoke.py: one live API check
   data/manifests/         public source URLs, dates, licences, checksums
@@ -963,7 +978,7 @@ AgriIntel-AI/
 ├── rag/                    # ingestion, indexing, retrieval, citations
 ├── mcp_server/             # standalone server, typed tools, protocol client
 ├── agents/                 # state, router, three agents, validators, workflow
-├── ui/                     # dashboard, copilot, decisions, shared Plotly charts
+├── ui/                     # dashboard, Copilot, decisions, shared Plotly charts, tokens and licensed fonts
 ├── automation/             # scheduler, alerts, notifications, workflow history
 ├── evaluation/             # ML, retrieval, copilot and performance benchmarks
 ├── tests/                  # fixtures, unit, contract and end-to-end tests
@@ -1030,7 +1045,7 @@ The actual launch/build/test commands are intentionally not guessed. After audit
 
 Typical configuration categories include data/artifact paths, authorized LLM API credentials and model ID, cache limits/TTL, scheduler timezone and enablement, and optional Slack webhook URL. Confirm exact variable names from the implementation; never expose secrets in examples. Public data API keys are optional unless a selected source requires them.
 
-If the actual entry point is `app.py` and the relevant packages are installed, the conventional Streamlit launch is `python -m streamlit run app.py`. If the existing suite uses pytest, run `python -m pytest`. These are conditional examples, not verified launch instructions for the current checkout.
+Run `python -m streamlit run app.py` with the existing project environment and publication root. Verify with `python -m pytest tests/ui tests/services tests/contracts tests/e2e -q -rs`. Browser checks require Playwright and Chromium. Published-data checks skip explicitly when the snapshot is missing. See [product instructions](ui/README.md) and [scheduled monitoring and recovery](automation/README.md).
 
 **Verified commands (2026-12-13):**
 

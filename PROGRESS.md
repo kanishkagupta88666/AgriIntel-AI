@@ -219,3 +219,10 @@ Configuration only. **P0.1 is not started, and no application feature is complet
 - Artifact-integrity implementation and negative/tamper tests are prepared; Claude must coordinate a revised package format without rewriting original candidate provenance.
 - S5, S7, public vintages and the independent RAG stage remain open.
 
+## 2026-12-15 · Connect shell on design/connect-product
+
+The design branch now uses full-width navigation, scoped dealer history and tabbed decision evidence. The [visual review](docs/UI_DESIGN_SYSTEM.md#connect-shell-review) distinguishes public reference measurements from design choices. The previous design images and functional PR #16 remain available. Commercial figures in new browser captures are invented for isolated tests. Published readiness, official logo permission and exact reference approval remain open.
+
+## 2026-12-17 · Approved React product and v2 analytical preview
+
+The user approved `1062dbc` as the Product visual baseline. The integration checkpoint reuses `5972952`, `s42-v2-a3ef88e10f7e` and `marts-3a0ed2a85d-3dbd6594` with the frozen seed-42 v2 warehouse. Preview data and writes are isolated. See the [Product handover](docs/handover/PRODUCT_ENGINEERING_HANDOVER.md) for browser evidence and the remaining workstream dependencies.

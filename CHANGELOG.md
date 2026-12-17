@@ -2,6 +2,12 @@
 
 **P0.3 · 16 December 2026 · APPROVED FOR RAG AND MCP INTEGRATION — SUBJECT TO DOCUMENTED CAPABILITY LIMITATIONS.** [Independent decision](docs/ML_READINESS_INDEPENDENT.md) · [Verification and isolated preview](docs/sessions/2026-12-16_independent-ml-closure.md). Runtime 5972952 with s42-v2-a3ef88e10f7e only. Shared 1a.2 remains active. No production or activation approval. Earlier entries are historical.
 
+## 2026-12-17 (isolated React product checkpoint)
+
+- Recorded the owner's approval of the React design at `1062dbc`. Streamlit remains the fallback.
+- Connected the existing approved v2 analytical services, added priced financing what-if controls and exposed the pinned source, runtime and artifact versions.
+- Preserved forecast applicability, scope restrictions, parts-only growth and withheld win-back likelihood. Copilot and live playbook verification remain pending.
+
 ### Implementation handover recorded · P0.3-R4
 
 - Tracked the feature-branch mart verification and scenario bounds changes without importing code into integration.

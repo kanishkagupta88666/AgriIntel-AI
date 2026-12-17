@@ -5,7 +5,17 @@ Covers all of README v2.0. **Every row is mandatory.** The gate (P0.x, P1, P2) s
 
 **Status:** Verified · Partial · Missing · Blocked. Paths in *italics* don't exist yet. Owners: A1 Data and ML, A2 Agentic AI, A3 Product, Lead.
 
-Last updated: 2026-12-15, after integrating the generator fix and the initial data-quality audit ([DATA_QUALITY_AUDIT.md](DATA_QUALITY_AUDIT.md)).
+Last updated: 2026-12-17. The approved React and v2 preview evidence below applies to the isolated checkpoint. Historical evidence and all original requirements remain in the matrix.
+
+| Original requirement IDs | Isolated preview evidence | Remaining acceptance |
+|---|---|---|
+| D-02, D-05–D-07, P-01 | Frozen seed-42 v2 warehouse and ten sealed marts. Approved React dashboard connects sales, dealer attainment, inventory and territory/product scopes. | Shared publication and downstream compatibility |
+| M-01, M-02, M-06, M-07 | Provisional dealer risk/revenue and territory-family demand. Signed SHAP and separate projected shortfall and ordering score. | Production validation and monitoring. Dealer-family prediction is rejected. |
+| M-03, M-04 | Parts-only growth. Replacement and win-back are review-only, PTx is compatibility only. | Broader qualified growth, service propensity and outreach evaluation |
+| M-09 | Reviewed bounded pricing and financing service wired to React. | Business calibration of assumed elasticities |
+| P-02, P-11, O-03, O-04 | Browser verification covers local charts, drill-down, CSV, responsiveness, provenance and error recovery. | Wider accessibility, load and deployment evaluation |
+| P-03–P-06 | React decision and outcome controls use isolated SQLite. Automated fixture tests exercise state changes and persistence. | Live evidence-backed proposals, authenticated policy and mature outcome review |
+
 
 ## Data platform
 | ID | Requirement (README section) | Gate | Owner | Source | Status and evidence | Blocker |
@@ -54,17 +64,17 @@ Last updated: 2026-12-15, after integrating the generator fix and the initial da
 ## Product and operations
 | ID | Requirement | Gate | Owner | Source | Status and evidence | Blocker |
 |---|---|---|---|---|---|---|
-| P-01 | Commercial Command Center, works without the LLM (5) | P0.5 | A3 | *`app.py`*, *`ui/`* | Missing | D-07 for real numbers |
-| P-02 | Chart engine, all eight chart types (15) | P0.4 first, P0.5 all | A3 | *`ui/charts.py`* | Missing | None |
-| P-03 | Copilot workspace with live charts and trace (5, 15) | P0.5 | A3 | *`ui/`* | Missing | A-05 |
-| P-04 | Decision & Impact Center (5) | P0.6 | A3 | *`ui/`* | Missing | P-05 |
-| P-05 | Human decisions and state machine (17) | P0.4 first, P0.6 all | A3 | *`services/ops_store.py`* | Missing | None |
-| P-06 | Outcomes and controlled feedback (18) | P0.6 | A3 | *`services/ops_store.py`* | Missing | P-05 |
-| P-07 | Historical replay (18, 19) | P1 | A3 with A1 | *`automation/`* | Missing | D-06 |
-| P-08 | Morning briefing and monitoring (19) | P0.7 | A3 | *`automation/`* | Missing | M-07, A-05 |
-| P-09 | Alerts: deduplication, escalation, history (19) | P0.7 | A3 | *`automation/`* | Missing | P-08 |
-| P-10 | Slack notifications (19) | P0.7 code, P1 live | A3 | *`automation/`* | Missing | **Project lead:** test workspace and webhook |
-| P-11 | Chart and data export (15) | P0.5 | A3 | *`ui/`* | Missing | P-02 |
+| P-01 | Commercial Command Center, works without the LLM (5) | P0.5 | A3 | `app.py`, `ui/` | Ten destinations, dealer drill-down, independent fixture SQL and five viewport checks in tests/e2e/test_design.py | Recheck published build |
+| P-02 | Chart engine, all eight chart types (15) | P0.4 first, P0.5 all | A3 | `ui/charts.py` | Eight renderers, completed-month range control, territory matrix and interval comparison. See docs/UI_DESIGN_SYSTEM.md | CRM stage counts and shared ChartSpec extension |
+| P-03 | Copilot workspace with live charts and trace (5, 15) | P0.5 | A3 | `ui/` | Scoped composer, history, executive summary, evidence, progress callback, fallback, retry and stale checks | A-05 live workflow |
+| P-04 | Decision & Impact Center (5) | P0.6 | A3 | `ui/` | Queue counts, assignment and tabs for history, impact, feedback and alerts | Live recommendation workflow |
+| P-05 | Human decisions and state machine (17) | P0.4 first, P0.6 all | A3 | `services/ops_store.py` | Fresh edit check and late retries tested in test_ops_store.py | A-09 trusted evaluator wiring |
+| P-06 | Outcomes and controlled feedback (18) | P0.6 | A3 | `services/ops_store.py` | Measured outcomes and pending-review feedback tested | No automatic retraining |
+| P-07 | Historical replay (18, 19) | P1 | A3 with A1 | `automation/` | Dealer replay in Chromium and cutoff-aware decision ledger tested | Independent historical model replay pending |
+| P-08 | Morning briefing and monitoring (19) | P0.7 | A3 | `automation/` | Hourly entry point and daily observation brief tested | Host scheduling and live investigations |
+| P-09 | Alerts: deduplication, escalation, history (19) | P0.7 | A3 | `automation/` | Local alerts, escalation and delivery ledger tested | Measured recovery tested, external delivery pending |
+| P-10 | Slack notifications (19) | P0.7 code, P1 live | A3 | `automation/` | At-most-once dispatch tested with transport doubles | Authorized test workspace and webhook |
+| P-11 | Chart and data export (15) | P0.5 | A3 | `ui/` | CSV download verified in Chromium, Plotly HTML generated | CRM result pending |
 | O-01 | Hosted deployment and durable storage (20) | P1 | Lead | *to decide* | Missing | **Project lead:** provider and budget |
 | O-02 | GitHub Actions CI (20, 23) | P0.8 | Lead | *`.github/workflows/`* | Missing | Linux lock file |
 | O-03 | Reliability: restart, failure and stale-data tests (20, 21.3) | P0.8 | All | *`tests/e2e/`* | Missing | P-01 |
