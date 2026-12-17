@@ -1,7 +1,10 @@
 """Presentation adapters for the eight existing Python Plotly renderers."""
 
 import json
+from datetime import date
 from pathlib import Path
+
+import plotly.graph_objects as go
 
 from contracts.models import ChartSpec, Column, ToolResult
 from ui.charts import ChartError, render
@@ -27,21 +30,58 @@ def stage_counts(rows):
     return sorted(stages, key=lambda r: CRM_ORDER.index(r["stage"]))
 
 
-def pack(fig):
+ACTUAL, TARGET, FORECAST, GAP = (
+    PALETTE["observed"],
+    PALETTE["target"],
+    PALETTE["forecast"],
+    PALETTE["comparison"],
+)
+
+
+def pack(fig, *, money=None, unit=None, period=None, focus=None, note=None):
+    """Common presentation. `money` names the USD axis ("x" or "y") for the client's compact formatting.
+
+    The plotted title stays as the business title (the client shows it in the panel header
+    and removes it from the plot). Numbers are never altered.
+    """
     fig.update_layout(
         template=None,
         height=None,
         autosize=True,
         font={
             "family": "Inter Variable, sans-serif",
-            "size": 11,
+            "size": 12,
             "color": PALETTE["muted-foreground"],
         },
-        margin={"l": 48, "r": 15, "t": 66, "b": 38},
+        margin={"l": 56, "r": 14, "t": 30, "b": 44},
         title_font_size=13,
-        legend={"orientation": "h", "x": 0, "y": 1.01, "font_size": 11},
+        showlegend=len([t for t in fig.data if t.showlegend is not False]) > 1,
+        legend={
+            "orientation": "h",
+            "x": 0,
+            "y": 1.04,
+            "yanchor": "bottom",
+            "font_size": 12,
+        },
+        hoverlabel={"font_size": 13},
+        plot_bgcolor="white",
     )
-    fig.update_yaxes(gridcolor=PALETTE["chart-grid"])
+    meta = dict(fig.layout.meta or {})
+    meta.update(
+        {
+            k: v
+            for k, v in (
+                ("money", money),
+                ("unit", unit),
+                ("period", period),
+                ("focus", focus),
+                ("note", note),
+            )
+            if v
+        }
+    )
+    fig.update_layout(meta=meta)
+    fig.update_yaxes(gridcolor=PALETTE["chart-grid"], zeroline=False)
     # The shared container carries the build and prototype label below the plot.
     fig.layout.annotations = [
         a for a in fig.layout.annotations if not a.text.startswith("Synthetic")
@@ -63,49 +103,49 @@ VIEWS = {
         "risks",
         "dealer_id",
         "projected_shortfall_usd",
-        "Projected shortfall · USD",
+        "Largest Projected Shortfalls",
         True,
     ),
     "probability": (
         "risks",
         "dealer_id",
         "risk_probability",
-        "Estimated miss probability",
+        "Chance of Missing Target",
         True,
     ),
     "parts": (
         "growth",
         "customer_id",
         "expected_value_usd",
-        "Gross parts potential · USD",
+        "Parts Revenue Potential",
         True,
     ),
     "history": (
         "historical",
         "customer_id",
         "value_36m_usd",
-        "Historical spend · 36 months · USD",
+        "Past Customer Spend",
         False,
     ),
     "quotes": (
         "conversion",
         "opportunity_id",
         "quoted_value_usd",
-        "Quoted amount · USD",
+        "Quoted Value",
         False,
     ),
     "territories": (
         "market",
         "territory_id",
         "retail_usd_12m",
-        "Retail · trailing 12 months · USD",
+        "Retail Sales by Territory",
         False,
     ),
     "units": (
         "market",
         "territory_id",
         "retail_units_12m",
-        "Retail · trailing 12 months · units",
+        "Units Sold by Territory",
         False,
     ),
 }
@@ -135,77 +175,242 @@ def service_charts(feeds):
             spec, result.model_copy(update={"rows": rows}), result.data_build_id
         )
         figure.update_yaxes(title="", automargin=True)
+        figure.update_xaxes(title="")
+        if estimate:
+            figure.update_traces(
+                marker={
+                    "color": "rgba(180,83,9,.16)",
+                    "pattern": {"shape": "/", "fgcolor": FORECAST, "size": 7},
+                    "line": {"color": FORECAST, "width": 1.2},
+                }
+            )
+        else:
+            figure.update_traces(marker_color=ACTUAL)
         figure.update_xaxes(
             type="category",
             categoryorder="array",
             categoryarray=[r[category] for r in rows],
         )
-        yield key, pack(figure)
+        yield key, pack(
+            figure,
+            money="y" if measure.endswith("_usd") else None,
+            unit="US dollars"
+            if measure.endswith("_usd")
+            else "probability"
+            if "probability" in measure
+            else "units",
+        )
+
+
+def _day(value):
+    return value if isinstance(value, date) else date.fromisoformat(str(value)[:10])
+
+
+def _span(first, last):
+    """Two-line category label such as "Nov–Jan<br>2025–26"."""
+    a, b = _day(first), _day(last)
+    if (a.year, a.month) == (b.year, b.month):
+        return f"{a:%b}<br>{a.year}"
+    years = str(a.year) if a.year == b.year else f"{a.year}–{str(b.year)[2:]}"
+    return f"{a:%b}–{b:%b}<br>{years}"
+
+
+def _long(value):
+    d = _day(value)
+    return f"{d:%b} {d.day}, {d.year}"
+
+
+def _bar_style(fig, *, horizontal=False):
+    fig.update_traces(marker_line_width=0, selector={"type": "bar"})
+    fig.update_xaxes(showgrid=horizontal, gridcolor=PALETTE["chart-grid"], fixedrange=True)
+    fig.update_yaxes(showgrid=not horizontal, fixedrange=True)
+
+
+def sales_chart(sales, name, scope):
+    """Monthly line chart. Retail carries its plan as a dashed neutral line."""
+    columns = ["retail_revenue_usd", "target_retail_usd"] if name == "Retail" else ["wholesale_revenue_usd"]
+    fig = chart(sales, "line", "Sales vs. Target" if name == "Retail" else "Wholesale Sales", "period_start", columns)
+    fig.update_layout(margin_t=30)
+    fig.update_xaxes(
+        type="date",
+        tickformat="%b %Y",
+        hoverformat="%B %Y",
+        dtick="M1" if len(sales.rows) <= 6 else "M3",
+        tick0=scope.period_start,
+        showgrid=False,
+        fixedrange=True,
+        title="",
+    )
+    fig.update_yaxes(title="", rangemode="tozero", fixedrange=True)
+    styles = [
+        ("Actual sales" if name == "Retail" else "Wholesale shipments", ACTUAL, "solid"),
+        ("Target", TARGET, "dash"),
+    ]
+    for trace, (label, color, dash) in zip(fig.data, styles):
+        trace.update(name=label, line={"color": color, "width": 2.6, "dash": dash}, marker={"size": 7, "color": color})
+    if fig.data:
+        fig.data[0].update(fill="tozeroy", fillcolor="rgba(21,108,100,.07)")
+    return pack(fig, money="y", unit="US dollars")
+
+
+def region_rows(dealers):
+    """Dealer rows summed by territory. Territories without any target keep a null target."""
+    names = {}
+    total = {}
+    for r in dealers.rows:
+        key = r["territory_id"]
+        names.setdefault(key, r.get("territory_name") or key)
+        slot = total.setdefault(key, {"revenue": 0.0, "target": None, "dealers": 0})
+        slot["revenue"] += r["retail_revenue_usd"] or 0.0
+        if r["target_retail_usd"] is not None:
+            slot["target"] = (slot["target"] or 0.0) + r["target_retail_usd"]
+        slot["dealers"] += 1
+    rows = [
+        {
+            "id": key,
+            "name": names[key],
+            "revenue": round(v["revenue"], 2),
+            "target": None if v["target"] is None else round(v["target"], 2),
+            "attainment": (v["revenue"] / v["target"]) if v["target"] else None,
+            "dealers": v["dealers"],
+        }
+        for key, v in total.items()
+    ]
+    return sorted(rows, key=lambda r: (-r["revenue"], r["id"]))
+
+
+def regions_chart(dealers):
+    rows = region_rows(dealers)
+    if not rows:
+        return None
+    fig = go.Figure(layout={"meta": {}})
+    labels = [r["name"] for r in rows]
+    custom = [[r["id"], r["revenue"], r["target"], r["attainment"], r["dealers"]] for r in rows]
+    fig.add_bar(x=labels, y=[r["revenue"] for r in rows], name="Actual sales", customdata=custom,
+                marker_color=ACTUAL)
+    fig.add_bar(x=labels, y=[r["target"] for r in rows], name="Target", customdata=custom,
+                marker_color=TARGET, marker_opacity=0.45)
+    fig.update_layout(title_text="Regional Sales Performance", barmode="group", bargap=0.35,
+                      bargroupgap=0.08, hovermode="x unified")
+    fig.update_xaxes(type="category", categoryorder="array", categoryarray=labels, title="")
+    fig.update_yaxes(title="", rangemode="tozero")
+    _bar_style(fig)
+    return pack(fig, money="y", unit="US dollars", focus="territory")
+
+
+def gaps_chart(dealers, limit=8):
+    ranked = sorted(
+        (r for r in dealers.rows if (r["realized_gap_usd"] or 0) > 0),
+        key=lambda r: (-r["realized_gap_usd"], r["dealer_id"]),
+    )[:limit]
+    if not ranked:
+        return None
+    ids = [r["dealer_id"] for r in ranked]
+    fig = go.Figure(layout={"meta": {}})
+    fig.add_bar(
+        x=[r["realized_gap_usd"] for r in ranked],
+        y=ids,
+        orientation="h",
+        name="Gap to target",
+        marker_color=GAP,
+        customdata=[
+            [r["dealer_id"], r["territory_id"], r["retail_revenue_usd"], r["target_retail_usd"], r["retail_attainment"]]
+            for r in ranked
+        ],
+    )
+    fig.update_layout(title_text="Dealers Below Target", bargap=0.35, showlegend=False)
+    fig.update_yaxes(type="category", categoryorder="array", categoryarray=ids, autorange="reversed",
+                     title="", automargin=True)
+    fig.update_xaxes(title="", rangemode="tozero")
+    _bar_style(fig, horizontal=True)
+    return pack(fig, money="x", unit="US dollars", focus="dealer")
+
+
+def outlook_chart(feeds, scope):
+    """Equal three-month revenue totals: observed windows, then the sum of dealer point forecasts.
+
+    Returns None whenever the sum would not be honest: a product family is selected, a feed is missing,
+    or any dealer in scope has no forecast. No interval is drawn, because dealer intervals cannot be added.
+    """
+    history, risks, dealers = feeds.get("history"), feeds.get("risks"), feeds.get("dealers")
+    if scope.product_family or not (history and risks and dealers and dealers.rows):
+        return None
+    months = [r for r in history.rows if r.get("is_complete") and r.get("retail_revenue_usd") is not None]
+    months.sort(key=lambda r: str(r["period_start"]))
+    months = months[len(months) % 3 :]
+    forecast = {r["dealer_id"]: r for r in risks.rows if r.get("forecast_revenue_usd") is not None}
+    if not months or any(r["dealer_id"] not in forecast for r in dealers.rows):
+        return None
+    used = [forecast[r["dealer_id"]] for r in dealers.rows]
+    windows = {(r["window_start"], r["window_end"]) for r in used}
+    if len(windows) != 1:
+        return None
+    start, end = next(iter(windows))
+    past = [months[i : i + 3] for i in range(0, len(months), 3)]
+    labels = [_span(w[0]["period_start"], w[-1]["period_end"]) for w in past]
+    values = [round(sum(r["retail_revenue_usd"] for r in w), 2) for w in past]
+    future = _span(start, end)
+    total = round(sum(r["forecast_revenue_usd"] for r in used), 2)
+    fig = go.Figure(layout={"meta": {}})
+    fig.add_bar(x=labels + [future], y=values + [None], name="Actual sales", marker_color=ACTUAL)
+    fig.add_bar(
+        x=labels + [future],
+        y=[None] * len(values) + [total],
+        name="Forecast (provisional)",
+        marker={"color": "rgba(180,83,9,.16)", "pattern": {"shape": "/", "fgcolor": FORECAST, "size": 7},
+                "line": {"color": FORECAST, "width": 1.5}},
+        meta={"suffix": f"Provisional · sum of {len(used)} dealer forecasts, no interval"},
+    )
+    fig.update_layout(title_text="Revenue Outlook", barmode="overlay", bargap=0.35, hovermode="x unified")
+    fig.update_xaxes(type="category", categoryorder="array", categoryarray=labels + [future], title="")
+    fig.update_yaxes(title="", rangemode="tozero")
+    _bar_style(fig)
+    return pack(
+        fig,
+        money="y",
+        unit="US dollars · three-month totals",
+        period=f"{_long(past[0][0]['period_start'])} – {_long(past[-1][-1]['period_end'])}, "
+        f"forecast {_long(start)} – {_long(end)}",
+        note=f"Forecast adds the point forecasts of {len(used)} of {len(dealers.rows)} dealers in scope. Provisional.",
+    )
+
+
+def aging_chart(inv):
+    """Aged units by product family. The feed has no age ranges, so none are drawn."""
+    families = {}
+    for r in inv.rows:
+        slot = families.setdefault(r["product_family"], [0, 0])
+        slot[0] += r["aged_units"] or 0
+        slot[1] += r["units_on_hand"] or 0
+    if not families:
+        return None
+    ordered = sorted(families.items(), key=lambda kv: (-kv[1][0], kv[0]))
+    labels = [k.replace("_", " ").capitalize() for k, _ in ordered]
+    fig = go.Figure(layout={"meta": {}})
+    fig.add_bar(x=[v[0] for _, v in ordered], y=labels, orientation="h", name="Aged units",
+                marker_color=GAP, customdata=[[k, v[1]] for k, v in ordered])
+    fig.update_layout(title_text="Ageing Inventory", bargap=0.4, showlegend=False)
+    fig.update_yaxes(type="category", categoryorder="array", categoryarray=labels,
+                     autorange="reversed", title="", automargin=True)
+    fig.update_xaxes(title="", rangemode="tozero")
+    _bar_style(fig, horizontal=True)
+    return pack(fig, unit="units over 180 days in stock")
 
 
 def build_charts(feeds, scope):
     figures = dict(service_charts(feeds))
     sales = feeds["sales"]
-    for name, cols in [
-        ("Retail", ["retail_revenue_usd", "target_retail_usd"]),
-        ("Wholesale", ["wholesale_revenue_usd"]),
-    ]:
-        fig = chart(sales, "line", name + " · USD", "period_start", cols)
-        fig.update_layout(title_text="", margin_t=40, showlegend=True)
-        fig.update_xaxes(
-            type="date",
-            tickformat="%b %y",
-            dtick="M1" if len(sales.rows) <= 6 else "M3",
-            tick0=scope.period_start,
-        )
-        for trace, label, color in zip(
-            fig.data, [name, "Target"], [PALETTE["observed"], PALETTE["primary"]]
-        ):
-            trace.update(name=label, line_color=color, line_width=2.6, marker_size=7)
-        if fig.data:
-            fig.data[0].update(fill="tozeroy", fillcolor="rgba(21,108,100,.06)")
-        figures[name] = pack(fig)
-        figures[name]["layout"]["margin"]["t"] = 38
-
+    for name in ("Retail", "Wholesale"):
+        figures[name] = sales_chart(sales, name, scope)
     dealers = feeds["dealers"]
-    ranked = sorted(
-        (r for r in dealers.rows if (r["realized_gap_usd"] or 0)>0),
-        key=lambda r: r["realized_gap_usd"],
-        reverse=True,
-    )
-    figures["gaps"] = pack(
-        chart(
-            dealers.model_copy(update={"rows": ranked[:12]}),
-            "bar",
-            "Historical gap · USD",
-            "dealer_id",
-            ["realized_gap_usd"],
-        )
-    )
-    heat = render_heatmap(
-        dealers, "territory_id", "dealer_id", "retail_attainment", "Retail attainment"
-    )
-    heat.update_traces(
-        reversescale=True,
-        colorbar={"tickformat": ".0%", "title": "Plan"},
-        hovertemplate="%{y} · %{x}<br>%{z:.1%} of target<extra></extra>",
-    )
-    figures["map"] = pack(heat)
-    if inv := feeds.get("inventory"):
-        figures["stock"] = pack(
-            chart(
-                inv,
-                "scatter",
-                "Stock age vs units sold",
-                "avg_days_in_stock",
-                ["units_sold_trailing_3m"],
-            )
-        )
-        figures["aging"] = pack(
-            render_heatmap(
-                inv, "product_family", "dealer_id", "aged_units", "Aged units"
-            )
-        )
+    for key, built in (
+        ("gaps", gaps_chart(dealers)),
+        ("regions", regions_chart(dealers)),
+        ("outlook", outlook_chart(feeds, scope)),
+        ("aging", aging_chart(feeds["inventory"]) if feeds.get("inventory") else None),
+    ):
+        if built:
+            figures[key] = built
     if crm := feeds.get("crm"):
         stages = stage_counts(crm.rows)
         if stages:
