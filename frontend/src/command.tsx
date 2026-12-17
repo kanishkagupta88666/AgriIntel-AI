@@ -379,7 +379,8 @@ export function Command({
                 </div>
                 <p>
                   {r.gate_status
-                    ? title(String(r.gate_status))
+                    ? statusWords[String(r.gate_status)] ||
+                      title(String(r.gate_status))
                     : r.territory_id}{" "}
                   ·{" "}
                   {d.feeds.priorities
