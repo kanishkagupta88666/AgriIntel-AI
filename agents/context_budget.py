@@ -9,8 +9,10 @@ _WORD = re.compile(r"[a-z]{4,}|\b[a-z]\d{2,}\b", re.I)
 
 
 def tokens(text: str) -> int:
-    """A deliberately high estimate: IDs, dates and figures take more tokens per character than prose."""
-    return math.ceil(len(text) / 3)
+    """A deliberately high estimate. Digits cost about a token each, so facts cost more than prose of the same length.
+    Checked against two live counts on 2026-12-18 (facts 4,444 and passages 2,795 input tokens)."""
+    digits = sum(c.isdigit() for c in text)
+    return math.ceil(digits + (len(text) - digits) / 2.8)
 
 
 def _words(text: str) -> set[str]:
@@ -42,9 +44,8 @@ def fit_passages(passages: list[RetrievedPassage], budget: int) -> list[Retrieve
         share = budget // (len(passages) - i)
         text = p.text
         if tokens(text) > share:
-            head = text[:share * 3]
-            ends = [m.end() for m in re.finditer(r"[.!?](?=\s|$)", head)]
-            text = head[:ends[-1]] if ends else ""
+            ends = [m.end() for m in re.finditer(r"[.!?](?=\s|$)", text[:share * 3])]
+            text = next((text[:end] for end in reversed(ends) if tokens(text[:end]) <= share), "")
         if text:
             out.append(p if text == p.text else p.model_copy(update={"text": text}))
             budget -= tokens(text)

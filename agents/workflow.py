@@ -61,7 +61,7 @@ _KIND = {"observation": "observed result", "prediction": "PROVISIONAL MODEL FORE
 
 def _fact_line(e: EvidenceRecord) -> str:
     return (f"[{e.evidence_id}] STATEMENT: {statement(e)} (metric {e.metric}; "
-            f"{_KIND.get(e.evidence_class, e.evidence_class)}; synthetic data, build {e.data_build_id}"
+            f"{_KIND.get(e.evidence_class, e.evidence_class)}"
             f"{', model ' + e.model_id if e.model_id else ''})")
 
 
@@ -72,8 +72,10 @@ def _fit(state: InvestigationState, passages, evidence, budget: int) -> tuple[li
     notes = [f"SIGNAL CHECK (deterministic): {state['signal']}"] if state.get("signal") else []
     notes += [f"NOTE: {state['unavailable']}"] if state.get("unavailable") else []
     notes += dict.fromkeys(f"NOTE: {w}" for res in state.get("results", {}).values() for w in res.warnings)
+    if builds := sorted({e.data_build_id for e in evidence}):  # said once, not on every line
+        notes.insert(0, f"NOTE: every fact is SYNTHETIC data from build {', '.join(builds)}.")
     share = cfg.BUDGETS["notes"] // max(1, len(notes))  # a long limitation is shortened, never dropped
-    notes = [n if tokens(n) <= share else n[:share * 3 - 14] + "... (shortened)" for n in notes]
+    notes = [n if tokens(n) <= share else n[:share * 2 - 14] + "... (shortened)" for n in notes]
     reserved = tokens(SYSTEM) + tokens(_prompt(question, state["scope"].as_of_date, [], state.get("failures") or [],
                                                notes)) + 60
     # hypotheses (candidate benefits) are shown by the recommendation code, never selected by a model as fact; only
