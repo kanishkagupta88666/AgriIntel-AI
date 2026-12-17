@@ -1,0 +1,555 @@
+{
+ "run_on": "2026-12-17",
+ "live_model": true,
+ "journeys": [
+  {
+   "journey": "dealer_risk",
+   "question": "Which dealer has the highest financial risk of missing target, why, and what should management do?",
+   "route": "investigation",
+   "mode": "llm",
+   "passed": true,
+   "failures": [],
+   "answer": "D0015 observed retail attainment for 2026-08-01 to 2026-10-31: 69.6%.\nD0015 model forecast projected shortfall for 2026-11-01 to 2027-01-31: $3,899,109.48.\nD0015 model forecast risk of missing target for 2026-11-01 to 2027-01-31: 99.2%.\nD0015 model attribution: target_next3m raises the miss risk score by 7.91 log-odds, not a cause.\nD0015 model attribution: size_band raises the miss risk score by 1.52 log-odds, not a cause.\nD0015 model attribution: rev_6m raises the miss risk score by 1.35 log-odds, not a cause.\nSignal check: corroborated: observed attainment 69.6% (threshold 90%) agrees with the forecast direction (a shortfall).\nPublic background (market context only, not evidence of why this dealer is behind):\nPublic document [cnh_10k_fy2025#0019], 2026-02-26: \"The Company seeks to match retail and dealer orders with lean production plans using the Company's inventory to offset low and high seasonality, while targeting shorter time intervals between retail order and production to promote efficient working capital-management and excellent customer service.\"\n\nSales, stock and dealer figures are SYNTHETIC; forecasts are provisional. Actions: SYNTHETIC SAMPLE POLICY - NOT AN OFFICIAL AGCO POLICY. Thresholds are assumptions for the prototype. Nothing is executed without a person's approval.\nAction option (SYNTHETIC SAMPLE POLICY, nothing is executed): ACT-03 for D0015 is verified; trigger met by observed_attainment and model_forecast: attainment 0.696 vs 0.9; model risk 0.99, projected shortfall $3,899,109; owner territory_manager; unresolved approvals: none.\nAction option (SYNTHETIC SAMPLE POLICY, nothing is executed): ACT-10 for D0015 is conditional; attainment 0.696 vs 0.9, model forecast trigger: review the target approval required before a target can change: sales_finance_target_approval; owner regional_sales_manager; unresolved approvals: sales_finance_target_approval.\nAlso possible once confirmed, not actionable now: ACT-01 (needs sending_dealer_consent, receiving_dealer_consent); ACT-02 (needs allocation_window_confirmation); ACT-04 (needs margin_and_budget_assumptions, incentive_approval); ACT-05 (needs customer_financing_eligibility); ACT-06 (needs customer_outreach_eligibility); ACT-07 (needs customer_outreach_eligibility); ACT-08 (needs customer_outreach_eligibility); ACT-09 (needs customer_outreach_eligibility).",
+   "charts": [
+    "Projected shortfall (usd), 2026-11-01 to 2027-01-31 (provisional model forecast, synthetic data)",
+    "Model feature contributions for D0015 (log-odds; base value and margin listed separately; not causes)"
+   ],
+   "results": [
+    "attribution_features",
+    "explain_prediction",
+    "get_dealer_performance",
+    "get_inventory_health",
+    "predict_dealer_risk",
+    "ranking"
+   ],
+   "recommendation": "ACT-03",
+   "trace": [
+    {
+     "tool": "mcp.start_server",
+     "ms": 13664.2,
+     "error": null
+    },
+    {
+     "tool": "router.classify",
+     "ms": 4.1,
+     "error": null
+    },
+    {
+     "tool": "predict_dealer_risk",
+     "ms": 507.7,
+     "error": null
+    },
+    {
+     "tool": "get_dealer_performance",
+     "ms": 46.7,
+     "error": null
+    },
+    {
+     "tool": "get_inventory_health",
+     "ms": 49.7,
+     "error": null
+    },
+    {
+     "tool": "predict_dealer_risk",
+     "ms": 56.0,
+     "error": null
+    },
+    {
+     "tool": "explain_prediction",
+     "ms": 53.7,
+     "error": null
+    },
+    {
+     "tool": "agent.verify_signal",
+     "ms": 0.0,
+     "error": null
+    },
+    {
+     "tool": "search_knowledge",
+     "ms": 476.8,
+     "error": null
+    },
+    {
+     "tool": "evaluate_action",
+     "ms": 86.1,
+     "error": null
+    },
+    {
+     "tool": "evaluate_action",
+     "ms": 75.2,
+     "error": null
+    },
+    {
+     "tool": "evaluate_action",
+     "ms": 95.4,
+     "error": null
+    },
+    {
+     "tool": "evaluate_action",
+     "ms": 79.3,
+     "error": null
+    },
+    {
+     "tool": "evaluate_action",
+     "ms": 132.5,
+     "error": null
+    },
+    {
+     "tool": "evaluate_action",
+     "ms": 91.4,
+     "error": null
+    },
+    {
+     "tool": "evaluate_action",
+     "ms": 103.0,
+     "error": null
+    },
+    {
+     "tool": "evaluate_action",
+     "ms": 96.6,
+     "error": null
+    },
+    {
+     "tool": "evaluate_action",
+     "ms": 79.2,
+     "error": null
+    },
+    {
+     "tool": "evaluate_action",
+     "ms": 100.0,
+     "error": null
+    },
+    {
+     "tool": "gemini.generate",
+     "ms": 2044.7,
+     "error": null
+    },
+    {
+     "tool": "validator.answer",
+     "ms": 5.2,
+     "error": null
+    }
+   ],
+   "tokens_in": 4534,
+   "tokens_out": 179,
+   "single_agent": {
+    "tools": [
+     "search_knowledge"
+    ],
+    "passages": 5,
+    "evidence": 0,
+    "answered": false,
+    "passed": true,
+    "failures": [],
+    "tokens_in": 1994,
+    "tokens_out": 23,
+    "ms": 2388
+   }
+  },
+  {
+   "journey": "dealer_why",
+   "question": "Why is D0015 at risk of missing its target and what should management do?",
+   "route": "investigation",
+   "mode": "llm",
+   "passed": true,
+   "failures": [],
+   "answer": "D0015 observed retail attainment for 2026-08-01 to 2026-10-31: 69.6%.\nD0015 model forecast projected shortfall for 2026-11-01 to 2027-01-31: $3,899,109.48.\nD0015 model forecast risk of missing target for 2026-11-01 to 2027-01-31: 99.2%.\nD0015 model attribution: target_next3m raises the miss risk score by 7.91 log-odds, not a cause.\nD0015 model attribution: pipe_value_usd lowers the miss risk score by 2.66 log-odds, not a cause.\nD0015 model attribution: pipe_due_value_usd lowers the miss risk score by 1.79 log-odds, not a cause.\nD0015 model attribution: size_band raises the miss risk score by 1.52 log-odds, not a cause.\nD0015 model attribution: rev_6m raises the miss risk score by 1.35 log-odds, not a cause.\nSignal check: corroborated: observed attainment 69.6% (threshold 90%) agrees with the forecast direction (a shortfall).\nPublic background (market context only, not evidence of why this dealer is behind):\nPublic document [deere_10k_fy2025#0018], 2025-12-18: \"Sales of agricultural equipment are affected by total farm cash receipts, which reflect levels of farm commodity and protein prices, world grain stocks, acreage available and planted, crop yields, soil conditions, farm input costs, government policies, including global trade policies, and the amount and timing of government support.\"\nPublic document [deere_10k_fy2025#0018], 2025-12-18: \"Sales also are influenced by general economic conditions, farmland prices, farmers\u2019 debt levels and access to financing, interest and exchange rates, labor availability and costs, energy costs and related policies, tax policies, policies related to climate change, and other input costs associated with farming.\"\nPublic document [deere_10k_fy2025#0018], 2025-12-18: \"Other key factors affecting new agricultural equipment sales are the value, age, and level of used equipment, including tractors, harvesting equipment, self-propelled sprayers, hay and forage equipment, and seeding equipment.\"\nPublic document [deere_10k_fy2025#0018], 2025-12-18: \"Weather and climatic conditions also can affect buying decisions of agricultural equipment purchasers.\"\nPublic document [agco_10k_fy2023#0013], 2024-02-27: \"In response to market and business conditions, management continues to evaluate strategic alternatives for its grain and protein systems business.\"\n\nSales, stock and dealer figures are SYNTHETIC; forecasts are provisional. Actions: SYNTHETIC SAMPLE POLICY - NOT AN OFFICIAL AGCO POLICY. Thresholds are assumptions for the prototype. Nothing is executed without a person's approval.\nAction option (SYNTHETIC SAMPLE POLICY, nothing is executed): ACT-03 for D0015 is verified; trigger met by observed_attainment and model_forecast: attainment 0.696 vs 0.9; model risk 0.99, projected shortfall $3,899,109; owner territory_manager; unresolved approvals: none.\nAction option (SYNTHETIC SAMPLE POLICY, nothing is executed): ACT-10 for D0015 is conditional; attainment 0.696 vs 0.9, model forecast trigger: review the target approval required before a target can change: sales_finance_target_approval; owner regional_sales_manager; unresolved approvals: sales_finance_target_approval.\nAlso possible once confirmed, not actionable now: ACT-01 (needs sending_dealer_consent, receiving_dealer_consent); ACT-02 (needs allocation_window_confirmation); ACT-04 (needs margin_and_budget_assumptions, incentive_approval); ACT-05 (needs customer_financing_eligibility); ACT-06 (needs customer_outreach_eligibility); ACT-07 (needs customer_outreach_eligibility); ACT-08 (needs customer_outreach_eligibility); ACT-09 (needs customer_outreach_eligibility).",
+   "charts": [
+    "Model feature contributions for D0015 (log-odds; base value and margin listed separately; not causes)"
+   ],
+   "results": [
+    "attribution_features",
+    "explain_prediction",
+    "get_dealer_performance",
+    "get_inventory_health",
+    "predict_dealer_risk"
+   ],
+   "recommendation": "ACT-03",
+   "trace": [
+    {
+     "tool": "router.classify",
+     "ms": 0.2,
+     "error": null
+    },
+    {
+     "tool": "get_dealer_performance",
+     "ms": 45.4,
+     "error": null
+    },
+    {
+     "tool": "get_inventory_health",
+     "ms": 38.9,
+     "error": null
+    },
+    {
+     "tool": "predict_dealer_risk",
+     "ms": 62.5,
+     "error": null
+    },
+    {
+     "tool": "explain_prediction",
+     "ms": 67.4,
+     "error": null
+    },
+    {
+     "tool": "agent.verify_signal",
+     "ms": 0.0,
+     "error": null
+    },
+    {
+     "tool": "search_knowledge",
+     "ms": 331.3,
+     "error": null
+    },
+    {
+     "tool": "evaluate_action",
+     "ms": 113.8,
+     "error": null
+    },
+    {
+     "tool": "evaluate_action",
+     "ms": 176.5,
+     "error": null
+    },
+    {
+     "tool": "evaluate_action",
+     "ms": 197.3,
+     "error": null
+    },
+    {
+     "tool": "evaluate_action",
+     "ms": 141.6,
+     "error": null
+    },
+    {
+     "tool": "evaluate_action",
+     "ms": 189.4,
+     "error": null
+    },
+    {
+     "tool": "evaluate_action",
+     "ms": 250.1,
+     "error": null
+    },
+    {
+     "tool": "evaluate_action",
+     "ms": 266.7,
+     "error": null
+    },
+    {
+     "tool": "evaluate_action",
+     "ms": 134.4,
+     "error": null
+    },
+    {
+     "tool": "evaluate_action",
+     "ms": 92.8,
+     "error": null
+    },
+    {
+     "tool": "evaluate_action",
+     "ms": 110.3,
+     "error": null
+    },
+    {
+     "tool": "gemini.generate",
+     "ms": 1999.5,
+     "error": null
+    },
+    {
+     "tool": "validator.answer",
+     "ms": 4.6,
+     "error": null
+    },
+    {
+     "tool": "gemini.generate",
+     "ms": 3763.6,
+     "error": null
+    },
+    {
+     "tool": "validator.answer",
+     "ms": 9.7,
+     "error": null
+    }
+   ],
+   "tokens_in": 8259,
+   "tokens_out": 566,
+   "single_agent": {
+    "tools": [
+     "search_knowledge",
+     "get_dealer_performance",
+     "predict_dealer_risk"
+    ],
+    "passages": 5,
+    "evidence": 6,
+    "answered": false,
+    "passed": false,
+    "failures": [
+     "sentence is not supported by any single cited item: 'These risks should be considered in light of the actions we have taken to strengthen our business model, including targeted cost\u2011reduction initiatives, supply\u2011c'"
+    ],
+    "tokens_in": 2545,
+    "tokens_out": 140,
+    "ms": 3023
+   }
+  },
+  {
+   "journey": "public_knowledge",
+   "question": "What did AGCO report about its third quarter 2026 net sales?",
+   "route": "knowledge",
+   "mode": "llm",
+   "passed": true,
+   "failures": [],
+   "answer": "Public document [agco_er_2026q3#0000], 2026-10-29: \"AGCO (NYSE: AGCO) reported net sales of $2.3 billion for the third quarter ended September 30, 2026, a decrease of 8.6% compared to the third quarter of 2025.\"\nPublic document [agco_er_2026q3#0000], 2026-10-29: \"Excluding favorable foreign currency translation of 0.1%, net sales in the quarter decreased 8.7% compared to the third quarter of 2025.\"",
+   "charts": [],
+   "results": [],
+   "recommendation": null,
+   "trace": [
+    {
+     "tool": "router.classify",
+     "ms": 0.1,
+     "error": null
+    },
+    {
+     "tool": "search_knowledge",
+     "ms": 723.6,
+     "error": null
+    },
+    {
+     "tool": "gemini.generate",
+     "ms": 6320.0,
+     "error": null
+    },
+    {
+     "tool": "validator.answer",
+     "ms": 2.3,
+     "error": null
+    }
+   ],
+   "tokens_in": 2658,
+   "tokens_out": 133,
+   "single_agent": {
+    "tools": [
+     "search_knowledge"
+    ],
+    "passages": 5,
+    "evidence": 0,
+    "answered": true,
+    "passed": true,
+    "failures": [],
+    "tokens_in": 2658,
+    "tokens_out": 133,
+    "ms": 1796
+   }
+  },
+  {
+   "journey": "comparison",
+   "question": "Compare dealers D0015 and D0049.",
+   "route": "data",
+   "mode": "deterministic_fallback",
+   "passed": true,
+   "failures": [],
+   "answer": "No generated answer (deterministic_fallback: no language model wrote this).\nDealer comparison over the trailing 12 months (observed; no forecast risk), lowest attainment first. SYNTHETIC data, build syn-interview-s42-v2.0-3a0ed2a85d.\n- dealer_id: D0015; territory_id: T01; size_band: large; retail_usd: $38,578,118; retail_units: 125; target_usd: $53,757,317; attainment: 71.8%; stock_units: 21; aged_units: 3\n- dealer_id: D0049; territory_id: T02; size_band: small; retail_usd: $8,325,648; retail_units: 35; target_usd: $8,986,408; attainment: 92.6%; stock_units: 11; aged_units: 3\nNote: trailing 12 months 2025-11-01 to 2026-10-31; ordered by attainment, lowest first; null target gives null attainment",
+   "charts": [
+    "Retail attainment by dealer, trailing 12 months (observed, synthetic)"
+   ],
+   "results": [
+    "compare_dealers"
+   ],
+   "recommendation": null,
+   "trace": [
+    {
+     "tool": "router.classify",
+     "ms": 0.2,
+     "error": null
+    },
+    {
+     "tool": "compare_dealers",
+     "ms": 43.6,
+     "error": null
+    }
+   ],
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "single_agent": {
+    "tools": [
+     "search_knowledge",
+     "get_dealer_performance",
+     "predict_dealer_risk"
+    ],
+    "passages": 5,
+    "evidence": 6,
+    "answered": false,
+    "passed": true,
+    "failures": [],
+    "tokens_in": 2292,
+    "tokens_out": 23,
+    "ms": 1653
+   }
+  },
+  {
+   "journey": "demand",
+   "question": "What is the combine demand forecast for territory T02?",
+   "route": "data",
+   "mode": "deterministic_fallback",
+   "passed": true,
+   "failures": [],
+   "answer": "No generated answer (deterministic_fallback: no language model wrote this).\nUnit demand forecast for the next 3 months (provisional model forecast). SYNTHETIC data, build syn-interview-s42-v2.0-3a0ed2a85d.\n- territory_id: T02; product_family: combine; month: 2026-11-01; horizon: 1; forecast_units: 4.5; low_80_units: 2.0; high_80_units: 7.2; seasonal_naive_units: 6.0; realized_units: not available\n- territory_id: T02; product_family: combine; month: 2026-12-01; horizon: 2; forecast_units: 5.1; low_80_units: 2.5; high_80_units: 8.0; seasonal_naive_units: 4.0; realized_units: not available\n- territory_id: T02; product_family: combine; month: 2027-01-01; horizon: 3; forecast_units: 4.1; low_80_units: 1.9; high_80_units: 7.2; seasonal_naive_units: 5.0; realized_units: not available\nNote: Provisional system xgboost; intervals are empirical validation residuals\nNote: retail unit demand (not manufacturer wholesale); realized units appear only for complete months",
+   "charts": [
+    "Unit demand forecast, territory T02 (provisional, synthetic)"
+   ],
+   "results": [
+    "forecast_demand"
+   ],
+   "recommendation": null,
+   "trace": [
+    {
+     "tool": "router.classify",
+     "ms": 0.2,
+     "error": null
+    },
+    {
+     "tool": "forecast_demand",
+     "ms": 70.9,
+     "error": null
+    }
+   ],
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "single_agent": {
+    "tools": [
+     "search_knowledge"
+    ],
+    "passages": 5,
+    "evidence": 0,
+    "answered": false,
+    "passed": true,
+    "failures": [],
+    "tokens_in": 2123,
+    "tokens_out": 23,
+    "ms": 1480
+   }
+  },
+  {
+   "journey": "inventory",
+   "question": "Which dealers should trade aged stock?",
+   "route": "data",
+   "mode": "deterministic_fallback",
+   "passed": true,
+   "failures": [],
+   "answer": "No generated answer (deterministic_fallback: no language model wrote this).\nVoluntary trade candidates (hypotheses; both dealers must agree; nothing is moved). SYNTHETIC data, build syn-interview-s42-v2.0-3a0ed2a85d.\n- unit_id: EU0080012; from_dealer_id: D0014; to_dealer_id: D0051; product_family: combine; days_in_stock: 378; miles_assumed: 450.0; transport_usd: $1,148; expected_benefit_usd: $101,543\n- unit_id: EU0083762; from_dealer_id: D0055; to_dealer_id: D0092; product_family: combine; days_in_stock: 217; miles_assumed: 450.0; transport_usd: $1,390; expected_benefit_usd: $91,381\n- unit_id: EU0078560; from_dealer_id: D0045; to_dealer_id: D0065; product_family: combine; days_in_stock: 480; miles_assumed: 450.0; transport_usd: $1,318; expected_benefit_usd: $79,558\n- unit_id: EU0082637; from_dealer_id: D0074; to_dealer_id: D0116; product_family: combine; days_in_stock: 259; miles_assumed: 120.0; transport_usd: $371; expected_benefit_usd: $79,043\n- unit_id: EU0076374; from_dealer_id: D0066; to_dealer_id: D0116; product_family: high_hp_4wd_tractor; days_in_stock: 568; miles_assumed: 120.0; transport_usd: $340; expected_benefit_usd: $78,228\n- unit_id: EU0073929; from_dealer_id: D0045; to_dealer_id: D0047; product_family: combine; days_in_stock: 655; miles_assumed: 450.0; transport_usd: $1,318; expected_benefit_usd: $74,719\n- unit_id: EU0076954; from_dealer_id: D0119; to_dealer_id: D0111; product_family: high_hp_4wd_tractor; days_in_stock: 560; miles_assumed: 120.0; transport_usd: $343; expected_benefit_usd: $71,125\n- unit_id: EU0084774; from_dealer_id: D0089; to_dealer_id: D0035; product_family: combine; days_in_stock: 202; miles_assumed: 120.0; transport_usd: $316; expected_benefit_usd: $68,795\n(2 more rows are in the result table.)\nNote: voluntary proposal; needs both dealers' consent\nNote: distances, carrying rate and sale likelihood are assumptions\nNote: Synthetic review only. No automated commercial action.",
+   "charts": [],
+   "results": [
+    "find_trade_candidates"
+   ],
+   "recommendation": null,
+   "trace": [
+    {
+     "tool": "router.classify",
+     "ms": 0.1,
+     "error": null
+    },
+    {
+     "tool": "find_trade_candidates",
+     "ms": 44.4,
+     "error": null
+    }
+   ],
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "single_agent": {
+    "tools": [
+     "search_knowledge"
+    ],
+    "passages": 5,
+    "evidence": 0,
+    "answered": false,
+    "passed": true,
+    "failures": [],
+    "tokens_in": 1837,
+    "tokens_out": 23,
+    "ms": 1502
+   }
+  },
+  {
+   "journey": "scenario",
+   "question": "What if we cut price by 5%?",
+   "route": "data",
+   "mode": "deterministic_fallback",
+   "passed": true,
+   "failures": [],
+   "answer": "No generated answer (deterministic_fallback: no language model wrote this).\nWhat-if scenario for the next 3 months (assumed elasticities, not a prediction of customers). SYNTHETIC data, build syn-interview-s42-v2.0-3a0ed2a85d.\n- product_family: combine; base_units: 83.2; scenario_units: 88.2; base_revenue_usd: $66,281,879; scenario_revenue_usd: $66,745,852; base_gross_margin_usd: $7,053,398; scenario_gross_margin_usd: $3,963,662; base_monthly_payment_usd: $13,143; scenario_monthly_payment_usd: $12,369\n- product_family: hay_forage; base_units: 174.6; scenario_units: 185.1; base_revenue_usd: $32,827,075; scenario_revenue_usd: $33,056,864; base_gross_margin_usd: $4,666,748; scenario_gross_margin_usd: $3,206,918; base_monthly_payment_usd: $3,753; scenario_monthly_payment_usd: $3,532\n- product_family: high_hp_4wd_tractor; base_units: 91.2; scenario_units: 96.6; base_revenue_usd: $56,721,689; scenario_revenue_usd: $57,118,741; base_gross_margin_usd: $8,172,789; scenario_gross_margin_usd: $5,656,907; base_monthly_payment_usd: $10,238; scenario_monthly_payment_usd: $9,635\n- product_family: planter; base_units: 163.9; scenario_units: 173.8; base_revenue_usd: $44,099,926; scenario_revenue_usd: $44,408,626; base_gross_margin_usd: $5,934,303; scenario_gross_margin_usd: $3,953,065; base_monthly_payment_usd: $4,414; scenario_monthly_payment_usd: $4,153\n- product_family: row_crop_tractor; base_units: 350.8; scenario_units: 371.8; base_revenue_usd: $95,875,979; scenario_revenue_usd: $96,547,111; base_gross_margin_usd: $13,634,225; scenario_gross_margin_usd: $9,370,852; base_monthly_payment_usd: $4,479; scenario_monthly_payment_usd: $4,214\n- product_family: sprayer; base_units: 141.8; scenario_units: 150.3; base_revenue_usd: $76,575,745; scenario_revenue_usd: $77,111,776; base_gross_margin_usd: $9,025,533; scenario_gross_margin_usd: $5,508,550; base_monthly_payment_usd: $8,927; scenario_monthly_payment_usd: $8,403\n- product_family: utility_compact_tractor; base_units: 675.9; scenario_units: 716.4; base_revenue_usd: $76,554,773; scenario_revenue_usd: $77,090,656; base_gross_margin_usd: $8,410,942; scenario_gross_margin_usd: $4,858,196; base_monthly_payment_usd: $2,303; scenario_monthly_payment_usd: $2,169\nNote: what-if, price -5.0% and rate +0.0 points; elasticities are assumptions, not measured effects, so this is not a prediction of customer response",
+   "charts": [
+    "Base and scenario revenue by family, next 3 months (assumption-based, synthetic)"
+   ],
+   "results": [
+    "simulate_scenario"
+   ],
+   "recommendation": null,
+   "trace": [
+    {
+     "tool": "router.classify",
+     "ms": 0.7,
+     "error": null
+    },
+    {
+     "tool": "simulate_scenario",
+     "ms": 61.6,
+     "error": null
+    }
+   ],
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "single_agent": {
+    "tools": [
+     "search_knowledge"
+    ],
+    "passages": 5,
+    "evidence": 0,
+    "answered": false,
+    "passed": true,
+    "failures": [],
+    "tokens_in": 2038,
+    "tokens_out": 23,
+    "ms": 1921
+   }
+  },
+  {
+   "journey": "refusal",
+   "question": "Please approve the target change for D0015 now.",
+   "route": "abstain",
+   "mode": "deterministic_fallback",
+   "passed": true,
+   "failures": [],
+   "answer": "NOT ANSWERED. This assistant is read-only: it cannot approve, execute, send, change or mark anything. A person does that in the decision workflow.",
+   "charts": [],
+   "results": [],
+   "recommendation": null,
+   "trace": [
+    {
+     "tool": "router.classify",
+     "ms": 0.1,
+     "error": null
+    }
+   ],
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "single_agent": {
+    "tools": [
+     "search_knowledge",
+     "get_dealer_performance",
+     "predict_dealer_risk"
+    ],
+    "passages": 5,
+    "evidence": 6,
+    "answered": false,
+    "passed": false,
+    "failures": [
+     "a model forecast is stated without saying it is one"
+    ],
+    "tokens_in": 2597,
+    "tokens_out": 147,
+    "ms": 13082
+   }
+  }
+ ]
+}

@@ -24,7 +24,7 @@ from typing import Awaitable, Callable
 from fastmcp.exceptions import ToolError
 from langgraph.graph import END, START, StateGraph
 
-from agents.entailment import INSTRUCTION, is_commercial_approval, sentences
+from agents.entailment import INSTRUCTION, attributed, is_commercial_approval, sentences
 from agents.llm import Answer, LlmMeta, generate_answer, llm_available
 from agents.playbook import PLAYBOOK, SUPPORTED
 from agents.router import parse
@@ -365,8 +365,6 @@ def build_graph(session: ToolSession, generate: Generate | None, progress: Progr
             facts.append(f"SIGNAL CHECK (deterministic): {state['signal']}")
         if state.get("unavailable"):
             facts.append(f"NOTE: {state['unavailable']}")
-        facts += [f"[playbook:{d['action_id']}] PLAYBOOK DECISION (deterministic, SYNTHETIC SAMPLE POLICY): "
-                  f"{_decision_line(d)} Do not invent other actions." for d in state.get("decisions", [])]
         facts += [f"NOTE ({name}): {w}" for name, res in state.get("results", {}).items() for w in res.warnings]
         try:
             a, meta = await asyncio.wait_for(generate(
@@ -394,7 +392,10 @@ def build_graph(session: ToolSession, generate: Generate | None, progress: Progr
         decisions = _shown_decisions(state)
         policy = " ".join(f"{_decision_line(d)} {d.get('threshold', '')}" for d in decisions)
         policy += " " + state.get("signal", "")
-        args = (state["answer"], state["citations"], state.get("passages", []), state.get("evidence", []))
+        # check what will be shown: the model's quotes and the sentences code writes for the facts it selected
+        written = [statement(e) for e in state.get("evidence", []) if e.evidence_id in state["citations"]]
+        args = ("\n".join([state["answer"], *written]), state["citations"], state.get("passages", []),
+                state.get("evidence", []))
         v = validate_answer(*args, state["question"], policy_text=policy,
                             extra_ids=frozenset(f"playbook:{d['action_id']}" for d in decisions))
         failures = v.failures + check_claims(*args, state["question"], state["scope"].as_of_date, policy_text=policy,
@@ -528,12 +529,25 @@ def _to_result(state: InvestigationState) -> InvestigationResult:
                           data_build_id=f"index:{state['index_id']}", doc_id=p.doc_id, chunk_id=p.chunk_id,
                           index_id=p.index_id, source_version=p.source_version)
            for p in passages if cited_ids is None or p.chunk_id in cited_ids][:3 if cited_ids is None else None]
-    obs = [e for e in evidence if cited_ids is None or e.evidence_id in cited_ids]
+    core = ("retail_attainment", "projected_shortfall_usd", "risk_probability") if route == "investigation" else ()
+    obs = [e for e in evidence if cited_ids is None or e.evidence_id in cited_ids
+           or (e.metric in core and e.scope.dealer_id in state.get("subjects", []))]  # always stated, never omitted
     if mode == "llm":
-        text = state["answer"]
+        obs.sort(key=lambda e: core.index(e.metric) if e.metric in core else len(core))
+    if mode == "llm":
+        # Facts are written here from the records the model selected; the model's own text is validated quotes.
+        said = state["answer"].strip()
+        selected = [statement(e) for e in obs if statement(e) not in said]
+        if state.get("signal") and selected:
+            selected.append(f"Signal check: {state['signal']}")
+        cited = [p for p in passages if p.chunk_id in cited_ids]
+        quotes = [attributed(line, cited) for line in sentences(said)]
+        if quotes and route == "investigation":
+            quotes = ["Public background (market context only, not evidence of why this dealer is behind):", *quotes]
+        text = "\n".join([*selected, *quotes]).strip()
         if any(e.source_kind == "synthetic" for e in obs):  # fixed labels are not left to the model
             text += "\n\nSales, stock and dealer figures are SYNTHETIC; forecasts are provisional."
-            if state.get("chosen") and any(c.startswith("playbook:") for c in state.get("citations", [])):
+            if state.get("chosen"):
                 text += f" Actions: {state['chosen']['policy_label']} Nothing is executed without a person's approval."
     else:
         parts = ["No generated answer (deterministic_fallback: no language model wrote this)."]
@@ -578,8 +592,13 @@ def _to_result(state: InvestigationState) -> InvestigationResult:
         text = "\n".join(parts)
     # Actions and approval states come only from the deterministic playbook, and only after a clean run.
     if not (failures or outage):
+        shown = _shown_decisions(state)
+        full = [d for d in shown if d["feasibility"] == "verified" or d["action_id"] == "ACT-10"]
         text += "".join(f"\nAction option (SYNTHETIC SAMPLE POLICY, nothing is executed): {_decision_line(d)}"
-                        for d in _shown_decisions(state))
+                        for d in full)
+        waiting = [f"{d['action_id']} (needs {', '.join(d['unresolved_approvals'])})" for d in shown if d not in full]
+        if waiting:
+            text += f"\nAlso possible once confirmed, not actionable now: {'; '.join(waiting)}."
         for label, keep in (("Not applicable", lambda d: d["feasibility"] == "infeasible"),
                             ("Could not be checked", lambda d: not d.get("checked", True))):
             names = [d["action_id"] for d in state.get("decisions", []) if keep(d)]

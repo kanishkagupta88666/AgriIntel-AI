@@ -111,7 +111,7 @@ def statement(e: EvidenceRecord) -> str:
     if value is None:
         return f"{who} {_LABEL.get(metric, metric.replace('_', ' '))} is not available{when}."
     if e.evidence_class == "attribution":
-        feature = metric.split(":", 1)[-1].replace("_", " ")
+        feature = metric.split(":", 1)[-1]  # the model's own feature id: its digits are a name, not a figure
         return (f"{who} model attribution: {feature} {'raises' if value > 0 else 'lowers'} the miss risk score by "
                 f"{abs(value):.2f} log-odds, not a cause.")
     label = _LABEL.get(metric, metric.replace("_", " "))
@@ -203,32 +203,49 @@ def _tokens(sentence: str) -> list[str]:
     return [_stem(t) for t in _TOKEN.findall(_norm(sentence)) if t not in _STOP]
 
 
-def _in_order(claim: list[str], source: list[str]) -> bool:
-    """All claim words occur in the source sentence, with at most one of them out of order."""
-    if not set(claim) <= set(source):
-        return False
-    positions = [source.index(t) for t in claim]
-    run = [1] * len(positions)
-    for i in range(len(positions)):
-        run[i] = 1 + max((run[j] for j in range(i) if positions[j] < positions[i]), default=0)
-    return max(run, default=0) >= len(claim) - 1
+def _common(a: list[str], b: list[str]) -> int:
+    """Length of the longest common subsequence."""
+    row = [0] * (len(b) + 1)
+    for x in a:
+        previous = 0
+        for j, y in enumerate(b, 1):
+            previous, row[j] = row[j], previous + 1 if x == y else max(row[j], row[j - 1])
+    return row[-1]
+
+
+def _spans(claim: list[str], source: list[str]):
+    """Stretches of the source that hold every claim word, in order but for at most one of them."""
+    wanted, width = set(claim), len(claim) + 8
+    if not wanted <= set(source):
+        return
+    for start, token in enumerate(source):
+        if token in claim[:2]:
+            window = source[start:start + width]
+            if wanted <= set(window) and _common(claim, window) >= len(claim) - 1:
+                yield source[max(0, start - 4):start + width]
 
 
 def _quoted_from(sentence: str, passage: RetrievedPassage) -> bool:
     claim = _tokens(sentence)
     if len(claim) < 3 or is_commercial_approval(sentence) or INSTRUCTION.search(sentence):
         return False
+    negations = len(_NEGATION & set(claim))
+    hedged = any(_HEDGE.match(t) for t in claim)
     for source_sentence in sentences(passage.text):
-        source = _tokens(source_sentence)
-        if not _in_order(claim, source):
-            continue
-        # negation and hedging count only near the quoted words: cached pages often run many items together
-        positions = [source.index(t) for t in claim]
-        span = source[max(0, min(positions) - 4):max(positions) + 2]
-        if (len(_NEGATION & set(claim)) == len(_NEGATION & set(span))
-                and (not any(_HEDGE.match(t) for t in span) or any(_HEDGE.match(t) for t in claim))):
-            return True
+        for span in _spans(claim, _tokens(source_sentence)):
+            # negation and hedging count only near the quoted words: cached pages often run many items together
+            near = span[:len(claim) + 6]
+            if negations == len(_NEGATION & set(near)) and (hedged or not any(_HEDGE.match(t) for t in near)):
+                return True
     return False
+
+
+def attributed(line: str, passages: list[RetrievedPassage]) -> str:
+    """A quoted line with its source in front; any other line unchanged."""
+    for p in passages:
+        if _quoted_from(line, p):
+            return f"Public document [{p.chunk_id}], {p.published_on or 'date not stated'}: \"{line.strip().strip(chr(34))}\""
+    return line
 
 
 def unsupported(answer: str, passages: list[RetrievedPassage], evidence: list[EvidenceRecord],
