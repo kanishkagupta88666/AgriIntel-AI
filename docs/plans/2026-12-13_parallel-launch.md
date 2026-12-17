@@ -92,6 +92,64 @@ Rules for all three:
 4. **Connect real data:** the Command Center reads the metric service and the Copilot calls `investigate()`, showing the answer, chart, citations, `mode` and a collapsed trace. *Done when* KPIs match direct service calls, the dashboard works with no LLM key, and selecting a dealer carries its scope across.
 5. **End-to-end test:** recommendation to saved decision. *Done when* a browser test completes dashboard → dealer → investigation → chart → decision, and the decision survives an app restart.
 
+## Data quality and answerability extension (added 2026-12-15, approved by the project lead)
+Source: [DATA_QUALITY_AUDIT.md](../DATA_QUALITY_AUDIT.md) (gaps G-01 to G-24), [DATA_QUESTION_COVERAGE.md](../DATA_QUESTION_COVERAGE.md) (136 questions), [ADR 0004](../adr/0004-governed-commercial-query-coverage.md). Traceability rows DQ-01 to DQ-14.
+
+**Timing:** nothing here interrupts a running session. The lead hands these over at each agent's next session boundary. Nothing is removed from README v2.0 scope; the 50-question Copilot benchmark stays.
+
+**Rules for every generator change (Agent 1):**
+- Fix realism for its own sake, never to move a model metric.
+- No label may be a deterministic function of the features that predict it: every outcome keeps its own random draw.
+- Each material change raises `GENERATOR_VERSION`, records its assumption in the audit's section 2.2, and re-runs validation on three seeds, the audit and reconciliation.
+- Re-report miss rates per split whichever way they move. Never balance the dataset artificially.
+
+**Verification commands** (from the worktree root, on each build):
+```bash
+.venv/bin/python -m validation.run --data-dir <build>          # exit 0, 0 fail
+.venv/bin/python -m validation.reconcile --data-dir <build>    # "passed": true
+.venv/bin/python -m validation.dataset_audit --data-dir <build> --report artifacts/evaluation/data_audit/audit_<build_id>.json
+```
+
+### Lead (done 2026-12-15 on `docs/data-quality-audit`, PR #13)
+G-10 macro truncation and table classification; G-22 validator now covers upgrades and the macro table (208 checks); G-16 evidence states in `contracts/models.py`; V-02 and V-03 interview seeds 7 and 2026 with reconciliation; ADR 0004; scenario S3.
+
+### Agent 1: Data and ML
+| ID | Task | Depends on | Done when |
+|---|---|---|---|
+| A1-DQ1 | Adopt G-16: metric service returns `availability="undefined"` or `"missing"` for null ratios, and `freshness` plus `snapshot_published_at` from `active.json` | PR #13 merged | Service tests: a $0 target gives `undefined` with no value; a result from a non-active build is not `is_current` |
+| A1-DQ2 | M-11 dealer-risk evaluation hardening | Feature tables | Per-split prevalence, per-year metrics, baselines "trailing 3-month attainment" and "target ÷ last year's window", calibration fitted on validation only. Every macro or market feature passes `check_truncation_invariance` on the real build **before** it is used in training |
+| A1-DQ3 | M-12 sample sizes and class balance for every model | Feature tables | Audit section 6 table completed |
+| A1-DQ4 | G-14 macro path, shocks and supply settings in configuration | — | Default configuration reproduces the 1a.2 build exactly; S1, S2, S8 configurations exist |
+| A1-DQ5 | Utilization variability (R1): engine hours vary by season and year around each unit's rate, and stay non-decreasing | A1-DQ4 | Within-unit CV of hours per year > 0.05 (currently 0.0001); validator engine-hour check passes |
+| A1-DQ6 | Service and condition (R2): service and repair hazard rise with age and hours; parts demand follows service and condition | A1-DQ5 | Correlation of service rate with age > 0.2; parts per unit-year rises with age band |
+| A1-DQ7 | Replacement (G-03): trade-in and replacement hazard depend on age, hours, farm size and crop cycle, with noise | A1-DQ5 | Traded-in units under 1 year old < 1%; replacement hazard rises with age in the audit |
+| A1-DQ8 | Purchase cycle and win-back (G-04): customer purchase interval; churn hazard tied to service gaps and engagement | A1-DQ6 | Median repeat interval in years, not days; churn correlated with service recency |
+| A1-DQ9 | PTx (G-07): uptake depends on crop, acres, existing PTx and engagement; compatibility unknowns kept | — | Uptake differs by crop at equal fleet size |
+| A1-DQ10 | Financing (G-06): simulated offer and rate on opportunities; affordability affects conversion | A1-DQ4 | Conversion responds to rate within segments; finance flag no longer independent of customer size |
+| A1-DQ11 | CRM paths (G-05) and engagement events (G-01) | A1-DQ8 | Won paths vary; stall durations differ between won and lost; `crm_activity` table validated (lead adds checks) |
+| A1-DQ12 | Costs (G-09), allocation (G-17), real supply limits (G-23) | A1-DQ4 | Labelled synthetic cost tables; S3 rerun lowers units sold |
+| A1-DQ13 | Q-01 charts and segment summaries from the audit JSON; public benchmark comparisons only where the public source is cached | Each realism change | Charts regenerated from `dataset_audit.py` output; every benchmark cites a manifest row |
+| A1-DQ14 | Scenario builds S1, S2, S4, S6 to S8 | A1-DQ4, G-15 | Each build validated by the lead against section 9 criteria |
+| A1-DQ15 | Publish the interview snapshot | — | **Done** (PR #14); lead's V-01 passed |
+
+### Agent 2: Agentic AI
+| ID | Task | Depends on | Done when |
+|---|---|---|---|
+| A2-DQ1 | G-13 undated documents | — | Undated documents are excluded at any `knowledge_as_of` before their retrieval date. Tests: future-dated document never returned; undated document excluded at a historical date and flagged at the current date; a request for unavailable competitor information abstains |
+| A2-DQ2 | G-12 Deere and CNH: 10-K and quarterly releases for the same periods as the AGCO documents, with manifest rows and checksums | — | `public_documents.csv` lists them with publication dates; CMP-02 is answerable with citations |
+| A2-DQ3 | G-24 / G-11 release dates and vintages: recover each source's verified release date (FRED ALFRED vintages, ERS and NASS release calendars, the USDM weekly schedule); otherwise leave null | Project lead: FRED and NASS keys if needed | No invented date; each recovered date cites its source; rows without one stay excluded from strict features |
+| A2-DQ4 | G-24 regional observations: state-level USDM drought and NASS state prices or acreage, labelled by geography | A2-DQ3 | GEO-06 answerable at state level; national series never shown as regional |
+| A2-DQ5 | Adopt G-16 in tools; `simulate_scenario` returns `scenario_estimate` | PR #13 | Tool tests for missing, scenario and stale states |
+| A2-DQ6 | ADR 0004 tools: `query_metrics`, `find_growth_opportunities`, `get_action_outcomes` | A1 metric registry and opportunity mart; A3 C9 read | The 21 mapped questions answer or abstain correctly; no tool accepts SQL text |
+| A2-DQ7 | A-14 answerability benchmark over the 136 questions, scored on the 8 readiness dimensions; kept separate from the held-out 50 | A2-DQ6 | Each status-A answer equals the lead's SQL; each status-D question abstains with the right reason |
+
+### Agent 3: Product
+| ID | Task | Depends on | Done when |
+|---|---|---|---|
+| A3-DQ1 | Data Health and Provenance panel, extending the manifest-based health panel on `feat/product-engineering`: build ID, publication time, snapshot age, validator result, synthetic/public labels, sources with release-date status | PR #13 | Panel values equal the manifest and validator report |
+| A3-DQ2 | Evidence states in the UI | A1-DQ1, A2-DQ5 | Null renders "not available", never 0; predictions and scenarios are labelled; a stale-snapshot test shows the banner |
+| A3-DQ3 | Chart checks for the readiness matrix | A2-DQ7 | Plotted values equal the `ToolResult` for every question with a chart |
+
 ## Launch prompts
 Session 1. Run each command in its own terminal; the prompt is included. Keep the prompt before `--add-dir`, which would otherwise read the prompt as another directory.
 

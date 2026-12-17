@@ -1,5 +1,11 @@
 # AgriIntel AI
 
+[Shutdown checkpoint and restart instructions](docs/handover/SHUTDOWN_CHECKPOINT.md) · Historical inventory and restart evidence.
+
+**P0.3 · 16 December 2026 · APPROVED FOR RAG AND MCP INTEGRATION — SUBJECT TO DOCUMENTED CAPABILITY LIMITATIONS.** [Independent decision](docs/ML_READINESS_INDEPENDENT.md) · [Verification and isolated preview](docs/sessions/2026-12-16_independent-ml-closure.md). Runtime 5972952 with s42-v2-a3ef88e10f7e only. Shared 1a.2 remains active. No production or activation approval. Earlier entries are historical.
+
+**Product checkpoint · 17 December 2026.** The owner approved React commit `1062dbc` on `feat/react-product` as the visual baseline. The local preview pairs it with the independently reviewed seed-42 v2 warehouse, sealed ML package and analytical mart. Streamlit remains the fallback. [Launch and verification](frontend/README.md) · [Product handover](docs/handover/PRODUCT_ENGINEERING_HANDOVER.md) · [Design decision](docs/adr/0004-react-product.md).
+
 ### Agentic Commercial Decision Intelligence for Agricultural Equipment Sales
 
 **AGCO-focused independent engineering prototype · US agricultural territories · Synthetic commercial data + public market intelligence**
@@ -8,28 +14,34 @@
 
 `ML` · `Hybrid RAG` · `MCP` · `LangGraph` · `SQL` · `Interactive Visualization` · `Scheduled Intelligence` · `Human-in-the-Loop`
 
-> **Project status (2026-12-13):** the architecture is confirmed and the foundations are merged to `main`: a synthetic data generator, an independent validator, a public document corpus, shared typed contracts and one verified dependency set. **This is a development baseline. It is not validated or release-ready: the synthetic dataset fails independent validation.** There is no warehouse, trained model, search index, MCP server, agent workflow, dashboard or Slack integration yet. Three development sessions are ready to start. This README defines the full agreed system (revision 2, 2026-12-05), and all of it is mandatory; targets below are not results. See [Implementation status](#implementation-status-2026-12-13) and the [traceability matrix](docs/TRACEABILITY.md).
+> The following table includes historical development milestones. The isolated React preview is the current product checkpoint. The full agreed system remains specified below and tracked in the [traceability matrix](docs/TRACEABILITY.md).
 
-### Implementation status (2026-12-13)
+### Implementation status
 
 | Capability | Status | Evidence |
 | --- | --- | --- |
-| Synthetic data generator, dev scale | Implemented and verified: build `syn-dev-s42-v1a.2-7ed5833cc9` passes the independent validator (189 pass, 0 fail) on seeds 42, 7 and 2026. Transfers rebalance stock with a holding period, `days_at_dealer` exists, engine hours rise per unit, targets reach January 2027 | `pipelines/synthetic/`; 148 tests, see Session 1 report. The strict `xfail` on engine hours now reports XPASS; the lead removes the marker |
-| Synthetic data, interview scale | Implemented and verified: build `syn-interview-s42-v1a.2-00e438b8bd`, 1,717,914 rows, 13.75 MB Parquet, validator 189 pass and 0 fail (seeds 42, 7 and 2026); published as the active snapshot 2026-12-15 | `pipelines/synthetic/`, `artifacts/validation/syn-interview-s42-v1a.2-00e438b8bd.json` |
+| Synthetic data generator, dev scale | Implemented and verified: build `syn-dev-s42-v1a.2-7ed5833cc9` passes the independent validator (189 pass, 0 fail) on seeds 42, 7 and 2026; 208 pass, 0 fail after the validator added upgrade and macro-table checks (G-22). Transfers rebalance stock with a holding period, `days_at_dealer` exists, engine hours rise per unit, targets reach January 2027 | `pipelines/synthetic/`; 148 tests, see Session 1 report. The strict `xfail` on engine hours now reports XPASS; the lead removes the marker |
+| Synthetic data, interview scale | Implemented and verified: build `syn-interview-s42-v1a.2-00e438b8bd`, 1,717,914 rows, 13.75 MB Parquet, published as the active snapshot 2026-12-15. Seeds 42, 7 and 2026 pass the independent validator (189 checks at publication; 208 after G-22) and every financial, ownership and ledger reconciliation (`validation/reconcile.py`) | `pipelines/synthetic/`, `artifacts/validation/syn-interview-s42-v1a.2-00e438b8bd.json`, [audit](docs/DATA_QUALITY_AUDIT.md) section 4 |
+| Synthetic data schema v2 handoff | Implemented and tested contract extension: G-01 CRM activity, G-05 close revisions and quoted/purchased product separation, G-06 financing offers and terms, G-09 costs, G-15 launch availability and G-17 allocations/orders. New tables and compatibility columns remain optional so v1 snapshots stay readable. Generator implementation remains blocked on Claude. | [data schema v2](docs/DATA_SCHEMA_V2.md), [schema requests](docs/plans/2026-12-15_data-readiness-schema-requests.md), [distribution preparation](docs/DATASET_DISTRIBUTION.md) |
+| Generator 1a.4 interview candidate | Partially implemented, unverified for publication: independent seed 42/7/2026 builds pass 208 validator checks and reconciliation, and the target-miss test base rates vary 42.40%–51.04%. Mandatory realism gaps G-01, G-03, G-04, G-06, G-07, G-09, G-15, G-17 and G-23 remain open. `Not published or activated` | `532f7fd`, [readiness report](docs/DATA_READINESS_REPORT.md), [session report](docs/sessions/2026-12-15_integration-lead_integrate-verified-handover_data-readiness-review.md) |
+| Generator 2.0 interview candidate | Approved for ML development only after independent strict-v2 verification: seeds 42, 7 and 2026 pass 312 checks, 0 failures, reconciliation and temporal integrity; package checksums and determinism pass. No activation, publication or model training occurred. Downstream RAG, public vintage and product requirements remain separate blockers. | `ac4a02a`, [independent final gate](docs/sessions/2026-12-16_integration-lead_integrate-verified-handover_final-data-readiness-gate-v2.md), [partition and lineage](docs/DATA_PARTITIONS_AND_LINEAGE.md) |
+| P0.3 analytical services | Approved for limited downstream integration on the isolated v2 candidate | [Closure record](docs/sessions/2026-12-16_independent-ml-closure.md) |
+| Data quality, realism and question coverage | Initial audit: inventory, missingness, realism, target-miss cause, 21 data gaps with owners, 136 commercial questions with answerability status. No question is answerable in the app yet | [DATA_QUALITY_AUDIT.md](docs/DATA_QUALITY_AUDIT.md), [DATA_QUESTION_COVERAGE.md](docs/DATA_QUESTION_COVERAGE.md), `validation/dataset_audit.py` |
 | Independent data validator and leakage checks | Validator implemented, verified on fixtures and run on the dev data. Leakage checks verified on fixtures only | `validation/`; 106 tests |
 | Shared typed contracts, dependencies, gate skill | Implemented and verified | `contracts/`, `requirements.lock`; 18 tests |
 | Public market data and document corpus | Implemented and verified: 2,794 observations, 21 documents, checksums match | `pipelines/public_data/`; 6/6 tests where the files are present |
 | Warehouse snapshot | Implemented and verified: `pipelines/gold/publish.py` published build `syn-dev-s42-v1a.2-7ed5833cc9` (276,683 rows, 8.66 MB DuckDB) with `active.json`; 6 tests | [`pipelines/gold/README.md`](pipelines/gold/README.md) |
 | Shared metric service (sales, dealer performance, inventory health) | Implemented and verified on the dev snapshot: 16 tests with hand-calculated fixtures, independent SQL and the validator's wholesale reference ($1,446,324,363.21, difference 0.00). Risk, explanation and ranking functions are missing | [`services/README.md`](services/README.md) |
-| Gold marts, shared cache | Missing | No code yet |
+| Gold marts, shared cache | Verified isolated pairing: ten sealed marts for the seed-42 preview. React caches scoped analytical responses locally. Shared cache warming and broader benchmarks remain separate requirements. | [Independent closure](docs/sessions/2026-12-16_independent-ml-closure.md) |
 | Features, risk model, revenue forecast, SHAP, impact ranking | Implemented and verified on the interview snapshot: risk `risk-logistic-00e438b8bd-4a2e6753`, forecast `forecast-xgboost-00e438b8bd-8adcfd4e`; `predict_dealer_risk`, `rank_risks`, `explain_prediction`. Propensity, demand and anomaly models: Missing | [`models/README.md`](models/README.md), 202 tests |
 | Chunking, embeddings, BM25, hybrid search | Implemented and verified on 27 public documents (21 plus Deere and CNH filings): 2,065 chunks, strict undated-document handling for replay, BGE-small vectors, BM25, rank fusion, date and category filters applied before ranking. Session-1 set (21 documents): hybrid Recall@5 0.88; on the 27-document corpus 0.84. **On a held-out set written afterwards, hybrid scored 0.53 and BM25 0.67; after an entity filter and a 3-per-document cap hybrid reached 0.73 and BM25 0.80: the hybrid advantage is not established** ([diagnosis](docs/rag/RETRIEVAL_EVALUATION.md)) About 12 ms per search; score thresholds can't separate unanswerable questions ([evaluation](docs/rag/RETRIEVAL_EVALUATION.md)). No FAISS: exact NumPy search | `rag/`, `tests/rag/`; 31 tests; on `feat/agentic-rag`, not merged; [rag/README.md](rag/README.md) |
 | MCP server and client, LangGraph, playbook | Partially implemented, not independently verified, on `feat/agentic-rag` (not merged): 8 MCP tools over stdio; three runtime agents; data, knowledge, investigation and abstain routes; number and citation validator; playbook ACT-03 and ACT-10 (synthetic policy). Missing: `forecast_demand`, `compare_dealers`, `find_trade_candidates`, `simulate_scenario`, the three ADR 0004 tools, 8 playbook actions, external client check, 50- and 136-question evaluations. Implementation paused | [handover](docs/handover/RAG_MCP_AGENTS_HANDOVER.md); `mcp_server/`, `agents/` |
 | Live LLM answers | Partially verified, on `feat/agentic-rag`: `gemini-3.1-flash-lite` answered and passed validation in 21 of 21 workflow runs (warm median 4.4 s, max 17.0 s). The code default `gemini-3.8-flash` failed every call, so it is unverified | `evaluation/results/`; [latency](docs/rag/LATENCY_AND_MCP.md) |
-| Dashboard, Copilot, charts, decisions, outcomes | Missing | No code on any branch |
+| Product workspaces, charts, decisions and exports | Connect-style navigation, in-workspace filters, dealer drill-down and decision tabs verified on labelled fixtures. All eight chart renderers are tested. CRM stage counts and the live feasibility evaluator remain blocked. See [product verification](ui/README.md) and [Connect-inspired design measurements and screenshots](docs/UI_DESIGN_SYSTEM.md). | `app.py`, `ui/`, `services/ops_store.py` |
+| Forecasts, Copilot, Data Health and monitoring | Partially implemented. Public C4 interface exercised with invented model artifacts. Published models and live C7 answers await integration verification. Read-only dealer and decision replay, locked scheduled briefing and local alert recovery implemented. Slack tested with a transport double. | [Operations](automation/README.md), [browser evidence](docs/screenshots/) |
 | Monitoring, Slack, deployment, CI | Missing | No code on any branch |
 
-Everything above is merged to `main` (`581099f`). Decisions: [docs/adr/](docs/adr/). Findings: [insights register](docs/INSIGHTS_REGISTER.md). Next step: [parallel launch plan](docs/plans/2026-12-13_parallel-launch.md).
+Earlier merges and isolated previews have separate histories. Decisions: [docs/adr/](docs/adr/). Findings: [insights register](docs/INSIGHTS_REGISTER.md).
 
 > **Independence notice:** AgriIntel AI is an independent portfolio project inspired by AGCO's agricultural equipment commercial operations. It is not an official AGCO product, is not affiliated with or endorsed by AGCO, and does not use confidential AGCO data. Dealer and customer identities, internal transactions, targets, sample policies and intervention outcomes are simulated. Public information about AGCO, Fendt, Massey Ferguson, PTx and competitors is attributed to its publishers. No real dealer inventory, pricing, financing, customer outreach or CRM records are changed by this system.
 
@@ -155,6 +167,10 @@ These are target capabilities. Core end-to-end workflows take precedence over br
 
 
 ## 5. Application workspaces and visualization
+
+**React preview on feat/react-product.** [Launch instructions and safe Mac export](frontend/README.md) · [browser captures and results](docs/sessions/2026-12-16_codex_feat-react-product.md) · [architecture](docs/adr/0004-react-product.md). With the Product Python environment active run `npm --prefix frontend ci`, `npm --prefix frontend run build` and `python -m frontend.server --sample`. Open http://127.0.0.1:3000/. Sample data and Copilot output are explicitly labelled fixtures. Streamlit and its original requirements remain available.
+
+**Product Engineering checkpoint.** The [handover](docs/handover/PRODUCT_ENGINEERING_HANDOVER.md) maps P-01 through P-11 to code, evaluations, owner decisions and dependencies. The reviewed design branch passed 150 tests with two published-data checks skipped. Browser captures use isolated test records. Live investigation through measured outcome remains open.
 
 One application, three workspaces, one shared commercial data and metrics layer.
 
@@ -368,6 +384,7 @@ The other tables are territories (5), dealer brands (27), product compatibility 
 - **ML time splits:** defined in code (`validation/leakage.py`), not applied to any feature table yet.
 - **Validation:** passed. `python -m validation.run` exits 0 with 189 pass, 0 fail, 0 warn and 2 skip (the optional public `market_observation` table is not part of this build). Same result for dev builds with seeds 7 and 2026. Report: `artifacts/validation/syn-dev-s42-v1a.2-7ed5833cc9.json`.
 - **Snapshots:** one published, `syn-dev-s42-v1a.2-7ed5833cc9` at `$AGRIINTEL_DATA_ROOT/gold/` (read-only files, `active.json` pointer; model and index IDs null until those exist). Row counts of all 19 tables match the Parquet files. Wholesale revenue excluding the 321 historical receipts is $1,446,324,363.21. Publishing: 1.3 s, 120 MB peak in the publisher process (279 MB including the validator subprocess). Rules: [C1 and C2](docs/INTERFACE_CONTRACTS.md).
+- **Quality audit (2026-12-15, integration lead):** no unplanned nulls, empty strings, duplicate keys or orphans; every null is a documented state. Demand, sales and targets are stochastic, but engine hours are exactly linear in age, service ignores equipment age, replacement and PTx uptake are not fleet-driven and financing depends only on the synthetic rate. The 3-month target-miss shift (train 77%, test 45% on seed 42) is caused by the scripted macro path and the backward-looking target rule. Details, missing-data policies and gaps G-01 to G-21: [DATA_QUALITY_AUDIT.md](docs/DATA_QUALITY_AUDIT.md).
 
 **Interview profile (2026-12-15).** Build `syn-interview-s42-v1a.2-00e438b8bd`, 120 dealers, **1,717,914 rows in 19 tables, 13,750,462 bytes of Parquet**; generation 5.2 s including validation and write, peak 798 MB RSS in the generator (837 MB maximum resident size for the command). Same generator and `config/generation/interview.json` as dev, only larger. Rows: dealers 120, customers 15,000, products 158, equipment units 88,952, shipments 45,539 (1,961 historical receipts), retail sales 44,186, inventory movements 93,384, weekly snapshots 470,359, opportunities 71,752, stage events 261,396, service records 141,934, parts lines 345,906, upgrade purchases 7,245, targets 42,822 (to 2027-01), macro scenario 150. Weekly snapshots are 39% of the 1,200,000 planning figure because simulated stock turns about 4.9 times a year; no rows were padded. Physical partitions: none, one Parquet file and one row group per table; the largest file is 4.2 MB (parts).
 
@@ -851,7 +868,11 @@ Measured on 2026-12-13 (Apple M4, 16 GB, Python 3.11.15). Details: [audit](docs/
 | Same suite where the files are present | 175 passed, **0 skipped** |
 | Actual generated row counts and historical coverage | Dev: 276,683 rows (interview: 1,717,914 rows, same period), 2022-01-01 to 2026-10-31 (targets to 2027-01-01). Build `syn-dev-s42-v1a.2-7ed5833cc9`, written and checked 2026-12-15 |
 | Generation reproducibility | Same seed and config gave identical checksums for 19 of 19 tables |
-| Independent validation of the dev dataset | **Passed** 2026-12-15 on generator 1a.2: 189 passed, 0 failed, 0 warnings, 2 skipped, for seeds 42, 7 and 2026 (earlier build 1a.1: 184 passed, 4 failed) |
+| Independent validation, interview scale | Seed 42 is the published snapshot (its warehouse equals the lead's rebuild in all 19 tables); seeds 7 and 2026 are lead scratch builds: 1,717,914 / 1,742,981 / 1,722,900 rows; validator 208 pass, 0 fail, 2 skip each (about 4.8 s); `validation.reconcile` passes every identity. Reports: `artifacts/evaluation/data_audit/` |
+| Temporal leakage guard (G-10) | Synthetic macro values are visible only after their month ends and never after history end; unclassified tables are refused. Regression tests pass; no model exists yet |
+| Robustness scenarios | S3 (supply constraint) run: passes its fixed criteria and showed the setting barely limits supply (G-23). S1, S2, S4 to S8 not run: blocked, see audit 9.1 |
+| Dataset quality and realism audit | Dev seeds 42, 7, 2026 and interview seed 42: reports in `artifacts/evaluation/data_audit/`; findings in [DATA_QUALITY_AUDIT.md](docs/DATA_QUALITY_AUDIT.md). Statistical benchmarks against public data: none verified |
+| Independent validation of the dev dataset | **Passed** 2026-12-15 on generator 1a.2: 189 passed, 0 failed, 0 warnings, 2 skipped, for seeds 42, 7 and 2026 (earlier build 1a.1: 184 passed, 4 failed). After G-22 (validator covers `upgrade_purchase` and `synthetic_macro_scenario`): 208 passed, 0 failed on the same seeds |
 | Dependency environment | Lock file installs; all imports, XGBoost CPU fit and predict, and SHAP additivity pass |
 | Live Gemini access | `gemini-3.8-flash` answered one structured call in 21.9 s (one sample, not a benchmark) |
 | Data size, generation runtime and ETL performance | Dev: 2.46 MB, 0.95 s including validation and write, peak 210 MB RSS. Interview: 13.75 MB, 5.2 s, peak 798 MB RSS; snapshot publish 5.6 s. ETL beyond publishing not built |
@@ -897,7 +918,7 @@ GitHub Actions is the proposed CI/CD mechanism. Pin tested direct and transitive
 
 ### 24.1 Repository structure
 
-**Actual today**, on `main` and in every worktree:
+**Shared baseline and Product Engineering branch paths.** Product paths below describe the design branch. See the handover for exact revisions.
 
 ```text
 AgriIntel-AI/
@@ -912,13 +933,22 @@ AgriIntel-AI/
   pipelines/gold/         publish a validated build as an immutable DuckDB snapshot -> $AGRIINTEL_DATA_ROOT/gold/ (ignored)
   database/               data-root and active-pointer helpers (paths.py)
   services/               metrics.py: sales, dealer performance, inventory health (C4)
-  validation/             independent validator and leakage checks; only the integration lead edits it
+  frontend/                   React and TypeScript, Vite lockfile, Python adapter, tests and licenses
+  docs/screenshots/react/     isolated Chromium fixture evidence
+  app.py  ui/  .streamlit/   product routing, analytical views, design system and browser theme
+  services/ops_store.py      transactional simulation and audit history
+  automation/                local monitoring, briefing and opt-in delivery
+  tests/ui/  tests/e2e/      product regression and browser evidence
+  docs/handover/             workstream evidence, dependencies and restart guidance
+  docs/screenshots/          historical and fixture browser captures
+  validation/             independent validator, leakage checks, dataset_audit.py and reconcile.py; only the integration lead edits it
   scripts/                gemini_smoke.py: one live API check
   data/manifests/         public source URLs, dates, licences, checksums
   artifacts/manifests/    row counts and checksums of the dev build
   artifacts/validation/   validator reports, one JSON per published build ID
-  tests/                  contracts 18, synthetic 13, independent_validation 106, public data 6
-  docs/                   architecture, contracts, dependencies, insights, TRACEABILITY
+  artifacts/evaluation/data_audit/  measured audit and validation reports (JSON) per build
+  tests/                  contracts 29, synthetic 22, independent_validation 129, gold 7, services 22, ml 25, public data 6
+  docs/                   architecture, contracts, dependencies, insights, TRACEABILITY, DATA_QUALITY_AUDIT, DATA_QUESTION_COVERAGE
   docs/adr/  docs/plans/  docs/sessions/  docs/ml/  docs/rag/
 ```
 
@@ -948,7 +978,7 @@ AgriIntel-AI/
 ├── rag/                    # ingestion, indexing, retrieval, citations
 ├── mcp_server/             # standalone server, typed tools, protocol client
 ├── agents/                 # state, router, three agents, validators, workflow
-├── ui/                     # dashboard, copilot, decisions, shared Plotly charts
+├── ui/                     # dashboard, Copilot, decisions, shared Plotly charts, tokens and licensed fonts
 ├── automation/             # scheduler, alerts, notifications, workflow history
 ├── evaluation/             # ML, retrieval, copilot and performance benchmarks
 ├── tests/                  # fixtures, unit, contract and end-to-end tests
@@ -1015,7 +1045,7 @@ The actual launch/build/test commands are intentionally not guessed. After audit
 
 Typical configuration categories include data/artifact paths, authorized LLM API credentials and model ID, cache limits/TTL, scheduler timezone and enablement, and optional Slack webhook URL. Confirm exact variable names from the implementation; never expose secrets in examples. Public data API keys are optional unless a selected source requires them.
 
-If the actual entry point is `app.py` and the relevant packages are installed, the conventional Streamlit launch is `python -m streamlit run app.py`. If the existing suite uses pytest, run `python -m pytest`. These are conditional examples, not verified launch instructions for the current checkout.
+Run `python -m streamlit run app.py` with the existing project environment and publication root. Verify with `python -m pytest tests/ui tests/services tests/contracts tests/e2e -q -rs`. Browser checks require Playwright and Chromium. Published-data checks skip explicitly when the snapshot is missing. See [product instructions](ui/README.md) and [scheduled monitoring and recovery](automation/README.md).
 
 **Verified commands (2026-12-13):**
 
