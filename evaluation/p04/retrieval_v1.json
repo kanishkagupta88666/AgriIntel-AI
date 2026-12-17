@@ -1,0 +1,299 @@
+{
+  "id": "p04-retrieval-v1",
+  "method": "Independently authored by Codex from local source text and indexed passages before any ranking run. No human inter-rater labels. Public documents only. No development qrels reused.",
+  "indexes": {
+    "section": {
+      "id": "idx_d09a91205477",
+      "sha256": {
+        "chunks.parquet": "afd654d038c9fde535d2fed287df59a75ba1aa097350b4040d5778fa31a037bc",
+        "embeddings.npy": "22f5b02362b5d932d5dff576f6c39ebaec3137d31420800f433049e9805532c1",
+        "meta.json": "91b3eef17d23aa11b0f05c430226b93e7f6ca86e8d32cd35a1c8737983859756"
+      }
+    },
+    "window": {
+      "id": "idx_1360bcb78f03",
+      "sha256": {
+        "chunks.parquet": "1931f85f1d839a72e9f7b6dfecbf8e89f83598186c1e12cb6e31b98f93de70ea",
+        "embeddings.npy": "37ac4c124a5259a6023261b0854f8c1c83877bc509dd3b2b2977db2a66d12f5b",
+        "meta.json": "e35a6773c2c494ffe32a058d99903afd97e32ec4c667c7ef694ec362f7623569"
+      }
+    }
+  },
+  "protocol": [
+    "Use unmodified candidate search with strict historical dates, entity filter, no extra category restriction and default cap for BM25, dense and hybrid on both pre-existing indexes. Corpus must match across methods. Grade only the named source. Sequence n means source_id#nnnn. Grade 2 supports the requested fact(s), grade 1 supplies partial context or a flattened table requiring further source checking, other passages score zero for these narrow fact questions. Publication date controls eligibility, with retrieval date as the lower bound for undated copies. Report any ambiguity.",
+    "At k=5 grade 2 counts as relevant for binary metrics. Precision denominator 5, recall denominator all labeled grade-2 passage IDs per question (including overlapping passages), hit any grade 2, reciprocal rank first grade 2 or zero, AP denominator min(k,total grade 2), nDCG gain 2^grade - 1 discounted by log2(rank+1). Report macro means, exact counts, query bootstrap percentile 95% intervals, paired contrasts and per-query results. One first-call probe and one warm timed search per question per configuration. No tuning or post hoc qrel edits.",
+    "No retrieval score target set by README. Treat historical leakage, cross-source reference errors or unresolved citations as failures. Require positive lower 95% paired interval for both hit and recall before claiming section hybrid superiority to either fixed hybrid or section BM25. Retrieval alone cannot certify the README 95% citation support target. Verify answers separately."
+  ],
+  "questions": [
+    {
+      "id": "IR01",
+      "question": "In AGCO's third quarter 2026 release, what were the stated reported and adjusted per-share earnings?",
+      "knowledge_as_of": "2026-10-31",
+      "source_id": "agco_er_2026q3",
+      "reference": "Reported USD 0.75, adjusted USD 1.05.",
+      "section": {
+        "0": 2,
+        "23": 1,
+        "29": 1,
+        "30": 1
+      },
+      "window": {
+        "0": 2,
+        "17": 1,
+        "18": 1,
+        "23": 1
+      }
+    },
+    {
+      "id": "IR02",
+      "question": "How did AGCO's Q3 2026 release reclassify Mexico, and from when?",
+      "knowledge_as_of": "2026-10-31",
+      "source_id": "agco_er_2026q3",
+      "reference": "Effective Jan 1, 2026, from North America to South America, renamed Latin America.",
+      "section": {
+        "5": 2,
+        "26": 2,
+        "34": 2,
+        "35": 2
+      },
+      "window": {
+        "4": 2,
+        "20": 2,
+        "28": 2
+      }
+    },
+    {
+      "id": "IR03",
+      "question": "Which two tractor classes helped drive AGCO's North American sales increase in its Q3 2026 results, and how large was the currency-neutral gain?",
+      "knowledge_as_of": "2026-10-31",
+      "source_id": "agco_er_2026q3",
+      "reference": "High-horsepower and mid-range tractors. Net sales grew 35.1% year over year excluding currency translation.",
+      "section": {
+        "6": 2,
+        "2": 1,
+        "5": 1
+      },
+      "window": {
+        "4": 2,
+        "2": 1
+      }
+    },
+    {
+      "id": "IR04",
+      "question": "In AGCO's second-quarter 2026 release, what was the year-on-year net sales move at constant exchange rates, and was currency helpful?",
+      "knowledge_as_of": "2026-10-31",
+      "source_id": "agco_er_2026q2",
+      "reference": "Down 3.7%, favorable currency translation of 2.7%.",
+      "section": {
+        "0": 2,
+        "6": 2
+      },
+      "window": {
+        "0": 2,
+        "4": 2,
+        "5": 1
+      }
+    },
+    {
+      "id": "IR05",
+      "question": "What value of buybacks did AGCO announce with its first quarter 2026 results, when were they to begin, and what quarterly dividend did it set?",
+      "knowledge_as_of": "2026-10-31",
+      "source_id": "agco_er_2026q1",
+      "reference": "USD 350 million planned from Q2 2026, regular dividend USD 0.30 per share.",
+      "section": {
+        "0": 2,
+        "2": 2
+      },
+      "window": {
+        "0": 2,
+        "1": 2,
+        "2": 2
+      }
+    },
+    {
+      "id": "IR06",
+      "question": "In its FY2025 10-K, what range did AGCO generally give for fixed dealer wholesale payment schedules?",
+      "knowledge_as_of": "2026-10-31",
+      "source_id": "agco_10k_fy2025",
+      "reference": "One to twelve months. Varies by region and product line.",
+      "section": {
+        "24": 2
+      },
+      "window": {
+        "16": 2
+      }
+    },
+    {
+      "id": "IR07",
+      "question": "By August 2, what proportion of the tariff recoveries already booked by Deere had come in, per its fiscal Q3 2026 10-Q?",
+      "knowledge_as_of": "2026-10-31",
+      "source_id": "deere_10q_fy2026q3",
+      "reference": "About 80% received.",
+      "section": {
+        "58": 2,
+        "59": 2
+      },
+      "window": {
+        "45": 2,
+        "46": 2
+      }
+    },
+    {
+      "id": "IR08",
+      "question": "In the CNH 10-Q for June 2026, what recognition threshold applies to tariff refunds and how much was recognized over the first half?",
+      "knowledge_as_of": "2026-10-31",
+      "source_id": "cnh_10q_2026q2",
+      "reference": "Cash receipt meets the threshold. USD 5 million reduced cost of sales.",
+      "section": {
+        "75": 2
+      },
+      "window": {
+        "50": 2
+      }
+    },
+    {
+      "id": "IR09",
+      "question": "In Purdue's September 2026 farmer survey, which fell further, the current conditions or future expectations index, and by how many points did each fall?",
+      "knowledge_as_of": "2026-10-31",
+      "source_id": "purdue_barometer_input_costs",
+      "reference": "Current conditions fell 18 points versus 9 for future expectations.",
+      "section": {
+        "0": 2,
+        "3": 2
+      },
+      "window": {
+        "0": 2,
+        "3": 2,
+        "2": 1
+      }
+    },
+    {
+      "id": "IR10",
+      "question": "What fraction of the corn and soybean producers in Purdue's September 2026 survey expected little change in cash rents for 2027?",
+      "knowledge_as_of": "2026-10-31",
+      "source_id": "purdue_barometer_input_costs",
+      "reference": "73% expected rents to stay about the same.",
+      "section": {
+        "1": 2
+      },
+      "window": {
+        "1": 2
+      }
+    },
+    {
+      "id": "IR11",
+      "question": "How many farmers took part in the August 2026 Purdue barometer, and on what days was it conducted?",
+      "knowledge_as_of": "2026-10-31",
+      "source_id": "purdue_barometer_2026_08",
+      "reference": "402 respondents, August 10–14, 2026.",
+      "section": {
+        "0": 2
+      },
+      "window": {
+        "0": 2
+      }
+    },
+    {
+      "id": "IR12",
+      "question": "How much crop revenue did USDA ERS project for 2026 in its September farm income outlook, and what nominal rise did it expect compared to 2025?",
+      "knowledge_as_of": "2026-10-31",
+      "source_id": "usda_ers_farm_income_forecast",
+      "reference": "Crop receipts USD 253.0 billion, up USD 14.6 billion (6.1% nominal).",
+      "section": {
+        "2": 2,
+        "3": 2
+      },
+      "window": {
+        "1": 2,
+        "2": 2
+      }
+    },
+    {
+      "id": "IR13",
+      "question": "How much did USDA ERS project in 2026 direct government farm payments in September, and how much higher was that than the prior year?",
+      "knowledge_as_of": "2026-10-31",
+      "source_id": "usda_ers_farm_income_forecast",
+      "reference": "USD 47.4 billion, up USD 19.5 billion.",
+      "section": {
+        "2": 2,
+        "5": 2
+      },
+      "window": {
+        "1": 2,
+        "4": 2
+      }
+    },
+    {
+      "id": "IR14",
+      "question": "In the September 2026 ERS farm income forecast, how large were projected production expenses for 2026 and the increase over 2025?",
+      "knowledge_as_of": "2026-10-31",
+      "source_id": "usda_ers_farm_income_forecast",
+      "reference": "USD 492.8 billion, up USD 21.2 billion (4.5%).",
+      "section": {
+        "2": 2,
+        "6": 2
+      },
+      "window": {
+        "2": 2,
+        "5": 2,
+        "6": 2,
+        "1": 1
+      }
+    },
+    {
+      "id": "IR15",
+      "question": "How often does Precision Planting's DeltaForce page say it samples load, and where on the row unit?",
+      "knowledge_as_of": "2026-11-30",
+      "source_id": "precision_planting_deltaforce",
+      "reference": "Gauge wheel weight, 200 times per second. Undated product description.",
+      "section": {
+        "2": 2
+      },
+      "window": {
+        "0": 2
+      }
+    },
+    {
+      "id": "IR16",
+      "question": "What panoramic viewing angle does the US Fendt 200 Vario page advertise for its cab?",
+      "knowledge_as_of": "2026-11-30",
+      "source_id": "fendt_200_vario",
+      "reference": "100 degrees. Undated product description.",
+      "section": {
+        "1": 2
+      },
+      "window": {
+        "0": 2,
+        "1": 2
+      }
+    },
+    {
+      "id": "IR17",
+      "question": "What remote feature does Precision Planting's Panorama page say can change a 20|20 configuration without travelling to the machine?",
+      "knowledge_as_of": "2026-11-30",
+      "source_id": "precision_planting_panorama",
+      "reference": "LiveStream Editing. Undated product description.",
+      "section": {
+        "5": 2
+      },
+      "window": {
+        "1": 2
+      }
+    },
+    {
+      "id": "IR18",
+      "question": "What did the November 2026 USDA WASDE project for the US all-rice season-average farm price in 2026/27, including its change from October?",
+      "knowledge_as_of": "2026-11-30",
+      "source_id": "usda_wasde_2026_11",
+      "reference": "USD 15.10 per hundredweight, down USD 0.10. PDF page 2, corroborating table p. 14.",
+      "section": {
+        "4": 2,
+        "28": 1
+      },
+      "window": {
+        "4": 2,
+        "26": 1
+      }
+    }
+  ]
+}

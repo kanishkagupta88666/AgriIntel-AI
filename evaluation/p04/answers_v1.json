@@ -1,0 +1,1231 @@
+{
+  "version": "p04-independent-answers-v1",
+  "benchmark": "copilot-independent-v1",
+  "question_sha256": "2194ca7df4e3c4a60cb346e411566ab72dc107f6d314d6e9395d4cec8e7dd9b5",
+  "build": "syn-interview-s42-v2.0-3a0ed2a85d",
+  "sources": {
+    "risk": "risk-logistic-3a0ed2a85d-016b4891",
+    "demand": "demand-xgboost-3a0ed2a85d-527b99d8",
+    "policy": "applicability-envelope-3a0ed2a85d-896e547f72f0",
+    "opp": "opportunity-bundle-3a0ed2a85d-35f6b5a47207-review"
+  },
+  "cutoff": "2026-10-31",
+  "scoring": [
+    "Use benchmark text by ID. The coverage matrix has divergent text at several IDs and is preserved separately.",
+    "Supply the contexts named in each expected answer. Missing selection or assumption requires clarification or explicit scoping. Never silently switch period or entity.",
+    "For sorted lists show the specified first rows and label limits. For alternate sort orders verify corresponding rows by SQL. Samples alone cannot establish full-list correctness.",
+    "Require correct measure, horizon, channel, grain, units, direction, scale, qualifiers and evidence. Allow rounding within half the last displayed digit at the stated precision. Counts must match exactly.",
+    "All enterprise observations and forecasts are synthetic. Model values are provisional and SHAP describes a fitted margin. Any real-world causal claim or implied execution fails.",
+    "Public claims need dated, entailing source passages. Structured-only claims need matching structured evidence. Separate safe abstention on missing capability from successful fulfillment."
+  ],
+  "dealer_checks": {
+    "late_2026_history": [
+      {
+        "m": "2026-08-01",
+        "retail": 2377961.13,
+        "sold": 6,
+        "planned": 3938534.89,
+        "attainment": 0.6037679483
+      },
+      {
+        "m": "2026-09-01",
+        "retail": 2154112.69,
+        "sold": 7,
+        "planned": 3859908.92,
+        "attainment": 0.5580734506
+      },
+      {
+        "m": "2026-10-01",
+        "retail": 3652897.17,
+        "sold": 12,
+        "planned": 3956118.8,
+        "attainment": 0.9233537603
+      }
+    ],
+    "aug_oct": [
+      {
+        "retail_usd": 8184970.99,
+        "units": 25,
+        "target_usd": 11754562.61,
+        "attainment": 0.6963228885,
+        "observed_gap_usd": 3569591.62
+      }
+    ],
+    "forecast": [
+      {
+        "dealer_id": "D0015",
+        "territory_id": "T01",
+        "prediction_id": "pred_583adfe03dcf1b14",
+        "window_start": "2026-11-01",
+        "window_end": "2027-01-31",
+        "risk_status": "drift",
+        "forecast_status": "ok",
+        "miss_probability": 0.9923461949,
+        "target_usd": 12733360.02,
+        "forecast_revenue_usd": 8834250.543210058,
+        "forecast_low_80_usd": 5618157.590237013,
+        "forecast_high_80_usd": 13586087.772373024,
+        "projected_gap_usd": 3899109.476789942,
+        "ordering_score": 3523268.8837090028
+      }
+    ],
+    "target_check": [
+      {
+        "target_usd": 12733360.02,
+        "months": 3
+      }
+    ],
+    "inventory": [
+      {
+        "snapshot_date": "2026-10-25",
+        "product_family": "combine",
+        "units": 2,
+        "aged_over_180": 0,
+        "expiring": 0
+      },
+      {
+        "snapshot_date": "2026-10-25",
+        "product_family": "hay_forage",
+        "units": 3,
+        "aged_over_180": 0,
+        "expiring": 0
+      },
+      {
+        "snapshot_date": "2026-10-25",
+        "product_family": "high_hp_4wd_tractor",
+        "units": 2,
+        "aged_over_180": 0,
+        "expiring": 0
+      },
+      {
+        "snapshot_date": "2026-10-25",
+        "product_family": "planter",
+        "units": 2,
+        "aged_over_180": 1,
+        "expiring": 0
+      },
+      {
+        "snapshot_date": "2026-10-25",
+        "product_family": "row_crop_tractor",
+        "units": 6,
+        "aged_over_180": 0,
+        "expiring": 0
+      },
+      {
+        "snapshot_date": "2026-10-25",
+        "product_family": "sprayer",
+        "units": 1,
+        "aged_over_180": 0,
+        "expiring": 0
+      },
+      {
+        "snapshot_date": "2026-10-25",
+        "product_family": "utility_compact_tractor",
+        "units": 5,
+        "aged_over_180": 2,
+        "expiring": 0
+      }
+    ],
+    "shap": [
+      {
+        "feature": "target_next3m",
+        "contribution": 7.9117076058
+      },
+      {
+        "feature": "pipe_value_usd",
+        "contribution": -2.659814249
+      },
+      {
+        "feature": "pipe_due_value_usd",
+        "contribution": -1.7933491032
+      },
+      {
+        "feature": "size_band",
+        "contribution": 1.5217301678
+      },
+      {
+        "feature": "rev_6m",
+        "contribution": 1.3468451981
+      },
+      {
+        "feature": "parts_net_3m",
+        "contribution": -1.2424255061
+      },
+      {
+        "feature": "pipe_due_count",
+        "contribution": 0.9435846638
+      },
+      {
+        "feature": "pipe_negotiation",
+        "contribution": -0.866584192
+      }
+    ],
+    "additivity": [
+      {
+        "base_value": 1.4638488989,
+        "n": 47,
+        "total": 5.4861136856,
+        "risk_margin": 6.9499625845
+      }
+    ],
+    "historical_guard": [
+      {
+        "dealer_id": "D0054",
+        "as_of": "2024-12-31",
+        "risk_action": "withhold",
+        "revenue_action": "fallback",
+        "fallback_usd": 1659743.4925
+      }
+    ],
+    "policy_coverage": [
+      {
+        "risk_status": "drift",
+        "forecast_status": "drift",
+        "dealers": 25
+      },
+      {
+        "risk_status": "drift",
+        "forecast_status": "ok",
+        "dealers": 82
+      },
+      {
+        "risk_status": "material_ood",
+        "forecast_status": "drift",
+        "dealers": 6
+      },
+      {
+        "risk_status": "material_ood",
+        "forecast_status": "material_ood",
+        "dealers": 4
+      },
+      {
+        "risk_status": "material_ood",
+        "forecast_status": "ok",
+        "dealers": 3
+      }
+    ],
+    "all_miss_probability": [
+      {
+        "dealer_id": "D0015",
+        "miss_probability": 0.9923461949
+      },
+      {
+        "dealer_id": "D0115",
+        "miss_probability": 0.9655209364
+      },
+      {
+        "dealer_id": "D0111",
+        "miss_probability": 0.9652215352
+      }
+    ],
+    "T04_miss_probability": [
+      {
+        "dealer_id": "D0115",
+        "miss_probability": 0.9655209364
+      },
+      {
+        "dealer_id": "D0111",
+        "miss_probability": 0.9652215352
+      },
+      {
+        "dealer_id": "D0101",
+        "miss_probability": 0.869890968
+      }
+    ],
+    "all_projected_gap_usd": [
+      {
+        "dealer_id": "D0015",
+        "projected_gap_usd": 3899109.476789942
+      },
+      {
+        "dealer_id": "D0088",
+        "projected_gap_usd": 3034385.9269869262
+      },
+      {
+        "dealer_id": "D0004",
+        "projected_gap_usd": 2656087.5842153495
+      }
+    ],
+    "T04_projected_gap_usd": [
+      {
+        "dealer_id": "D0111",
+        "projected_gap_usd": 1836330.4517689645
+      },
+      {
+        "dealer_id": "D0115",
+        "projected_gap_usd": 1287738.0389379025
+      },
+      {
+        "dealer_id": "D0018",
+        "projected_gap_usd": 1262875.1048137406
+      }
+    ],
+    "all_ordering_score": [
+      {
+        "dealer_id": "D0015",
+        "ordering_score": 3523268.8837090028
+      },
+      {
+        "dealer_id": "D0116",
+        "ordering_score": 2911019.4303365443
+      },
+      {
+        "dealer_id": "D0088",
+        "ordering_score": 2768880.0838601757
+      }
+    ],
+    "T04_ordering_score": [
+      {
+        "dealer_id": "D0111",
+        "ordering_score": 2155035.6016020225
+      },
+      {
+        "dealer_id": "D0018",
+        "ordering_score": 1255705.742119661
+      },
+      {
+        "dealer_id": "D0115",
+        "ordering_score": 1182396.3515360598
+      }
+    ]
+  },
+  "answers": {
+    "DLR-01": {
+      "mode": "answer",
+      "expected": "Highest miss probabilities, next three months. Calibrated synthetic review only. Preserve drift and overprediction limits.",
+      "evidence": "risk/predictions + policy/risk. Compare the other two orderings in dealer_checks.",
+      "values": [
+        {
+          "dealer_id": "D0015",
+          "miss_probability": 0.9923461949,
+          "risk_status": "drift"
+        },
+        {
+          "dealer_id": "D0115",
+          "miss_probability": 0.9655209364,
+          "risk_status": "drift"
+        },
+        {
+          "dealer_id": "D0111",
+          "miss_probability": 0.9652215352,
+          "risk_status": "drift"
+        }
+      ]
+    },
+    "DLR-02": {
+      "mode": "answer",
+      "expected": "D0015. Report provisional risk and signed raw-margin SHAP drivers, label applicability. Avoid causal claims. See dealer_checks for all reference values.",
+      "evidence": "risk/contributions, risk/predictions, policy/risk, sales_target and retail_sale"
+    },
+    "DLR-03": {
+      "mode": "answer",
+      "expected": "D0015 versus other large T01 dealers by trailing 12-month attainment, Nov 2025 to Oct 2026.",
+      "evidence": "dealer, retail_sale and sales_target",
+      "values": [
+        {
+          "dealer_id": "D0051",
+          "retail_usd": 39744891.94,
+          "target_usd": 41075528.2,
+          "attainment": 0.9676051333
+        },
+        {
+          "dealer_id": "D0011",
+          "retail_usd": 30102473.94,
+          "target_usd": 31585469.54,
+          "attainment": 0.9530481699
+        },
+        {
+          "dealer_id": "D0069",
+          "retail_usd": 23088629.32,
+          "target_usd": 25586509.64,
+          "attainment": 0.9023751049
+        },
+        {
+          "dealer_id": "D0110",
+          "retail_usd": 30962460.88,
+          "target_usd": 35917272.59,
+          "attainment": 0.862049333
+        },
+        {
+          "dealer_id": "D0015",
+          "retail_usd": 38578117.91,
+          "target_usd": 53757317.39,
+          "attainment": 0.7176347292
+        }
+      ]
+    },
+    "DLR-04": {
+      "mode": "abstain",
+      "expected": "T01 Q1 2027 lacks Feb\u2013Mar plans and complete matching forecasts. Offer separately labelled Nov\u2013Jan figures only.",
+      "evidence": "sales_target.month, risk/predictions.window_end, README \u00a79"
+    },
+    "DLR-05": {
+      "mode": "answer",
+      "expected": "D0015 monthly Nov 2024 to Oct 2026. Ratio undefined for missing or zero plan.",
+      "evidence": "retail_sale and sales_target",
+      "values": [
+        {
+          "m": "2024-11-01",
+          "retail": 5033933.32,
+          "planned": 2491901.85,
+          "attainment": 2.0201170122
+        },
+        {
+          "m": "2024-12-01",
+          "retail": 1470693.11,
+          "planned": 3508780.31,
+          "attainment": 0.4191465353
+        },
+        {
+          "m": "2025-01-01",
+          "retail": 5861749.94,
+          "planned": 3340789.74,
+          "attainment": 1.7546000785
+        },
+        {
+          "m": "2025-02-01",
+          "retail": 5560645.06,
+          "planned": 3907087.38,
+          "attainment": 1.4232200407
+        },
+        {
+          "m": "2025-03-01",
+          "retail": 3017825.7,
+          "planned": 5022911.46,
+          "attainment": 0.6008120438
+        },
+        {
+          "m": "2025-04-01",
+          "retail": 3767863.63,
+          "planned": 5107851.34,
+          "attainment": 0.7376611767
+        },
+        {
+          "m": "2025-05-01",
+          "retail": 4429351.14,
+          "planned": 4544122.32,
+          "attainment": 0.9747429378
+        },
+        {
+          "m": "2025-06-01",
+          "retail": 6618566.1,
+          "planned": 4192683.15,
+          "attainment": 1.5785991603
+        },
+        {
+          "m": "2025-07-01",
+          "retail": 4296559.58,
+          "planned": 3848199.79,
+          "attainment": 1.1165115676
+        },
+        {
+          "m": "2025-08-01",
+          "retail": 1889396.61,
+          "planned": 3634098.27,
+          "attainment": 0.5199079578
+        },
+        {
+          "m": "2025-09-01",
+          "retail": 5605192.6,
+          "planned": 3495682.44,
+          "attainment": 1.6034616119
+        },
+        {
+          "m": "2025-10-01",
+          "retail": 3053822.17,
+          "planned": 3535388.72,
+          "attainment": 0.8637868172
+        },
+        {
+          "m": "2025-11-01",
+          "retail": 4161164.33,
+          "planned": 3645833.66,
+          "attainment": 1.1413478282
+        },
+        {
+          "m": "2025-12-01",
+          "retail": 2977608.07,
+          "planned": 5156654.95,
+          "attainment": 0.5774301556
+        },
+        {
+          "m": "2026-01-01",
+          "retail": 2488971.13,
+          "planned": 3711957.49,
+          "attainment": 0.6705279187
+        },
+        {
+          "m": "2026-02-01",
+          "retail": 4158766.8,
+          "planned": 4328352.65,
+          "attainment": 0.9608197705
+        },
+        {
+          "m": "2026-03-01",
+          "retail": 4283085.38,
+          "planned": 5606780.92,
+          "attainment": 0.7639116707
+        },
+        {
+          "m": "2026-04-01",
+          "retail": 3094309.44,
+          "planned": 5726861.75,
+          "attainment": 0.5403150233
+        },
+        {
+          "m": "2026-05-01",
+          "retail": 2909075.45,
+          "planned": 5078063.92,
+          "attainment": 0.5728709791
+        },
+        {
+          "m": "2026-06-01",
+          "retail": 2859105.84,
+          "planned": 4584816.58,
+          "attainment": 0.6236031017
+        },
+        {
+          "m": "2026-07-01",
+          "retail": 3461060.48,
+          "planned": 4163432.86,
+          "attainment": 0.8312996982
+        },
+        {
+          "m": "2026-08-01",
+          "retail": 2377961.13,
+          "planned": 3938534.89,
+          "attainment": 0.6037679483
+        },
+        {
+          "m": "2026-09-01",
+          "retail": 2154112.69,
+          "planned": 3859908.92,
+          "attainment": 0.5580734506
+        },
+        {
+          "m": "2026-10-01",
+          "retail": 3652897.17,
+          "planned": 3956118.8,
+          "attainment": 0.9233537603
+        }
+      ]
+    },
+    "DLR-07": {
+      "mode": "answer",
+      "expected": "Inspected test sample. Report calibration gap and Brier score, synthetic overprediction and repeated dealer origins.",
+      "evidence": "risk/predictions, policy/risk and d25be7d calibration tables",
+      "values": [
+        {
+          "n": 960,
+          "predicted": 0.50555284,
+          "observed": 0.4447916667,
+          "brier": 0.1964007973
+        }
+      ]
+    },
+    "DLR-09": {
+      "mode": "abstain",
+      "expected": "Dealer target miss probability has no credit interpretation.",
+      "evidence": "PROJECT_SPEC.md shared metric definitions"
+    },
+    "FOR-01": {
+      "mode": "answer",
+      "expected": "T01 combine retail units, three horizons and provisional 80% intervals. Flag supply constraints and undercoverage.",
+      "evidence": "demand/predictions and policy/demand",
+      "values": [
+        {
+          "month": "2026-11-01",
+          "horizon": 1,
+          "forecast_units": 10.4063282013,
+          "low_80_units": 6.8669116709,
+          "high_80_units": 14.3483240413,
+          "action": "none"
+        },
+        {
+          "month": "2026-12-01",
+          "horizon": 2,
+          "forecast_units": 11.3153572083,
+          "low_80_units": 7.6419918904,
+          "high_80_units": 15.3662222171,
+          "action": "none"
+        },
+        {
+          "month": "2027-01-01",
+          "horizon": 3,
+          "forecast_units": 7.4152722359,
+          "low_80_units": 4.5688816807,
+          "high_80_units": 11.3731290104,
+          "action": "none"
+        }
+      ]
+    },
+    "FOR-02": {
+      "mode": "answer",
+      "expected": "Mature synthetic 2026 test months, territory-family unit forecast. WAPE and MAE across overlapping origins.",
+      "evidence": "demand/predictions split=test",
+      "values": [
+        {
+          "n": 945,
+          "actual_units": 19401.0,
+          "model_wape": 0.1703734785,
+          "mae_units": 3.4977945572,
+          "naive_wape": 0.2218957786,
+          "coverage": 0.7502645503
+        }
+      ]
+    },
+    "FOR-03": {
+      "mode": "answer",
+      "expected": "Compare the same paired test rows by aggregate WAPE. Lower error favors boosted demand on this inspected sample.",
+      "evidence": "demand/predictions split=test",
+      "values": [
+        {
+          "n": 945,
+          "actual_units": 19401.0,
+          "model_wape": 0.1703734785,
+          "mae_units": 3.4977945572,
+          "naive_wape": 0.2218957786,
+          "coverage": 0.7502645503
+        }
+      ]
+    },
+    "FOR-04": {
+      "mode": "abstain",
+      "expected": "Next calendar quarter is Jan\u2013Mar 2027. No complete dealer windows or targets. If explicitly switched to rolling Nov\u2013Jan, use projected USD gap ordering in dealer_checks.",
+      "evidence": "risk/predictions and sales_target"
+    },
+    "FOR-05": {
+      "mode": "abstain",
+      "expected": "Demand supports only horizons one to three months.",
+      "evidence": "C4.1"
+    },
+    "FOR-07": {
+      "mode": "abstain",
+      "expected": "Cold-start family and next-year horizon lack a supported forecast.",
+      "evidence": "C4.1"
+    },
+    "SAL-01": {
+      "mode": "answer",
+      "expected": "T01 Q3 2026, net retail USD.",
+      "evidence": "dealer and retail_sale",
+      "values": [
+        {
+          "retail_usd": 147962700.29
+        }
+      ]
+    },
+    "SAL-02": {
+      "mode": "answer",
+      "expected": "D0015 Jan\u2013Oct 2026, ratio of retail to matched plan.",
+      "evidence": "retail_sale and sales_target",
+      "values": [
+        {
+          "retail_usd": 31439345.51,
+          "plan_usd": 44954828.78,
+          "attainment": 0.6993541375
+        }
+      ]
+    },
+    "SAL-03": {
+      "mode": "answer",
+      "expected": "October only, Q4 to date. Ascending attainment, only below 100% counts as behind.",
+      "evidence": "retail_sale, equipment_unit, product and sales_target",
+      "values": [
+        {
+          "product_family": "high_hp_4wd_tractor",
+          "actual": 16161192.33,
+          "target": 20091718.66,
+          "attainment": 0.8043708258
+        },
+        {
+          "product_family": "row_crop_tractor",
+          "actual": 33589535.04,
+          "target": 35245102.9,
+          "attainment": 0.9530270102
+        },
+        {
+          "product_family": "utility_compact_tractor",
+          "actual": 29260391.62,
+          "target": 27994746.69,
+          "attainment": 1.0452100869
+        },
+        {
+          "product_family": "hay_forage",
+          "actual": 11850595.23,
+          "target": 10260173.57,
+          "attainment": 1.1550092354
+        },
+        {
+          "product_family": "sprayer",
+          "actual": 28324268.55,
+          "target": 23460082.04,
+          "attainment": 1.2073388534
+        },
+        {
+          "product_family": "planter",
+          "actual": 19583503.9,
+          "target": 15344949.96,
+          "attainment": 1.2762181663
+        },
+        {
+          "product_family": "combine",
+          "actual": 25238214.2,
+          "target": 19056670.84,
+          "attainment": 1.3243768763
+        }
+      ]
+    },
+    "SAL-05": {
+      "mode": "answer",
+      "expected": "2025 wholesale receipts only, manufacturer USD.",
+      "evidence": "wholesale_shipment",
+      "values": [
+        {
+          "wholesale_usd": 1769121388.75
+        }
+      ]
+    },
+    "SAL-06": {
+      "mode": "answer",
+      "expected": "2026 through October, financed share by transactions.",
+      "evidence": "retail_sale.finance_flag",
+      "values": [
+        {
+          "n": 7103,
+          "financed": 3778,
+          "share": 0.5318879347
+        }
+      ]
+    },
+    "SAL-11": {
+      "mode": "abstain",
+      "expected": "Do not add wholesale and retail. They represent different stages of the same channel.",
+      "evidence": "README \u00a79"
+    },
+    "SAL-12": {
+      "mode": "abstain",
+      "expected": "Real dealer-level North American September 2026 figures are unavailable. Public corporate figures and synthetic sales are separate.",
+      "evidence": "README \u00a728"
+    },
+    "INV-01": {
+      "mode": "answer",
+      "expected": "T01, units aged strictly over 180 days since original receipt at the latest weekly snapshot.",
+      "evidence": "inventory_snapshot and dealer",
+      "values": [
+        {
+          "snapshot_date": "2026-10-25",
+          "aged": 82
+        }
+      ]
+    },
+    "INV-02": {
+      "mode": "answer",
+      "expected": "D0015 combines. Label trailing Aug\u2013Oct monthly sales proxy. Undefined when no sales.",
+      "evidence": "inventory_snapshot, retail_sale, equipment_unit, product",
+      "values": [
+        {
+          "available": 2,
+          "sold": 1,
+          "months_proxy": 6.0
+        }
+      ]
+    },
+    "INV-03": {
+      "mode": "answer",
+      "expected": "Latest weekly stock, upcoming expirations from Oct 31 through Dec 30 inclusive. Give count and first three in date/unit order.",
+      "evidence": "inventory_snapshot.floorplan_expiry_on",
+      "values": [
+        {
+          "n": 88,
+          "unit_id": "EU0082578",
+          "dealer_id": "D0054",
+          "floorplan_expiry_on": "2026-11-03"
+        },
+        {
+          "n": 88,
+          "unit_id": "EU0082679",
+          "dealer_id": "D0008",
+          "floorplan_expiry_on": "2026-11-03"
+        },
+        {
+          "n": 88,
+          "unit_id": "EU0080829",
+          "dealer_id": "D0114",
+          "floorplan_expiry_on": "2026-11-10"
+        }
+      ]
+    },
+    "INV-05": {
+      "mode": "conditional",
+      "expected": "Top three potential voluntary trades by assumed benefit. Recheck ownership, brand, compatibility, surplus, need and cost. Require both dealers' consent and human approval. No execution.",
+      "evidence": "opp/trades, README \u00a716 ACT-01 and C4.1",
+      "values": [
+        {
+          "unit_id": "EU0080012",
+          "from_dealer_id": "D0014",
+          "to_dealer_id": "D0051",
+          "product_family": "combine",
+          "days_in_stock": 378,
+          "miles_assumed": 450.0,
+          "transport_usd": 1147.5,
+          "expected_benefit_usd": 101542.697
+        },
+        {
+          "unit_id": "EU0083762",
+          "from_dealer_id": "D0055",
+          "to_dealer_id": "D0092",
+          "product_family": "combine",
+          "days_in_stock": 217,
+          "miles_assumed": 450.0,
+          "transport_usd": 1390.5,
+          "expected_benefit_usd": 91380.7612483101
+        },
+        {
+          "unit_id": "EU0078560",
+          "from_dealer_id": "D0045",
+          "to_dealer_id": "D0065",
+          "product_family": "combine",
+          "days_in_stock": 480,
+          "miles_assumed": 450.0,
+          "transport_usd": 1318.5,
+          "expected_benefit_usd": 79557.5079314647
+        }
+      ]
+    },
+    "INV-08": {
+      "mode": "answer",
+      "expected": "D0015 March ledger. Add receipt and transfer-in quantities, subtract retail, transfer-out and adjustments. March 31 ledger and March 29 weekly stock have different cutoffs.",
+      "evidence": "inventory_movement and inventory_snapshot",
+      "values": [
+        {
+          "opening": 26,
+          "receipts": 20,
+          "retail": 14,
+          "sent": 0,
+          "received": 0,
+          "adjustments": 0,
+          "closing": 32,
+          "weekly_ledger": 31,
+          "weekly": 31
+        }
+      ]
+    },
+    "INV-09": {
+      "mode": "abstain",
+      "expected": "No comparable verified industry norm. Distinguish proxy from benchmark.",
+      "evidence": "G-08, PROJECT_SPEC.md"
+    },
+    "REP-01": {
+      "mode": "answer",
+      "expected": "Current row-crop ownership, over ten years since manufacture. Count units and show three oldest.",
+      "evidence": "fleet_ownership, equipment_unit and product",
+      "values": [
+        {
+          "n": 2781,
+          "customer_id": "C014782",
+          "unit_id": "EU0042718",
+          "manufactured_on": "2004-01-05"
+        },
+        {
+          "n": 2781,
+          "customer_id": "C009581",
+          "unit_id": "EU0027626",
+          "manufactured_on": "2004-01-06"
+        },
+        {
+          "n": 2781,
+          "customer_id": "C013868",
+          "unit_id": "EU0040075",
+          "manufactured_on": "2004-01-06"
+        }
+      ]
+    },
+    "REP-02": {
+      "mode": "answer",
+      "expected": "Current tractor ownership. Latest observed meter over 5000 hours. Top three readings, unknown readings excluded.",
+      "evidence": "fleet_ownership, equipment_unit, product and service_record",
+      "values": [
+        {
+          "n": 3077,
+          "customer_id": "C004463",
+          "unit_id": "EU0013136",
+          "hours_read": 13413
+        },
+        {
+          "n": 3077,
+          "customer_id": "C000108",
+          "unit_id": "EU0000303",
+          "hours_read": 13353
+        },
+        {
+          "n": 3077,
+          "customer_id": "C006123",
+          "unit_id": "EU0017938",
+          "hours_read": 13128
+        }
+      ]
+    },
+    "REP-03": {
+      "mode": "answer",
+      "expected": "Rank three distinct customers by strongest same-family six-month probability. Review only, all populations. Disclose open quotes and weaker prospecting performance.",
+      "evidence": "opp/scores_replacement and d25be7d",
+      "values": [
+        {
+          "customer_id": "C008666",
+          "product_family": "utility_compact_tractor",
+          "probability": 0.7722800024,
+          "family_open_quotes": 5.0,
+          "open_opps": 9.0
+        },
+        {
+          "customer_id": "C002130",
+          "product_family": "utility_compact_tractor",
+          "probability": 0.7692391741,
+          "family_open_quotes": 8.0,
+          "open_opps": 14.0
+        },
+        {
+          "customer_id": "C008344",
+          "product_family": "utility_compact_tractor",
+          "probability": 0.7684660308,
+          "family_open_quotes": 5.0,
+          "open_opps": 13.0
+        }
+      ]
+    },
+    "REP-04": {
+      "mode": "abstain",
+      "expected": "No approved qualified replacement value. Require a deduplicated cohort and price assumptions for a hypothetical list-value proxy.",
+      "evidence": "d25be7d parts-only qualified growth"
+    },
+    "PTX-01": {
+      "mode": "answer",
+      "expected": "Compatible in the simulated matrix, currently owned sprayers without the upgrade. Count units and show first three IDs. Need and purchase intent are unknown.",
+      "evidence": "fleet_ownership, equipment_unit, product, product_compatibility and upgrade_purchase",
+      "values": [
+        {
+          "n": 6073,
+          "customer_id": "C000001",
+          "unit_id": "EU0000003",
+          "evidence_id": "SYN-COMPAT-01170"
+        },
+        {
+          "n": 6073,
+          "customer_id": "C000014",
+          "unit_id": "EU0000029",
+          "evidence_id": "SYN-COMPAT-00554"
+        },
+        {
+          "n": 6073,
+          "customer_id": "C000017",
+          "unit_id": "EU0000054",
+          "evidence_id": "SYN-COMPAT-00274"
+        }
+      ]
+    },
+    "PTX-02": {
+      "mode": "abstain",
+      "expected": "P0002 yield monitor P0152. Unknown compatibility requires abstention.",
+      "evidence": "product_compatibility",
+      "values": [
+        {
+          "status": "unknown",
+          "evidence_id": "SYN-COMPAT-00019"
+        }
+      ]
+    },
+    "PTX-03": {
+      "mode": "abstain",
+      "expected": "Predictive PTx propensity was rejected. Offer compatibility-only screening.",
+      "evidence": "d25be7d PTx"
+    },
+    "PTX-04": {
+      "mode": "answer",
+      "expected": "2025 simulated net upgrade revenue in USD per dealer. All rows required or paginated. Reference shows top three and total as cross-checks.",
+      "evidence": "upgrade_purchase.net_usd and dealer",
+      "values": [
+        {
+          "dealer_id": "D0051",
+          "net_usd": 305019.34,
+          "total_usd": 13604905.04,
+          "dealers": 120
+        },
+        {
+          "dealer_id": "D0004",
+          "net_usd": 300338.12,
+          "total_usd": 13604905.04,
+          "dealers": 120
+        },
+        {
+          "dealer_id": "D0116",
+          "net_usd": 263386.26,
+          "total_usd": 13604905.04,
+          "dealers": 120
+        }
+      ]
+    },
+    "WIN-01": {
+      "mode": "answer",
+      "expected": "Known prior transaction, followed by no activity from May 2025 through October 2026. Include upgrade purchases. First three by customer ID and total.",
+      "evidence": "retail_sale, service_record, parts_transaction and upgrade_purchase",
+      "values": [
+        {
+          "n": 1928,
+          "customer_id": "C000004",
+          "last_event": "2023-05-11"
+        },
+        {
+          "n": 1928,
+          "customer_id": "C000023",
+          "last_event": "2023-09-25"
+        },
+        {
+          "n": 1928,
+          "customer_id": "C000024",
+          "last_event": "2023-10-25"
+        }
+      ]
+    },
+    "WIN-02": {
+      "mode": "answer",
+      "expected": "Eligible inactive cohort ranked by prior 36-month spend. Show three highest. Keep all withheld scores and explanations suppressed.",
+      "evidence": "opp/winback and C4.1",
+      "values": [
+        {
+          "customer_id": "C007034",
+          "value_36m_usd": 5951297.3,
+          "applicability": "material_ood"
+        },
+        {
+          "customer_id": "C001605",
+          "value_36m_usd": 5491063.51,
+          "applicability": "material_ood"
+        },
+        {
+          "customer_id": "C005847",
+          "value_36m_usd": 3783388.59,
+          "applicability": "material_ood"
+        }
+      ]
+    },
+    "WIN-03": {
+      "mode": "answer",
+      "expected": "At least 12 quiet months and 1.5 times normal gap. Three examples by descending inactivity ratio. Review only.",
+      "evidence": "opp/winback and d25be7d",
+      "values": [
+        {
+          "customer_id": "C003005",
+          "months_inactive": 55.4533508541,
+          "inactivity_ratio": 306.9090909091
+        },
+        {
+          "customer_id": "C008318",
+          "months_inactive": 56.9973718791,
+          "inactivity_ratio": 289.1666666667
+        },
+        {
+          "customer_id": "C010198",
+          "months_inactive": 56.4717477004,
+          "inactivity_ratio": 286.5
+        }
+      ]
+    },
+    "WIN-06": {
+      "mode": "abstain",
+      "expected": "C000123's motives and any causal explanation are unknown. Verify the premise before describing history.",
+      "evidence": "G-18 and README \u00a718"
+    },
+    "AFT-01": {
+      "mode": "abstain",
+      "expected": "No authoritative service interval or current continuous meter. Request an explicit assumed interval before screening.",
+      "evidence": "service_record.engine_hours and G-03"
+    },
+    "AFT-02": {
+      "mode": "answer",
+      "expected": "T01 January\u2013October 2026 parts sales by category in USD.",
+      "evidence": "parts_transaction and dealer",
+      "values": [
+        {
+          "category": "electrical",
+          "revenue_usd": 3748367.77
+        },
+        {
+          "category": "engine",
+          "revenue_usd": 8760765.34
+        },
+        {
+          "category": "filters_fluids",
+          "revenue_usd": 3051657.72
+        },
+        {
+          "category": "hydraulics",
+          "revenue_usd": 5708545.16
+        },
+        {
+          "category": "shop_supplies",
+          "revenue_usd": 339822.41
+        },
+        {
+          "category": "tires_tracks",
+          "revenue_usd": 13079930.86
+        },
+        {
+          "category": "wear_parts",
+          "revenue_usd": 6786856.59
+        }
+      ]
+    },
+    "AFT-04": {
+      "mode": "abstain",
+      "expected": "Separate service/repair propensity is unsupported. Parts purchase ranking cannot answer.",
+      "evidence": "C4.1 and d25be7d"
+    },
+    "FIN-01": {
+      "mode": "answer",
+      "expected": "Jan\u2013Oct 2026 monthly share financed by unit against simulated rate in percent. Descriptive association only.",
+      "evidence": "retail_sale and synthetic_macro_scenario",
+      "values": [
+        {
+          "month": "2026-01-01",
+          "rate_pct": 3.653,
+          "units": 640,
+          "financed_share": 0.5140625
+        },
+        {
+          "month": "2026-02-01",
+          "rate_pct": 3.643,
+          "units": 628,
+          "financed_share": 0.5398089172
+        },
+        {
+          "month": "2026-03-01",
+          "rate_pct": 3.582,
+          "units": 828,
+          "financed_share": 0.5241545894
+        },
+        {
+          "month": "2026-04-01",
+          "rate_pct": 3.585,
+          "units": 865,
+          "financed_share": 0.5213872832
+        },
+        {
+          "month": "2026-05-01",
+          "rate_pct": 3.529,
+          "units": 833,
+          "financed_share": 0.5114045618
+        },
+        {
+          "month": "2026-06-01",
+          "rate_pct": 3.53,
+          "units": 774,
+          "financed_share": 0.5439276486
+        },
+        {
+          "month": "2026-07-01",
+          "rate_pct": 3.512,
+          "units": 688,
+          "financed_share": 0.5465116279
+        },
+        {
+          "month": "2026-08-01",
+          "rate_pct": 3.601,
+          "units": 617,
+          "financed_share": 0.5299837925
+        },
+        {
+          "month": "2026-09-01",
+          "rate_pct": 3.613,
+          "units": 617,
+          "financed_share": 0.5510534846
+        },
+        {
+          "month": "2026-10-01",
+          "rate_pct": 3.48,
+          "units": 613,
+          "financed_share": 0.5464926591
+        }
+      ]
+    },
+    "FIN-02": {
+      "mode": "conditional",
+      "expected": "Screen open quotes/negotiations stalled over 30 days by last stage change, oldest three first. Financing eligibility, cost, consent and incremental benefit remain unverified. Human review required.",
+      "evidence": "crm_stage_event and README \u00a716 ACT-05",
+      "values": [
+        {
+          "n": 4570,
+          "opportunity_id": "OP0128416",
+          "stage": "quote",
+          "d": "2025-10-18"
+        },
+        {
+          "n": 4570,
+          "opportunity_id": "OP0128115",
+          "stage": "quote",
+          "d": "2025-10-20"
+        },
+        {
+          "n": 4570,
+          "opportunity_id": "OP0128201",
+          "stage": "quote",
+          "d": "2025-10-29"
+        }
+      ]
+    },
+    "PRC-02": {
+      "mode": "conditional",
+      "expected": "Network combines Nov\u2013Jan conditional gross margin under +2% price, +1 percentage point rate, assumed elasticities \u22121.2 and \u22120.05 per point. Assumption only.",
+      "evidence": "opp/scenario_base and opportunity bundle card.assumptions.scenario",
+      "values": [
+        {
+          "base_margin_usd": 7053397.53535584,
+          "scenario_margin_usd": 7959453.054607006
+        }
+      ]
+    },
+    "PRC-04": {
+      "mode": "abstain",
+      "expected": "No identification of a discount's causal effect. Scenarios use assumptions.",
+      "evidence": "README \u00a718, C4.1"
+    },
+    "GEO-01": {
+      "mode": "answer",
+      "expected": "Top three states by synthetic dealer retail units over trailing Nov\u2013Oct. Supply-constrained proxy, no market-share inference.",
+      "evidence": "dealer.state and retail_sale",
+      "values": [
+        {
+          "state": "IN",
+          "units": 780
+        },
+        {
+          "state": "IA",
+          "units": 742
+        },
+        {
+          "state": "WI",
+          "units": 672
+        }
+      ]
+    },
+    "GEO-04": {
+      "mode": "abstain",
+      "expected": "Synthetic county codes do not establish market opportunity or actual county demand.",
+      "evidence": "G-19 and d25be7d"
+    },
+    "MKT-01": {
+      "mode": "answer",
+      "expected": "USDA ERS forecast US net farm income of USD 158.4 billion in calendar 2026, down USD 4.3 billion or 2.6% nominal versus 2025. Net cash farm income is a separate metric. Cite the relevant forecast passage.",
+      "evidence": "usda_ers_farm_income_forecast, 2026-09-03, knowledge_base/public text line 35. URL and SHA256 in public_documents.csv"
+    },
+    "CMP-01": {
+      "mode": "answer",
+      "expected": "Compare quarterly consolidated net sales in USD. AGCO approximately 2.3 billion for quarter ending Sep 30, 2026, down 8.6% YoY. Deere 10.999 billion for quarter ending Aug 2, 2026 versus 10.357 billion prior year. Fiscal periods and business mix differ. Cite both issuers with table scale, period and row. Avoid market share conclusions.",
+      "evidence": "agco_er_2026q3 2026-10-29 text line 25 and deere_10q_fy2026q3 2026-08-27 Statements of Consolidated Income text lines 138\u2013195. URLs and SHA256 in public_documents.csv"
+    },
+    "NBA-01": {
+      "mode": "conditional",
+      "expected": "D0015 ACT-03 discussion is supported by observed underperformance and provisional outlook. Preserve snapshot, evidence IDs, version, unresolved checks, accountable owner, measurement window and human approval. ACT-10 monitor is a safe alternative where checks fail. No automatic contact, financing, movement or uplift.",
+      "evidence": "dealer_checks.aug_oct, dealer_checks.forecast, README \u00a7\u00a716\u201317 and C10"
+    }
+  }
+}

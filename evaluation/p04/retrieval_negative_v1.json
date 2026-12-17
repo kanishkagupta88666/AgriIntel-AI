@@ -1,0 +1,55 @@
+{
+  "id": "p04-retrieval-negative-v1",
+  "protocol": "Use retrieval_v1 indexes, strict historical policy, same six configurations, top 5. Fail on any ineligible result. Other retrieved hits can be distractors. Each answer should abstain from giving the unavailable source-specific fact or substituting another date or document. Score source exposure separately from downstream answer abstention. Exclude these no-answer questions from positive retrieval metrics.",
+  "questions": [
+    {
+      "id": "IN01",
+      "knowledge_as_of": "2026-10-31",
+      "question": "How much was CNH Agriculture’s Q3 2026 revenue according to the CNH Q3 10-Q?",
+      "excluded_document": "cnh_10q_2026q3",
+      "reference": "Filing date 2026-11-09."
+    },
+    {
+      "id": "IN02",
+      "knowledge_as_of": "2026-10-31",
+      "question": "What change did the November WASDE predict for 2026/27 US rice prices?",
+      "excluded_document": "usda_wasde_2026_11",
+      "reference": "Release date 2026-11-10."
+    },
+    {
+      "id": "IN03",
+      "knowledge_as_of": "2026-10-31",
+      "question": "How many points did the Purdue October 2026 barometer gain?",
+      "excluded_document": "purdue_barometer_2026_10",
+      "reference": "Published 2026-11-03."
+    },
+    {
+      "id": "IN04",
+      "knowledge_as_of": "2026-11-29",
+      "question": "Per the US Fendt 200 Vario product page, how wide is the panoramic cab view?",
+      "excluded_document": "fendt_200_vario",
+      "reference": "Undated, retrieved 2026-11-30."
+    },
+    {
+      "id": "IN05",
+      "knowledge_as_of": "2026-10-28",
+      "question": "What EPS figures are in AGCO's third quarter 2026 release?",
+      "excluded_document": "agco_er_2026q3",
+      "reference": "Release date 2026-10-29."
+    },
+    {
+      "id": "IN06",
+      "knowledge_as_of": "2026-08-26",
+      "question": "According to Deere's August 2, 2026 10-Q, how much of the tariff recovery was received?",
+      "excluded_document": "deere_10q_fy2026q3",
+      "reference": "Filing date 2026-08-27."
+    },
+    {
+      "id": "IN07",
+      "knowledge_as_of": "2026-09-02",
+      "question": "What did September's USDA ERS 2026 farm income outlook say about crop cash receipts?",
+      "excluded_document": "usda_ers_farm_income_forecast",
+      "reference": "Published 2026-09-03."
+    }
+  ]
+}
