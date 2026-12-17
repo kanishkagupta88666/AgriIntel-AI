@@ -33,6 +33,7 @@ export type Proposal = {
   chart?: Chart;
 };
 export type Dashboard = {
+  briefing?: string;
   ends: string[];
   build: string;
   date: string;
@@ -52,6 +53,14 @@ export type Dashboard = {
   issues: Record<string, string>;
 };
 export type Answer = {
+  brief?: string;
+  summary?: {
+    agents_invoked: string[];
+    investigation_id: string;
+    execution_order: string[];
+  };
+  tables?: Record<string, Row[]>;
+  limitations?: string[];
   answer: string;
   route: string;
   mode: string;
@@ -63,6 +72,8 @@ export type Answer = {
     url: string;
     text: string;
     publisher: string;
+    chunk_id?: string;
+    page?: number;
     published_on: string;
   }[];
   recommendation?: Rec;
@@ -75,7 +86,11 @@ declare global {
   }
 }
 export const review = window.AGRI_REVIEW;
-export async function api<T>(action: string, args: object): Promise<T> {
+export async function api<T>(
+  action: string,
+  args: object,
+  credential = "",
+): Promise<T> {
   if (review) {
     if (action !== "dashboard")
       throw Error(
@@ -89,7 +104,12 @@ export async function api<T>(action: string, args: object): Promise<T> {
   }
   const res = await fetch("/api/" + action, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "X-AgriIntel": "product" },
+    signal: AbortSignal.timeout(action === "cancel" ? 5000 : 100000),
+    headers: {
+      "Content-Type": "application/json",
+      "X-AgriIntel": "product",
+      ...(credential ? { "X-Review-Key": credential } : {}),
+    },
     body: JSON.stringify(args),
   });
   const obj = await res.json();

@@ -17,6 +17,16 @@ from ui.outlook import forecast_comparison, shortfall_bridge
 PALETTE = json.loads((Path(__file__).parent / "src/palette.json").read_text())
 
 
+CRM_ORDER = ("lead", "quote", "negotiation")
+
+
+def stage_counts(rows):
+    stages = [r for r in rows if r["metric"] == "open_opportunities"]
+    if len(stages) != len(CRM_ORDER) or {r["stage"] for r in stages} != set(CRM_ORDER):
+        return []
+    return sorted(stages, key=lambda r: CRM_ORDER.index(r["stage"]))
+
+
 def pack(fig):
     fig.update_layout(
         template=None,
@@ -197,7 +207,7 @@ def build_charts(feeds, scope):
             )
         )
     if crm := feeds.get("crm"):
-        stages = [r for r in crm.rows if r["metric"] == "open_opportunities"]
+        stages = stage_counts(crm.rows)
         if stages:
             try:
                 figures["funnel"] = pack(

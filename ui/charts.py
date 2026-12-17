@@ -56,8 +56,33 @@ def _note(fig: go.Figure, text: str, y: float) -> None:
                        xanchor="left", yanchor="top", font={"size": 11, "color": GREY})
 
 
-def render(spec: ChartSpec, result: ToolResult, expected_build_id: str | None = None) -> go.Figure:
+def render(spec: ChartSpec, result: ToolResult, expected_build_id: str | None = None, *, total: float | None = None) -> go.Figure:
     cols = _check(spec, result, expected_build_id)
+    kind = spec.chart_type
+    if kind in ("heatmap", "shap", "waterfall", "funnel", "before_after"):
+        from ui import charts_extra as extra
+
+        if len(spec.y) != 1 or bool(spec.series) != (kind == "heatmap"):
+            raise ChartError("Invalid measure or grouping for this chart")
+        y = spec.y[0]
+        args = (result, spec.x, y, spec.title)
+        if kind == "heatmap":
+            fig = extra.render_heatmap(result, spec.x, spec.series, y, spec.title)
+        elif kind == "funnel":
+            fig = extra.render_funnel(*args)
+        elif kind == "before_after":
+            if len(result.rows) != 2 or len({r[spec.x] for r in result.rows}) != 2:
+                raise ChartError("Expected two distinct phases")
+            fig = extra.render_before_after(*args)
+        else:
+            if kind == "shap" and any(r[spec.x] in ("(base value)", "(margin)") for r in result.rows):
+                raise ChartError("Exclude totals from the feature chart")
+            fig = extra.render_contributions(*args, kind=kind, total=total, tol=0.011)
+        if kind in ("before_after", "waterfall", "funnel"):
+            axis = fig.update_xaxes if kind == "funnel" else fig.update_yaxes
+            axis(title=cols[y].unit or y, tickprefix="$" if cols[y].unit == "USD" else "")
+        fig.layout.meta = {**fig.layout.meta, "spec": spec.model_dump(), "result_ref": spec.result_ref}
+        return fig
     fig = chart_theme(go.Figure())
     fig.update_layout(title=dict(text=spec.title, font_size=15, x=0.03), hovermode="x unified" if spec.chart_type == "line" else "closest",
 

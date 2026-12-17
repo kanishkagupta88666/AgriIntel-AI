@@ -404,7 +404,10 @@ function App() {
         <Dialog open onOpenChange={() => show("")}>
           <DialogContent className="drawer">
             <DialogTitle>Ask Copilot</DialogTitle>
-            <DialogDescription>Using your dashboard filters</DialogDescription>
+            <DialogDescription>
+              Using your dashboard filters
+              {ws.d.provenance ? " · Synthetic demo v2" : ""}
+            </DialogDescription>
             <Copilot
               {...ws}
               embedded
@@ -473,6 +476,12 @@ function App() {
             </>
           ) : !d ? null : dialog === "Notifications" ? (
             <>
+              {d.briefing && (
+                <details>
+                  <summary>Daily briefing · synthetic snapshot</summary>
+                  <p className="answer">{d.briefing}</p>
+                </details>
+              )}
               <h2>Observed attainment alerts</h2>
               <Grid rows={d.alerts} build={d.build} />
               <h2>Notification history</h2>

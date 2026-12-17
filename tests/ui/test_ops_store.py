@@ -5,7 +5,18 @@ from datetime import date, datetime, timezone
 import pytest
 
 from contracts.models import Recommendation
-from services.ops_store import IllegalTransition, OpsStore, RequestConflict, history, state_of
+from services.ops_store import IllegalTransition, OpsStore as BaseStore, RequestConflict, history, state_of
+
+
+class OpsStore(BaseStore):
+    # State-machine controls use an explicit test authority. Production defaults deny.
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs, gate=self.fixture_only)
+
+    @staticmethod
+    def fixture_only(con, pid, event, role, rec, last):
+        assert rec.data_build_id.startswith("fixture_build_")
+
 
 NOW = datetime(2026, 11, 2, 9, 0, tzinfo=timezone.utc)
 

@@ -14,8 +14,21 @@ Last updated: 2026-12-17. The approved React and v2 preview evidence below appli
 | M-03, M-04 | Parts-only growth. Replacement and win-back are review-only, PTx is compatibility only. | Broader qualified growth, service propensity and outreach evaluation |
 | M-09 | Reviewed bounded pricing and financing service wired to React. | Business calibration of assumed elasticities |
 | P-02, P-11, O-03, O-04 | Browser verification covers local charts, drill-down, CSV, responsiveness, provenance and error recovery. | Wider accessibility, load and deployment evaluation |
-| P-03–P-06 | React decision and outcome controls use isolated SQLite. Automated fixture tests exercise state changes and persistence. | Live evidence-backed proposals, authenticated policy and mature outcome review |
+| P-03–P-06 | React decision and outcome controls use isolated SQLite. The integrated v2 trial exercised evidence-backed proposals, credential checks, history, outcomes and feedback. | Independent safety checks, enterprise identity and mature outcome review |
 
+
+## Integrated product update · 17 December 2026
+
+[Timing, tests and evidence](sessions/2026-12-17_codex_integrate-final-demo_application.md) · [Version pins and controls](handover/FINAL_DEMO.md). The effective implementation includes the pinned external checkouts. These observations apply to the local synthetic preview only. All original gate assignments and remaining requirements stand.
+
+| Requirement | Product integration evidence | Outstanding |
+| --- | --- | --- |
+| A-01–A-02, A-07–A-08, A-12–A-13 | Reused the existing private index and cited public excerpt. Preserved the independent evaluation assets. | Independent retrieval, temporal, entailment and coverage review. Separate model judge pending authorization. |
+| A-03–A-06, A-09–A-11 | Real stdio tools, three roles, conditional routing, ten action assessments, validation, deterministic timing and cancellation. | Independent containment and interoperability, model-enabled evaluation and cost checks. |
+| P-01–P-03, P-11 | Dashboard first without agents, then both Copilot surfaces, eight chart semantics, scoped data, provenance, CSV, mobile and browser recovery. | Wider accessibility, export and coverage checks. |
+| P-04–P-07 | Simulated manager and finance events, recheck, rejection, assignment, completion, outcome, feedback and audit. | Independent safety, production identity and historical evaluation. |
+| P-08–P-10, O-01–O-06 | Hourly loop, daily brief, 28 deduplicated alerts, Slack transport double, loopback, sample protections, timings and ten journeys. | External delivery approval, protected host, CI budget, resilience, clean install and timed independent walkthrough. |
+| O-07–O-09 | Retained non-causal warnings, pending-review feedback and handover. | No intervention effect claim or learned ranking. |
 
 ## Data platform
 | ID | Requirement (README section) | Gate | Owner | Source | Status and evidence | Blocker |
@@ -47,28 +60,28 @@ Last updated: 2026-12-17. The approved React and v2 preview evidence below appli
 ## Agentic AI
 | ID | Requirement | Gate | Owner | Source | Status and evidence | Blocker |
 |---|---|---|---|---|---|---|
-| A-01 | Hybrid RAG with date filters and citations (13) | P0.4 | A2 | *`rag/`* | Missing; corpus ready | None |
-| A-02 | Retrieval evaluation: BM25, vector, hybrid (21.1) | P0.4 | A2 | *`evaluation/`* | Missing | A-01 |
-| A-03 | MCP server and client, 11 tools (14) | P0.4 to P0.6 | A2 | *`mcp_server/`* | Missing | D-07 for metric tools |
+| A-01 | Hybrid RAG with date filters and citations (13) | P0.4 | A2 | *`rag/`* | Connected 27-document public index via pinned search_knowledge | Independent retrieval and citation review |
+| A-02 | Retrieval evaluation: BM25, vector, hybrid (21.1) | P0.4 | A2 | *`evaluation/`* | Existing backend experiments and frozen labels retained | Independent comparisons pending |
+| A-03 | MCP server and client, 11 tools (14) | P0.4 to P0.6 | A2 | *`mcp_server/`* | 15 real tools through pinned MCP client and server | Independent acceptance pending |
 | A-04 | External MCP client interoperability (14) | P1 | A2 | *`mcp_server/`* | Missing | A-03 |
-| A-05 | Three-agent LangGraph workflow and routes (12) | P0.4 | A2 | *`agents/`* | Missing; types in `contracts/models.py` | A-03 |
-| A-06 | Evidence classes and deterministic validator (12) | P0.4 | A2 | *`agents/`* | Partial: types enforce IDs, builds and fail-closed results | A-05 |
-| A-07 | Competitive intelligence (4, 13) | P0.6 | A2 | *`rag/`* | Missing | A-01; no Deere or CNH documents in the corpus (G-12) |
-| A-08 | Market, demand and geographic signals (4) | P0.6 | A2 with A1 | *`rag/`*, *`services/`* | Missing | A-01, D-07 |
-| A-09 | Playbook ACT-01 to ACT-10 and feasibility (16) | P0.4 two, P0.6 all | A2 | *`config/playbook.json`* | Missing | ACT-01 needs M-08 |
-| A-10 | Live Gemini answers, labelled fallback (23) | P0.4 | A2 | `scripts/gemini_smoke.py` | Partial: access verified once | Latency unproven |
-| A-11 | Latency, tokens, cost and cache measurements (21.3) | P0.8 | A2 | *`evaluation/`* | Missing: one 21.9 s sample is not a benchmark | A-05 |
-| A-12 | 50-question Copilot benchmark (21.2) | P0.8 | A2 | *`evaluation/`* | Missing | A-05 |
+| A-05 | Three-agent LangGraph workflow and routes (12) | P0.4 | A2 | *`agents/`* | Three roles in D0015 investigation, data-only and document routes also exercised | Independent gate pending |
+| A-06 | Evidence classes and deterministic validator (12) | P0.4 | A2 | *`agents/`* | Typed evidence, validator and fail-closed review tested | Semantic and adversarial review |
+| A-07 | Competitive intelligence (4, 13) | P0.6 | A2 | *`rag/`* | Pinned corpus includes Deere and CNH filings | Coverage and claim assessment pending |
+| A-08 | Market, demand and geographic signals (4) | P0.6 | A2 with A1 | *`rag/`*, *`services/`* | Scoped demand, territory comparisons and dated excerpts | Broader signal coverage |
+| A-09 | Playbook ACT-01 to ACT-10 and feasibility (16) | P0.4 two, P0.6 all | A2 | *`config/playbook.json`* | Ten assessments on D0015, fresh authorized feasibility checks | External consents and absent prerequisites |
+| A-10 | Live Gemini answers, labelled fallback (23) | P0.4 | A2 | `scripts/gemini_smoke.py` | Deterministic mode labelled, live generation off | Authorized free model and verification |
+| A-11 | Latency, tokens, cost and cache measurements (21.3) | P0.8 | A2 | *`evaluation/`* | Measured cold and warm deterministic timings | Representative live measurements pending |
+| A-12 | 50-question Copilot benchmark (21.2) | P0.8 | A2 | *`evaluation/`* | Preserved 50-question benchmark | Independent rerun pending |
 | A-13 | Single-agent comparison and optional LLM judge (21.4) | P0.8 | A2 | *`evaluation/`* | Missing | A-12 |
 
 ## Product and operations
 | ID | Requirement | Gate | Owner | Source | Status and evidence | Blocker |
 |---|---|---|---|---|---|---|
 | P-01 | Commercial Command Center, works without the LLM (5) | P0.5 | A3 | `app.py`, `ui/` | Ten destinations, dealer drill-down, independent fixture SQL and five viewport checks in tests/e2e/test_design.py | Recheck published build |
-| P-02 | Chart engine, all eight chart types (15) | P0.4 first, P0.5 all | A3 | `ui/charts.py` | Eight renderers, completed-month range control, territory matrix and interval comparison. See docs/UI_DESIGN_SYSTEM.md | CRM stage counts and shared ChartSpec extension |
-| P-03 | Copilot workspace with live charts and trace (5, 15) | P0.5 | A3 | `ui/` | Scoped composer, history, executive summary, evidence, progress callback, fallback, retry and stale checks | A-05 live workflow |
-| P-04 | Decision & Impact Center (5) | P0.6 | A3 | `ui/` | Queue counts, assignment and tabs for history, impact, feedback and alerts | Live recommendation workflow |
-| P-05 | Human decisions and state machine (17) | P0.4 first, P0.6 all | A3 | `services/ops_store.py` | Fresh edit check and late retries tested in test_ops_store.py | A-09 trusted evaluator wiring |
+| P-02 | Chart engine, all eight chart types (15) | P0.4 first, P0.5 all | A3 | `ui/charts.py` | Eight ChartSpec branches, semantic controls and reviewed CRM stage counts | Broader chart and fallback coverage |
+| P-03 | Copilot workspace with live charts and trace (5, 15) | P0.5 | A3 | `ui/` | Embedded and full Copilot share live calls, trace summaries and session history | Independent review |
+| P-04 | Decision & Impact Center (5) | P0.6 | A3 | `ui/` | Trial queue, authenticated assignment, outcome and feedback history | Production identity |
+| P-05 | Human decisions and state machine (17) | P0.4 first, P0.6 all | A3 | `services/ops_store.py` | Transactional receipt checks, credential-backed resolution and fresh MCP evaluation | Independent safety review |
 | P-06 | Outcomes and controlled feedback (18) | P0.6 | A3 | `services/ops_store.py` | Measured outcomes and pending-review feedback tested | No automatic retraining |
 | P-07 | Historical replay (18, 19) | P1 | A3 with A1 | `automation/` | Dealer replay in Chromium and cutoff-aware decision ledger tested | Independent historical model replay pending |
 | P-08 | Morning briefing and monitoring (19) | P0.7 | A3 | `automation/` | Hourly entry point and daily observation brief tested | Host scheduling and live investigations |
@@ -76,11 +89,11 @@ Last updated: 2026-12-17. The approved React and v2 preview evidence below appli
 | P-10 | Slack notifications (19) | P0.7 code, P1 live | A3 | `automation/` | At-most-once dispatch tested with transport doubles | Authorized test workspace and webhook |
 | P-11 | Chart and data export (15) | P0.5 | A3 | `ui/` | CSV download verified in Chromium, Plotly HTML generated | CRM result pending |
 | O-01 | Hosted deployment and durable storage (20) | P1 | Lead | *to decide* | Missing | **Project lead:** provider and budget |
-| O-02 | GitHub Actions CI (20, 23) | P0.8 | Lead | *`.github/workflows/`* | Missing | Linux lock file |
+| O-02 | GitHub Actions CI (20, 23) | P0.8 | Lead | *`.github/workflows/`* | Gated private sample workflow exists | Manual budget control and CI run |
 | O-03 | Reliability: restart, failure and stale-data tests (20, 21.3) | P0.8 | All | *`tests/e2e/`* | Missing | P-01 |
-| O-04 | Performance benchmarks, cold and warm (9.3, 21.3) | P0.8, P1 | All | *`evaluation/`* | Missing | D-06 |
+| O-04 | Performance benchmarks, cold and warm (9.3, 21.3) | P0.8, P1 | All | *`evaluation/`* | Cold and warm Mac observations in session report | Load study pending |
 | O-05 | Makefile and clean-install test (24.4) | P0.8 | Lead | *`Makefile`* | Partial: lock file install verified | None |
-| O-06 | Five-minute demonstration (6, 27) | P0.8 | Lead | *demo snapshot* | Missing | P0.4 to P0.7 |
+| O-06 | Five-minute demonstration (6, 27) | P0.8 | Lead | *demo snapshot* | Ten local journeys exercised | Timed independent rehearsal |
 | O-07 | Intervention simulator with no-action baseline (18, 25) | P2 | A1 | *`models/`* | Missing | M-09 |
 | O-08 | Reviewed feedback-based ranking (18, 25) | P2 | A1 with A3 | *`services/`* | Missing | P-06 |
 | O-09 | Documentation protocol, ADRs, insights (CLAUDE.md) | Every session | All | `docs/` | Verified for lead sessions to date | None |

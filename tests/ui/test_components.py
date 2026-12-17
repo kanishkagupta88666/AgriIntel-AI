@@ -19,7 +19,7 @@ def run(script: str, timeout=20) -> AppTest:
 
 
 def texts(at):
-    parts = [m.value for m in at.markdown] + [m.value for m in at.caption] + [m.value for m in at.error] \
+    parts = [m.value for m in at.text] + [m.value for m in at.markdown] + [m.value for m in at.caption] + [m.value for m in at.error] \
         + [m.value for m in at.warning] + [m.value for m in at.info] + [m.value for m in at.subheader]
     parts += [m.label for m in at.metric] + [str(m.value) for m in at.metric]
     return "\n".join(parts)
@@ -79,7 +79,7 @@ def test_copilot_panel_refuses_to_draw_a_chart_whose_result_is_missing():
 
 def test_review_panel_saves_a_decision_and_a_double_click_is_idempotent(tmp_path):
     db = str(tmp_path / "ops.sqlite").replace("\\", "/")
-    script = ("from tests.ui.fixture_results import fixture_recommendation\nfrom services.ops_store import OpsStore\n"
+    script = ("from tests.ui.fixture_results import fixture_recommendation\nfrom tests.ui.test_ops_store import OpsStore\n"
               f"from ui.components import review_panel\nreview_panel(fixture_recommendation(), OpsStore({db!r}), 'regional_manager')")
     at = run(script)
     at.text_input[0].set_value("numbers verified").run()

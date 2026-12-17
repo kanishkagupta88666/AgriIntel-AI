@@ -23,6 +23,7 @@ TRANSITIONS: dict[str, tuple[tuple[str, ...], str]] = {
     "reject": (("Proposed",), "Rejected"),
     "defer": (("Proposed",), "Deferred"),
     "revalidate": (("Proposed",), "Proposed"),
+    "resolve_approval": (("Proposed",), "Proposed"),
     "modify": (("Proposed",), "Proposed"),
     "reassess": (("Deferred",), "Proposed"),
     "assign_owner": (("Approved",), "InProgress"),
@@ -35,6 +36,12 @@ NEEDS_REASON = {"reject", "defer", "modify", "cancel"}
 HUMAN_DECISIONS = ("approve", "reject", "modify", "defer")
 
 _SCHEMA = """
+CREATE TABLE IF NOT EXISTS investigation_receipts (
+  proposal_id TEXT PRIMARY KEY, trace_id TEXT NOT NULL, recommendation_json TEXT NOT NULL);
+CREATE TRIGGER IF NOT EXISTS receipts_immutable BEFORE UPDATE ON investigation_receipts
+  BEGIN SELECT RAISE(ABORT, 'immutable receipt'); END;
+CREATE TRIGGER IF NOT EXISTS receipts_retain BEFORE DELETE ON investigation_receipts
+  BEGIN SELECT RAISE(ABORT, 'immutable receipt'); END;
 CREATE TABLE IF NOT EXISTS delivery_claims (key TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS decisions (
   seq INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -167,7 +174,9 @@ def _row(r: sqlite3.Row) -> Decision:
 
 
 class OpsStore:
-    def __init__(self, path: Path | str | None = None, clock: Callable[[], datetime] | None = None):
+    def __init__(self, path: Path | str | None = None, clock: Callable[[], datetime] | None = None,
+                 *, gate: Callable | None = None):
+        self._gate = gate
         self.path = Path(path) if path else default_path()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._clock = clock or (lambda: datetime.now(timezone.utc))
@@ -194,8 +203,39 @@ class OpsStore:
         finally:
             con.close()
 
+    def _guard(self, con, pid, event, role, rec, last):
+        # Run under BEGIN IMMEDIATE using the latest persisted version. No default authority.
+        if event not in ("approve", "assign_owner", "complete", "resolve_approval", "revalidate"):
+            return
+        if last and event != "revalidate" and _row(last).recommendation != rec:
+            raise IllegalTransition("Stored recommendation changed")
+        if event in ("approve", "assign_owner", "complete") and (
+            rec.feasibility != "verified" or rec.unresolved_approvals
+            or (last and last["needs_revalidation"])
+        ):
+            raise IllegalTransition("Conditional, infeasible or edited recommendation needs fresh verification")
+        if self._gate is None:
+            raise IllegalTransition("Authenticated review and feasibility service required")
+        self._gate(con, pid, event, role, rec, last)
+
+    def resolve_approval(self, request_id, proposal_id, reason):
+        if not reason.strip():
+            raise IllegalTransition("Review reason required")
+        return self._append(request_id, proposal_id, "resolve_approval", None, "sales_finance", reason)
+
+    def recheck_resolution(self, request_id, proposal_id):
+        last = self.history(proposal_id)[-1]
+        if last.event != "resolve_approval":
+            raise IllegalTransition("Separate approval event required")
+        # Only the injected trusted policy can attest the exact resolution below.
+        rec = last.recommendation.model_copy(update={
+            "feasibility": "verified", "unresolved_approvals": [],
+            "rationale": "Simulated target review only. Finance resolution recorded. No target change."
+        })
+        return self._append(request_id, proposal_id, "revalidate", rec, "regional_manager", last.request_id)
+
     def _append(self, request_id: str, proposal_id: str, event: str, rec: Recommendation | None, actor_role: str,
-                reason: str, owner: str | None = None, next_review_at: datetime | None = None) -> Decision:
+                reason: str, owner: str | None = None, next_review_at: datetime | None = None, trace_id: str | None = None) -> Decision:
         if not request_id.strip():
             raise ValueError("request_id is required")
         if not actor_role.strip():
@@ -233,27 +273,29 @@ class OpsStore:
             allowed, to_state = TRANSITIONS[event]
             if state not in allowed:
                 raise IllegalTransition(f"cannot {event} from {state}")
+            if event == "propose" and trace_id:
+                con.execute("INSERT INTO investigation_receipts VALUES (?,?,?)",
+                            (proposal_id, trace_id, rec.model_dump_json()))
             if event == "close" and state == "OutcomeReview" and not con.execute(
                     "SELECT 1 FROM outcomes WHERE proposal_id=? LIMIT 1", (proposal_id,)).fetchone():
                 raise IllegalTransition("a measured outcome must be saved before closing from OutcomeReview")
             check = con.execute(
                 "SELECT event, request_id, recommendation_json FROM decisions WHERE proposal_id=? "
-                "AND event IN ('modify','revalidate') ORDER BY seq DESC LIMIT 1", (proposal_id,)).fetchone()
-            pending = bool(check and check["event"] == "modify")
+                "AND event IN ('modify','resolve_approval','revalidate') ORDER BY seq DESC LIMIT 1", (proposal_id,)).fetchone()
+            pending = bool(check and check["event"] in ("modify", "resolve_approval"))
             if event == "revalidate":
                 if not pending or reason != check["request_id"] or rec.feasibility != "verified" or proposal_id_for(rec) != proposal_id:
                     raise IllegalTransition("fresh verified feasibility required for this modification")
             if event == "approve" and check:
                 if pending or rec != Recommendation.model_validate_json(check["recommendation_json"]):
                     raise IllegalTransition("a fresh feasibility check is required for the modified proposal")
-            if event == "approve" and rec.feasibility == "infeasible":
-                raise IllegalTransition("cannot approve an infeasible recommendation")
+            self._guard(con, proposal_id, event, actor_role, rec, last)
             con.execute(
                 "INSERT INTO decisions (request_id, fingerprint, proposal_id, event, from_state, to_state, actor_role,"
                 " reason, owner, next_review_at, needs_revalidation, data_build_id, recommendation_json, decided_at)"
                 " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (request_id, fp, proposal_id, event, state, to_state, actor_role, reason, owner,
-                 next_review_at.isoformat() if next_review_at else None, int(event == "modify" or (pending and event in ("defer", "reassess"))),
+                 next_review_at.isoformat() if next_review_at else None, int(event in ("modify", "resolve_approval") or (pending and event in ("defer", "reassess"))),
                  rec.data_build_id, rec.model_dump_json(), now.isoformat()))
             return _row(con.execute("SELECT * FROM decisions WHERE request_id=?", (request_id,)).fetchone())
 
@@ -277,18 +319,18 @@ class OpsStore:
         return self._append(request_id, proposal_id_for(recommendation), decision, recommendation, actor_role,
                             reason, next_review_at=next_review_at)
 
-    def submit(self, request_id: str, recommendation: Recommendation, actor_role: str) -> Decision:
+    def submit(self, request_id: str, recommendation: Recommendation, actor_role: str, *, trace_id=None) -> Decision:
         """Put a validated recommendation in the approval queue. Once per proposal."""
         pid = proposal_id_for(recommendation)
         with self._tx() as con:
             seen = con.execute("SELECT 1 FROM decisions WHERE proposal_id=? AND request_id<>?", (pid, request_id)).fetchone()
         if seen:
             raise IllegalTransition("this proposal is already in the queue or decided")
-        return self._append(request_id, pid, "propose", recommendation, actor_role, "")
+        return self._append(request_id, pid, "propose", recommendation, actor_role, "", trace_id=trace_id)
 
     def advance(self, request_id: str, proposal_id: str, event: str, actor_role: str, reason: str,
                 owner: str | None = None) -> Decision:
-        if event in HUMAN_DECISIONS or event in ("propose", "revalidate") or event not in TRANSITIONS:
+        if event in HUMAN_DECISIONS or event in ("propose", "revalidate", "resolve_approval") or event not in TRANSITIONS:
             raise ValueError(f"unknown lifecycle event {event}")
         return self._append(request_id, proposal_id, event, None, actor_role, reason, owner=owner)
 

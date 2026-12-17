@@ -127,7 +127,7 @@ def test_v2_chromium(frozen):
         page.locator(".legendtext", has_text="Wholesale").wait_for()
         page.get_by_role("tab", name="Retail").click()
         page.locator(".scatterlayer .point").first.hover(force=True)
-        expect(page.locator(".hoverlayer")).to_contain_text("USD")
+        expect(page.locator(".js-plotly-plot").first.locator(".hoverlayer")).to_contain_text("USD")
         button("Expand").click()
         page.get_by_role("dialog").locator(".js-plotly-plot").wait_for()
         page.keyboard.press("Escape")

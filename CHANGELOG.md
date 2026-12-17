@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-17 · Integrated synthetic demonstration
+
+- Connected both React Copilot surfaces to the pinned workflow, shared conversation history, request cancellation and persisted investigation summaries. Preserved the five-chart dashboard and Streamlit fallback.
+- Added evidence-backed Plotly dispatch for all eight types, applicability masking, stage ordering, period labels, concise excerpts and detailed limitations.
+- Enforced feasibility, original evidence, credential checks, separate finance resolution and manager revalidation in the simulated decision ledger. Covered failure rollback and valid completion.
+- Added the [local launcher and operating guide](docs/handover/FINAL_DEMO.md), daily local monitoring, [synthetic screenshots](docs/screenshots/final/) and focused browser tests. Updated the Playwright lifecycle and navigation waits.
+
 **P0.3 · 16 December 2026 · APPROVED FOR RAG AND MCP INTEGRATION — SUBJECT TO DOCUMENTED CAPABILITY LIMITATIONS.** [Independent decision](docs/ML_READINESS_INDEPENDENT.md) · [Verification and isolated preview](docs/sessions/2026-12-16_independent-ml-closure.md). Runtime 5972952 with s42-v2-a3ef88e10f7e only. Shared 1a.2 remains active. No production or activation approval. Earlier entries are historical.
 
 ## 2026-12-17 (isolated React product checkpoint)

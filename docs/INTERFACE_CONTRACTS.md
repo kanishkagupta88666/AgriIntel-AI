@@ -119,16 +119,19 @@ Definitions that must not be mixed:
 `investigate(question, scope, incident_id?) -> InvestigationResult`: `answer`, `route`, `evidence[]`, `passages[]`, `chart_specs[]`, `results{result_ref: ToolResult}`, `recommendation?`, `validation`, `trace[]`, `mode` (`llm` or `deterministic_fallback`).
 - The trace holds real tool names, sanitized arguments, durations and errors.
 - The UI must display `mode`.
+- The integrated caller supplies a cancellation event and a deadline to the pinned workflow. React shares one tab history across both surfaces. A scoped, expiring review ticket needs a current validated result, evidence and an on-disk trace.
 
 ## C8. Chart engine (producer: Agent 3, `ui/charts.py`)
 `render(spec: ChartSpec, result: ToolResult) -> plotly Figure`
 - Validates columns, units, build ID and forecast/actual semantics before drawing.
 - Agent 2 emits `ChartSpec` only, with no Plotly code and no plotted values in the spec.
+- Product dispatches line, bar, scatter, heatmap, funnel, signed SHAP, waterfall and before/after. For CRM the adapter reconciles current counts and stage-specific evidence with C4, orders lead, quote and negotiation and uses a funnel only for non-increasing complete stages. A waterfall needs an independently supplied total.
 
 ## C9. Operational store (producer: Agent 3, `services/ops_store.py`, SQLite)
 - `record_decision(request_id, recommendation, decision, actor_role, reason, next_review_date?)`. The same `request_id` never creates a second action.
 - Decisions are append-only, and transitions follow README section 17.
 - Agent 2's code never writes to this store.
+- Integrated C9 links a proposal to its immutable investigation receipt. `approve`, `assign_owner` and `complete` require a trusted gate, authenticated context, verified feasibility and no open approvals. Only an authenticated finance event can resolve the target review prerequisite. `revalidate` is a separate manager event. Fresh tool checks and ledger writes share one transaction. See [simulation limits](handover/FINAL_DEMO.md).
 
 ## C10. Playbook (producer: Agent 2, `config/playbook.json`)
 - Versioned ACT-01 to ACT-10. First slice: ACT-03 (dealer performance discussion) and ACT-10 (review target or monitor). ACT-01 waits for `find_trade_candidates`.

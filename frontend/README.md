@@ -1,5 +1,11 @@
 # AgriIntel React product
 
+## Connected Mac application
+
+From `~/Projects/AgriIntel-Final-Demo` run `scripts/demo start` and open [the product](http://127.0.0.1:3000/). Use `scripts/demo prepare` before first use on an unprepared checkout or after changing the frontend. Use `scripts/demo health` and `scripts/demo stop` from a second terminal. The [Mac handover](../docs/handover/FINAL_DEMO.md) lists the pinned checkouts, offline artifacts, simulation keys and approval workflow. [Integration evidence](../docs/sessions/2026-12-17_codex_integrate-final-demo_application.md) covers the actual API, graphical controls and fresh disposable ledger.
+
+The dashboard, embedded question panel and full workspace use one origin. The current tab holds conversations. Tool traces, decisions, measurements, feedback, briefings and notification history stay in the isolated root. Keep review credentials outside Vite, URLs and exports. Follow the sections below only for the earlier dashboard-only path or explicitly labelled interface sample.
+
 The Python adapter serves the compiled Vite application and same-origin JSON at **http://127.0.0.1:3000/**. The browser connects to the machine running Python. No public deployment, Slack send, language model key or activation is required for the interactive sample.
 
 ## Open the approved v2 preview

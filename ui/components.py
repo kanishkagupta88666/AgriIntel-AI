@@ -4,7 +4,6 @@ Empty or failed inputs render an explicit state: no snapshot, no result, no data
 """
 import json
 import uuid
-from typing import Callable
 from datetime import date, timedelta
 
 import streamlit as st
@@ -55,7 +54,10 @@ def as_of_banner(build_id: str | None, as_of: date | None) -> None:
 
 def scope_filters(as_of: date, territories: list[str], dealers: list[str], families: list[str]) -> Scope:
     """Shared filters. Options come from the snapshot; 'All' means unfiltered."""
-    pick = lambda title, opts, key: (None if (v := st.selectbox(title, ["All", *opts], key=key)) == "All" else v)
+    def pick(title, opts, key):
+        value = st.selectbox(title, ["All", *opts], key=key)
+        return None if value == "All" else value
+
     with st.container(key="filters", horizontal=True, vertical_alignment="bottom"):
         territory = pick("Territory", territories, "f_territory")
         dealer = pick("Dealer", dealers, "f_dealer")
@@ -207,7 +209,7 @@ def copilot_panel(res: InvestigationResult | None, stale: str | None = None) -> 
     if res.route == "abstain":
         st.info("This build could not answer the question, and says why:")
     st.subheader("Executive summary")
-    st.markdown(res.answer)
+    st.text(res.answer)
     if not res.validation.passed:
         st.error("Evidence validation failed: " + "; ".join(res.validation.failures) + " The recommendation is withheld.")
     for i, spec in enumerate(res.chart_specs):
@@ -215,6 +217,15 @@ def copilot_panel(res: InvestigationResult | None, stale: str | None = None) -> 
         if source is None:
             st.error(f"Chart '{spec.title}' needs result '{spec.result_ref}', which the answer does not include.")
             continue
+        if spec.chart_type == "waterfall":
+            pred = res.results.get("predict_dealer_risk")
+            if pred and pred.rows and pred.data_build_id == source.data_build_id:
+                try:
+                    st.plotly_chart(render(spec, source, total=pred.rows[0]["projected_shortfall_usd"]),
+                                    key=f"copilot_chart_{i}")
+                    continue
+                except (ChartError, KeyError):
+                    pass
         trend_panel(spec, source, key=f"copilot_chart_{i}")
     if res.passages:
         st.subheader("Citations")

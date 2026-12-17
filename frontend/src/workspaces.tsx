@@ -1,4 +1,4 @@
-import { useState, type Dispatch, type SetStateAction } from "react";
+import { useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { ArrowUp, MessageSquare, Plus, MessagesSquare } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -58,7 +58,11 @@ export function Copilot({
   ].join(" · ");
   const thread = threads[index],
     r = thread?.result;
+  const [pending, setPending] = useState("");
   async function run() {
+    if (busy || !question.trim()) return;
+    const request = crypto.randomUUID();
+    setPending(request);
     wait(true);
     report("");
     try {
@@ -66,6 +70,7 @@ export function Copilot({
         scope,
         build: d.build,
         question,
+        request,
       });
       setThreads((t) => [{ question, context, result }, ...t]);
       select(0);
@@ -73,6 +78,7 @@ export function Copilot({
     } catch (e) {
       report(String(e));
     } finally {
+      setPending("");
       wait(false);
     }
   }
@@ -152,6 +158,9 @@ export function Copilot({
             .map(({ question, result }, i) => (
               <article key={i}>
                 <strong>{question}</strong>
+                {!result.validation.passed && (
+                  <p role="alert">Validation failed · no action available</p>
+                )}
                 <p className="mt-2">
                   {d.sample
                     ? "Fixed test response"
@@ -163,9 +172,10 @@ export function Copilot({
                   · Evidence ({result.evidence.length + result.passages.length})
                 </p>
                 <p className="answer">
-                  {result.answer.length > 500
-                    ? result.answer.slice(0, 500) + "…"
-                    : result.answer}
+                  {result.brief ||
+                    (result.answer.length > 500
+                      ? result.answer.slice(0, 500) + "…"
+                      : result.answer)}
                 </p>
               </article>
             ))}
@@ -182,7 +192,32 @@ export function Copilot({
                     ? "Model response"
                     : "Deterministic fallback"}
             </Badge>
-            <p className="answer">{r.answer}</p>
+            <p className="answer">{r.brief || r.answer}</p>
+            {r.brief && r.brief !== r.answer && (
+              <details>
+                <summary>Full answer and assumptions</summary>
+                <p className="answer">{r.answer}</p>
+              </details>
+            )}
+            {!!r.limitations?.length && (
+              <details>
+                <summary>Limitations ({r.limitations.length})</summary>
+                {r.limitations.map((w, i) => (
+                  <p key={i}>{w}</p>
+                ))}
+              </details>
+            )}
+            {Object.entries(r.tables || {}).map(([name, rows]) => (
+              <details key={name}>
+                <summary>
+                  {name === "action_assessment"
+                    ? "Alternative actions and prerequisites"
+                    : title(name)}{" "}
+                  ({rows.length})
+                </summary>
+                <Grid rows={rows} build={d.build} />
+              </details>
+            ))}
             {!r.validation.passed && (
               <p role="alert">
                 Validation failed · {r.validation.failures.join(", ")}
@@ -214,7 +249,8 @@ export function Copilot({
                 <blockquote key={i}>
                   <strong>{p.title}</strong>
                   <p>
-                    {p.publisher} · {p.published_on || "Undated"}
+                    {p.chunk_id} {p.page ? "p. " + p.page : ""} · {p.publisher}{" "}
+                    · {p.published_on || "Undated"}
                   </p>
                   <p>{p.text}</p>
                   {/^https?:\/\//.test(p.url) && (
@@ -232,7 +268,19 @@ export function Copilot({
               <summary>
                 {d.sample ? "Fixture trace" : "Tool execution"} · {r.route}
               </summary>
-              <Grid rows={r.trace} build={d.build} />
+              {r.summary && (
+                <p>
+                  {r.summary.agents_invoked.join(" → ")} ·{" "}
+                  {r.summary.investigation_id}
+                </p>
+              )}
+              <Grid
+                rows={r.trace.map((t) => ({
+                  ...t,
+                  arguments: JSON.stringify(t.arguments),
+                }))}
+                build={d.build}
+              />
             </details>
           </article>
         )}
@@ -278,6 +326,18 @@ export function Copilot({
           </Button>
         </form>
         {busy && <span role="status">Waiting for response…</span>}
+        {pending && !d.sample && (
+          <Button
+            variant="outline"
+            onClick={() =>
+              api("cancel", { build: d.build, request: pending }).catch((e) =>
+                report(String(e)),
+              )
+            }
+          >
+            Cancel request
+          </Button>
+        )}
         {embedded && (
           <Button variant="outline" onClick={() => go("Copilot")}>
             Open full Copilot
@@ -303,6 +363,7 @@ export function Decisions({ d, refresh }: Workspace) {
     [busy, wait] = useState(false),
     [error, report] = useState(""),
     [request, key] = useState("");
+  const credential = useRef<HTMLInputElement>(null);
   const item = d.queue[idx];
   function action(v: string) {
     report("");
@@ -314,13 +375,17 @@ export function Decisions({ d, refresh }: Workspace) {
     wait(true);
     report("");
     try {
-      await api("decision", {
-        ...Object.fromEntries(new FormData(e.currentTarget)),
-        build: d.build,
-        event,
-        proposal: item.proposal_id,
-        request,
-      });
+      await api(
+        "decision",
+        {
+          ...Object.fromEntries(new FormData(e.currentTarget)),
+          build: d.build,
+          event,
+          proposal: item.proposal_id,
+          request,
+        },
+        credential.current?.value.trim(),
+      );
       choose("");
       refresh();
     } catch (err) {
@@ -365,10 +430,29 @@ export function Decisions({ d, refresh }: Workspace) {
         ) : (
           <Panel name="Action details" note={item.to_state}>
             <Recommendation rec={item.recommendation} />
+            {item.to_state === "Proposed" &&
+              item.recommendation.action_id === "ACT-10" &&
+              item.recommendation.feasibility === "conditional" &&
+              item.recommendation.unresolved_approvals.join(",") ===
+                "sales_finance_target_approval" &&
+              (item.history.at(-1)?.event === "resolve_approval" ? (
+                <Button variant="outline" onClick={() => action("revalidate")}>
+                  Revalidate with tools
+                </Button>
+              ) : (
+                !item.needs_revalidation && (
+                  <Button
+                    variant="outline"
+                    onClick={() => action("resolve_approval")}
+                  >
+                    Record finance resolution
+                  </Button>
+                )
+              ))}
             {item.needs_revalidation && (
               <p className="notice">
                 Approval locked until a trusted evaluator verifies this
-                modification.
+                proposal.
               </p>
             )}
             <div className="flex gap-2 flex-wrap">
@@ -378,8 +462,9 @@ export function Decisions({ d, refresh }: Workspace) {
                   variant={a === "approve" ? "default" : "outline"}
                   disabled={
                     !!review ||
-                    (a === "approve" &&
+                    (["approve", "assign_owner", "complete"].includes(a) &&
                       (item.needs_revalidation ||
+                        item.recommendation.unresolved_approvals.length > 0 ||
                         item.recommendation.feasibility !== "verified"))
                   }
                   onClick={() => action(a)}
@@ -440,6 +525,23 @@ export function Decisions({ d, refresh }: Workspace) {
           close={() => choose("")}
         >
           <form className="decision" onSubmit={save}>
+            {!d.sample && (
+              <label>
+                {event === "resolve_approval"
+                  ? "Finance review key"
+                  : "Manager review key"}
+                <Input
+                  type="password"
+                  autoComplete="off"
+                  required
+                  ref={credential}
+                />
+                <small>
+                  Local simulation · use the private key from the launch
+                  instructions.
+                </small>
+              </label>
+            )}
             {event === "defer" && (
               <label>
                 Review date

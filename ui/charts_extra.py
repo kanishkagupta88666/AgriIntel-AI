@@ -1,7 +1,6 @@
 """The other chart types of README section 15, drawn from a ToolResult with the same rules as ui/charts.py.
 
-`ChartSpec.chart_type` (contracts/models.py, lead-owned) only allows line, bar and scatter, so these take explicit column
-names instead. Contract change requested: add heatmap, funnel, shap, waterfall and before_after to `ChartSpec.chart_type`.
+The shared renderer validates a ChartSpec and dispatches to these column-based helpers.
 """
 import plotly.graph_objects as go
 
@@ -56,7 +55,8 @@ def render_funnel(result: ToolResult, stage: str, value: str, title: str) -> go.
     if any(v is None or v < 0 for v in vals) or any(b > a for a, b in zip(vals, vals[1:])):
         raise ChartError("funnel values must be present and non-increasing")
     if result.rows:
-        fig.add_trace(go.Funnel(y=[r[stage] for r in result.rows], x=vals, marker={"color": CHARCOAL}))
+        fig.add_trace(go.Funnel(y=[r[stage] for r in result.rows], x=vals, textinfo="value",
+                                hovertemplate="%{y} · %{x}<extra></extra>", marker={"color": CHARCOAL}))
     return fig
 
 

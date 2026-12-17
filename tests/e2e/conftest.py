@@ -24,7 +24,8 @@ def free_port() -> int:
 def server(data_root: Path, **env):
     port = free_port()
     full = {**os.environ, "AGRIINTEL_DATA_ROOT": str(data_root), "PYTHONPATH": f"{ROOT}:{ROOT / 'tests' / 'e2e'}", **env}
-    proc = subprocess.Popen([sys.executable, "-m", "streamlit", "run", "app.py", "--server.headless", "true",
+    app = "tests/e2e/sample_app.py" if env.get("AGRIINTEL_INVESTIGATE_ENTRY") == "fixture_entry:investigate" else "app.py"
+    proc = subprocess.Popen([sys.executable, "-m", "streamlit", "run", app, "--server.headless", "true",
                              "--server.port", str(port), "--browser.gatherUsageStats", "false"], cwd=ROOT, env=full,
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     url = f"http://127.0.0.1:{port}"
@@ -53,7 +54,7 @@ def _cached_shells() -> list[str]:
                   + glob.glob(os.path.expanduser("~/.cache/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell")), reverse=True)
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="module")
 def browser():
     sync_api = pytest.importorskip("playwright.sync_api")
     with sync_api.sync_playwright() as p:

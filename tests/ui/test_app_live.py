@@ -91,7 +91,13 @@ def test_recommendation_is_withheld_when_validation_failed(root, monkeypatch):
 
 
 def test_a_validated_recommendation_goes_to_the_queue_and_is_decided_and_survives_restart(root, monkeypatch):
-    from tests.e2e.fixture_entry import investigate
+    from tests.e2e.fixture_entry import fixture_gate, investigate
+    from services import ops_store
+    class SampleStore(ops_store.OpsStore):
+        def __init__(self, path):
+            super().__init__(path, gate=fixture_gate)
+
+    monkeypatch.setattr(ops_store, "OpsStore", SampleStore)
     current = investigate("review", Scope(as_of_date=date(2026, 10, 31)))
     monkeypatch.setattr(copilot, "load_investigate", lambda: (lambda q, s, i: current))
     at = start(); at.button(key="nav_AI Copilot").click().run()

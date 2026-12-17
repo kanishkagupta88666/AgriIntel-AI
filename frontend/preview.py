@@ -62,7 +62,7 @@ def validate(root: Path, repo: Path):
         raise ValueError("Use only the isolated candidate pointer.")
 
 
-def read(repo, root, scope, *, scenario=None):
+def read(repo, root, scope, *, scenario=None, crm_only=False):
     result = subprocess.run(
         [repo / ".venv/bin/python", "-I", Path(__file__).resolve()],
         cwd=repo,
@@ -70,11 +70,11 @@ def read(repo, root, scope, *, scenario=None):
             **{k: os.environ[k] for k in ("HOME", "PATH", "TMPDIR", "LANG") if k in os.environ},
             "AGRIINTEL_DATA_ROOT": str(root),
         },
-        input=json.dumps({"scope": scope.model_dump(mode="json"), "scenario": scenario}),
+        input=json.dumps({"scope": scope.model_dump(mode="json"), "scenario": scenario, "crm_only": crm_only}),
         text=True,
         capture_output=True,
         check=True,
-        timeout=90,
+        timeout=8 if crm_only else 90,
     )
     return json.loads(result.stdout)
 
@@ -89,6 +89,9 @@ def collect():
     request = json.load(sys.stdin)
     scope = Scope.model_validate(request["scope"])
     point = scope.model_copy(update={"period_start": None, "period_end": None})
+    if request.get("crm_only"):
+        print(commercial.get_crm_stage_metrics(point).model_dump_json())
+        return
     if request["scenario"] is not None:
         result = opportunities.simulate_scenario(point, *request["scenario"])
         print(result.model_dump_json())

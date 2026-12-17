@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-17 · Final demo integration
+
+The integration branch connects the approved React product to isolated v2 analytics and the pinned P0.4 remediation graph. All ten local demonstration journeys produced the expected route, including one refusal. Real MCP calls reached the product, manager and finance credentials were enforced and a disposable ledger exercised simulated decisions through outcome review and feedback. The operating demo has its own ledger.
+
+The next gate is consolidated independent verification against the frozen questions, labels and safety criteria. Live model and judge calls, external Slack, a protected remote sample, production identity and activation remain outside this checkpoint. [Launch and boundaries](docs/handover/FINAL_DEMO.md) · [Session evidence](docs/sessions/2026-12-17_codex_integrate-final-demo_application.md). Earlier status entries describe their own checkpoints.
+
 **P0.3 · 16 December 2026 · APPROVED FOR RAG AND MCP INTEGRATION — SUBJECT TO DOCUMENTED CAPABILITY LIMITATIONS.** [Independent decision](docs/ML_READINESS_INDEPENDENT.md) · [Verification and isolated preview](docs/sessions/2026-12-16_independent-ml-closure.md). Runtime 5972952 with s42-v2-a3ef88e10f7e only. Shared 1a.2 remains active. No production or activation approval. Earlier entries are historical.
 
 ## 2026-12-16 · Data and ML workstream consolidation

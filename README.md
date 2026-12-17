@@ -1,16 +1,29 @@
 # AgriIntel AI
 
+## Integrated Mac demo · 17 December 2026
+
+Open [AgriIntel AI](http://127.0.0.1:3000/) on the prepared Mac. After a restart run
+
+```sh
+cd ~/Projects/AgriIntel-Final-Demo
+scripts/demo start
+```
+
+The approved React dashboard uses the isolated synthetic v2 publication. Ask Copilot and full Copilot share a session and the pinned three-agent workflow with 15 real MCP tools. The free local path uses deterministic answers, provisional forecasts and attributed public excerpts. All decisions, follow-ups and alerts stay in a local simulation. Independent acceptance is pending.
+
+[Setup, review keys and walkthrough](docs/handover/FINAL_DEMO.md) · [Test results](docs/sessions/2026-12-17_codex_integrate-final-demo_application.md) · [Dashboard](docs/screenshots/final/synthetic-v2-dashboard.png) · [Chat](docs/screenshots/final/synthetic-v2-chat.png) · [Full Copilot](docs/screenshots/final/synthetic-v2-copilot.png) · [Decisions](docs/screenshots/final/synthetic-v2-decisions.png)
+
 [Shutdown checkpoint and restart instructions](docs/handover/SHUTDOWN_CHECKPOINT.md) · Historical inventory and restart evidence.
 
 **P0.3 · 16 December 2026 · APPROVED FOR RAG AND MCP INTEGRATION — SUBJECT TO DOCUMENTED CAPABILITY LIMITATIONS.** [Independent decision](docs/ML_READINESS_INDEPENDENT.md) · [Verification and isolated preview](docs/sessions/2026-12-16_independent-ml-closure.md). Runtime 5972952 with s42-v2-a3ef88e10f7e only. Shared 1a.2 remains active. No production or activation approval. Earlier entries are historical.
 
 **Product checkpoint · 17 December 2026.** The owner approved React commit `1062dbc` on `feat/react-product` as the visual baseline. The local preview pairs it with the independently reviewed seed-42 v2 warehouse, sealed ML package and analytical mart. Streamlit remains the fallback. [Launch and verification](frontend/README.md) · [Product handover](docs/handover/PRODUCT_ENGINEERING_HANDOVER.md) · [Design decision](docs/adr/0004-react-product.md).
 
-### Private product review
+### Earlier private sample review
 
 [Launch and deployment](deploy/README.md) · [Dashboard](docs/screenshots/demo/1440.png) · [Embedded investigation](docs/screenshots/demo/embedded.png) · [Full Copilot](docs/screenshots/demo/copilot.png) · [Recorded walkthrough](docs/screenshots/demo/walkthrough.mp4) · [Results](docs/sessions/2026-12-17_product-demo.md)
 
-Build with `npm --prefix frontend ci && npm --prefix frontend run build`, then run `python -m frontend.server --sample` in the existing Product environment. Visit http://127.0.0.1:3000. The recording uses invented test records and a fixed answer. The dashboard and Copilot share the same scope, investigation history and Python endpoint. DuckDB and service results feed Plotly, checked recommendations go to a human decision ledger, and a separate host job handles monitoring and optional Slack. The opt-in LangGraph and MCP adapter requires the reviewed analytical runtime, agent checkout and local index. Live integration is pending.
+Build with `npm --prefix frontend ci && npm --prefix frontend run build`, then run `python -m frontend.server --sample` in the existing Product environment. Visit http://127.0.0.1:3000. The recording uses invented test records and a fixed answer. The dashboard and Copilot share the same scope, investigation history and Python endpoint. DuckDB and service results feed Plotly, checked recommendations go to a human decision ledger, and a separate host job handles monitoring and optional Slack. The opt-in LangGraph and MCP adapter requires the reviewed analytical runtime, agent checkout and local index. The integrated local path above supersedes this sample for analytical work.
 
 The production React build and authenticated sample container passed local browser and HTTP checks. The sample used 213 MiB peak server memory in one measured run. External review blocks writes. Keep real analytical work on the isolated local host. No hosted application or paid services were provisioned.
 
@@ -41,13 +54,13 @@ The production React build and authenticated sample container passed local brows
 | Warehouse snapshot | Implemented and verified: `pipelines/gold/publish.py` published build `syn-dev-s42-v1a.2-7ed5833cc9` (276,683 rows, 8.66 MB DuckDB) with `active.json`; 6 tests | [`pipelines/gold/README.md`](pipelines/gold/README.md) |
 | Shared metric service (sales, dealer performance, inventory health) | Implemented and verified on the dev snapshot: 16 tests with hand-calculated fixtures, independent SQL and the validator's wholesale reference ($1,446,324,363.21, difference 0.00). Risk, explanation and ranking functions are missing | [`services/README.md`](services/README.md) |
 | Gold marts, shared cache | Verified isolated pairing: ten sealed marts for the seed-42 preview. React caches scoped analytical responses locally. Shared cache warming and broader benchmarks remain separate requirements. | [Independent closure](docs/sessions/2026-12-16_independent-ml-closure.md) |
-| Features, risk model, revenue forecast, SHAP, impact ranking | Implemented and verified on the interview snapshot: risk `risk-logistic-00e438b8bd-4a2e6753`, forecast `forecast-xgboost-00e438b8bd-8adcfd4e`; `predict_dealer_risk`, `rank_risks`, `explain_prediction`. Propensity, demand and anomaly models: Missing | [`models/README.md`](models/README.md), 202 tests |
-| Chunking, embeddings, BM25, hybrid search | Separate RAG branch work remains paused and outside the product checkpoint. Independent v2 verification is pending. | [RAG handover at b06f283](https://github.com/kanishkagupta88666/AgriIntel-AI/blob/b06f283/docs/handover/RAG_MCP_AGENTS_HANDOVER.md) |
-| MCP server and client, LangGraph, playbook | Separate RAG branch work remains paused and outside the product checkpoint. Independent v2 verification is pending. | [RAG handover at b06f283](https://github.com/kanishkagupta88666/AgriIntel-AI/blob/b06f283/docs/handover/RAG_MCP_AGENTS_HANDOVER.md) |
-| Live LLM answers | Separate RAG branch work remains paused and outside the product checkpoint. Independent v2 verification is pending. | [RAG handover at b06f283](https://github.com/kanishkagupta88666/AgriIntel-AI/blob/b06f283/docs/handover/RAG_MCP_AGENTS_HANDOVER.md) |
-| Product workspaces, charts, decisions and exports | Connect-style navigation, in-workspace filters, dealer drill-down and decision tabs verified on labelled fixtures. All eight chart renderers are tested. CRM stage counts and the live feasibility evaluator remain blocked. See [product verification](ui/README.md) and [Connect-inspired design measurements and screenshots](docs/UI_DESIGN_SYSTEM.md). | `app.py`, `ui/`, `services/ops_store.py` |
-| Forecasts, Copilot, Data Health and monitoring | Partially implemented. Public C4 interface exercised with invented model artifacts. Published models and live C7 answers await integration verification. Read-only dealer and decision replay, locked scheduled briefing and local alert recovery implemented. Slack tested with a transport double. | [Operations](automation/README.md), [browser evidence](docs/screenshots/) |
-| Monitoring, Slack, deployment, CI | Missing | No code on any branch |
+| Features, risk model, revenue forecast, SHAP, impact ranking | The v2 demo uses the sealed package only. Risk and revenue remain provisional. Keep projected shortfall distinct from miss probability and the ordering score. | [Approved model limits](docs/ML_READINESS_INDEPENDENT.md) |
+| Chunking, embeddings, BM25, hybrid search | Connected the existing offline section index. The independent ingestion and retrieval gates remain open. | [Integration handover](docs/handover/FINAL_DEMO.md) |
+| MCP server and client, LangGraph, playbook | Three roles, 15 tools and ten playbook assessments exercised on synthetic v2. Consents and approvals remain conditional where missing. | [Session](docs/sessions/2026-12-17_codex_integrate-final-demo_application.md) |
+| Live LLM answers | Pending a separately authorized free model connection. The local demonstration uses deterministic responses. | [Operating limits](docs/handover/FINAL_DEMO.md) |
+| Product workspaces, charts, decisions and exports | Approved dashboard, both Copilot surfaces and simulated review exercised. All eight chart types, drill-down and CSV checked. | [Synthetic demonstrations](docs/screenshots/final/) |
+| Forecasts, Copilot, Data Health and monitoring | The integrated adapter connects real services, permits authenticated local simulation and runs daily briefings and local alerts. | [Operating guide](docs/handover/FINAL_DEMO.md) |
+| Monitoring, Slack, deployment, CI | Slack transport tested with a double. Protected fixture container and gated sample workflow retained. Remote access pending. | [Deployment](deploy/README.md) |
 
 Earlier merges and isolated previews have separate histories. Decisions: [docs/adr/](docs/adr/). Findings: [insights register](docs/INSIGHTS_REGISTER.md).
 

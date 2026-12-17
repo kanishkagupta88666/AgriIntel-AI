@@ -1,5 +1,9 @@
 # Private review at zero additional hosting cost
 
+## Current Mac path
+
+Use [the pinned launcher](../docs/handover/FINAL_DEMO.md) for the integrated application. `scripts/demo start` includes a local-only hourly scheduler. Do not add a second scheduler or set a webhook for that process. Use `scripts/demo health` for readiness and `scripts/demo stop` for a controlled stop. The analytical ledger on port 3000 must stay on loopback. This session exercised real MCP locally and the protected sample HTTP boundary in tests. Docker and cloudflared were absent, so the container and tunnel were not run on this Mac. The manual [protected sample procedure](#authenticated-sample-walkthrough) below is conditional on an existing hostname, free entitlement and explicit access policy. Keep the CI spending gate off unless the owner enables it.
+
 Keep the project private. The owner controls the host, reviewer access, installation of the verified artifacts and whether Slack is allowed to send anything. No public release or external messaging is part of this checkpoint.
 
 ## Local product
@@ -23,7 +27,7 @@ unset GEMINI_API_KEY AGRIINTEL_INVESTIGATE_ENTRY
 "$A/.venv/bin/python" -m frontend.server --root "${R:?isolated v2}" --data-repo "${D:?approved runtime}" --agent-repo "${A:?pinned agent repo}"
 ```
 
-Without A omit the last flag to keep v2 investigations unavailable. Never fall back to a test answer for a missing agent. With A, frontend.agent_runtime loads the existing agents.workflow.investigate, passes the same root and runtime through MCP, disables dotenv and uses deterministic generation. Both Copilot surfaces share /api/ask and browser-session history. Full Copilot retains evidence, traces and human review. The selected graph and verified index must be tested together on the isolated host before claiming live integration. No shared publication changes.
+Without A omit the last flag to keep v2 investigations unavailable. Never fall back to a test answer for a missing agent. With A, frontend.agent_runtime loads the existing agents.workflow.investigate, passes the same root and runtime through MCP, disables dotenv and uses deterministic generation. Both Copilot surfaces share /api/ask and browser-session history. Full Copilot retains evidence, traces and human review. This pairing was exercised locally with the clean documentation successor 687c4f5. No shared publication changes.
 
 ## Authenticated sample walkthrough
 
@@ -42,7 +46,7 @@ Use a unique secret outside Git. The script supplies it via stdin to a temporary
 
 1. Only proceed with an existing Cloudflare-managed hostname and free Access entitlement. Otherwise keep the review local. Never use a public quick tunnel.
 2. Create a self-hosted Access app for the exact hostname, restrict to named reviewer emails with one-time PIN or SSO and deny everyone else. Disable caching for the host. Create a locally managed named tunnel using cloudflared tunnel login and cloudflared tunnel create agri-review.
-3. Copy tunnel.example.yml outside Git, set UUID, credential path, hostname, Access team and application AUD. Restrict permissions. Use the following commands from a second terminal with the same domain exported.
+3. Copy `deploy/tunnel.example.yml` to `$HOME/.cloudflared/agri-review.yml` outside Git. Replace UUID, credential path, hostname, Access team and application AUD. Run `chmod 600 "$HOME/.cloudflared/agri-review.yml"` and keep the tunnel credential private. Use the following commands from a second terminal with the same domain exported.
 
    ```sh
    CFG="$HOME/.cloudflared/agri-review.yml"
@@ -58,7 +62,7 @@ Run one [host scheduler](../automation/README.md) with AGRIINTEL_DATA_ROOT point
 
 ## Evidence and hosting choice
 
-- Linux x86-64, already-built production sample, existing test warehouse, single process. One launch measured 1.06 s to health, 329 ms initial dashboard, 3 ms cached, 24 ms fixture question, 1.75 CPU seconds cumulative and 213 MiB peak RSS via /proc. Build 5.1 MiB, sample state 2.6 MiB, test environment 723 MiB, Docker image about 741 MB. Excludes browser, indexing, models and agent workers. Full-stack sizing remains unmeasured.
+- Linux x86-64, already-built production sample, existing test warehouse, single process. One launch measured 1.06 s to health, 329 ms initial dashboard, 3 ms cached, 24 ms fixture question, 1.75 CPU seconds cumulative and 213 MiB peak RSS via /proc. Build 5.1 MiB, sample state 2.6 MiB, test environment 723 MiB, Docker image about 741 MB. Excludes browser, indexing, models and agent workers. The [integrated Mac measurements](../docs/sessions/2026-12-17_codex_integrate-final-demo_application.md) are separate observations.
 - [Render Free](https://render.com/docs/free) sleeps after 15 idle minutes and uses ephemeral storage. [Spaces CPU Basic](https://huggingface.co/docs/hub/spaces-overview) offers 2 vCPU, 16 GB and 50 GB nonpersistent disk. Neither provides the durable local SQLite ledger and always-on scheduling required here. [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) is static only. No hosted backend selected. The local host must remain running during a review.
 - GitHub Actions uses read-only repository permissions with no deployment or secrets. Set a hard zero overage budget for Actions and verify included minutes before setting repository variable FREE_CI_ENABLED=true. Trigger Product sample manually or on subsequent branch pushes. Leave off without a spending block. Run locally with python -m pytest frontend/test_product.py tests/ui/test_automation.py -q after building and configuring Playwright.
 - The tracked tip was checked for large files and common document, warehouse, model and key extensions. No release clearance. Historical scanner matches, commit identities, document rights and all screenshots still require human review and a full history scan before any public proposal.

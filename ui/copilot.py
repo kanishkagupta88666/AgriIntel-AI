@@ -9,6 +9,7 @@ import importlib.util
 import os
 import re
 import time
+import threading
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
 from dataclasses import dataclass
 from typing import Callable
@@ -46,7 +47,8 @@ def _clean(text: str) -> str:
 
 
 def run(question: str, scope: Scope, incident_id: str | None = None, *, timeout_s: float = DEFAULT_TIMEOUT_S,
-        investigate: Callable | None = None, on_progress: Callable[[str], None] | None = None) -> Outcome:
+        investigate: Callable | None = None, on_progress: Callable[[str], None] | None = None,
+        cancel: threading.Event | None = None) -> Outcome:
     fn = investigate or load_investigate()
     if fn is None:
         return Outcome("unavailable", message="The agent workflow is not installed in this build.")
@@ -55,10 +57,16 @@ def run(question: str, scope: Scope, incident_id: str | None = None, *, timeout_
     t0 = time.perf_counter()
     pool = ThreadPoolExecutor(max_workers=1)
     events = SimpleQueue()
+    cancel = cancel or threading.Event()
     try:
         options = {}
-        if on_progress and "on_progress" in inspect.signature(fn).parameters:
-            options["on_progress"] = events.put
+        params = inspect.signature(fn).parameters
+        if "cancel" in params:
+            options["cancel"] = cancel
+        if "deadline_s" in params:
+            options["deadline_s"] = min(75.0, max(.001, timeout_s - min(10, timeout_s / 4)))
+        if on_progress and "on_progress" in params:
+            options["on_progress"] = lambda *parts: events.put(" · ".join(map(str, parts)))
         future = pool.submit(fn, question, scope, incident_id, **options)
         # Keep Streamlit operations on the caller thread. Only the final C7 response can carry decisions.
         while True:
@@ -76,6 +84,7 @@ def run(question: str, scope: Scope, incident_id: str | None = None, *, timeout_
                 while on_progress and not events.empty():
                     on_progress(_clean(str(events.get())))
     except FutureTimeout:
+        cancel.set()
         return Outcome("timeout", message=f"No answer within {timeout_s:.0f} s. The request may still be running; retry.",
                        elapsed_s=time.perf_counter() - t0)
     except Exception as e:  # noqa: BLE001
