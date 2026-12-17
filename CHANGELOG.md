@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-18 · Azure deployment preparation
+
+- Added a hosted startup wrapper for the approved image with a durable private ledger, optional Gemini and allowlisted Slack alerts, plus an offline container replacement check.
+- Added staged Azure templates and scripts. Corrected the proposed startup probe and region in the runbook.
+
 ## 2026-12-18 · Integrated image for local review
 
 - Added the [Linux amd64 build, private bundle loader and isolated smoke test](deploy/integrated/README.md) for the existing React and MCP application.

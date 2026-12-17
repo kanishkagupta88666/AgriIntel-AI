@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-18 · Azure preparation, not deployed
+
+The unchanged approved image now runs with a [mounted hosted wrapper](deploy/integrated/README.md#check-the-hosted-additions). In an offline container check a completed decision survived container replacement and one allowlisted alert reached a fake Slack transport exactly once. Two Azure templates compile. The portal shows an allowed region and unused registry and storage allowances. Gemini tier, native Azure startup and real Slack delivery are unverified. [Evidence](docs/sessions/2026-12-18_claude_integrate-final-demo_azure-preparation.md). Next: owner approval.
+
 ## 2026-12-18 · Linux amd64 packaging
 
 The [integrated container](deploy/integrated/README.md) ran on Docker Desktop with networking disabled, the isolated v2 bundle, offline retrieval, all 15 MCP tools registered and a disposable simulated ledger. [Focused results and release boundaries](docs/sessions/2026-12-18_codex_integrate-final-demo_linux-amd64.md). No Azure resource changes, uploads, model activation or independent approval. Confirm region, access, costs and ephemeral storage before release review.

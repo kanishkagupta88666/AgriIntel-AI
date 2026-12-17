@@ -1,6 +1,6 @@
 # AgriIntel AI
 
-[Integrated Linux amd64 image and Azure review](deploy/integrated/README.md) · [18 December container results](docs/sessions/2026-12-18_codex_integrate-final-demo_linux-amd64.md). The full image is verified locally with a separate private v2 bundle. Registry transfer and deployment await owner approval.
+[Integrated Linux amd64 image and Azure review](deploy/integrated/README.md) · [18 December container results](docs/sessions/2026-12-18_codex_integrate-final-demo_linux-amd64.md). The full image is verified locally with a separate private v2 bundle. [Azure templates, durable decision history and optional Gemini and Slack](docs/sessions/2026-12-18_claude_integrate-final-demo_azure-preparation.md) are prepared and tested offline. Nothing is deployed. Provisioning, transfer and external access await owner approval.
 
 [Owner UX review and focused results](docs/sessions/2026-12-17_contextual-copilot.md) · [Chart questions and optional free-project Gemini](docs/handover/FINAL_DEMO.md#owner-ux-review--chart-questions-and-optional-gemini)
 
@@ -64,7 +64,7 @@ The production React build and authenticated sample container passed local brows
 | Live LLM answers | Pending a separately authorized free model connection. The local demonstration uses deterministic responses. | [Operating limits](docs/handover/FINAL_DEMO.md) |
 | Product workspaces, charts, decisions and exports | Approved dashboard, both Copilot surfaces and simulated review exercised. All eight chart types, drill-down and CSV checked. | [Synthetic demonstrations](docs/screenshots/final/) |
 | Forecasts, Copilot, Data Health and monitoring | The integrated adapter connects real services, permits authenticated local simulation and runs daily briefings and local alerts. | [Operating guide](docs/handover/FINAL_DEMO.md) |
-| Monitoring, Slack, deployment, CI | Slack transport tested with a double. Verified integrated linux/amd64 image locally. Protected fixture container and gated sample workflow retained. Cloud transfer and remote access pending. | [Deployment](deploy/README.md) |
+| Monitoring, Slack, deployment, CI | Slack transport tested with a double. Verified integrated linux/amd64 image locally. Protected fixture container and gated sample workflow retained. Azure templates compile and the hosted wrapper passed offline container replacement, neither has run in Azure. Cloud transfer and remote access pending. | [Deployment](deploy/README.md) |
 
 Earlier merges and isolated previews have separate histories. Decisions: [docs/adr/](docs/adr/). Findings: [insights register](docs/INSIGHTS_REGISTER.md).
 

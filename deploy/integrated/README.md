@@ -34,25 +34,80 @@ deploy/integrated/check.sh "$tag" "logs/amd/$sha.tar"
 
 The check uses one disposable volume, fresh role keys, read-only root, a private temp filesystem, no host port and no networking. It waits for readiness, exercises actual HTTP calls inside the container and removes its own container and volume. The stack limit flag works around amd64 emulation on Apple Silicon. It is a local test setting. The image is non-root UID 10001. Do not substitute an untrusted image. Keep both archives and build outputs in private ignored storage. Rebuilding can produce a different digest.
 
-## Proposed configuration for review
+### Check the hosted additions
 
-1. Confirm the Azure for Students subscription, actual deployment region, policy restrictions, [remaining grants](https://learn.microsoft.com/en-us/azure/cost-management-billing/manage/check-free-service-usage) and budget again. Keep the app, registry and storage together. Use a dedicated Standard Azure Container Registry, disable anonymous pulls and admin credentials, and keep the repository private. Standard has an authenticated public service endpoint. If the owner requires network isolation, stop for a separate [Premium Private Link](https://learn.microsoft.com/en-us/azure/container-registry/container-registry-skus) and networking estimate.
-2. After transfer approval, tag the verified local image with the registry's actual login server plus `/agriintel/integrated:<reviewed-tag>`. Use an Entra identity to push only this tag. Verify the stored linux/amd64 manifest against the local manifest and pin the remote image by digest for subsequent approval. Do not push the fixture, a mutable latest tag, the Docker archive as a blob or a build context.
-3. Use a dedicated private block blob container, Hot LRS, HTTPS only, public blob access and shared-key authorization disabled. The transfer identity uploads only the matching owner-only `logs/amd/<sha256>.tar` as `<sha256>.tar` via Entra with overwrite disabled. Verify the remote bytes against the SHA-256 before release, then revoke temporary write access. Keep access logs free of credentials. The bundle contains the v2 warehouse, isolated pointers, package inventory, models and marts, index and offline BGE files. It excludes local operations, review credentials and independent test evidence. The image contains its expected SHA-256. A failed identity request, download, hash or inventory check prevents startup.
-4. Set single revision, Consumption, 2 vCPU, 4 GiB, 0–1 replicas, HTTP ingress restricted to the environment, insecure ingress disabled, target port 3000. Allow several minutes for cold start, including artifact retrieval. Configure the [HTTP startup probe](https://learn.microsoft.com/en-us/azure/container-apps/health-probes) GET `/healthz` every 10 s with 40 failures allowed, readiness every 10 s and liveness every 30 s, 5 s timeout. Verify probe limits and cold startup on native Azure before inviting users. Use an already approved private access path. [Internal ingress](https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview) alone does not make a Mac browser able to reach the app.
-5. Use the image entrypoint. Set `AGRI_HTTPS_HOST` to the exact lowercase ingress FQDN without scheme or port, `AGRI_BLOB_URL` to `https://<account>.blob.core.windows.net/<container>/<sha256>.tar` and `AGRI_BLOB_CLIENT_ID` to the runtime user-assigned identity client ID. The platform provides IDENTITY_ENDPOINT and IDENTITY_HEADER for [managed identity](https://learn.microsoft.com/en-us/azure/container-apps/managed-identity). No SAS query, storage key or registry password. A local check uses a read-only /run/private/bundle.tar mount instead of Azure.
-6. Generate three independent random 32-byte values encoded as lowercase hex through secure secret management. Use [Container Apps secret references](https://learn.microsoft.com/en-us/azure/container-apps/manage-secrets) and a read-only secret volume mapping only those three files under `/run/keys`. File `viewer` is the HTTPS Basic password for user `review`, `manager` authorizes simulated management decisions, and `finance` authorizes separate finance resolution. Keep these with distinct reviewers. Rotate via a new revision or restart. No model API key, Slack hook, production ledger or shared publication pointer. The health endpoint returns status only. Keep access restricted even with application authentication.
-7. Once separately authorized to deploy, verify private access, cold startup, identity permissions, hash validation, D0015, refusal, public retrieval and review controls. On failure stop the trial, preserve redacted diagnostics, revoke grants and follow the approved resource cleanup plan. The SQLite ledger, trace summaries and notifications are ephemeral per replica. Recycling or scaling to zero loses them. Monitoring runs only while awake. Durable operations need separate storage design and review.
+`hosted_start.py` is mounted beside the approved image and starts its unchanged entrypoint. The image digest stays the same. It adds three things the image alone does not have: a durable ledger, Gemini and allowlisted Slack alerts.
 
-## Least privilege
+```sh
+.venv/bin/python -m pytest -q deploy/integrated/test_hosted.py deploy/integrated/test_bootstrap.py
+deploy/integrated/check_hosted.sh agriintel/integrated:46607ab-687c4f5-5972952-amd64-r3 logs/amd/34bbf9ef9061439af1dbb33692516c848fca0ff930e6397e07a7d152b5e275a0.tar
+```
 
-| Principal | Required access |
+The second command uses the real image with no network, a fake blob and a fake Slack transport. It completes a decision, destroys the container, starts a replacement and confirms the decision is still there. Set `AGRI_SLACK_ALERTS` to an exact alert key to exercise one fake delivery.
+
+## Azure configuration · awaiting owner approval
+
+Nothing has been created or uploaded. Read in the Azure portal on 18 December 2026: the Azure for Students subscription is active and empty with 0.00 cost, the account is its Owner, and the 12-month free services expire on 17 December 2027. Its region policy allows `northcentralus` and does not show Central India, the earlier example, in the visible part of the list.
+
+| Item | Setting |
 | --- | --- |
-| Container Apps image pull identity | Pre-create and attach a user-assigned identity. Select it for the registry. Enable [ACR ARM audience authentication](https://learn.microsoft.com/en-us/azure/container-apps/managed-identity-image-pull). Assign AcrPull at registry scope in RBAC mode, or Container Registry Repository Reader conditioned on agriintel/integrated at registry scope in ABAC mode. |
-| Application identity | Separate user-assigned identity with [Storage Blob Data Reader](https://learn.microsoft.com/en-us/azure/storage/blobs/assign-azure-role-data-access) scoped to the dedicated artifact container. Only when using Key Vault references, grant Key Vault Secrets User for the required secrets in a dedicated vault. No registry write, storage write or role-management permissions. |
-| Temporary uploader | [AcrPush or Container Registry Repository Writer](https://learn.microsoft.com/en-us/azure/container-registry/container-registry-rbac-built-in-roles-overview) according to the registry mode, repository condition in ABAC mode. Storage Blob Data Contributor on only the dedicated container. |
-| Provisioning operator | Resource creation/update permissions on the dedicated group and Managed Identity Operator on the identities to attach them. Role assignments require separate scoped RBAC administration authority. Never give those privileges to the app. |
+| Resource group, region | `agriintel-demo`, North Central US |
+| Registry | One Standard registry. No admin user, no anonymous pull |
+| Storage | StorageV2, Hot LRS, TLS 1.2, HTTPS only. No public blobs, no account keys. Private containers `artifacts` and `ledger`. 7-day soft delete |
+| Identities | `agriintel-pull` and `agriintel-app`, user assigned |
+| App | Container Apps Consumption profile, 2 vCPU, 4 GiB, 0–1 replicas, single revision, port 3000 |
+| Address | Azure-generated HTTPS hostname, external. Plain HTTP is not served |
+| Startup probe | GET `/healthz`, 30 s delay, every 45 s, 10 failures, about 8 minutes |
+| Readiness, liveness | GET `/healthz` every 10 s and every 30 s, 3 failures, 5 s timeout |
+| Logs | No log workspace. Live streaming only |
 
-## Illustrative costs in USD
+The earlier plan of 40 startup failures exceeds the [documented maximum of 10](https://learn.microsoft.com/en-us/azure/templates/microsoft.app/containerapps).
 
-[Azure for Students](https://azure.microsoft.com/en-us/free/students) lists one Standard registry for 12 months. Confirm the specific Standard Registry Unit meter before spending. Central India is an example pending actual region confirmation. [Retail registry rates](https://prices.azure.com/api/retail/prices?$filter=serviceName%20eq%20%27Container%20Registry%27%20and%20armRegionName%20eq%20%27centralindia%27) showed $0.6666/day outside the grant, roughly $20 per 30 days. The bundle fits within an unused 5 GB Hot LRS grant. [Consumption grants](https://learn.microsoft.com/en-us/azure/container-apps/billing) cover about 25 active hours at 2 vCPU and 4 GiB if entirely unused. At [Central India active rates](https://prices.azure.com/api/retail/prices?$filter=serviceName%20eq%20%27Azure%20Container%20Apps%27%20and%20armRegionName%20eq%20%27centralindia%27) the example costs $0.216 per active hour before grants. Budget separately for excess requests, storage operations, transfer, logs, secrets and networking. Avoid dedicated plans, paid private networking and always-on replicas without a cost review.
+### Access
+
+- Every page and API needs HTTP Basic user `review` with a random 256-bit password. Only `/healthz` is open and returns status alone. Anyone with the address can reach the sign-in prompt and wake the app. Wrong passwords are not rate limited. IP allowlisting is available if the owner wants it.
+- Manager and finance decisions each need a separate 256-bit key. `azure/params.py` creates all three once as owner-only files `hosted-viewer`, `hosted-manager` and `hosted-finance` in `~/.config/agriintel`.
+- Keys, the Gemini key and the webhook are Container Apps secrets mounted as files. They are not in the image, Git, the command line or deployment outputs.
+
+| Principal | Access |
+| --- | --- |
+| `agriintel-pull` | AcrPull on this registry |
+| `agriintel-app` | Storage Blob Data Reader on `artifacts`, Storage Blob Data Contributor on `ledger` |
+| Owner as uploader, temporary | AcrPush on the registry and Storage Blob Data Contributor on `artifacts`. Removed by the `revoke` stage |
+
+### Decision history
+
+The SQLite ledger and the traces its receipts need are saved as one private blob. A decision is acknowledged only after that save succeeds. If storage is down, the action fails and can be retried. Conditional writes stop an outdated replica from overwriting newer history: it exits and restores the saved copy. If the ledger cannot be read, the app does not start. Open investigation tickets that were not yet submitted are still lost on restart.
+
+### Gemini and Slack
+
+- Gemini is off until the owner confirms in [AI Studio](https://aistudio.google.com/projects) that the key's project shows the Free tier without billing. Only `gemini-3.1-flash-lite` is accepted and any failure falls back to deterministic answers. On the free tier Google may use submitted content to improve its products. That content is the typed question, synthetic results and public passages.
+- Slack sends only the exact alert keys listed in `SLACK_ALERTS`. Each delivery claim is saved before sending, so a restart never repeats it. An interrupted send is not retried.
+
+### Stages
+
+Sign in once with `AZURE_CONFIG_DIR=$PWD/logs/azcli/config logs/azcli/bin/az login`. After approval run one stage at a time.
+
+```sh
+deploy/integrated/azure/deploy.sh preview      # read only
+deploy/integrated/azure/deploy.sh foundation   # registry, storage, identities, roles
+deploy/integrated/azure/deploy.sh transfer     # push the image and artifact, then verify both digests
+deploy/integrated/azure/deploy.sh revoke       # remove upload access
+GEMINI_FREE_CONFIRMED=yes SLACK_ALERTS=<exact key> deploy/integrated/azure/deploy.sh app
+deploy/integrated/azure/deploy.sh usage        # resources and recorded cost
+```
+
+Leave out either variable to keep that feature off. Role assignments can take a few minutes to apply, so a first `transfer` may need repeating. Then verify sign-in, cold start, D0015, refusal, public retrieval and a decision that survives a restart, with Docker stopped on the Mac. To remove everything, delete the `agriintel-demo` resource group. That also deletes the decision history.
+
+## Costs in USD
+
+Rates are from the [retail price API](https://prices.azure.com/api/retail/prices) for North Central US. Free usage was read in the portal, except the Container Apps grant, which comes from [its billing page](https://learn.microsoft.com/en-us/azure/container-apps/billing).
+
+| Item | Free allowance | Rate beyond it |
+| --- | --- | --- |
+| Standard registry | 31 registry-days a month, 0 used | 0.6666 a day |
+| Hot LRS blob | 5 GB, 0 used. This needs about 0.23 GB | 0.0208 per GB-month |
+| Container Apps | 180,000 vCPU-s and 360,000 GiB-s a month, about 25 active hours at this size | 0.216 per active hour |
+| Data transfer out | 15 GB a month, 0 used | Not estimated |
+
+Expected cost is 0 within these allowances. Time above 25 active hours a month uses the student credit. The app scales to zero when idle, but every wake, including one by an unknown visitor, uses active time. Azure states the subscription is disabled when the credit runs out unless the owner [chooses pay-as-you-go](https://azure.microsoft.com/en-us/free/students). Do not choose it. The remaining credit balance was not read.
