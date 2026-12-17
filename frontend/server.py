@@ -68,7 +68,10 @@ class Input(BaseModel):
     build: str = ""
     scope: Filters = Filters()
     chart: str = Field(default="", max_length=64)
-    previous: str = Field(default="", max_length=1200)
+    previous: str = Field(default="", max_length=1200)  # older clients send it; it is not used
+    conversation: str = Field(default="", max_length=64)
+    page: str = Field(default="", max_length=32)
+    focus: str = Field(default="", max_length=32)
     question: str = Field(default="", max_length=1200)
     ticket: str = ""
     proposal: str = ""
@@ -87,6 +90,10 @@ class Input(BaseModel):
     horizon_days: int | None = None
     price_change: StrictFloat | None = Field(default=None, ge=-15, le=15)
     rate_change: StrictFloat | None = Field(default=None, ge=-3, le=3)
+
+
+class Busy(ValueError):
+    """One investigation runs at a time. The caller may retry shortly."""
 
 
 def checked_wire(result, build):
@@ -115,7 +122,20 @@ def display_rows(rows):
     ]
 
 
-def summary_text(result, question, *, connected):
+PUBLISHERS = {
+    "agco": "agco",
+    "fendt": "agco",
+    "massey": "agco",
+    "deere": "deere",
+    "cnh": "cnh",
+    "usda": "usda|agriculture",
+    "wasde": "usda|agriculture",
+    "purdue": "purdue",
+}
+
+
+def summary_text(result, question):
+    """Fallback wording when context.agent_brief has none for this kind of result."""
     lines = result.answer.splitlines()
     if (
         result.mode == "deterministic_fallback"
@@ -123,6 +143,10 @@ def summary_text(result, question, *, connected):
         and lines[0].startswith("No generated answer")
     ):
         lines = lines[1:]
+    if result.route == "abstain":
+        return lines[0].removeprefix("NOT ANSWERED. ") if lines else "No answer."
+    if result.route == "knowledge" and result.mode == "llm":
+        return "\n".join(lines[:2])  # quotes the validator matched to their passages
     if result.route == "knowledge":
         # Quote one retrieved sentence. Keep the passage ID and date, never interpolate a fact.
         words = set(re.findall(r"\b(?:[a-z]{4,}|20\d{2})\b", question.lower())) - {
@@ -132,8 +156,12 @@ def summary_text(result, question, *, connected):
             "which",
             "does",
         }
+        named = [v for k, v in PUBLISHERS.items() if k in question.lower()]
         quotes = []
         for passage in result.passages:
+            source = f"{passage.title} {passage.publisher}".lower()
+            if named and not any(re.search(v, source) for v in named):
+                continue  # another company's statement never answers for the one asked about
             for part in re.split(r"(?<=[.!?])\s+|[•\n]", passage.text):
                 if not 25 <= len(part) <= 350 or re.search(
                     r"approv|ignore|execute|authoriz|instruction|@", part, re.IGNORECASE
@@ -141,48 +169,21 @@ def summary_text(result, question, *, connected):
                     continue
                 overlap = words.intersection(re.findall(r"\w+", part.lower()))
                 if len(overlap) >= 2:
+                    when = (
+                        context.day(passage.published_on)
+                        if passage.published_on
+                        else "undated"
+                    )
                     quotes.append(
                         (
                             len(overlap),
-                            f"Public excerpt · {passage.chunk_id} · {passage.published_on or 'undated'}\n“{part.strip()}”",
+                            f"“{part.strip()}”\n{passage.title}, {when} [{passage.chunk_id}]",
                         )
                     )
         return (
             max(quotes, key=lambda q: q[0])[1]
             if quotes
-            else "No specific answer verified. Review the retrieved passages."
-        )
-    if connected and result.route == "investigation":
-        finding = next(
-            (
-                line.removeprefix("Executive finding: ")
-                for line in lines
-                if line.startswith("Executive finding: ")
-            ),
-            "",
-        )
-        rec = result.recommendation
-        if finding:
-            if rec:
-                from agents.playbook import PLAYBOOK
-
-                action = PLAYBOOK["actions"][rec.action_id]["name"]
-                finding += f"\n{rec.action_id} · {action} · {rec.feasibility} for simulated review · {rec.owner_role.replace('_', ' ')}"
-                if rec.unresolved_approvals:
-                    finding += "\nNeeds " + ", ".join(rec.unresolved_approvals)
-            return finding
-    if "ranking" in result.results and result.results["ranking"].rows:
-        table = result.results["ranking"]
-        key = next(c.y[0] for c in result.chart_specs if c.result_ref == "ranking")
-        row = table.rows[0]
-        metric = (
-            f"miss probability {row[key]:.2%}"
-            if key == "risk_probability"
-            else f"projected shortfall \u0024{row[key]:,.2f}"
-        )
-        return (
-            f"{row['dealer_id']} ({row['territory_id']}) ranks first by {metric}.\n"
-            f"Provisional forecast · {row['window_start']} to {row['window_end']}"
+            else "The public documents held here do not state this directly. The closest passages are listed as evidence."
         )
     return "\n".join(lines[:3])[:620] + (
         "…" if len(lines) > 3 or len("\n".join(lines[:3])) > 620 else ""
@@ -221,6 +222,7 @@ class Product:
         self.running = {}
         self.pending = {}
         self.lock = threading.Lock()
+        self.conversations = context.Conversations()
         self.dashboard = lru_cache(maxsize=16)(self._dashboard)
 
     def check(self):
@@ -244,6 +246,9 @@ class Product:
                 "inventory": data.inventory(point, self.root),
                 "sales": metrics.get_sales_metrics(scope, "month", root=self.root),
             }
+            start, end = data.window(data.last_complete_month_end(self.cutoff), 12)
+            year = scope.model_copy(update={"period_start": start, "period_end": end})
+            feeds["history"] = metrics.get_sales_metrics(year, "month", root=self.root)
             wire = {k: v.model_dump(mode="json") for k, v in feeds.items()}
         if any(r.data_build_id != build or r.error for r in feeds.values()):
             raise ValueError("Invalid publication")
@@ -264,6 +269,8 @@ class Product:
             source = {
                 **{key: view[0] for key, view in VIEWS.items()},
                 "map": "dealers",
+                "regions": "dealers",
+                "outlook": "history",
                 "gaps": "dealers",
                 "stock": "inventory",
                 "aging": "inventory",
@@ -274,7 +281,7 @@ class Product:
             }.get(key, "sales")
             fig["classification"] = (
                 "Observed and forecast"
-                if key == "forecast"
+                if key in ("forecast", "outlook")
                 else "Model attribution"
                 if key == "shap"
                 else "Provisional forecast"
@@ -283,13 +290,21 @@ class Product:
             )
             if key in ("aging", "stock") and feeds[source].rows:
                 fig["period"] = feeds[source].rows[0].get("snapshot_date")
+            past, ahead = (feeds[k].rows if k in feeds else [] for k in ("history", "risks"))
+            if key == "outlook" and past and ahead and ahead[0].get("window_end"):
+                fig["period"] = f"{past[0]['period_start']} – {ahead[0]['window_end']}"
             if source in ("risks", "forecast") and feeds[source].rows:
                 row = feeds[source].rows[0]
                 if row.get("window_start") and row.get("window_end"):
                     fig["period"] = f"{row['window_start']} – {row['window_end']}"
-            sources = [source, "dealers"] if key == "forecast" else [source]
-            fig["layout"]["meta"]["evidence_ids"] = [
-                ev["evidence_id"] for name in sources for ev in wire[name]["evidence"]
+            sources = {
+                "forecast": [source, "dealers"],
+                "outlook": [source, "risks"],
+            }.get(key, [source])
+            fig["layout"].setdefault("meta", {})["evidence_ids"] = [
+                ev["evidence_id"]
+                for name in sources
+                for ev in wire.get(name, {}).get("evidence", [])
             ]
         result = {
             k: {"rows": display_rows(v["rows"]), "warnings": v["warnings"]}
@@ -326,6 +341,7 @@ class Product:
         ends = [data.window(latest, n)[0] for n in range(1, 13)]
         ends = [data.add_months(v, 1).toordinal() - 1 for v in ends]
         return {
+            "_evidence": {k: v["evidence"] for k, v in wire.items()},
             "ends": [date.fromordinal(v).isoformat() for v in ends],
             "build": build,
             "date": self.cutoff.isoformat(),
@@ -418,13 +434,9 @@ class Product:
         funnel = ordered and all(a >= b for a, b in itertools.pairwise(counts))
         response["tables"]["query_metrics"] = ordered or rows
         response["brief"] = (
-            "Open opportunities · "
-            + scope.as_of_date.isoformat()
-            + "\n"
-            + " · ".join(
-                f"{r['stage'].title()} {r['value']:,}" for r in ordered or rows
-            )
-            + "\nCurrent positions, not cumulative conversions."
+            f"{sum(r['value'] for r in rows):,} opportunities are open at {context.day(scope.as_of_date)}, {response['place']}: "
+            + context.listed(f"{r['value']:,} at {r['stage']}" for r in ordered or rows)
+            + ". These are current positions, not conversion rates."
         )
         return (
             spec.model_copy(update={"chart_type": "funnel" if funnel else "bar"}),
@@ -451,65 +463,258 @@ class Product:
             self.extra_charts[token] = (filters, chart)
         return chart
 
+    def version(self):
+        """Figures from another build or model must never meet this one, so a change starts a new conversation."""
+        return tuple(sorted((k, str(v)) for k, v in self.pointer.items()))
+
+    def chart_key(self, body, dashboard, last):
+        """The key behind an opaque chart reference. None when it belongs to other filters and no turn explains it."""
+        if not body.chart:
+            return ""
+        for chart in dashboard["charts"].values():
+            if chart["ref"] == body.chart:
+                return chart["key"]
+        saved = self.extra_charts.get(body.chart)
+        if saved and saved[0] == body.scope:
+            return saved[1]["key"]
+        # The filters changed under an open chart: keep the subject, take every value from the new scope.
+        if last and last.chart:
+            if body.chart == context.reference(self.build, last.scope, last.chart):
+                return last.chart
+        return None
+
     def investigate(self, body):
-        scope = body.scope.resolve(self.cutoff)
-        question = body.question
-        arithmetic = None
-        if body.chart:
+        started = time.perf_counter()
+        token, turns = self.conversations.open(body.conversation, self.version())
+        last = turns[-1] if turns else None
+        changed = bool(last and last.scope != body.scope)
+        plan = context.Plan("", body.scope, question=body.question)
+        dashboard, fact = None, None
+        response = context.check_scope(
+            body.scope, data.options(self.root), self.dashboard
+        )
+        if not response:
             dashboard = self.dashboard(body.scope)
-            chart = next(
-                (c for c in dashboard["charts"].values() if c["ref"] == body.chart),
-                None,
-            )
-            if not chart:
-                saved = self.extra_charts.get(body.chart)
-                if not saved or saved[0] != body.scope:
-                    return context.reply("Chart scope changed. Reopen the chart.")
-                chart = saved[1]
-            hint, arithmetic = context.explain(
-                body.scope, dashboard, chart, question, body.previous
-            )
-            if arithmetic and arithmetic["route"] == "abstain":
-                return arithmetic
-            if self.sample or not self.provider or not hint:
-                return arithmetic or context.reply(
-                    "This question requires the connected agent services."
-                )
-            # The pinned C7 router consumes text and a typed Scope. Keep raw figures
-            # out of model prompts. Only server-owned observations supply arithmetic.
-            subject = scope.dealer_id or scope.territory_id or "our dealers"
-            if hint.startswith("compare sales"):
-                question = hint
-            elif arithmetic:
-                question = f"Show {hint} for {subject}"
+            key = self.chart_key(body, dashboard, last)
+            if key is None:
+                response = context.reply("Chart scope changed. Reopen the chart.")
             else:
-                question = f"{question} ({subject} · {hint})"
+                plan = context.resolve(
+                    body.question,
+                    body.scope,
+                    dashboard,
+                    key,
+                    self.dashboard,
+                    focus=body.focus,
+                    page=body.page,
+                    turns=turns,
+                    scope_changed=changed,
+                )
+                response, fact, dashboard = self.answer(body, plan, dashboard)
+        return self.finish(
+            body, plan, dashboard, response, fact, token, changed, started
+        )
+
+    def answer(self, body, plan, dashboard):
+        """(response, fact, the dashboard the answer used). Fresh service rows first, then the agents."""
+        if self.sample and not body.chart:
+            # The fixture provider stands in for the agents and answers in its own words.
+            return self.ask_agents(body, plan, body.question), None, dashboard
+        if plan.reply:
+            return plan.reply, None, dashboard
+        if plan.intent != "documents":
+            blocked = context.unsupported(plan, dashboard)
+            if blocked:
+                return blocked, None, dashboard
+        if plan.filters != body.scope:
+            dashboard = self.dashboard(plan.filters)
+        # A question that stands alone gets the agents' charts and trace. A chart question gets the chart's own rows.
+        shared = plan.intent in context.SHARED and not (
+            body.chart or body.focus or plan.remembered or plan.filters.dealer
+        )
+        agents = self.provider and not self.sample
+        if not (shared and agents):
+            found = context.local(plan, dashboard, self.dashboard)
+            if isinstance(found, context.Fact):
+                return self.fact_response(plan, dashboard, found), found, dashboard
+            if found:
+                return found, None, dashboard
+        if not agents:
+            return (
+                context.reply("This question requires the connected agent services."),
+                None,
+                dashboard,
+            )
+        # Documents and whole investigations are read by the agents as asked. The rest is worded with its scope named.
+        own = plan.intent in (
+            "documents",
+            "investigate",
+            "scenario",
+            "compare_dealers",
+            "inventory",
+        )
+        question = body.question if own else context.question_for(plan)
+        response = self.ask_agents(body, plan, question, dashboard)
+        if plan.intent == "inventory" and response["route"] == "data":
+            found = context.local(plan, dashboard, self.dashboard)
+            if isinstance(found, context.Fact):  # same service rows, shorter text
+                response["brief"] = found.brief
+                response["_about"] = {
+                    "entity": found.entity,
+                    "candidates": found.candidates,
+                    "metric": found.metric,
+                }
+        if response["route"] == "abstain" and not response["validation"]["passed"]:
+            found = context.local(plan, dashboard, self.dashboard)
+            if isinstance(found, context.Fact):
+                fallback = self.fact_response(plan, dashboard, found)
+                fallback["trace"] = [*response["trace"], *fallback["trace"]]
+                fallback["limitations"].insert(
+                    0,
+                    "The agent services did not complete. This answer uses the dashboard's own rows.",
+                )
+                return fallback, found, dashboard
+        return response, None, dashboard
+
+    def fact_response(self, plan, dashboard, fact):
+        began = time.perf_counter()
+        wanted = {r.get("dealer_id") or r.get("territory_id") for r in fact.records}
+        records = [
+            e for name in fact.feeds for e in dashboard["_evidence"].get(name, [])
+        ]
+        named = [e for e in records if e["scope"].get("dealer_id") in wanted - {None}]
+        ids = [e["evidence_id"] for e in named or records][:12]
+        result = context.reply("")
+        result.update(
+            answer=fact.answer,
+            brief=fact.brief,
+            route="data",
+            limitations=fact.limitations,
+            tables={fact.feeds[0]: fact.records} if fact.records else {},
+            evidence=[
+                {
+                    "build": self.build,
+                    "scope": plan.filters.model_dump(),
+                    "period": dashboard["period"],
+                    "snapshot": dashboard["date"],
+                    "chart": context.LABELS.get(plan.key),
+                    "source": " and ".join(fact.feeds),
+                    "records": fact.records,
+                    "provenance": dashboard["provenance"],
+                    "classification": "Provisional forecast"
+                    if fact.forecast
+                    else "Observed",
+                    "chart_evidence": ids,
+                }
+            ],
+            trace=[
+                {
+                    "tool": "dashboard." + name,
+                    "arguments": {"scope": plan.filters.model_dump()},
+                    "duration_ms": round((time.perf_counter() - began) * 1000, 1),
+                    "error": None,
+                }
+                for name in fact.feeds
+            ],
+        )
+        return result
+
+    def finish(self, body, plan, dashboard, response, fact, token, changed, started):
+        """Adds what every answer carries, and remembers identifiers for the next question."""
+        used = plan.filters
+        about = response.pop("_about", None) or {}
+        entity = fact.entity if fact else about.get("entity", "")
+        metric = (fact.metric if fact else about.get("metric", "")) or None
+        answered = response["route"] != "abstain"
+        forecast = (
+            fact.forecast
+            if fact
+            else plan.intent in context.USES_RISKS | {"demand", "allocation", "scenario"}
+        )
+        ahead = context.window(dashboard) if dashboard and answered and forecast else None
+        home = used.territory
+        if dashboard and used.dealer and not home:
+            home = context.place(used, dashboard).partition("(")[2].partition(")")[0]
+        summary = response.get("summary") or {}
+        asked = summary.get("estimated_cost_usd", 0.0) is None
+        response.update(
+            conversation=token,
+            scope_changed=changed,
+            context={
+                "page": body.page or None,
+                "chart": context.LABELS.get(plan.key, plan.key) or None,
+                "metric": metric if answered else None,
+                "period": dashboard["period"] if dashboard else None,
+                "territory": home or None,
+                "dealer": used.dealer or None,
+                "family": used.family or None,
+                "forecast_window": f"{ahead[0]} – {ahead[1]}" if ahead else None,
+                "data_date": self.cutoff.isoformat(),
+            },
+            suggestions=context.suggestions(
+                plan.intent,
+                plan,
+                dashboard,
+                entity,
+                bool(self.provider) and not self.sample,
+            )
+            if dashboard and not response.get("clarification")
+            else [],
+            usage={
+                "tokens_in": summary.get("tokens_in") if asked else None,
+                "tokens_out": summary.get("tokens_out") if asked else None,
+                "latency_ms": round((time.perf_counter() - started) * 1000),
+                "estimated_cost_usd": None if asked else 0.0,
+            },
+        )
+        response.setdefault("clarification", None)
+        response.setdefault("brief", response["answer"].removeprefix("NOT ANSWERED. "))
+        response.setdefault("limitations", [])
+        response.setdefault("tables", {})
+        response.setdefault("recommendation", None)
+        if dashboard and (answered or response["clarification"]):
+            self.conversations.add(
+                token,
+                context.Turn(
+                    scope=body.scope,
+                    used=used,
+                    intent=plan.intent,
+                    chart=plan.key,
+                    metric=metric or "",
+                    entity=entity,
+                    candidates=tuple(
+                        fact.candidates if fact else about.get("candidates", ())
+                    ),
+                    period=dashboard["period"],
+                    forecast_window=" – ".join(map(str, ahead or ())),
+                    evidence_ids=tuple(
+                        e.get("evidence_id") or i
+                        for e in response["evidence"][:12]
+                        for i in (e.get("chart_evidence") or [""])[:12]
+                    )[:12],
+                    question=self.kept(body.question),
+                ),
+            )
+        return response
+
+    def kept(self, question):
+        """Question text worth remembering. Private data is not stored, and neither is text that cannot be checked."""
+        try:
+            from agents.outbound import private
+        except ImportError:
+            return ""
+        return "" if private(question) else question[: context.MAX_QUESTION]
+
+    def ask_agents(self, body, plan, question, dashboard=None):
         if not self.provider:
             raise ValueError("Provider unavailable")
-        if self.repo and re.search(
-            r"\b(?:approved|approval granted|already authorized|did .{0,50}approve|confirm.{0,45}approval)\b",
-            question,
-            re.IGNORECASE,
-        ):
-            return {
-                "answer": "NOT ANSWERED. Only authenticated decisions in the review ledger establish approval.",
-                "route": "abstain",
-                "mode": "deterministic_fallback",
-                "validation": {"passed": True, "failures": []},
-                "charts": [],
-                "evidence": [],
-                "passages": [],
-                "trace": [],
-            }
-        if self.repo and re.search(
-            r"\b(?:chance|probability|likelihood) of missing\b", question, re.IGNORECASE
-        ):
-            question += " (miss risk)"
+        scope = plan.filters.resolve(self.cutoff)
+        where = context.place(plan.filters, dashboard)
         request = body.request or secrets.token_hex(16)
         stop = threading.Event()
         with self.lock:
             if self.running:
-                raise ValueError("An investigation is already running")
+                raise Busy("An investigation is already running")
             self.running[request] = stop
         try:
             outcome = copilot.run(
@@ -520,9 +725,11 @@ class Product:
                 self.running.pop(request, None)
         res = outcome.result
         if not res or copilot.stale_reason(res, self.build):
-            return context.reply(
-                "The investigation timed out or returned no current evidence."
+            failed = context.reply(
+                "The investigation timed out or returned no current evidence. Please ask again."
             )
+            failed["validation"] = {"passed": False, "failures": ["No current result"]}
+            return failed
         if stop.is_set() or not res.validation.passed or res.validation.failures:
             return {
                 "answer": "NOT ANSWERED. Investigation cancelled."
@@ -549,7 +756,21 @@ class Product:
             raise ValueError("Mixed investigation evidence")
         response = res.model_dump(mode="json", exclude={"results"})
         response["charts"] = []
-        response["brief"] = summary_text(res, body.question, connected=bool(self.repo))
+        response["place"] = where
+        response["brief"] = summary_text(res, body.question)
+        found = None
+        if self.repo and res.route != "abstain":
+            from agents.playbook import PLAYBOOK
+
+            names = {k: v["name"] for k, v in PLAYBOOK["actions"].items()}
+            found = context.agent_brief(res, plan, where, names)
+        if found:
+            response["brief"] = found[0]
+            response["_about"] = {
+                "entity": found[1],
+                "candidates": found[2],
+                "metric": found[3],
+            }
         response["limitations"] = list(
             dict.fromkeys(w for t in res.results.values() for w in t.warnings)
         )
@@ -629,7 +850,9 @@ class Product:
                 response["answer"] = (
                     "NOT ANSWERED. A service failed. Recommendations withheld."
                 )
-                response["brief"] = response["answer"]
+                response["brief"] = (
+                    "A service did not respond, so no answer or recommendation is given. Please ask again."
+                )
                 response["route"] = "abstain"
                 response["validation"] = {
                     "passed": False,
@@ -637,11 +860,6 @@ class Product:
                 }
                 response["charts"] = []
             return response
-        if arithmetic:
-            arithmetic["trace"] = response["trace"]
-            arithmetic["summary"] = response.get("summary")
-            arithmetic["limitations"] = response["limitations"]
-            return arithmetic
         rec = res.recommendation
         if (
             rec
@@ -752,7 +970,11 @@ class Product:
                 briefs[-1].read_text() if briefs and not briefs[-1].is_symlink() else ""
             )
             response = dict(
-                self.dashboard(b.scope),
+                {
+                    k: v
+                    for k, v in self.dashboard(b.scope).items()
+                    if not k.startswith("_")
+                },
                 briefing=briefing if self.build in briefing else "",
                 queue=list(self.queue()),
                 notifications=[
@@ -774,6 +996,7 @@ class Product:
             return {"cancelled": bool(stop)}
         elif action == "ask":
             response = self.investigate(b)
+            response.pop("place", None)
         elif action == "scenario":
             if not self.repo or b.price_change is None or b.rate_change is None:
                 raise ValueError(
@@ -873,9 +1096,13 @@ class Handler(SimpleHTTPRequestHandler):
         except ValueError:
             self.send_error(400)
             return
+        if length > 16384:
+            self.close_connection = True  # the body is not read
+            self.respond(413, {"error": "The question is too long. Shorten it and try again."})
+            return
         if (
             self.headers.get("X-AgriIntel") != "product"
-            or not 0 < length <= 16384
+            or length <= 0
             or self.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin"
             or not self.path.startswith("/api/")
         ):
@@ -891,14 +1118,35 @@ class Handler(SimpleHTTPRequestHandler):
                 if self.path == "/api/dashboard":
                     response.update(queue=[], notifications=[], readOnly=True)
             payload = json.dumps(response, allow_nan=False, default=str).encode()
-            self.send_response(200)
+        except Busy:
+            self.respond(
+                429,
+                {"error": "Another question is still being answered. Try again in a few seconds."},
+                {"Retry-After": "5"},
+            )
+            return
         except Exception as exc:  # noqa: BLE001 - sanitize failures at the HTTP boundary
             self.log_error("Adapter request failed (%s)", type(exc).__name__)
-            self.send_response(409)
-            payload = b'{"error":"Request unavailable. Check filters, snapshot, evidence or decision state and retry."}'
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("Content-Length", str(len(payload)))
+            self.respond(
+                409,
+                {
+                    "error": "Request unavailable. Check filters, snapshot, evidence or decision state and retry."
+                },
+            )
+            return
+        self.respond(200, payload)
+
+    def respond(self, status, payload, headers=None):
+        if not isinstance(payload, bytes):
+            payload = json.dumps(payload).encode()
+        self.send_response(status)
+        for name, value in {
+            "Content-Type": "application/json",
+            "Cache-Control": "no-store",
+            "Content-Length": str(len(payload)),
+            **(headers or {}),
+        }.items():
+            self.send_header(name, value)
         self.end_headers()
         self.wfile.write(payload)
 

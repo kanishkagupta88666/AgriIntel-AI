@@ -9,10 +9,7 @@ from pathlib import Path
 
 from frontend.preview import digest
 
-REVISION = "b52f355a45d7e866ffc53e2d24cad240ce20c535"
-
-
-CHECKPOINT = "687c4f501d0db9417c4935c1e3effd676501f8fb"
+CHECKPOINT = "8ee94c2d34e0189953a8fd58a8d6e7202194e47b"
 INDEX = "idx_43f1ae99b483"
 INDEX_HASHES = {
     "chunks.parquet": "5bcf22901d6fa097eeb974cfd85a6f7c3f1dcacdb932c10798793a5784ecacd0",
@@ -28,7 +25,7 @@ def connect(agent: Path, root: Path, runtime: Path):
     if agent == Path("/opt/agent") and Path(__file__).resolve().is_relative_to("/opt/product"):
         from frontend.sealed import verify
         verify(agent, CHECKPOINT)
-    elif git("rev-parse", "HEAD") not in (REVISION, CHECKPOINT) or git(
+    elif git("rev-parse", "HEAD") != CHECKPOINT or git(
         "status", "--porcelain"
     ):
         raise ValueError("Expected a clean pinned P0.4 checkout")
@@ -56,26 +53,37 @@ def connect(agent: Path, root: Path, runtime: Path):
     if Path(workflow.__file__).resolve() != agent / "agents/workflow.py":
         raise RuntimeError("Conflicting agent installation")
     if os.getenv("AGRIINTEL_ENABLE_GEMINI") == "1":
-        from agents.llm import DEFAULT_MODEL
-        from agents.models import CONTEXT, QUERY, RECOMMEND, model_for
+        from agents import models
 
-        names = {model_for(name) for name in (QUERY, CONTEXT, RECOMMEND)}
-        names.add(os.getenv("GEMINI_MODEL", DEFAULT_MODEL))
-        print(enable_free_provider(names), flush=True)
+        agents = (models.QUERY, models.CONTEXT, models.RECOMMEND)
+        print(
+            enable_free_provider(
+                {models.model_for(a) for a in agents},
+                models.allowed(),
+                spare={m for a in agents for m in models.choices(a)},
+                note=models.note_limit,
+            ),
+            flush=True,
+        )
     return workflow.investigate
 
 
-def enable_free_provider(names):
-    """Model metadata cannot establish account billing. Require separate owner confirmation."""
+def enable_free_provider(names, allowed, spare=(), note=lambda model, limit: None):
+    """Model metadata cannot establish account billing. Require separate owner confirmation.
+
+    `allowed` is the reviewed free list of the agent configuration. Every model in use must be on it. `spare` models
+    are optional: the one alternate an agent may try. `note` receives each model's input limit."""
     fallback = "Gemini unavailable. Using deterministic generation."
     if os.getenv("AGRIINTEL_FREE_PROJECT_CONFIRMED") != "1":
         return "Free-only project not confirmed. Using deterministic generation."
-    if names != {"gemini-3.1-flash-lite"}:
+    if not names or not set(names) <= set(allowed):
         return "Model not verified for free use. Using deterministic generation."
     if any(
         os.getenv(name)
         for name in (
             "GOOGLE_GENAI_USE_VERTEXAI",
+            "GOOGLE_GENAI_USE_ENTERPRISE",
+            "GOOGLE_VERTEX_BASE_URL",
             "GOOGLE_GEMINI_BASE_URL",
             "GOOGLE_API_KEY",
             "GEMINI_API_KEY",
@@ -104,10 +112,19 @@ def enable_free_provider(names):
             return fallback
         from google import genai
 
-        with genai.Client(api_key=secret, http_options={"timeout": 5000}) as client:
-            metadata = client.models.get(model=next(iter(names)))
-            if "generateContent" not in (metadata.supported_actions or []):
-                return fallback
+        with genai.Client(
+            api_key=secret, vertexai=False, http_options={"timeout": 5000}
+        ) as client:
+            for name in sorted({*names, *(set(spare) & set(allowed))}):
+                try:
+                    metadata = client.models.get(model=name)
+                    usable = "generateContent" in (metadata.supported_actions or [])
+                except Exception:  # noqa: BLE001 - a missing alternate must not disable the rest
+                    usable = False
+                if usable:
+                    note(name, metadata.input_token_limit)
+                elif name in names:
+                    return fallback
         os.environ["GEMINI_API_KEY"] = secret
         return "Gemini model available. Existing workflow budgets apply."
     except Exception:  # noqa: BLE001 - provider exceptions may include sensitive headers
