@@ -27,15 +27,14 @@ param imageDigest string = 'sha256:62afee188654210b969549dfcb94e2d1ce04eca9719fc
 param artifactSha string = '34bbf9ef9061439af1dbb33692516c848fca0ff930e6397e07a7d152b5e275a0'
 @description('Plain model settings such as GEMINI_MODEL. They change without a rebuild. Gemini still needs the confirmation.')
 param modelSettings object = {}
-@description('Daily window (KEDA cron, UTC) that brings up one replica for startup monitoring and the briefing. Express environments reject custom scale rules (ExpressCustomScaleRulesNotSupported), so this stays off there.')
-param dailyWindow bool = false
+@description('Daily window (KEDA cron, UTC) that brings up one replica for startup monitoring and the briefing. Express environments reject custom scale rules, so this needs a workload-profiles environment.')
+param dailyWindow bool = true
 param cronStart string = '0 13 * * *'
 param cronEnd string = '15 13 * * *'
 
 var digest = imageDigest
 var bundle = '${artifactSha}.tar'
 var name = 'agriintel'
-var keyEnv = [for k in keySecrets: { name: 'AGRI_KEY_${toUpper(k.name)}', secretRef: k.name }]
 var modelEnv = [for s in items(modelSettings): { name: s.key, value: s.value }]
 var useGemini = geminiFreeConfirmed && !empty(geminiKey)
 var useSlack = !empty(slackWebhook) && !empty(slackAlerts)
@@ -62,16 +61,18 @@ resource registry 'Microsoft.ContainerRegistry/registries@2025-04-01' existing =
   name: registryName
 }
 
-resource managedEnv 'Microsoft.App/managedEnvironments@2024-03-01' = {
+resource managedEnv 'Microsoft.App/managedEnvironments@2026-07-01' = {
   name: 'agriintel-env'
   location: location
   properties: {
+    // Explicit: left unset, this subscription's service default created an Express environment.
+    environmentMode: 'WorkloadProfiles'
     // No log workspace, so no log ingestion cost. Live log streaming still works.
     workloadProfiles: [{ name: 'Consumption', workloadProfileType: 'Consumption' }]
   }
 }
 
-resource app 'Microsoft.App/containerApps@2024-03-01' = {
+resource app 'Microsoft.App/containerApps@2025-07-01' = {
   name: name
   location: location
   identity: {
@@ -92,8 +93,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
         {
           name: name
           image: '${registry.properties.loginServer}/agriintel/integrated@${digest}'
-          // Express environments mount no secret files. The wrapper arrives as a secret variable and runs from memory.
-          command: ['python', '-c', 'import os;exec(compile(os.environ.pop("AGRI_HOSTED_CODE"),"hosted_start.py","exec"))']
+          command: ['python', '/run/hosted/hosted_start.py']
           resources: { cpu: json('2.0'), memory: '4Gi' }
           env: concat([
             {
@@ -105,8 +105,11 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
             { name: 'AGRI_BLOB_CLIENT_ID', value: appIdentity.properties.clientId }
             { name: 'AGRIINTEL_FREE_PROJECT_CONFIRMED', value: useGemini ? '1' : '0' }
             { name: 'AGRI_SLACK_ALERTS', value: useSlack ? slackAlerts : '' }
-          ], keyEnv, modelEnv, [{ name: 'AGRI_HOSTED_CODE', secretRef: 'hosted-start' }])
-          volumeMounts: [{ volumeName: 'keys', mountPath: '/run/keys' }]
+          ], modelEnv)
+          volumeMounts: [
+            { volumeName: 'keys', mountPath: '/run/keys' }
+            { volumeName: 'hosted', mountPath: '/run/hosted' }
+          ]
           probes: [
             // Azure allows at most 10 failures, so a long period gives about 8 minutes to start.
             {
@@ -134,7 +137,18 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
           ]
         }
       ]
-      volumes: [{ name: 'keys', storageType: 'EmptyDir' }]
+      volumes: [
+        {
+          name: 'keys'
+          storageType: 'Secret'
+          secrets: [for s in map(keySecrets, k => k.name): { secretRef: s, path: s }]
+        }
+        {
+          name: 'hosted'
+          storageType: 'Secret'
+          secrets: [{ secretRef: 'hosted-start', path: 'hosted_start.py' }]
+        }
+      ]
       scale: {
         minReplicas: 0
         maxReplicas: 1

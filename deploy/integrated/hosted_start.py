@@ -293,6 +293,7 @@ def harden(base, guard):
 
     class Hardened(base):
         muted = False
+        server_version, sys_version = "AgriIntel", ""  # no interpreter or version in the Server header
 
         def setup(self):
             super().setup()

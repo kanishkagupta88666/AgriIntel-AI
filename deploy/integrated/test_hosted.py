@@ -236,6 +236,7 @@ def test_security_headers_on_every_kind_of_response(live):
         assert headers["x-frame-options"] == "DENY"
         assert headers["referrer-policy"] == "no-referrer"
         assert headers["strict-transport-security"].startswith("max-age=")
+        assert "python" not in headers["server"].lower()
 
 
 def test_healthz_is_open_status_only_and_cached(live):

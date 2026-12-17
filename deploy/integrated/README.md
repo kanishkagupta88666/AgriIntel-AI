@@ -1,6 +1,6 @@
 # Integrated Linux amd64 demo · local release review
 
-The [sample](../README.md#authenticated-sample-walkthrough) remains separate. This Linux package runs the React build, Python dashboard, approved v2 analytical services, LangGraph agents, real stdio MCP tools, local embeddings and decision simulation. The following Azure configuration is proposed only. Obtain owner approval before any provisioning, transfer or deployment.
+The [sample](../README.md#authenticated-sample-walkthrough) remains separate. This Linux package runs the React build, Python dashboard, approved v2 analytical services, LangGraph agents, real stdio MCP tools, local embeddings and decision simulation. The Azure baseline described below was deployed on 17 December 2026 (UTC) with owner approval.
 
 ## Reproduce privately on the prepared Mac
 
@@ -45,9 +45,9 @@ deploy/integrated/check_hosted.sh agriintel/integrated:46607ab-687c4f5-5972952-a
 
 The second command uses the real image with no network, a fake blob and a fake Slack transport. It completes a decision, destroys the container, starts a replacement and confirms the decision is still there. Set `AGRI_SLACK_ALERTS` to an exact alert key to exercise one fake delivery.
 
-## Azure configuration · awaiting owner approval
+## Azure deployment · baseline deployed, Gemini off
 
-Nothing has been created or uploaded. Read in the Azure portal on 18 December 2026: the Azure for Students subscription is active and empty with 0.00 cost, the account is its Owner, and the 12-month free services expire on 17 December 2027. Its region policy allows `northcentralus` and does not show Central India, the earlier example, in the visible part of the list.
+Hosted address: `https://agriintel.calmsky-2767d913.northcentralus.azurecontainerapps.io` (also recorded owner-only in `~/.config/agriintel/hosted-url`). Image `46607ab-687c4f5-5972952-amd64-r3`, manifest digest `sha256:62afee18...f7466`, artifact `34bbf9ef...e275a0`, both verified in Azure after upload. Resources in `agriintel-demo`: registry `agriintelfbk4zi3s7hlv4`, storage `agrifbk4zi3s7hlv4`, identities `agriintel-pull` and `agriintel-app`, environment `agriintel-env` (WorkloadProfiles mode, Consumption profile) and app `agriintel`. The upload roles were revoked. Read in the Azure portal on 18 December 2026: the Azure for Students subscription is active and empty with 0.00 cost, the account is its Owner, and the 12-month free services expire on 17 December 2027. Its region policy allows `northcentralus` and does not show Central India, the earlier example, in the visible part of the list.
 
 | Item | Setting |
 | --- | --- |
@@ -56,7 +56,8 @@ Nothing has been created or uploaded. Read in the Azure portal on 18 December 20
 | Storage | StorageV2, Hot LRS, TLS 1.2, HTTPS only. No public blobs, no account keys. Private containers `artifacts` and `ledger`. 7-day soft delete |
 | Identities | `agriintel-pull` and `agriintel-app`, user assigned |
 | App | Container Apps Consumption profile, 2 vCPU, 4 GiB, 0–1 replicas, single revision, port 3000 |
-| Address | Azure-generated HTTPS hostname, external. Plain HTTP is not served |
+| Address | Azure-generated HTTPS hostname, external. Plain HTTP on port 80 only answers with a 301 redirect to HTTPS |
+| Schedule | KEDA cron rule `daily-window`, 13:00 to 13:15 UTC, one replica, beside the default HTTP rule. Max 1, min 0 |
 | Startup probe | GET `/healthz`, 30 s delay, every 45 s, 10 failures, about 8 minutes |
 | Readiness, liveness | GET `/healthz` every 10 s and every 30 s, 3 failures, 5 s timeout |
 | Logs | No log workspace. Live streaming only |
@@ -65,9 +66,9 @@ The earlier plan of 40 startup failures exceeds the [documented maximum of 10](h
 
 ### Access
 
-- Every page and API needs HTTP Basic user `review` with a random 256-bit password. Only `/healthz` is open and returns status alone. Anyone with the address can reach the sign-in prompt and wake the app. Wrong passwords are not rate limited. IP allowlisting is available if the owner wants it.
+- Every page and API needs HTTP Basic user `review` with a random 256-bit password. Only `/healthz` is open and returns status alone. Anyone with the address can reach the sign-in prompt and wake the app. The mounted `hosted_start.py` adds, per replica and in memory: five failed sign-ins per client in 300 s give 429 with Retry-After for that client (the client is the last `X-Forwarded-For` entry, which Azure appends); 30 failures in 60 s across all clients make wrong passwords answer 429 quickly while a correct password is never refused by that global limit; 120 `/api/*` calls per client per minute; at most 6 requests in flight (503 beyond that); 30 s socket timeout; at most 2048 tracked clients. `/healthz` stays open, status only and cached for 3 s. Every response carries nosniff, frame denial, no-referrer, HSTS and `frame-ancestors 'none'`, and the Server header names no interpreter. A request with no credentials, such as a browser's first one, is not counted as a failed guess. IP allowlisting remains available.
 - Manager and finance decisions each need a separate 256-bit key. `azure/params.py` creates all three once as owner-only files `hosted-viewer`, `hosted-manager` and `hosted-finance` in `~/.config/agriintel`.
-- Keys, the Gemini key and the webhook are Container Apps secrets mounted as files. They are not in the image, Git, the command line or deployment outputs.
+- Keys, the Gemini key and the webhook are Container Apps secrets mounted as files (secret volumes need a workload-profiles environment, see Express below). They are not in the image, Git, the command line or deployment outputs.
 
 | Principal | Access |
 | --- | --- |
@@ -93,11 +94,38 @@ deploy/integrated/azure/deploy.sh preview      # read only
 deploy/integrated/azure/deploy.sh foundation   # registry, storage, identities, roles
 deploy/integrated/azure/deploy.sh transfer     # push the image and artifact, then verify both digests
 deploy/integrated/azure/deploy.sh revoke       # remove upload access
-GEMINI_FREE_CONFIRMED=yes SLACK_ALERTS=<exact key> deploy/integrated/azure/deploy.sh app
+GEMINI_FREE_CONFIRMED=yes SLACK_ALERTS=<exact key> deploy/integrated/azure/deploy.sh app   # also writes ~/.config/agriintel/hosted-url
 deploy/integrated/azure/deploy.sh usage        # resources and recorded cost
 ```
 
-Leave out either variable to keep that feature off. Role assignments can take a few minutes to apply, so a first `transfer` may need repeating. Then verify sign-in, cold start, D0015, refusal, public retrieval and a decision that survives a restart, with Docker stopped on the Mac. To remove everything, delete the `agriintel-demo` resource group. That also deletes the decision history.
+Leave out either variable to keep that feature off. Model settings `GEMINI_MODEL`, `AGRIINTEL_MODEL_QUERY`, `AGRIINTEL_MODEL_CONTEXT`, `AGRIINTEL_MODEL_RECOMMENDATION` and `AGRIINTEL_MODEL_ALLOWLIST` (default `gemini-3.1-flash-lite,gemini-3.6-flash,gemini-3.8-flash`) pass through as plain environment settings, so models change without a rebuild.
+
+### Deploy a newer image
+
+The registry, storage and identities exist, so only upload access must be restored, then removed again. Build locally (`AGRI_AGENT_REPO=/path/to/agent-checkout deploy/integrated/build.sh <tag>` selects another agent checkout), then:
+
+```sh
+export AGRI_RELEASE=<tag> AGRI_IMAGE_DIGEST=sha256:<local image id> AGRI_ARTIFACT_SHA=<bundle sha>
+deploy/integrated/azure/deploy.sh foundation   # re-grants the temporary upload roles
+deploy/integrated/azure/deploy.sh transfer     # push, then verify both digests
+deploy/integrated/azure/deploy.sh revoke
+SLACK_ALERTS=<keys, or leave out> GEMINI_FREE_CONFIRMED=yes deploy/integrated/azure/deploy.sh app
+python3 deploy/integrated/azure/owner_check.py     # owner, then again with --after-restart
+```
+
+The decision ledger blob is kept, so history and Slack delivery claims survive. Defaults in `deploy.sh` and `app.bicep` remain the r3 baseline.
+
+### Owner tools
+
+`azure/owner_check.py` signs in with the owner-only key files (hidden prompt for a missing one), checks the roles and one simulated decision, and with `--after-restart` that the decision survived. It never prints a secret and sends credentials only to the https address in `hosted-url`, which must be under `northcentralus.azurecontainerapps.io`. `azure/owner_keys.py copy <role>|clear|gemini` copies a key to the clipboard, clears it, or stores a Gemini key from hidden input.
+
+### Express environments, found during deployment
+
+The first environment, created with API 2024-03-01 and no explicit mode, came back as `environmentMode: Express`. Express rejected the app with `ExpressCustomScaleRulesNotSupported` and `ExpressVolumeStorageTypeNotSupported` (secret volumes), as the [Express overview](https://learn.microsoft.com/en-us/azure/container-apps/express-overview) lists. It was deleted (no ledger or Slack claim existed) and recreated with API 2026-07-01 and `environmentMode: 'WorkloadProfiles'`, which Azure accepted with the same Consumption profile and no new resource type. Why the default was Express is not documented in anything read. The subscription, region and policy were not the cause on the evidence available, since explicit mode worked. Role assignments can take a few minutes to apply, so a first `transfer` may need repeating. Then verify sign-in, cold start, D0015, refusal, public retrieval and a decision that survives a restart, with Docker stopped on the Mac. To remove everything, delete the `agriintel-demo` resource group. That also deletes the decision history.
+
+### Measured on the hosted address (17 December 2026 UTC, no sign-in)
+
+TLS 1.3 with a valid Microsoft certificate; port 80 only redirects; `/healthz` 200 with no body; 401 on every page and API path tried; wrong passwords throttled after five; cold start 65 s from zero replicas; scale to zero about 5 to 6 minutes after the last request; no secret values in logs or `az containerapp show`; Slack: one send, then "already handled" on three later starts. The signed-in owner check has not been run on the hosted address. Daily window arithmetic: about 15 min window plus 5 min cooldown is 20 min a day, about 10 h a month, against about 25 h free, leaving about 15 h for visits. Billing data had not appeared yet.
 
 ## Costs in USD
 
