@@ -1,8 +1,12 @@
 # Private review at zero additional hosting cost
 
+## Integrated Linux demonstration
+
+Use the [integrated image runbook](integrated/README.md) for Azure review. The code image and matching private bundle are separate. This path was tested offline under linux/amd64 emulation. The sample Dockerfile below serves only the earlier fixture walkthrough. No Azure release has been made.
+
 ## Current Mac path
 
-Use [the pinned launcher](../docs/handover/FINAL_DEMO.md) for the integrated application. `scripts/demo start` includes a local-only hourly scheduler. Do not add a second scheduler or set a webhook for that process. Use `scripts/demo health` for readiness and `scripts/demo stop` for a controlled stop. The analytical ledger on port 3000 must stay on loopback. This session exercised real MCP locally and the protected sample HTTP boundary in tests. Docker and cloudflared were absent, so the container and tunnel were not run on this Mac. The manual [protected sample procedure](#authenticated-sample-walkthrough) below is conditional on an existing hostname, free entitlement and explicit access policy. Keep the CI spending gate off unless the owner enables it.
+Use [the pinned launcher](../docs/handover/FINAL_DEMO.md) for the integrated application. `scripts/demo start` includes a local-only hourly scheduler. Do not add a second scheduler or set a webhook for that process. Use `scripts/demo health` for readiness and `scripts/demo stop` for a controlled stop. The analytical ledger on port 3000 must stay on loopback. This session exercised real MCP locally and the protected sample HTTP boundary in tests. The earlier sample walkthrough did not exercise Docker or cloudflared. The subsequent integrated image checks are documented separately. The manual [protected sample procedure](#authenticated-sample-walkthrough) below is conditional on an existing hostname, free entitlement and explicit access policy. Keep the CI spending gate off unless the owner enables it.
 
 Keep the project private. The owner controls the host, reviewer access, installation of the verified artifacts and whether Slack is allowed to send anything. No public release or external messaging is part of this checkpoint.
 

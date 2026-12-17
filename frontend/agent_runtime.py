@@ -25,7 +25,10 @@ def connect(agent: Path, root: Path, runtime: Path):
     def git(*args):
         return subprocess.check_output(["git", *args], cwd=agent, text=True).strip()
 
-    if git("rev-parse", "HEAD") not in (REVISION, CHECKPOINT) or git(
+    if agent == Path("/opt/agent") and Path(__file__).resolve().is_relative_to("/opt/product"):
+        from frontend.sealed import verify
+        verify(agent, CHECKPOINT)
+    elif git("rev-parse", "HEAD") not in (REVISION, CHECKPOINT) or git(
         "status", "--porcelain"
     ):
         raise ValueError("Expected a clean pinned P0.4 checkout")

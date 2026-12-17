@@ -23,7 +23,11 @@ def digest(path):
 def validate(root: Path, repo: Path):
     """Fail before importing services if the runtime, inventory or warehouse differs."""
     package = repo / "data/models" / PACKAGE
-    if subprocess.check_output(
+    sealed = repo == Path("/opt/runtime") and Path(__file__).resolve().is_relative_to("/opt")
+    if sealed:
+        from frontend.sealed import verify
+        verify(repo, RUNTIME)
+    elif subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=repo, text=True
     ).strip() not in (
         RUNTIME,
@@ -51,6 +55,9 @@ def validate(root: Path, repo: Path):
         raise ValueError("Unapproved warehouse or model inventory.")
     for line in sums.read_text().splitlines():
         sha, name = line.split("  ", 1)
+        # Only runtime files travel. The full inventory is verified before packaging.
+        if sealed and name != "preview_pointer.json" and not name.startswith(("models/", "marts/")):
+            continue
         if digest(package / name) != sha:
             raise ValueError("Candidate changed.")
         if name.startswith(("models/", "marts/")) and digest(root / name) != sha:

@@ -816,9 +816,10 @@ class Handler(SimpleHTTPRequestHandler):
         self.connection.settimeout(100)
 
     def authorized(self):
-        if not getattr(self.server, "demo", None):
+        password = getattr(self.server, "protected", None) or getattr(self.server, "demo", None)
+        if not password:
             return True
-        expected = b"Basic " + base64.b64encode(b"review:" + self.server.demo)
+        expected = b"Basic " + base64.b64encode(b"review:" + password)
         if secrets.compare_digest(
             self.headers.get("Authorization", "").encode(), expected
         ):
@@ -854,16 +855,17 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_error(403)
             return
 
+        protected = demo or getattr(self.server, "protected", None)
         host = self.headers.get("Host", "")
         if (
             host != self.server.domain
-            if demo
+            if protected
             else host
             not in {
                 f"127.0.0.1:{self.server.server_port}",
                 f"localhost:{self.server.server_port}",
             }
-        ) or (self.headers.get("Origin") != ("https://" if demo else "http://") + host):
+        ) or (self.headers.get("Origin") != ("https://" if protected else "http://") + host):
             self.send_error(403)
             return
         try:
@@ -901,7 +903,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(payload)
 
 
-def main():
+def main(*, integrated=None):
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--daily",
@@ -923,6 +925,8 @@ def main():
         )
     if args.agent_repo and not args.data_repo:
         parser.error("C7 requires the approved isolated runtime")
+    if integrated and (args.sample or args.demo_domain or not args.agent_repo or not integrated[1]):
+        parser.error("Integrated container requires authenticated v2 services")
     if args.demo_domain and (
         not args.sample
         or args.root
@@ -960,14 +964,19 @@ def main():
         product.provider = connect(
             args.agent_repo.resolve(), product.root, product.repo
         )
+    if integrated:
+        from frontend.sealed import warm
+        warm(product.cutoff)
     bind = (
         "0.0.0.0"
-        if args.demo_domain and os.getenv("AGRI_CONTAINER") == "1"
+        if integrated or (args.demo_domain and os.getenv("AGRI_CONTAINER") == "1")
         else "127.0.0.1"
     )
     server = ThreadingHTTPServer((bind, args.port), Handler)
     server.daemon_threads = False  # finish current SQLite transactions on shutdown
     server.domain = args.demo_domain
+    if integrated:
+        server.domain, server.protected = integrated
     if args.demo_domain:
         server.demo = Path(os.environ["DEMO_PASSWORD_FILE"]).read_bytes().strip()
         if len(server.demo) < 32:

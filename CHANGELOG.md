@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-18 · Integrated image for local review
+
+- Added the [Linux amd64 build, private bundle loader and isolated smoke test](deploy/integrated/README.md) for the existing React and MCP application.
+- Added protected container startup, offline index readiness and private artifact integrity checks. Kept the local launch path and existing sample walkthrough.
+
 ## 2026-12-17 · Integrated synthetic demonstration
 
 - Connected both React Copilot surfaces to the pinned workflow, shared conversation history, request cancellation and persisted investigation summaries. Preserved the five-chart dashboard and Streamlit fallback.

@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-18 · Linux amd64 packaging
+
+The [integrated container](deploy/integrated/README.md) ran on Docker Desktop with networking disabled, the isolated v2 bundle, offline retrieval, all 15 MCP tools registered and a disposable simulated ledger. [Focused results and release boundaries](docs/sessions/2026-12-18_codex_integrate-final-demo_linux-amd64.md). No Azure resource changes, uploads, model activation or independent approval. Confirm region, access, costs and ephemeral storage before release review.
+
 ## 2026-12-17 · Final demo integration
 
 The integration branch connects the approved React product to isolated v2 analytics and the pinned P0.4 remediation graph. All ten local demonstration journeys produced the expected route, including one refusal. Real MCP calls reached the product, manager and finance credentials were enforced and a disposable ledger exercised simulated decisions through outcome review and feedback. The operating demo has its own ledger.
