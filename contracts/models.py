@@ -313,6 +313,7 @@ class InvestigationResult(Contract):
     results: dict[str, ToolResult] = {}
     chart_specs: list[ChartSpec] = []
     recommendation: Recommendation | None = None
+    review_options: list[Recommendation] = []
     trace: list[TraceEvent] = []
 
     @model_validator(mode="after")

@@ -186,6 +186,7 @@ export function Command({
             <Figure chart={d.charts.aging} build={d.build} />
           </Panel>
         </div>
+        {d.feeds.trades && feed("trades","Trade candidates","Assumed transport cost · Both dealers must consent before any transfer")}
         {feed(
           "inventory",
           "Stock ledger",
@@ -207,6 +208,12 @@ export function Command({
           "Financial risk ranking",
           "Next three complete months · Select a dealer to scope its forecast",
         )}
+        {d.feeds.risks && <Panel name="Miss probability" note="Provisional · Highest modeled probability first">
+          <Grid build={d.build} open={dealer} rows={[...(d.feeds.priorities?.rows||[])].filter(r=>r.risk_probability!=null).sort((a,b)=>Number(b.risk_probability)-Number(a.risk_probability)).map((r,i)=>({rank:i+1,dealer_id:r.dealer_id,risk_probability:r.risk_probability,projected_shortfall_usd:r.projected_shortfall_usd}))}/>
+        </Panel>}
+        {d.feeds.risks && <Panel name="Projected dollar exposure" note="Positive gap between plan and point forecast · USD">
+          <Grid build={d.build} open={dealer} rows={[...d.feeds.risks.rows].sort((a,b)=>Number(b.projected_shortfall_usd)-Number(a.projected_shortfall_usd)).map((r,i)=>({rank:i+1,dealer_id:r.dealer_id,projected_shortfall_usd:r.projected_shortfall_usd,forecast_revenue_usd:r.forecast_revenue_usd}))}/>
+        </Panel>}
         {d.charts.forecast && (
           <Panel
             name="Dealer forecast"

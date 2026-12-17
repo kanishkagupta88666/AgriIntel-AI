@@ -27,6 +27,7 @@ import { LoadingIndicator } from "./ui/loading";
 import { BadgeWithDot as Badge } from "./ui/badge";
 import { Grid, Modal, Empty } from "./shared";
 import { api, review, initial, type Dashboard, type Scope } from "./types";
+import { Briefing } from "./briefing";
 import { Command } from "./command";
 import { Copilot, Decisions, type Thread } from "./workspaces";
 import "./style.css";
@@ -66,7 +67,7 @@ export type Workspace = {
   refresh: () => void;
 };
 function App() {
-  const [page, go] = useState<Page>("Overview"),
+  const [page, go] = useState<Page>(location.hash==="#Decisions"?"Decisions":"Overview"),
     [scope, filter] = useState(initial),
     [d, update] = useState<Dashboard>(),
     [error, setError] = useState(""),
@@ -279,6 +280,7 @@ function App() {
             </div>
           ) : (
             <>
+              {d?.identity?.startsWith("Read-only") && <p className="notice">Read-only demonstration · Synthetic data only. Temporary tunnel links are public.</p>}
               {page !== "Decisions" && (
                 <div className="filters">
                   <label>
@@ -365,7 +367,8 @@ function App() {
               ) : page === "Decisions" ? (
                 <Decisions {...ws} />
               ) : (
-                <Command key={page} {...ws} page={page} />
+                <><Command key={page} {...ws} page={page} />
+                {page==="Overview" && ws.d.automation && <Briefing {...ws}/>}</>
               )}
             </>
           )}
@@ -435,6 +438,7 @@ function App() {
             </>
           ) : !d ? null : dialog === "Notifications" ? (
             <>
+              {d.automation && <Briefing d={d} refresh={refresh}/>}
               <h2>Observed attainment alerts</h2>
               <Grid rows={d.alerts} build={d.build} />
               <h2>Notification history</h2>

@@ -108,6 +108,7 @@ def collect():
     add("priorities", commercial.rank_priorities, point, 120)
     add("crm", commercial.get_crm_stage_metrics, point)
     add("demand", commercial.forecast_demand, point)
+    add("trades", opportunities.find_trade_candidates, point)
     add("growth", opportunities.list_growth_opportunities, point)
     for kind in ("ptx", "replacement", "conversion"):
         add(kind, opportunities.list_scores, point, kind)

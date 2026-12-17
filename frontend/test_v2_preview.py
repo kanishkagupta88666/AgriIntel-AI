@@ -15,7 +15,7 @@ from frontend.preview import BUILD
 from frontend.server import Input
 
 CHROME = os.getenv("PLAYWRIGHT_CHROMIUM_EXECUTABLE")
-URL = "http://127.0.0.1:3000"
+URL = os.getenv("AGRIINTEL_TEST_URL", "http://127.0.0.1:3000")
 HEADERS = {"X-AgriIntel": "product"}
 CUTOFF = "2026-10-31"
 
@@ -164,7 +164,7 @@ def test_v2_chromium(frozen):
         assert "risks" not in filtered["feeds"]
         button("Reset filters").click()
         expect(page.locator(".kpis strong").first).to_have_text(f"${retail:,.0f}")
-        page.get_by_label("Search table").last.fill("D0000")
+        page.locator("section.panel").filter(has=page.get_by_role("heading", name="Dealer performance", exact=True)).get_by_label("Search table").fill("D0000")
         with page.expect_download() as downloaded:
             button("CSV").click()
         rows = list(csv.DictReader(io.StringIO(downloaded.value.path().read_text())))

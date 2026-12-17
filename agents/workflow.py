@@ -609,8 +609,8 @@ def _to_result(state: InvestigationState) -> InvestigationResult:
                             for w in res.warnings if _WARNING.search(w))
     recommendation = None
     chosen = None if (failures or outage) else state.get("chosen")
-    if chosen and chosen["feasibility"] != "infeasible":
-        recommendation = Recommendation(
+    def proposal(chosen):
+        return Recommendation(
             action_id=chosen["action_id"], playbook_version=chosen["playbook_version"],
             subject_ids=[chosen["dealer_id"]], data_build_id=chosen["data_build_id"],
             rationale=" ".join(chosen["reasons"]) + " " + chosen["policy_label"],
@@ -618,6 +618,11 @@ def _to_result(state: InvestigationState) -> InvestigationResult:
             feasibility=chosen["feasibility"], unresolved_approvals=chosen["unresolved_approvals"],
             owner_role=chosen["owner_role"], outcome_metric=chosen["outcome_metric"],
             outcome_horizon_days=chosen["outcome_horizon_days"]) if chosen["evidence_ids"] else None
+    options = []
+    if chosen and chosen["feasibility"] != "infeasible":
+        recommendation = proposal(chosen)
+        options = [proposal(d) for d in _shown_decisions(state)
+                   if d != chosen and d["feasibility"] == "conditional" and d["evidence_ids"] and d.get("checked",True)]
     if chosen and chosen["feasibility"] == "infeasible":
         text += "\nNo playbook action applies: " + " ".join(chosen["reasons"])
     broken = check_structure(charts, results, obs + pub, passages, scope.as_of_date)
@@ -631,7 +636,7 @@ def _to_result(state: InvestigationState) -> InvestigationResult:
             passages=[] if broken else passages, results={} if broken else results, trace=trace)
     return InvestigationResult(answer=text, route=route, mode=mode, validation=ValidationResult(passed=True),
                                evidence=obs + pub, passages=passages, results=results,
-                               chart_specs=charts, recommendation=recommendation, trace=trace)
+                               chart_specs=charts, recommendation=recommendation, review_options=options, trace=trace)
 
 
 def _not_answered(reason: str, trace: list[TraceEvent]) -> InvestigationResult:

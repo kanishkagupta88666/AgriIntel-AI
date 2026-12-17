@@ -1,4 +1,4 @@
-import { useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect,useState, type Dispatch, type SetStateAction } from "react";
 import { ArrowUp, MessageSquare, Plus, MessagesSquare } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -8,7 +8,9 @@ import { Modal, Panel, Figure, Empty, Grid } from "./shared";
 import { api, review, title, type Answer, type Rec } from "./types";
 import type { Workspace } from "./main";
 
-export type Thread = { question: string; context: string; result: Answer };
+type Stored={id:string;question:string;scope:Workspace["scope"];result?:Answer;stages:string[];at:string};
+const stage:Record<string,string>={route:"Routing",query_agent:"Query and analytics",context_agent:"Context and research",recommendation_agent:"Commercial recommendation",answer:"Answer construction",validate:"Validation",done:"Complete"};
+export type Thread = { id?:string; stages?:string[]; scope?:Workspace["scope"]; question: string; context: string; result: Answer };
 function Recommendation({ rec }: { rec: Rec }) {
   return (
     <div className="recommendation">
@@ -56,16 +58,34 @@ export function Copilot({
   ].join(" · ");
   const thread = threads[index],
     r = thread?.result;
+  const sameScope=thread?.scope ? Object.entries(scope).every(([k,v])=>thread.scope?.[k as keyof typeof scope]===v) : thread?.context===context;
+  const [steps,progress]=useState<string[]>([]);
+  useEffect(()=>{
+    if(d.sample||!d.available||review)return;
+    let active=true;
+    api<Stored[]>("history",{build:d.build}).then(rows=>{
+      if(active)setThreads(current=>[...current,...rows.filter(t=>!current.some(v=>v.id===t.id)).map(t=>({question:t.question,context:d.build+" · "+t.at+" · "+[t.scope.territory,t.scope.dealer,t.scope.family,t.scope.through||d.date].filter(Boolean).join(" · "),result:t.result!,id:t.id,scope:t.scope,stages:t.stages}))]);
+    }).catch(()=>report("Saved conversations unavailable."));
+    return ()=>{active=false};
+  },[d.build]);
   async function run() {
+    if(busy||!question.trim())return;
+    progress([]);
     wait(true);
     report("");
     try {
-      const result = await api<Answer>("ask", {
-        scope,
-        build: d.build,
-        question,
-      });
-      setThreads((t) => [{ question, context, result }, ...t]);
+      const request=crypto.randomUUID();
+      const args={scope,build:d.build,question,request};
+      const started=Date.now();
+      await api("start",args);
+      let row:Stored;
+      do {
+        await new Promise(resolve=>setTimeout(resolve,350));
+        row=await api<Stored>("progress",{request,build:d.build});
+        progress(row.stages);
+        if(Date.now()-started>90000)throw Error("Investigation timed out. Check saved history before retrying.")
+      }while(!row.result);
+      setThreads(t=>[{question,context,result:row.result!,id:request,scope,stages:row.stages},...t]);
       select(0);
       ask("");
     } catch (e) {
@@ -74,10 +94,10 @@ export function Copilot({
       wait(false);
     }
   }
-  async function send() {
+  async function send(ticket?:string) {
     wait(true);
     try {
-      await api("submit", { build: d.build, scope, ticket: r.ticket });
+      await api("submit", { build: d.build, scope, ticket });
       go("Decisions");
       refresh();
     } catch (e) {
@@ -88,7 +108,7 @@ export function Copilot({
   }
   return (
     <div className="workspace">
-      <Panel name="Conversations" note="This browser session">
+      <Panel name="Conversations" note={d.sample?"This browser session":"Saved locally · Latest 12"}>
         <Button
           variant="outline"
           onClick={() => {
@@ -153,6 +173,7 @@ export function Copilot({
                     ? "Model response"
                     : "Deterministic fallback"}
             </Badge>
+            {!!thread.stages?.length && <p>{thread.stages.map(x=>stage[x]).join(" → ")}</p>}
             <p className="answer">{r.answer}</p>
             {!r.validation.passed && (
               <p role="alert">
@@ -166,17 +187,21 @@ export function Copilot({
                 build={thread.context.split(" · ")[0]}
               />
             ))}
+            {Object.entries(r.tables||{}).map(([name,f])=><details key={name}><summary>{title(name)} · {f.rows.length} rows</summary>
+            <Grid build={d.build} rows={f.rows}/>{f.warnings.map(w=><p key={w}>{w}</p>)}</details>)}
             {r.recommendation && (
               <>
                 <Recommendation rec={r.recommendation} />
                 <Button
-                  disabled={busy || !r.ticket || thread.context !== context}
-                  onClick={send}
+                  disabled={busy || !r.ticket || !sameScope}
+                  onClick={()=>send(r.ticket)}
                 >
                   Send for decision review
                 </Button>
               </>
             )}
+            {!!r.review_options?.length && <details><summary>Conditional options · Additional approval required</summary>
+            {r.review_options.map(o=><article key={o.ticket}><Recommendation rec={o.rec}/><Button variant="outline" disabled={busy||!sameScope} onClick={()=>send(o.ticket)}>Request review only</Button></article>)}</details>}
             <details>
               <summary>
                 Evidence and citations ({r.evidence.length + r.passages.length})
@@ -212,7 +237,12 @@ export function Copilot({
             <h3>Suggested questions</h3>
             {[
               "Which dealers are furthest behind target?",
-              "What is driving the projected shortfall?",
+              "Why is D0015 at risk of missing its target and what should management do?",
+              "What did AGCO report about its third quarter 2026 net sales?",
+              "Compare dealers D0015 and D0049.",
+              "What is the combine demand forecast for territory T02?",
+              "Which dealers should trade aged stock?",
+              "What if we cut price by 5%?",
               "Where is aging inventory concentrated?",
             ].map((q) => (
               <Button
@@ -248,7 +278,7 @@ export function Copilot({
             <ArrowUp />
           </Button>
         </form>
-        {busy && <span role="status">Waiting for response…</span>}
+        {busy && <span role="status">{steps.map(x=>stage[x]).join(" → ") || "Starting investigation…"}</span>}
       </section>
     </div>
   );
@@ -269,7 +299,13 @@ export function Decisions({ d, refresh }: Workspace) {
     [busy, wait] = useState(false),
     [error, report] = useState(""),
     [request, key] = useState("");
-  const item = d.queue[idx];
+  const [match,setMatch]=useState("");
+  const [since,setSince]=useState("");
+  const items=d.queue.filter(p=>[p.recommendation.action_id,p.recommendation.subject_ids.join(" "),p.to_state,p.territory].join(" ").toLowerCase().includes(match.toLowerCase())&&String(p.history[0].decided_at)>=since);
+  const item=items[idx];
+  const count=(event:string)=>d.queue.filter(p=>p.history.some(h=>h.event===event)).length;
+  const completed=count("complete"),accepted=count("approve");
+  const rate=(a:number,b:number)=>b?Math.round(100*a/b)+"%":"—";
   function action(v: string) {
     report("");
     choose(v);
@@ -298,7 +334,7 @@ export function Decisions({ d, refresh }: Workspace) {
   return (
     <>
       <div className="notice">
-        Human review · Simulated internal records only. No outreach, transfers
+        {d.identity} · Human review · Simulated internal records only. No outreach, transfers
         or commercial execution.
       </div>
       <div className="workspace">
@@ -306,7 +342,11 @@ export function Decisions({ d, refresh }: Workspace) {
           name="Review queue"
           note={d.queue.length + " proposals · current snapshot"}
         >
-          {d.queue.map((p, i) => (
+          {d.automation && <><Input aria-label="Filter decisions" placeholder="Dealer, territory, action or status" value={match} onChange={e=>{setMatch(e.target.value);pick(0)}}/>
+          <label>Submitted since<Input type="date" value={since} onChange={e=>{setSince(e.target.value);pick(0)}}/></label>
+          <p>Approved {accepted} · Rejected {count("reject")} · Blocked {d.queue.filter(p=>p.recommendation.feasibility!=="verified").length}</p>
+          <p>Completion {rate(completed,accepted)} · Reviewed {rate(d.queue.filter(p=>p.outcomes.length>0).length,completed)}</p></>}
+          {items.map((p, i) => (
             <button
               className="queue"
               key={p.proposal_id}
@@ -331,6 +371,8 @@ export function Decisions({ d, refresh }: Workspace) {
         ) : (
           <Panel name="Action details" note={item.to_state}>
             <Recommendation rec={item.recommendation} />
+            {!!item.evidence?.length && <details><summary>Supporting evidence · {item.investigation}</summary>{item.evidence.map((r,i)=><pre key={i}>{JSON.stringify(r,null,2)}</pre>)}</details>}
+            {item.to_state==="Proposed" && item.recommendation.feasibility==="conditional" && <Button onClick={()=>action("request_review")}>Request additional review</Button>}
             {item.needs_revalidation && (
               <p className="notice">
                 Approval locked until a trusted evaluator verifies this
@@ -439,6 +481,8 @@ export function Decisions({ d, refresh }: Workspace) {
                 <label key={n}>
                   {title(n)}
                   <Input
+                    defaultValue={n==="horizon_days"?30:undefined}
+                    min={n==="horizon_days"?30:undefined} max={n==="horizon_days"?60:undefined}
                     name={n}
                     required
                     type={
@@ -448,7 +492,7 @@ export function Decisions({ d, refresh }: Workspace) {
                           ? "number"
                           : "text"
                     }
-                    step={n === "horizon_days" ? 1 : "any"}
+                    step={n === "horizon_days" ? 30 : "any"}
                   />
                 </label>
               ))}
