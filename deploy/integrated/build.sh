@@ -17,7 +17,7 @@ fi
 mkdir -p "$ctx/wheels"
 npm --prefix frontend ci --prefer-offline --no-audit --no-fund
 npm --prefix frontend run build
-../AgriIntel-RAG/.venv/bin/python deploy/integrated/prepare.py
+"${AGRI_AGENT_REPO:-../AgriIntel-RAG}/.venv/bin/python" deploy/integrated/prepare.py
 base=$(awk 'NR==1 {print $2}' deploy/integrated/Dockerfile)
 docker run --rm --platform linux/amd64 --cpus=2 --memory=3g \
   -v "$ctx/wheels:/wheels" -v "$ctx/linux-amd64.lock:/pins:ro" "$base" sh -ec '

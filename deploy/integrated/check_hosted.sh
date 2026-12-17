@@ -62,6 +62,13 @@ start() {
 }
 start
 docker exec -i "$id" python - < deploy/integrated/smoke.py
+ownercheck() {
+  { sed '/^if __name__/,$d' deploy/integrated/azure/owner_check.py
+    printf '%s\n' 'from pathlib import Path as P' 'k = {r: P("/run/keys", r).read_text().strip() for r in ROLES}' \
+      "import sys; sys.exit(run(Client('http://127.0.0.1:3000', k['viewer'], 'check.invalid'), k, P('/blob/ownercheck.json'), $1))"
+  } | docker exec -i "$id" python -
+}
+ownercheck False
 docker logs "$id" 2>&1 | grep -E '^(Decision ledger|Slack|FAKE)' || true
 docker kill "$id" >/dev/null
 docker rm "$id" >/dev/null
@@ -82,4 +89,5 @@ d = json.load(r)
 assert len(d["queue"]) == 1 and d["queue"][0]["to_state"] == "Completed"
 print("Decision survived container replacement:", d["queue"][0]["to_state"], "· notifications", len(d["notifications"]))
 PY
+ownercheck True
 echo "Hosted wrapper check passed"

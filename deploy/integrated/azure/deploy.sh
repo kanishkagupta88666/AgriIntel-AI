@@ -10,9 +10,15 @@ unset DOCKER_HOST
 here=deploy/integrated/azure
 group=agriintel-demo
 location=${AGRI_REGION:-northcentralus}
-release=46607ab-687c4f5-5972952-amd64-r3
-digest=sha256:62afee188654210b969549dfcb94e2d1ce04eca9719fcf7f422a4c1f1d3f7466
-sha=34bbf9ef9061439af1dbb33692516c848fca0ff930e6397e07a7d152b5e275a0
+# Defaults are the r3 baseline. Override all three together to deploy a newer image, for example
+#   AGRI_RELEASE=<tag> AGRI_IMAGE_DIGEST=sha256:<id> AGRI_ARTIFACT_SHA=<hash> deploy.sh transfer
+release=${AGRI_RELEASE:-46607ab-687c4f5-5972952-amd64-r3}
+digest=${AGRI_IMAGE_DIGEST:-sha256:62afee188654210b969549dfcb94e2d1ce04eca9719fcf7f422a4c1f1d3f7466}
+sha=${AGRI_ARTIFACT_SHA:-34bbf9ef9061439af1dbb33692516c848fca0ff930e6397e07a7d152b5e275a0}
+printf '%s' "$release" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$' || { echo "Bad AGRI_RELEASE" >&2; exit 2; }
+printf '%s' "$digest" | grep -Eq '^sha256:[0-9a-f]{64}$' || { echo "Bad AGRI_IMAGE_DIGEST" >&2; exit 2; }
+printf '%s' "$sha" | grep -Eq '^[0-9a-f]{64}$' || { echo "Bad AGRI_ARTIFACT_SHA" >&2; exit 2; }
+export AGRI_IMAGE_DIGEST="$digest" AGRI_ARTIFACT_SHA="$sha"
 # The account can also see a university subscription. Pin the student one by name.
 az account set --subscription "Azure for Students"
 output() { az deployment group show -g "$group" -n foundation --query "properties.outputs.$1.value" -o tsv; }
@@ -57,10 +63,15 @@ app)
   params=logs/azcli/params.json
   trap 'rm -f "$params"' EXIT
   logs/azcli/bin/python "$here/params.py" "$params" "$location" "$(output registryName)" "$(output storageName)"
-  az deployment group create -g "$group" -n app -f "$here/app.bicep" -p "@$params" \
-    --query properties.outputs.url.value -o tsv ;;
+  url=$(az deployment group create -g "$group" -n app -f "$here/app.bicep" -p "@$params" \
+    --query properties.outputs.url.value -o tsv)
+  # The owner check sends credentials only to this recorded address.
+  printf '%s' "$url" > "$HOME/.config/agriintel/hosted-url"
+  chmod 600 "$HOME/.config/agriintel/hosted-url"
+  echo "$url" ;;
 usage)
   az resource list -g "$group" --query '[].{name:name,type:type}' -o table
+  az containerapp replica list -g "$group" -n agriintel --query '[].name' -o tsv 2>/dev/null || true
   az consumption usage list --query '[].{service:consumedService,cost:pretaxCost,currency:currency}' -o table ;;
 *) sed -n 2,3p "$0"; exit 2 ;;
 esac

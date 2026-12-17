@@ -146,3 +146,215 @@ def test_slack_sends_only_listed_alerts_once(blob, tmp_path, monkeypatch):
     assert schedule.tick() == {"ok": True}
     schedule.tick()
     assert len(sent) == 1 and b"D1" in sent[0]
+
+
+# ---- Exposure hardening: throttling, bounded work and response headers ----------------------------
+
+import http.client
+import threading
+from http.server import ThreadingHTTPServer
+
+from frontend import server as product_server
+
+PASSWORD = b"p" * 64
+HOST = "demo.example.invalid"
+
+
+class Clock:
+    def __init__(self):
+        self.now = 1000.0
+
+    def __call__(self):
+        return self.now
+
+
+class StubProduct:
+    def __init__(self):
+        self.entered, self.release = threading.Event(), threading.Event()
+        self.hold = False
+
+    def check(self):
+        pass
+
+    def handle(self, path, body, key):
+        if self.hold:
+            self.entered.set()
+            self.release.wait(10)
+        return {"ok": path}
+
+
+@pytest.fixture
+def live():
+    """A real frontend Handler behind the wrapper, with a stub product. Returns (call, guard, product)."""
+    started = []
+
+    def start(base=product_server.Handler, **limits):
+        clock = Clock()
+        guard = hosted.Guard(clock=clock, **limits)
+        server = ThreadingHTTPServer(("127.0.0.1", 0), hosted.harden(base, guard))
+        server.domain, server.protected, server.product = HOST, PASSWORD, StubProduct()
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        started.append(server)
+
+        def call(method, path, *, password=PASSWORD, forwarded=None, body=b'{}'):
+            conn = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=15)
+            headers = {"Host": HOST, "Origin": "https://" + HOST, "X-AgriIntel": "product"}
+            if password is not None:
+                token = base64.b64encode(b"review:" + password).decode()
+                headers["Authorization"] = "Basic " + token
+            if forwarded:
+                headers["X-Forwarded-For"] = forwarded
+            if method == "POST":
+                headers["Content-Type"] = "application/json"
+            conn.request(method, path, body if method == "POST" else None, headers)
+            r = conn.getresponse()
+            data = r.read()
+            result = (r.status, {k.lower(): v for k, v in r.getheaders()}, data)
+            conn.close()
+            return result
+
+        return call, guard, server, clock
+
+    yield start
+    for server in started:
+        server.shutdown()
+        server.server_close()
+
+
+import base64  # noqa: E402
+
+
+def test_security_headers_on_every_kind_of_response(live):
+    call, *_ = live()
+    for status, headers, _ in (
+        call("GET", "/healthz", password=None),
+        call("GET", "/", password=None),
+        call("GET", "/"),
+        call("POST", "/api/dashboard"),
+    ):
+        assert headers["x-content-type-options"] == "nosniff"
+        assert headers["x-frame-options"] == "DENY"
+        assert headers["referrer-policy"] == "no-referrer"
+        assert headers["strict-transport-security"].startswith("max-age=")
+
+
+def test_healthz_is_open_status_only_and_cached(live):
+    call, guard, server, clock = live()
+    checks = []
+    server.product.check = lambda: checks.append(1)
+    first = call("GET", "/healthz", password=None)
+    assert first[0] == 200 and first[2] == b""
+    for _ in range(5):
+        call("GET", "/healthz", password=None)
+    assert len(checks) == 1
+    clock.now += 60
+    call("GET", "/healthz", password=None)
+    assert len(checks) == 2
+
+
+def test_failed_signins_are_throttled_per_client(live):
+    call, *_ = live(client_failures=3)
+    bad = dict(password=b"wrong", forwarded="9.9.9.9")
+    assert [call("GET", "/", **bad)[0] for _ in range(3)] == [401, 401, 401]
+    status, headers, _ = call("GET", "/", **bad)
+    assert status == 429 and int(headers["retry-after"]) > 0
+    assert call("GET", "/api/x", **{**bad, "password": PASSWORD})[0] == 429  # blocked client
+    assert call("GET", "/", password=b"wrong", forwarded="8.8.8.8")[0] == 401  # others unaffected
+
+
+def test_client_is_the_last_forwarded_entry(live):
+    call, *_ = live(client_failures=2)
+    for spoof in ("1.1.1.1", "2.2.2.2"):
+        call("GET", "/", password=b"w", forwarded=f"{spoof}, 7.7.7.7")
+    assert call("GET", "/", password=b"w", forwarded="3.3.3.3, 7.7.7.7")[0] == 429
+    assert call("GET", "/", password=b"w", forwarded="7.7.7.7, 6.6.6.6")[0] == 401
+
+
+def test_block_expires(live):
+    call, _, _, clock = live(client_failures=1, client_window=60)
+    assert call("GET", "/", password=b"w", forwarded="9.9.9.9")[0] == 401
+    assert call("GET", "/", password=b"w", forwarded="9.9.9.9")[0] == 429
+    clock.now += 61
+    assert call("GET", "/", password=b"w", forwarded="9.9.9.9")[0] == 401
+
+
+def test_global_failure_limit_never_blocks_the_correct_password(live):
+    call, *_ = live(global_failures=4, client_failures=100)
+    for i in range(3):
+        assert call("GET", "/", password=b"w", forwarded=f"10.0.0.{i}")[0] == 401
+    status, headers, _ = call("GET", "/", password=b"w", forwarded="10.0.1.1")
+    assert status == 429 and "retry-after" in headers
+    assert call("GET", "/", forwarded="10.0.1.2")[0] == 200
+
+
+def test_throttle_memory_is_bounded(live):
+    _, guard, *_ = live(max_clients=5)
+    for i in range(200):
+        guard.failed(f"10.0.{i}.1")
+        guard.api_allowed(f"10.1.{i}.1")
+    assert len(guard.failures) <= 5 and len(guard.requests) <= 5
+
+
+def test_api_requests_are_rate_limited_per_client(live):
+    call, *_ = live(api_rate=3)
+    assert [call("POST", "/api/dashboard", forwarded="5.5.5.5")[0] for _ in range(3)] == [200] * 3
+    status, headers, _ = call("POST", "/api/dashboard", forwarded="5.5.5.5")
+    assert status == 429 and "retry-after" in headers
+    assert call("POST", "/api/dashboard", forwarded="4.4.4.4")[0] == 200
+    assert call("GET", "/", forwarded="5.5.5.5")[0] == 200  # pages are not API calls
+
+
+def test_concurrent_requests_are_bounded_and_health_stays_available(live):
+    call, guard, server, _ = live(concurrent=1)
+    server.product.hold = True
+    first = []
+    t = threading.Thread(target=lambda: first.append(call("POST", "/api/dashboard", forwarded="1.2.3.4")))
+    t.start()
+    assert server.product.entered.wait(10)
+    status, headers, _ = call("POST", "/api/dashboard", forwarded="1.2.3.5")
+    assert status == 503 and "retry-after" in headers
+    assert call("GET", "/healthz", password=None)[0] == 200
+    server.product.release.set()
+    t.join(10)
+    assert first[0][0] == 200
+    assert call("POST", "/api/dashboard", forwarded="1.2.3.6")[0] == 200
+
+
+def test_wrapper_accepts_a_newer_handler_and_rejects_an_incompatible_one(live):
+    class Newer(product_server.Handler):
+        extra = "new field"
+
+        def do_GET(self):
+            super().do_GET()
+
+    call, *_ = live(base=Newer)
+    assert call("GET", "/healthz", password=None)[0] == 200
+    assert call("GET", "/", password=None)[0] == 401
+    with pytest.raises(TypeError, match="authorized"):
+        hosted.harden(type("Old", (), {"do_GET": 1, "do_POST": 1}), hosted.Guard())
+
+
+def test_slack_message_is_labelled_as_a_synthetic_test(blob, tmp_path, monkeypatch):
+    from automation import alerts, schedule
+    from services import ops_store
+    from ui import data, snapshot
+
+    _, store = replica(blob, tmp_path / "a", monkeypatch)
+    sent = []
+    monkeypatch.setattr(schedule, "tick", lambda *a, **k: None)
+    monkeypatch.setattr(alerts, "from_performance", lambda _: [alerts.Alert("D1", "critical", 0.4, 1.0, "b", "w")])
+    monkeypatch.setattr(alerts, "_post", lambda url, body: sent.append(json.loads(body)["text"]) or 200)
+    monkeypatch.setattr(data, "dealers", lambda _: None)
+    monkeypatch.setattr(snapshot, "load_active", lambda: SimpleNamespace(as_of_date="2026-09-30"))
+    monkeypatch.setattr(ops_store, "OpsStore", lambda _: store)
+    hosted.authorize_slack("hook", {"b:D1:critical"})
+    schedule.tick()
+    schedule.tick()
+    assert len(sent) == 1
+    assert sent[0].startswith("SYNTHETIC DEMONSTRATION TEST") and "CRITICAL: dealer D1" in sent[0]
+
+
+def test_requests_without_credentials_are_not_failed_guesses(live):
+    call, *_ = live(client_failures=2, global_failures=2)
+    assert [call("GET", "/", password=None, forwarded="9.9.9.9")[0] for _ in range(6)] == [401] * 6
+    assert call("GET", "/", forwarded="9.9.9.9")[0] == 200

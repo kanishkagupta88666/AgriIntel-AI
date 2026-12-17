@@ -21,9 +21,20 @@ param slackWebhook string = ''
 @description('Exact alert keys the owner authorized, comma separated. Empty sends nothing.')
 param slackAlerts string = ''
 
-var digest = 'sha256:62afee188654210b969549dfcb94e2d1ce04eca9719fcf7f422a4c1f1d3f7466'
-var bundle = '34bbf9ef9061439af1dbb33692516c848fca0ff930e6397e07a7d152b5e275a0.tar'
+@description('Image manifest digest. deploy.sh passes AGRI_IMAGE_DIGEST. The default is the r3 release.')
+param imageDigest string = 'sha256:62afee188654210b969549dfcb94e2d1ce04eca9719fcf7f422a4c1f1d3f7466'
+@description('SHA-256 of the private artifact tar. deploy.sh passes AGRI_ARTIFACT_SHA.')
+param artifactSha string = '34bbf9ef9061439af1dbb33692516c848fca0ff930e6397e07a7d152b5e275a0'
+@description('Plain model settings such as GEMINI_MODEL. They change without a rebuild. Gemini still needs the confirmation.')
+param modelSettings object = {}
+@description('Daily window that brings up one replica so startup monitoring and the briefing run (KEDA cron, UTC).')
+param cronStart string = '0 13 * * *'
+param cronEnd string = '15 13 * * *'
+
+var digest = imageDigest
+var bundle = '${artifactSha}.tar'
 var name = 'agriintel'
+var modelEnv = [for s in items(modelSettings): { name: s.key, value: s.value }]
 var useGemini = geminiFreeConfirmed && !empty(geminiKey)
 var useSlack = !empty(slackWebhook) && !empty(slackAlerts)
 var blobRoot = 'https://${storageName}.blob.${az.environment().suffixes.storage}'
@@ -81,7 +92,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
           image: '${registry.properties.loginServer}/agriintel/integrated@${digest}'
           command: ['python', '/run/hosted/hosted_start.py']
           resources: { cpu: json('2.0'), memory: '4Gi' }
-          env: [
+          env: concat([
             {
               name: 'AGRI_HTTPS_HOST'
               value: '${name}.${external ? '' : 'internal.'}${managedEnv.properties.defaultDomain}'
@@ -91,7 +102,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
             { name: 'AGRI_BLOB_CLIENT_ID', value: appIdentity.properties.clientId }
             { name: 'AGRIINTEL_FREE_PROJECT_CONFIRMED', value: useGemini ? '1' : '0' }
             { name: 'AGRI_SLACK_ALERTS', value: useSlack ? slackAlerts : '' }
-          ]
+          ], modelEnv)
           volumeMounts: [
             { volumeName: 'keys', mountPath: '/run/keys' }
             { volumeName: 'hosted', mountPath: '/run/hosted' }
@@ -135,7 +146,21 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
           secrets: [{ secretRef: 'hosted-start', path: 'hosted_start.py' }]
         }
       ]
-      scale: { minReplicas: 0, maxReplicas: 1 }
+      scale: {
+        minReplicas: 0
+        maxReplicas: 1
+        rules: [
+          // Keep the default request-driven wake-up, plus one short daily window.
+          { name: 'http', http: { metadata: { concurrentRequests: '10' } } }
+          {
+            name: 'daily-window'
+            custom: {
+              type: 'cron'
+              metadata: { timezone: 'Etc/UTC', start: cronStart, end: cronEnd, desiredReplicas: '1' }
+            }
+          }
+        ]
+      }
     }
   }
 }

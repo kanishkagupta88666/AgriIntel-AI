@@ -1,10 +1,13 @@
 """Hosted additions mounted beside the approved image. The image entrypoint and its checks run unchanged.
 
-Adds a durable decision ledger (required), Gemini (optional) and allowlisted Slack alerts (optional).
+Adds a durable decision ledger (required), Gemini (optional), allowlisted Slack alerts (optional) and
+exposure hardening: failed sign-in throttling, a request rate, bounded concurrency and security headers.
 Every acknowledged ledger write has been saved to private Blob Storage first.
 """
 
 import io
+import ipaddress
+import json
 import os
 import re
 import sqlite3
@@ -12,6 +15,7 @@ import sys
 import tarfile
 import threading
 import time
+from collections import OrderedDict, deque
 from contextlib import closing, contextmanager
 from pathlib import Path
 
@@ -174,6 +178,20 @@ def enable_gemini(key):
     os.environ["AGRIINTEL_ENABLE_GEMINI"] = "1"
 
 
+LABEL = "SYNTHETIC DEMONSTRATION TEST, not a real dealer alert. No action is needed. "
+
+
+def labelled(post):
+    """Mark every outgoing message as a demonstration so nobody mistakes synthetic data for a real alert."""
+
+    def send(url, body):
+        message = json.loads(body)
+        message["text"] = LABEL + message["text"]
+        return post(url, json.dumps(message).encode())
+
+    return send
+
+
 def authorize_slack(hook, allowed):
     """Send only owner-listed alerts. The durable claim is saved before each send, so none repeats."""
     from automation import alerts, schedule
@@ -191,7 +209,7 @@ def authorize_slack(hook, allowed):
         )
         chosen = [a for a in found if a.key in allowed]
         counts = alerts.dispatch(
-            chosen, OpsStore(default_path()), webhook=hook, transport=alerts._post
+            chosen, OpsStore(default_path()), webhook=hook, transport=labelled(alerts._post)
         )
         print(
             f"Slack: {counts['sent']} sent, {counts['duplicate']} already handled, {counts['failed']} failed",
@@ -200,6 +218,174 @@ def authorize_slack(hook, allowed):
         return result
 
     schedule.tick = tick
+
+
+class Guard:
+    """Bounded in-memory limits. Time is injectable for tests. State is per replica and lost on restart."""
+
+    def __init__(self, clock=time.monotonic, *, client_failures=5, client_window=300, global_failures=30,
+                 global_window=60, api_rate=120, api_window=60, concurrent=6, max_clients=2048, health_ttl=3):
+        self.clock, self.lock = clock, threading.Lock()
+        self.client_failures, self.client_window = client_failures, client_window
+        self.global_failures, self.global_window = global_failures, global_window
+        self.api_rate, self.api_window, self.max_clients, self.health_ttl = api_rate, api_window, max_clients, health_ttl
+        self.failures, self.requests = OrderedDict(), OrderedDict()
+        self.everyone, self.slots, self.health = deque(maxlen=global_failures), threading.BoundedSemaphore(concurrent), None
+
+    def _wait(self, events, limit, window):
+        """Seconds until one more event would be allowed, or 0."""
+        while events and events[0] <= self.clock() - window:
+            events.popleft()
+        return max(1, int(events[0] + window - self.clock()) + 1) if len(events) >= limit else 0
+
+    def _bucket(self, table, client, size):
+        if client not in table:
+            if len(table) >= self.max_clients:
+                table.popitem(last=False)
+            table[client] = deque(maxlen=size)
+        table.move_to_end(client)
+        return table[client]
+
+    def blocked(self, client):
+        with self.lock:
+            return self._wait(self.failures.get(client, deque()), self.client_failures, self.client_window)
+
+    def failed(self, client):
+        with self.lock:
+            self._bucket(self.failures, client, self.client_failures).append(self.clock())
+            self.everyone.append(self.clock())
+
+    def too_many_failures(self):
+        """Wrong credentials are answered quickly while this holds. A correct password is never refused here."""
+        with self.lock:
+            return self._wait(self.everyone, self.global_failures, self.global_window)
+
+    def api_allowed(self, client):
+        with self.lock:
+            events = self._bucket(self.requests, client, self.api_rate)
+            wait = self._wait(events, self.api_rate, self.api_window)
+            if not wait:
+                events.append(self.clock())
+            return wait
+
+    def cached_health(self, code=None):
+        with self.lock:
+            if code is not None:
+                self.health = (self.clock(), code)
+            elif self.health and self.clock() - self.health[0] < self.health_ttl:
+                return self.health[1]
+
+
+HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+    "Content-Security-Policy": "frame-ancestors 'none'",
+}
+
+
+def harden(base, guard):
+    """Subclass the product Handler. Only its public hooks are used, so newer versions with more fields work."""
+    for hook in ("authorized", "do_GET", "do_POST"):
+        if not callable(getattr(base, hook, None)):
+            raise TypeError(f"Handler lacks {hook}; refusing to start unhardened")
+
+    class Hardened(base):
+        muted = False
+
+        def setup(self):
+            super().setup()
+            self.connection.settimeout(30)
+
+        def client(self):
+            forwarded = ",".join(self.headers.get_all("X-Forwarded-For") or []).split(",")[-1].strip()
+            try:
+                return str(ipaddress.ip_address(forwarded))
+            except ValueError:
+                return self.client_address[0]
+
+        def send_response(self, code, message=None):
+            self.status, self.seen = code, set()
+            if not self.muted:
+                super().send_response(code, message)
+
+        def send_header(self, keyword, value):
+            self.seen.add(keyword.lower())
+            if not self.muted:
+                super().send_header(keyword, value)
+
+        def end_headers(self):
+            if not self.muted:
+                for name, value in HEADERS.items():
+                    if name.lower() not in self.seen:
+                        super().send_header(name, value)
+                super().end_headers()
+
+        def refuse(self, code, wait):
+            self.send_response(code)
+            self.send_header("Retry-After", str(wait))
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def authorized(self):
+            client = self.client()
+            wait = guard.blocked(client)
+            if wait:
+                self.refuse(429, wait)
+                return False
+            self.muted = True
+            try:
+                ok = super().authorized()
+            finally:
+                self.muted = False
+            if ok:
+                return True
+            if not self.headers.get("Authorization"):
+                super().authorized()  # a browser's first request has no credentials yet. Not a failed guess
+                return False
+            guard.failed(client)
+            wait = guard.too_many_failures()
+            if wait:
+                self.refuse(429, wait)
+            else:
+                super().authorized()  # replay the product's own 401 challenge
+            return False
+
+        def guarded(self, call):
+            path = self.path.split("?", 1)[0]
+            if path == "/healthz" and call.__name__ == "do_GET":
+                code = guard.cached_health()
+                if code:
+                    self.send_response(code)
+                    self.end_headers()
+                    return
+                call()
+                guard.cached_health(self.status)
+                return
+            wait = guard.api_allowed(self.client()) if path.startswith("/api/") else 0
+            if wait:
+                self.refuse(429, wait)
+            elif not guard.slots.acquire(blocking=False):
+                self.refuse(503, 2)
+            else:
+                try:
+                    call()
+                finally:
+                    guard.slots.release()
+
+        def do_GET(self):
+            self.guarded(super().do_GET)
+
+        def do_POST(self):
+            self.guarded(super().do_POST)
+
+        if callable(getattr(base, "do_HEAD", None)):
+
+            def do_HEAD(self):
+                self.guarded(super().do_HEAD)
+
+    return Hardened
 
 
 def optional(name):
@@ -219,6 +405,7 @@ def main():
     start = server.main
 
     def hosted(**kwargs):
+        server.Handler = harden(server.Handler, Guard())
         ledger.restore(integrated_start.ROOT / "ops")
         ledger.attach(OpsStore)
         if gemini and os.environ.get("AGRIINTEL_FREE_PROJECT_CONFIRMED") == "1":

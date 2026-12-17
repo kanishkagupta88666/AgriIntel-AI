@@ -13,7 +13,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from frontend import preview as p, agent_runtime as a  # noqa: E402
 
-AGENT = ROOT.parent / "AgriIntel-RAG"
+# Set AGRI_AGENT_REPO to build from another agent checkout. The default is the original sibling.
+AGENT = Path(os.environ.get("AGRI_AGENT_REPO") or ROOT.parent / "AgriIntel-RAG").resolve()
 DATA = ROOT.parent / "AgriIntel-Approved-Runtime"
 R = ROOT / "logs/demo"
 OUT = ROOT / "logs/amd"

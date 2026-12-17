@@ -2,11 +2,21 @@
 
 import json
 import os
+import re
 import secrets
 import sys
 from pathlib import Path
 
 KEYS = Path.home() / ".config/agriintel"
+ROLES = ("viewer", "manager", "finance")
+# Plain, non-secret model settings. Changing them needs no rebuild. The allowlist name is added once agreed.
+MODEL_VARS = (
+    "GEMINI_MODEL",
+    "AGRIINTEL_MODEL_QUERY",
+    "AGRIINTEL_MODEL_CONTEXT",
+    "AGRIINTEL_MODEL_RECOMMENDATION",
+    "AGRIINTEL_MODEL_ALLOWLIST",
+)
 
 
 def private(path):
@@ -21,13 +31,32 @@ def write(path, text, flags):
         f.write(text)
 
 
-def main(out, location, registry, storage):
-    values = dict(location=location, registryName=registry, storageName=storage)
-    for role in ("viewer", "manager", "finance"):
+def ensure_keys():
+    """Create each missing key once as an owner-only file. Existing keys are never touched or printed."""
+    KEYS.mkdir(mode=0o700, exist_ok=True)
+    keys = {}
+    for role in ROLES:
         path = KEYS / f"hosted-{role}"
         if not path.exists():
             write(path, secrets.token_hex(32), os.O_EXCL)
-        values[role + "Key"] = private(path)
+        keys[role + "Key"] = private(path)
+    return keys
+
+
+def main(out, location, registry, storage):
+    values = dict(location=location, registryName=registry, storageName=storage, **ensure_keys())
+    models = {n: os.environ[n] for n in MODEL_VARS if os.environ.get(n)}
+    models.setdefault("AGRIINTEL_MODEL_ALLOWLIST", "gemini-3.1-flash-lite,gemini-3.6-flash,gemini-3.8-flash")
+    for name, value in models.items():
+        if not re.fullmatch(r"[A-Za-z0-9._:,/-]{1,200}", value):
+            raise SystemExit(f"{name} has unexpected characters")
+    if models:
+        values["modelSettings"] = models
+    for name, var in (("imageDigest", "AGRI_IMAGE_DIGEST"), ("artifactSha", "AGRI_ARTIFACT_SHA")):
+        if os.environ.get(var):
+            if not re.fullmatch(r"(sha256:)?[0-9a-f]{64}", os.environ[var]):
+                raise SystemExit(f"{var} must be a SHA-256")
+            values[name] = os.environ[var] if name == "artifactSha" else "sha256:" + os.environ[var].removeprefix("sha256:")
     if os.environ.get("GEMINI_FREE_CONFIRMED") == "yes":
         values.update(geminiKey=private(KEYS / "gemini-api-key"), geminiFreeConfirmed=True)
     if os.environ.get("SLACK_ALERTS"):
@@ -50,4 +79,8 @@ def main(out, location, registry, storage):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    if sys.argv[1:] == ["--keys-only"]:
+        ensure_keys()
+        print("Key files present with owner-only permissions:", ", ".join(f"hosted-{r}" for r in ROLES))
+    else:
+        main(*sys.argv[1:])
