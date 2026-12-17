@@ -60,3 +60,21 @@ git log -3 --oneline origin/feat/product-engineering
 ```
 
 Read AGENTS.md, the project instructions, [the final decision](../ML_READINESS_INDEPENDENT.md) and [closure record](../sessions/2026-12-16_independent-ml-closure.md). The Data and ML handovers at ac5770c under docs/handover predate approval. d25be7d supersedes their pending status. Product has an earlier session note but its current dedicated handover is outstanding. After the lead checks state, resume Product handover and resolve screenshot ownership before scheduling full consolidation. Owner decisions remain on evidence selection, consolidation sequence, release and activation. Do not start downstream implementation or change the shared pointer on restart.
+
+## Product demo restart · feat/product-demo
+
+Cloud checkout /workspace/AgriIntel-AI. Implementation 7f79fe1 was clean and matched origin. See [session results](../sessions/2026-12-17_product-demo.md) and [runbook](../../deploy/README.md). The scoped drawer, dashboard, Docker sample and guarded delivery configuration are saved. The sample server and measuring parent stopped. No model, index, warehouse, mart or active pointer changes. Mac-only worktrees remain outside this checkpoint.
+
+Private local archive logs/react-product/shutdown-7f79fe1 contains temporary helpers, measurements, test logs, captures, offline review, recording and a verified SQLite backup with SHA256SUMS. Original logs/react-product/sample.sqlite stays in place. Do not commit the archive. Committed screenshots and recording are under docs/screenshots/demo.
+
+Resume in this cloud checkout with the following commands. Stop if the branch is unexpected or there are local changes.
+
+```sh
+cd /workspace/AgriIntel-AI
+git status -sb
+git fetch origin feat/product-demo
+git rev-parse HEAD FETCH_HEAD
+/tmp/product/bin/python -m frontend.server --sample
+```
+
+Next on the isolated Mac host, verify that R and D point to the existing approved preview and runtime, with a clean checkout of this feature branch. Preserve any Mac-only modifications. Run the v2 browser check without the agent first. Only then connect the pinned agent runtime and check MCP evidence, citations and abstention. The approved files and offline index are absent in Cloud. Slack, tunnel and CI remain unconfigured. No activation or regeneration.

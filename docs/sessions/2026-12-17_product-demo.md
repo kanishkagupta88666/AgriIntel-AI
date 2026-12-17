@@ -17,3 +17,5 @@ Production build, Ruff checks on the changed adapter and alert modules, uv depen
 - Docker Linux sample built with an optional build-time CA mount for the Cloud network proxy. Health 200, anonymous page 401, authenticated sample dashboard and question 200, submission and decision 403. No public route tested. See runbook for resource measurements.
 
 Next run the approved v2 browser suite on the isolated host without A first. Then load the matching graph and verify scope, citations, numerical validation, abstention and MCP evidence against the same build before enabling any live demonstration. Review scheduler dry runs and Slack channel consent separately. Keep the ledger local and the repository private.
+
+Shutdown completed after 7f79fe1. No pending implementation edits. The local sample and measurement processes stopped, and the ignored recovery archive passed checksum verification. [Restart commands and next integration step](../handover/SHUTDOWN_CHECKPOINT.md#product-demo-restart--featproduct-demo). Live v2 and agent checks still require the owner's isolated runtime.
