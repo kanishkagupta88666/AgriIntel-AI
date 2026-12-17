@@ -13,3 +13,7 @@
 **Known gaps:** the event that first broke the connection in the one historical concurrency failure was never observed; external client interoperability is untested; no authentication (local stdio only).
 
 **Verify:** `.venv/bin/python -m pytest tests/mcp_server -q` (starts real server processes; `test_v2_runtime.py` needs `AGRIINTEL_V2_RUNTIME` and `AGRIINTEL_V2_ROOT`). Latency: `python -m evaluation.mcp_latency`, `python -m evaluation.workflow_perf`. Full state: [handover](../docs/handover/RAG_MCP_AGENTS_HANDOVER.md).
+
+## Commercial tools (P0.4 remediation)
+
+`commercial_tools.py` holds thin compositions for `forecast_demand`, `compare_dealers`, `simulate_scenario`, `find_trade_candidates`, `find_growth_opportunities`, `query_metrics` and `get_action_outcomes`. The first five need `AGRIINTEL_RUNTIME` and its published models and refuse without them. `query_metrics` serves retail and wholesale revenue, attainment, inventory, aged inventory and CRM conversion; customer and service revenue are not served. `get_action_outcomes` reads the decision store read-only. Verify: `tests/mcp_server/test_commercial_tools.py` with `AGRIINTEL_V2_RUNTIME` and `AGRIINTEL_V2_ROOT`.

@@ -17,3 +17,10 @@
 **Assumption:** public evidence uses `data_build_id = "index:<index_id>"` until the lead rules on typed provenance.
 
 **Verify:** `.venv/bin/python -m pytest tests/agents -q` (includes `test_validation.py`). Full state: [handover](../docs/handover/RAG_MCP_AGENTS_HANDOVER.md).
+
+## P0.4 remediation
+
+- `entailment.py`: fail-closed sentence support and the canonical wording of each evidence record.
+- `router.py`: refusals, commercial tool intents and argument parsing (deterministic; unmatched phrasings fall to document search).
+- `playbook.py`: ACT-01 to ACT-10. Only ACT-03 and ACT-10 (monitor) can be `verified`.
+- Verify: `tests/agents/` (`test_guardrails.py`, `test_containment.py` hold the failure-class regressions).

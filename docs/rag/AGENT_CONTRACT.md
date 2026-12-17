@@ -47,3 +47,11 @@ Only the MCP server subprocess imports the runtime. The caller keeps this reposi
 **Errors:** an unknown dealer or unsupported scope raises (the tool's refusal is not turned into an answer). A refused model forecast leaves an observed-only investigation that says so.
 
 **Not persisted:** there is no investigation store; the caller saves what it needs.
+
+## P0.4 remediation changes (2026-12-17)
+
+- `investigate(..., deadline_s=75)`: the run stops itself and returns a result; set `AGRIINTEL_TRACE_DIR` to keep one JSON trace per request.
+- Refusal: `route="abstain"`, `validation.passed=true`, answer begins `NOT ANSWERED.` Tool failure or deadline: the same with `passed=false`.
+- `results` keys: `ranking` (top five by the requested statistic over all dealers), `rank_risks` (priority score), `get_dealer_performance`, `get_inventory_health`, `predict_dealer_risk`, `explain_prediction`, `attribution_features` (SHAP chart source without base value and margin), `get_sales_metrics`, or one of `forecast_demand`, `compare_dealers`, `simulate_scenario`, `find_trade_candidates`, `find_growth_opportunities`, `query_metrics`, `get_action_outcomes`.
+- `recommendation` is one action (`verified` before `conditional`); it is null after a failed check or model failure. Conditional and inapplicable actions are listed in `answer`.
+- Charts: `bar`, `shap`, `line`; titles carry the actual period or forecast window.
