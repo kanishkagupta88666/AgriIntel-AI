@@ -185,14 +185,14 @@ def test_browser():
         expect(page.locator(".js-plotly-plot")).to_have_count(5, timeout=12000)
         assert not d["queue"], "Expected a fresh disposable trial"
         capture("dashboard")
-        button("Ask Copilot").click()
+        button("Chat").click()
         q = "Why is D0015 at risk of missing its target and what should we do?"
         r = ask(q)
         assert (
             TRIAL / "ops/traces" / (r["summary"]["investigation_id"] + ".json")
         ).exists()
         assert "predict_dealer_risk" in [e["tool"] for e in r["trace"]]
-        expect(page.locator(".mini")).to_contain_text("$3,899,109")
+        expect(page.locator(".mini")).to_contain_text("$3.90M")
         capture("chat")
         page.set_viewport_size({"width": 390, "height": 844})
         capture("mobile")

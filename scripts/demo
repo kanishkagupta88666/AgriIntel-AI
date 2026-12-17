@@ -8,6 +8,10 @@ D="$(cd ../AgriIntel-Approved-Runtime && pwd)"
 R="$PWD/logs/demo"
 PY="$A/.venv/bin/python"
 unset GEMINI_API_KEY GOOGLE_API_KEY SLACK_WEBHOOK_URL AGRIINTEL_INVESTIGATE_ENTRY PYTHONPATH
+unset AGRIINTEL_ENABLE_GEMINI GOOGLE_GENAI_USE_VERTEXAI GOOGLE_GEMINI_BASE_URL
+if [ "${1:-start}" = start-live ]; then
+  export AGRIINTEL_ENABLE_GEMINI=1
+fi
 export AGRIINTEL_DATA_ROOT="$R" AGRIINTEL_RUNTIME="$D" PYTHON_DOTENV_DISABLED=1 HF_HUB_OFFLINE=1
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false
 case "${1:-start}" in
@@ -25,7 +29,7 @@ case "${1:-start}" in
     npm --prefix frontend ci --prefer-offline --no-audit --no-fund
     npm --prefix frontend run build
     ;;
-  start)
+  start|start-live)
     if [ -L logs ] || [ -L "$R" ] || [ -L "$R/ops" ]; then echo "Unsafe ledger directory" >&2; exit 1; fi
     chmod 700 "$R"
     exec "$PY" -m frontend.server --root "$R" --data-repo "$D" --agent-repo "$A" --daily
@@ -54,5 +58,5 @@ case "${1:-start}" in
     pbcopy < "$R/ops/access/$role"
     echo "Simulation credential copied. Paste only into the matching local decision dialog."
     ;;
-  *) echo "Usage: scripts/demo [prepare|start|stop|health|manager|finance]" >&2; exit 2 ;;
+  *) echo "Usage: scripts/demo [prepare|start|start-live|stop|health|manager|finance]" >&2; exit 2 ;;
 esac

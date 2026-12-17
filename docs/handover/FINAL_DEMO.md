@@ -34,7 +34,7 @@ For a new checkout or after frontend changes, stop the application first, then r
 ## Walkthrough
 
 1. Inspect Data health, drill into a dealer, try T02 and combine, export a filtered CSV and reset filters. Distinguish the reporting filter from the fixed forecast origin. The age indicator is intentional.
-2. In Ask Copilot enter “Why is D0015 at risk of missing its target and what should we do?” Open full Copilot to see the same conversation, provisional forecast, signed model contributions, alternative actions, evidence, limitations and tool calls. SHAP describes the model. It cannot establish a business cause. Dollar exposure is neither a probability nor recoverable revenue.
+2. Open Chat and enter “Why is D0015 at risk of missing its target and what should we do?” Open full Copilot to see the same conversation, provisional forecast, signed model contributions, alternative actions, evidence, limitations and tool calls. SHAP describes the model. It cannot establish a business cause. Dollar exposure is neither a probability nor recoverable revenue.
 3. Send ACT-03 for decision review. In another terminal in this checkout run `scripts/demo manager`. Paste the copied value into the local password field and enter a reason. Confirm simulation consent, approve, assign a named owner and complete. Review outcome, add a simulated measurement, leave feedback and inspect history. The dashboard notification bell shows the daily brief and alerts. Rejection is also available. A completed or rejected proposal keeps its identity. Use a fresh trial for repeat rehearsals.
 4. Ask “Is ACT-10 feasible for D0015?” Submit for review. When the only missing prerequisite is finance review, run `scripts/demo finance` and record the finance resolution. Run `scripts/demo manager` again and select **Revalidate with tools**. Approval is a separate manager decision. Clear the clipboard after use with `pbcopy </dev/null`. Do not transmit the keys or put them in chat. The same Mac owner can access both credentials. This is a role simulation, with no enterprise identity or independent separation of duties.
 5. Ask “Is it feasible to transfer aged units for D0015?” Dealer consents remain outstanding. A statement of approval in a question, a document, an edit or a model response has no authority. Nothing contacts a dealer, changes a target, transfers stock or executes commercial terms.
@@ -53,3 +53,31 @@ For an example of a real funnel ask “Show the CRM funnel for D0074”. Its 25 
 ## Next gate
 
 Use the [session report and reproduction commands](../sessions/2026-12-17_codex_integrate-final-demo_application.md) with a separate disposable ledger. Recheck this branch plus the pinned backend against independent findings `8cffb72` and shutdown `e1568fd`. Keep `da4f379`, the 50-question benchmark and 136-question matrix unchanged. Reassess guardrails, extraction and retrieval, semantic citations, commercial safety and regression prerequisites independently. Prior findings require rechecks. No paid model, judge, retrieval optimization, training, activation or publication was authorized. Independent acceptance remains open.
+
+## Owner UX review · chart questions and optional Gemini
+
+On the prepared Mac, stop the old process before updating this branch. Check git status first and preserve any local changes. From a clean integrate/final-demo checkout use
+
+```sh
+cd ~/Projects/AgriIntel-Final-Demo
+scripts/demo stop
+git pull --ff-only origin integrate/final-demo
+npm --prefix frontend run build
+scripts/demo start
+```
+
+Open http://127.0.0.1:3000. Use **Chat** at bottom right, or **Ask about this chart**. Keep the chart attached to continue in full Copilot. Changing filters clears the attachment. The reporting window covers observations. Dealer revenue uses the service's next complete three-month window. Set the dealer filter first. For cross-territory comparison clear the dealer and territory filters. The decision workflow and review keys are unchanged.
+
+### Explicit free-project generation
+
+The normal start remains deterministic. The launcher clears inherited credentials and disables dotenv. Only start-live asks the verified Python runtime to read the owner-only regular file at ~/.config/agriintel/gemini-api-key. Do not put a key in shell arguments, source files, browser settings or Vite variables. Use permissions 600 or 400. The key is used server-side by the existing Google client and agent workflow.
+
+[Google pricing](https://ai.google.dev/gemini-api/docs/pricing) listed free standard input and output for gemini-3.1-flash-lite at review time. Model availability alone cannot establish the project's billing status or remaining quota. Check the key's project in AI Studio, confirm billing is disabled, verify current free eligibility and quota, and confirm the selected synthetic questions and retrieved material may be sent to the provider. Free-tier inputs may be used for product improvement. If unsure, stay offline.
+
+Only after confirming those conditions, stop the normal server and run
+
+```sh
+AGRIINTEL_FREE_PROJECT_CONFIRMED=1 scripts/demo start-live
+```
+
+The confirmation is an operator assertion, not a billing API. Before generation, Python checks the configured agent and answer models against the reviewed free model and checks the provider's model metadata for generateContent. Missing confirmation, bad permissions, other model selections and failed metadata checks retain deterministic mode. Existing agent token limits, transient 429 retries and validation rules apply. Inspect the actual response mode. Chart arithmetic is deterministic even if the workflow used a model. Stop with scripts/demo stop and restart normally to disable generation. Do not expose this local server through a tunnel.

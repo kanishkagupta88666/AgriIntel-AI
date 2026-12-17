@@ -169,7 +169,7 @@ def build_charts(feeds, scope):
 
     dealers = feeds["dealers"]
     ranked = sorted(
-        (r for r in dealers.rows if r["realized_gap_usd"] is not None),
+        (r for r in dealers.rows if (r["realized_gap_usd"] or 0)>0),
         key=lambda r: r["realized_gap_usd"],
         reverse=True,
     )
@@ -177,7 +177,7 @@ def build_charts(feeds, scope):
         chart(
             dealers.model_copy(update={"rows": ranked[:12]}),
             "bar",
-            "Realized gap · USD",
+            "Historical gap · USD",
             "dealer_id",
             ["realized_gap_usd"],
         )

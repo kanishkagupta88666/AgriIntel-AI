@@ -1,3 +1,4 @@
+import { compactText } from "./finance";
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -31,8 +32,15 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { LoadingIndicator } from "./ui/loading";
 import { BadgeWithDot as Badge } from "./ui/badge";
-import { Grid, Modal, Empty } from "./shared";
-import { api, review, initial, type Dashboard, type Scope } from "./types";
+import { AskChart, Grid, Modal, Empty } from "./shared";
+import {
+  api,
+  review,
+  initial,
+  type Chart,
+  type Dashboard,
+  type Scope,
+} from "./types";
 import { Command } from "./command";
 import { Copilot, Decisions, type Thread } from "./workspaces";
 import "./style.css";
@@ -72,6 +80,7 @@ export type Workspace = {
   refresh: () => void;
 };
 function App() {
+  const [selected, attach] = useState<Chart>();
   const [page, go] = useState<Page>("Overview"),
     [scope, filter] = useState(initial),
     [d, update] = useState<Dashboard>(),
@@ -97,6 +106,7 @@ function App() {
     let ok = true;
     setError("");
     update(undefined);
+    attach(undefined);
     api<Dashboard>("dashboard", { scope })
       .then((data) => {
         if (ok) update(data);
@@ -155,181 +165,156 @@ function App() {
     </nav>
   );
   return (
-    <div className={"shell " + (compact ? "compact" : "")}>
-      <a className="sr-only focus:not-sr-only" href="#content">
-        Skip to content
-      </a>
-      <aside>
-        <div className="brand">
-          <b>
-            <Sprout />
-          </b>
-          <span>
-            AgriIntel <strong>AI</strong>
-          </span>
-        </div>
-        {navigation}
-        <div className="mt-auto">
-          <button
-            onClick={() => show("Data health")}
-            title="Data health"
-            aria-label="Data health"
-          >
-            <Database />
-            <span>Data health</span>
-          </button>
-          <p>
-            Independent prototype
-            <br />
-            No AGCO affiliation
-          </p>
-        </div>
-      </aside>
-      <div className="min-w-0">
-        <header>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="desktop"
-            aria-label="Toggle sidebar"
-            aria-expanded={!compact}
-            onClick={() => collapse(!compact)}
-          >
-            <PanelLeft />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="mobile"
-            aria-label="Navigation"
-            onClick={() => show("Navigation")}
-          >
-            <Menu />
-          </Button>
-          <button className="crumb" onClick={() => visit("Overview")}>
-            AgriIntel AI
-          </button>
-          <ChevronRight size={14} />
-          <strong className="truncate">
-            {page === "Copilot" ? "AI Copilot" : page}
-          </strong>
-          <Button
-            className="search ml-auto"
-            variant="outline"
-            aria-label="Global search"
-            onClick={() => {
-              search("");
-              show("Search");
-            }}
-          >
-            <Search />
+    <AskChart.Provider
+      value={(chart) => {
+        attach(chart);
+        show("Ask Copilot");
+      }}
+    >
+      <div className={"shell " + (compact ? "compact" : "")}>
+        <a className="sr-only focus:not-sr-only" href="#content">
+          Skip to content
+        </a>
+        <aside>
+          <div className="brand">
+            <b>
+              <Sprout />
+            </b>
             <span>
-              Search <kbd>⌘ K</kbd>
+              AgriIntel <strong>AI</strong>
             </span>
-          </Button>
-          {page === "Overview" && ws && (
-            <Button
-              aria-label="Ask Copilot"
-              onClick={() => show("Ask Copilot")}
-            >
-              <MessagesSquare />
-              <span className="hidden sm:inline">Ask Copilot</span>
-            </Button>
-          )}
-          <Button
-            className="relative"
-            size="icon"
-            variant="ghost"
-            aria-label="Notifications"
-            onClick={() => show("Notifications")}
-          >
-            <Bell />
-            {!!d?.alerts.length && <i />}
-          </Button>
-        </header>
-        <main id="content">
-          {d?.readOnly && (
-            <p className="notice">
-              Private sample review · Decision writes disabled
-            </p>
-          )}
-          {review && (
-            <p className="notice">
-              Offline review · Saved test records at a fixed cutoff. Run the
-              local app for new investigations and decisions.
-            </p>
-          )}
-          <div className="between heading">
-            <div>
-              <small className="eyebrow">US commercial intelligence</small>
-              <h1>{labels[page]}</h1>
-            </div>
-            {d && (
-              <button
-                title="View data health"
-                className="stamp"
-                onClick={() => show("Data health")}
-              >
-                <Badge color={d.sample || d.stale ? "warning" : "gray"}>
-                  {d.sample
-                    ? "Test fixture"
-                    : d.provenance
-                      ? "Synthetic demo v2"
-                      : d.stale
-                        ? "Stale snapshot"
-                        : "Synthetic data"}
-                </Badge>
-                <CalendarDays size={15} />
-                As of {d.date}
-                {d.stale ? " · Stale" : ""}
-              </button>
-            )}
           </div>
-          {error ? (
-            <Empty>
-              {error}
-              <Button onClick={refresh}>Retry</Button>
-              <Button variant="outline" onClick={() => filter(initial)}>
-                Clear filters
-              </Button>
-            </Empty>
-          ) : !ws ? (
-            <div role="status" className="py-24">
-              <LoadingIndicator label="Reading snapshot" />
+          {navigation}
+          <div className="mt-auto">
+            <button
+              onClick={() => show("Data health")}
+              title="Data health"
+              aria-label="Data health"
+            >
+              <Database />
+              <span>Data health</span>
+            </button>
+          </div>
+        </aside>
+        <div className="min-w-0">
+          <header>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="desktop"
+              aria-label="Toggle sidebar"
+              aria-expanded={!compact}
+              onClick={() => collapse(!compact)}
+            >
+              <PanelLeft />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="mobile"
+              aria-label="Navigation"
+              onClick={() => show("Navigation")}
+            >
+              <Menu />
+            </Button>
+            <button className="crumb" onClick={() => visit("Overview")}>
+              AgriIntel AI
+            </button>
+            <ChevronRight size={14} />
+            <strong className="truncate">
+              {page === "Copilot" ? "AI Copilot" : page}
+            </strong>
+            <Button
+              className="search ml-auto"
+              variant="outline"
+              aria-label="Global search"
+              onClick={() => {
+                search("");
+                show("Search");
+              }}
+            >
+              <Search />
+              <span>
+                Search <kbd>⌘ K</kbd>
+              </span>
+            </Button>
+            <Button
+              className="relative"
+              size="icon"
+              variant="ghost"
+              aria-label="Notifications"
+              onClick={() => show("Notifications")}
+            >
+              <Bell />
+              {!!d?.alerts.length && <i />}
+            </Button>
+          </header>
+          <main id="content">
+            {d?.readOnly && (
+              <p className="notice">
+                Private sample review · Decision writes disabled
+              </p>
+            )}
+            {review && (
+              <p className="notice">
+                Offline review · Saved test records at a fixed cutoff. Run the
+                local app for new investigations and decisions.
+              </p>
+            )}
+            <div className="between heading">
+              <div>
+                <small className="eyebrow">US commercial intelligence</small>
+                <h1>{labels[page]}</h1>
+              </div>
+              {d && (
+                <button
+                  title="View data health"
+                  className="stamp"
+                  onClick={() => show("Data health")}
+                >
+                  {d.sample && <Badge color="warning">Test fixture</Badge>}
+                  <CalendarDays size={15} />
+                  As of {d.date}
+                  {d.stale ? " · Stale" : ""}
+                </button>
+              )}
             </div>
-          ) : (
-            <>
-              {page !== "Decisions" && (
-                <div className="filters">
-                  <label>
-                    Through
-                    <select
-                      aria-label="Through"
-                      value={scope.through}
-                      onChange={(e) =>
-                        filter({ ...scope, through: e.target.value })
-                      }
-                    >
-                      {ws.d.ends.map((v, i) => (
-                        <option key={v} value={i ? v : ""}>
-                          {v}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  {(["months", "territory", "dealer", "family"] as const).map(
-                    (k, i) => (
-                      <label key={k}>
-                        {
-                          [
-                            "Reporting window",
-                            "Territory",
-                            "Dealer",
-                            "Product family",
-                          ][i]
+            {error ? (
+              <Empty>
+                {error}
+                <Button onClick={refresh}>Retry</Button>
+                <Button variant="outline" onClick={() => filter(initial)}>
+                  Clear filters
+                </Button>
+              </Empty>
+            ) : !ws ? (
+              <div role="status" className="py-24">
+                <LoadingIndicator label="Reading snapshot" />
+              </div>
+            ) : (
+              <>
+                {page !== "Decisions" && (
+                  <div className="filters">
+                    <label>
+                      Through
+                      <select
+                        aria-label="Through"
+                        value={scope.through}
+                        onChange={(e) =>
+                          filter({ ...scope, through: e.target.value })
                         }
-                        <select
-                          aria-label={
+                      >
+                        {ws.d.ends.map((v, i) => (
+                          <option key={v} value={i ? v : ""}>
+                            {v}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    {(["months", "territory", "dealer", "family"] as const).map(
+                      (k, i) => (
+                        <label key={k}>
+                          {
                             [
                               "Reporting window",
                               "Territory",
@@ -337,189 +322,219 @@ function App() {
                               "Product family",
                             ][i]
                           }
-                          value={scope[k]}
-                          onChange={(e) =>
-                            filter({
-                              ...scope,
-                              ...(k === "territory" ? { dealer: "" } : {}),
-                              [k]: i ? e.target.value : Number(e.target.value),
-                            })
-                          }
-                        >
-                          {i ? (
-                            <>
-                              <option value="">
-                                All{" "}
-                                {["", "territories", "dealers", "families"][i]}
-                              </option>
-                              {ws.d.options[k as "dealer"].map((o) => (
-                                <option key={o} value={o}>
-                                  {o.replaceAll("_", " ")}
+                          <select
+                            aria-label={
+                              [
+                                "Reporting window",
+                                "Territory",
+                                "Dealer",
+                                "Product family",
+                              ][i]
+                            }
+                            value={scope[k]}
+                            onChange={(e) =>
+                              filter({
+                                ...scope,
+                                ...(k === "territory" ? { dealer: "" } : {}),
+                                [k]: i
+                                  ? e.target.value
+                                  : Number(e.target.value),
+                              })
+                            }
+                          >
+                            {i ? (
+                              <>
+                                <option value="">
+                                  All{" "}
+                                  {
+                                    ["", "territories", "dealers", "families"][
+                                      i
+                                    ]
+                                  }
                                 </option>
-                              ))}
-                            </>
-                          ) : (
-                            [1, 3, 6, 12].map((n) => (
-                              <option key={n} value={n}>
-                                Last {n} month{n > 1 ? "s" : ""}
-                              </option>
-                            ))
-                          )}
-                        </select>
-                      </label>
-                    ),
-                  )}
-                  <Button
-                    variant="outline"
-                    title="Reset filters"
-                    aria-label="Reset filters"
-                    onClick={() => filter(initial)}
-                  >
-                    <RotateCcw />
-                    <span className="reset-label">Reset</span>
-                  </Button>
-                </div>
-              )}
-              {page === "Copilot" ? (
-                <Copilot {...ws} threads={threads} setThreads={setThreads} />
-              ) : page === "Decisions" ? (
-                <Decisions {...ws} />
-              ) : (
-                <Command key={page} {...ws} page={page} />
-              )}
-            </>
-          )}
-          <footer>
-            Independent prototype · No AGCO affiliation ·{" "}
-            {d?.build || "No snapshot"}{" "}
-            {d?.sample
-              ? "· Invented test records"
-              : d?.provenance
-                ? "· Synthetic demonstration data"
-                : ""}
-          </footer>
-        </main>
-      </div>
-      {dialog === "Ask Copilot" && ws && (
-        <Dialog open onOpenChange={() => show("")}>
-          <DialogContent className="drawer">
-            <DialogTitle>Ask Copilot</DialogTitle>
-            <DialogDescription>
-              Using your dashboard filters
-              {ws.d.provenance ? " · Synthetic demo v2" : ""}
-            </DialogDescription>
-            <Copilot
-              {...ws}
-              embedded
-              threads={threads}
-              setThreads={setThreads}
-            />
-          </DialogContent>
-        </Dialog>
-      )}
-      {dialog && dialog !== "Ask Copilot" && (
-        <Modal
-          name={dialog}
-          hint={
-            dialog === "Search"
-              ? "Jump to a workspace or dealer."
-              : dialog === "Navigation"
-                ? "Choose a workspace"
-                : d?.build || "No dataset"
-          }
-          close={() => {
-            show("");
-            search("");
-          }}
-        >
-          {dialog === "Navigation" ? (
-            navigation
-          ) : dialog === "Search" ? (
-            <>
-              <Input
-                autoFocus
-                placeholder="Search destinations or dealer ID"
-                aria-label="Search destinations"
-                value={q}
-                onChange={(e) => search(e.target.value)}
+                                {ws.d.options[k as "dealer"].map((o) => (
+                                  <option key={o} value={o}>
+                                    {o.replaceAll("_", " ")}
+                                  </option>
+                                ))}
+                              </>
+                            ) : (
+                              [1, 3, 6, 12].map((n) => (
+                                <option key={n} value={n}>
+                                  Last {n} month{n > 1 ? "s" : ""}
+                                </option>
+                              ))
+                            )}
+                          </select>
+                        </label>
+                      ),
+                    )}
+                    <Button
+                      variant="outline"
+                      title="Reset filters"
+                      aria-label="Reset filters"
+                      onClick={() => filter(initial)}
+                    >
+                      <RotateCcw />
+                      <span className="reset-label">Reset</span>
+                    </Button>
+                  </div>
+                )}
+                {page === "Copilot" ? (
+                  <Copilot
+                    selected={selected}
+                    attach={attach}
+                    {...ws}
+                    threads={threads}
+                    setThreads={setThreads}
+                  />
+                ) : page === "Decisions" ? (
+                  <Decisions {...ws} />
+                ) : (
+                  <Command key={page} {...ws} page={page} />
+                )}
+              </>
+            )}
+            <footer>
+              <button onClick={() => show("Data health")}>
+                AgriIntel AI · Data sources &amp; ownership
+              </button>
+            </footer>
+            {ws && page !== "Copilot" && !dialog && (
+              <Button
+                className="chat-launch"
+                onClick={() => show("Ask Copilot")}
+              >
+                <MessagesSquare /> Chat
+              </Button>
+            )}
+          </main>
+        </div>
+        {dialog === "Ask Copilot" && ws && (
+          <Dialog open onOpenChange={() => show("")}>
+            <DialogContent className="drawer">
+              <DialogTitle>Ask Copilot</DialogTitle>
+              <DialogDescription>
+                Using your dashboard filters
+              </DialogDescription>
+              <Copilot
+                selected={selected}
+                attach={attach}
+                {...ws}
+                embedded
+                threads={threads}
+                setThreads={setThreads}
               />
-              {pages
-                .filter((p) =>
-                  labels[p].toLowerCase().includes(q.toLowerCase()),
-                )
-                .map((p) => (
-                  <Button
-                    key={p}
-                    variant="ghost"
-                    className="justify-between"
-                    onClick={() => visit(p)}
-                  >
-                    {labels[p]}
-                    <ArrowRight />
-                  </Button>
-                ))}
-              {d?.options.dealer
-                .filter((s) => s.toLowerCase().includes(q.toLowerCase()))
-                .slice(0, 6)
-                .map((id) => (
-                  <Button
-                    key={id}
-                    variant="outline"
-                    onClick={() => {
-                      filter({ ...scope, territory: "", dealer: id });
-                      visit("Dealers");
-                    }}
-                  >
-                    {id}
-                  </Button>
-                ))}
-            </>
-          ) : !d ? null : dialog === "Notifications" ? (
-            <>
-              {d.briefing && (
-                <details>
-                  <summary>Daily briefing · synthetic snapshot</summary>
-                  <p className="answer">{d.briefing}</p>
-                </details>
-              )}
-              <h2>Observed attainment alerts</h2>
-              <Grid rows={d.alerts} build={d.build} />
-              <h2>Notification history</h2>
-              <Grid rows={d.notifications} build={d.build} />
-            </>
-          ) : (
-            <>
-              <p>
-                Cutoff {d.date} · {d.stale ? "Stale" : "Snapshot"} · Validation{" "}
-                {d.validation}
-              </p>
-              <p>
-                {d.sample
-                  ? "Isolated test warehouse. No live models or agent calls."
-                  : "Synthetic enterprise observations. Projections are estimates."}
-              </p>
-              {d.provenance && (
-                <dl>
-                  {Object.entries(d.provenance).map(([name, value]) => (
-                    <div key={name}>
-                      <dt>
-                        <strong>{name}</strong>
-                      </dt>
-                      <dd>{value}</dd>
-                    </div>
+            </DialogContent>
+          </Dialog>
+        )}
+        {dialog && dialog !== "Ask Copilot" && (
+          <Modal
+            name={dialog}
+            hint={
+              dialog === "Search"
+                ? "Jump to a workspace or dealer."
+                : dialog === "Navigation"
+                  ? "Choose a workspace"
+                  : d?.build || "No dataset"
+            }
+            close={() => {
+              show("");
+              search("");
+            }}
+          >
+            {dialog === "Navigation" ? (
+              navigation
+            ) : dialog === "Search" ? (
+              <>
+                <Input
+                  autoFocus
+                  placeholder="Search destinations or dealer ID"
+                  aria-label="Search destinations"
+                  value={q}
+                  onChange={(e) => search(e.target.value)}
+                />
+                {pages
+                  .filter((p) =>
+                    labels[p].toLowerCase().includes(q.toLowerCase()),
+                  )
+                  .map((p) => (
+                    <Button
+                      key={p}
+                      variant="ghost"
+                      className="justify-between"
+                      onClick={() => visit(p)}
+                    >
+                      {labels[p]}
+                      <ArrowRight />
+                    </Button>
                   ))}
-                </dl>
-              )}
-              {Object.entries(d.issues).map(([k, v]) => (
-                <p key={k}>
-                  {k} · {v}
+                {d?.options.dealer
+                  .filter((s) => s.toLowerCase().includes(q.toLowerCase()))
+                  .slice(0, 6)
+                  .map((id) => (
+                    <Button
+                      key={id}
+                      variant="outline"
+                      onClick={() => {
+                        filter({ ...scope, territory: "", dealer: id });
+                        visit("Dealers");
+                      }}
+                    >
+                      {id}
+                    </Button>
+                  ))}
+              </>
+            ) : !d ? null : dialog === "Notifications" ? (
+              <>
+                {d.briefing && (
+                  <details>
+                    <summary>Daily briefing · synthetic snapshot</summary>
+                    <p className="answer">{compactText(d.briefing)}</p>
+                  </details>
+                )}
+                <h2>Observed attainment alerts</h2>
+                <Grid rows={d.alerts} build={d.build} />
+                <h2>Notification history</h2>
+                <Grid rows={d.notifications} build={d.build} />
+              </>
+            ) : (
+              <>
+                <p>
+                  AgriIntel AI · Commercial intelligence portfolio by Kanishka
+                  Gupta. Independent project, unaffiliated with AGCO. Sales
+                  records are synthetic. <br />
+                  Cutoff {d.date} · {d.stale ? "Stale" : "Snapshot"} ·
+                  Validation {d.validation}
                 </p>
-              ))}
-            </>
-          )}
-        </Modal>
-      )}
-    </div>
+                <p>
+                  {d.sample
+                    ? "Isolated test warehouse. No live models or agent calls."
+                    : "Synthetic enterprise observations. Projections are estimates."}
+                </p>
+                {d.provenance && (
+                  <dl>
+                    {Object.entries(d.provenance).map(([name, value]) => (
+                      <div key={name}>
+                        <dt>
+                          <strong>{name}</strong>
+                        </dt>
+                        <dd>{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {Object.entries(d.issues).map(([k, v]) => (
+                  <p key={k}>
+                    {k} · {v}
+                  </p>
+                ))}
+              </>
+            )}
+          </Modal>
+        )}
+      </div>
+    </AskChart.Provider>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);

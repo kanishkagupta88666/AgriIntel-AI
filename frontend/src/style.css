@@ -580,4 +580,14 @@ article {
 }
 .mini { min-width: 0; overflow-wrap: anywhere; }
 .mini article { padding-block: .875rem; border-top: 1px solid var(--color-border); }
-.mini .composer { position: sticky; bottom: 0; padding-block: .5rem; background: var(--color-background); }
+.mini .composer { padding-block: .5rem; background: var(--color-background); }
+.chat-launch { position:fixed; bottom:18px; right:20px; z-index:20; box-shadow:0 3px 12px #19243233; }
+footer { padding-bottom:4rem; }
+.figure + .between { flex-wrap:wrap; gap:2px; }
+.mini article {overflow-wrap:anywhere}
+@media(max-width:500px){.figure + .between small{display:none}.chat-launch{bottom:10px;right:12px}}
+
+.mini .answer { line-height:1.5; }
+.chart-messages { max-height: min(40dvh, 420px); overflow-y:auto; scrollbar-gutter:stable; }
+.chart-messages:empty {display:none}
+@media(max-width:500px){.chart-messages{max-height:34dvh}.mini>section{gap:.65rem}}

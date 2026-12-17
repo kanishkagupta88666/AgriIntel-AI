@@ -1,14 +1,26 @@
-import { useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { compactText } from "./finance";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import { ArrowUp, MessageSquare, Plus, MessagesSquare } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "./ui/tabs";
 import { BadgeWithDot as Badge } from "./ui/badge";
 import { Modal, Panel, Figure, Empty, Grid } from "./shared";
-import { api, review, title, type Answer, type Rec } from "./types";
+import { api, review, title, type Chart, type Answer, type Rec } from "./types";
 import type { Workspace } from "./main";
 
-export type Thread = { question: string; context: string; result: Answer };
+export type Thread = {
+  chart?: Chart;
+  question: string;
+  context: string;
+  result: Answer;
+};
 function Recommendation({ rec }: { rec: Rec }) {
   return (
     <div className="recommendation">
@@ -20,7 +32,7 @@ function Recommendation({ rec }: { rec: Rec }) {
           {rec.feasibility}
         </Badge>
       </div>
-      <p>{rec.rationale}</p>
+      <p>{compactText(rec.rationale)}</p>
       <p>
         Owner · {rec.owner_role} · Playbook {rec.playbook_version}
       </p>
@@ -33,6 +45,8 @@ function Recommendation({ rec }: { rec: Rec }) {
 }
 
 export function Copilot({
+  selected,
+  attach,
   embedded,
   scope,
   d,
@@ -41,6 +55,8 @@ export function Copilot({
   go,
   refresh,
 }: Workspace & {
+  selected?: Chart;
+  attach: (chart?: Chart) => void;
   embedded?: boolean;
   threads: Thread[];
   setThreads: Dispatch<SetStateAction<Thread[]>>;
@@ -55,7 +71,20 @@ export function Copilot({
     scope.dealer || "All dealers",
     scope.family || "All families",
     d.period,
-  ].join(" · ");
+    selected?.label || "",
+    selected?.classification || "",
+    selected?.period || "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const matching = threads.filter(
+    (t) => t.context === context && t.chart?.ref === selected?.ref,
+  );
+  const messages = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = messages.current;
+    if (box) box.scrollTop = box.scrollHeight;
+  }, [threads, context]);
   const thread = threads[index],
     r = thread?.result;
   const [pending, setPending] = useState("");
@@ -70,9 +99,18 @@ export function Copilot({
         scope,
         build: d.build,
         question,
+        chart: selected?.ref,
+        previous:
+          selected &&
+          (thread?.context === context
+            ? thread
+            : threads.find(
+                (t) => t.context === context && t.chart?.ref === selected.ref,
+              )
+          )?.question,
         request,
       });
-      setThreads((t) => [{ question, context, result }, ...t]);
+      setThreads((t) => [{ question, context, result, chart: selected }, ...t]);
       select(0);
       ask("");
     } catch (e) {
@@ -102,6 +140,7 @@ export function Copilot({
             variant="outline"
             onClick={() => {
               select(-1);
+              attach();
               ask("");
               report("");
             }}
@@ -114,7 +153,10 @@ export function Copilot({
               key={i}
               className="conversation"
               aria-current={index === i}
-              onClick={() => select(i)}
+              onClick={() => {
+                select(i);
+                attach(t.chart);
+              }}
             >
               <MessageSquare size={15} />
               {t.question}
@@ -137,11 +179,17 @@ export function Copilot({
                 : "Unavailable"}
           </Badge>
         </div>
-        <p>{context}</p>
+        <p>{context.split(" · ").slice(1).join(" · ")}</p>
+        {selected && (
+          <Button size="sm" variant="outline" onClick={() => attach()}>
+            Clear chart
+          </Button>
+        )}
         {d.sample && (
           <p className="notice">
-            Browser fixture · Fixed test response for interface review. No
-            model, retrieval or MCP calls.
+            {selected
+              ? "Test records · Calculated from the selected fixture. No live AI."
+              : "Browser fixture · Fixed test response. No model, retrieval or MCP calls."}
           </p>
         )}
         {!d.available && (
@@ -150,35 +198,42 @@ export function Copilot({
             remain accessible.
           </Empty>
         )}
-        {embedded &&
-          threads
-            .filter((t) => t.context === context)
-            .slice(0, 5)
-            .reverse()
-            .map(({ question, result }, i) => (
-              <article key={i}>
-                <strong>{question}</strong>
-                {!result.validation.passed && (
-                  <p role="alert">Validation failed · no action available</p>
-                )}
-                <p className="mt-2">
-                  {d.sample
-                    ? "Fixed test response"
-                    : result.route === "abstain"
-                      ? "Abstained"
-                      : result.mode === "llm"
-                        ? "Model response"
-                        : "Deterministic fallback"}{" "}
-                  · Evidence ({result.evidence.length + result.passages.length})
-                </p>
-                <p className="answer">
-                  {result.brief ||
-                    (result.answer.length > 500
-                      ? result.answer.slice(0, 500) + "…"
-                      : result.answer)}
-                </p>
-              </article>
-            ))}
+        {embedded && (
+          <div className="chart-messages" ref={messages}>
+            {matching
+              .slice(0, 5)
+              .reverse()
+              .map(({ question, result }, i) => (
+                <article key={i}>
+                  <strong>{question}</strong>
+                  {!result.validation.passed && (
+                    <p role="alert">Validation failed · no action available</p>
+                  )}
+                  <p className="mt-2">
+                    {d.sample
+                      ? selected
+                        ? "Test data"
+                        : "Fixed test response"
+                      : result.route === "abstain"
+                        ? "Abstained"
+                        : result.mode === "llm"
+                          ? "Model response"
+                          : "Deterministic fallback"}{" "}
+                    · Evidence (
+                    {result.evidence.length + result.passages.length})
+                  </p>
+                  <p className="answer" aria-live="polite">
+                    {compactText(
+                      result.brief ||
+                        (result.answer.length > 500
+                          ? result.answer.slice(0, 500) + "…"
+                          : result.answer),
+                    )}
+                  </p>
+                </article>
+              ))}
+          </div>
+        )}
         {!embedded && r && (
           <article>
             <strong>{thread.question}</strong>
@@ -192,8 +247,8 @@ export function Copilot({
                     ? "Model response"
                     : "Deterministic fallback"}
             </Badge>
-            <p className="answer">{r.brief || r.answer}</p>
-            {r.brief && r.brief !== r.answer && (
+            <p className="answer">{compactText(r.brief || r.answer)}</p>
+            {(r.brief !== r.answer || compactText(r.answer) !== r.answer) && (
               <details>
                 <summary>Full answer and assumptions</summary>
                 <p className="answer">{r.answer}</p>
@@ -284,14 +339,21 @@ export function Copilot({
             </details>
           </article>
         )}
-        {(!r || (embedded && thread.context !== context)) && (
+        {(embedded ? !matching.length : !r) && (
           <>
             <h3>Suggested questions</h3>
-            {[
-              "Which dealers are furthest behind target?",
-              "What is driving the projected shortfall?",
-              "Where is aging inventory concentrated?",
-            ].map((q) => (
+            {(selected
+              ? [
+                  "Explain this chart",
+                  "Which dealers are behind target?",
+                  "What is the forecast for the next available period?",
+                ]
+              : [
+                  "Which dealers are furthest behind target?",
+                  "What is driving the projected shortfall?",
+                  "Where is aging inventory concentrated?",
+                ]
+            ).map((q) => (
               <Button
                 variant="outline"
                 className="question"
@@ -320,7 +382,12 @@ export function Copilot({
           />
           <Button
             aria-label="Ask"
-            disabled={busy || !d.available || !question.trim()}
+            disabled={
+              busy ||
+              !!review ||
+              (!d.available && !selected) ||
+              !question.trim()
+            }
           >
             <ArrowUp />
           </Button>

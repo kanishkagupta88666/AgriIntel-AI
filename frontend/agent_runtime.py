@@ -2,10 +2,12 @@
 
 import json
 import os
-from frontend.preview import digest
+import stat
 import subprocess
 import sys
 from pathlib import Path
+
+from frontend.preview import digest
 
 REVISION = "b52f355a45d7e866ffc53e2d24cad240ce20c535"
 
@@ -23,15 +25,19 @@ def connect(agent: Path, root: Path, runtime: Path):
     def git(*args):
         return subprocess.check_output(["git", *args], cwd=agent, text=True).strip()
 
-    if git("rev-parse", "HEAD") not in (REVISION, CHECKPOINT) or git("status", "--porcelain"):
+    if git("rev-parse", "HEAD") not in (REVISION, CHECKPOINT) or git(
+        "status", "--porcelain"
+    ):
         raise ValueError("Expected a clean pinned P0.4 checkout")
-    if json.loads((root / "index/current.json").read_text())["index_id"] != INDEX or any(
-        digest(root / "index" / INDEX / name) != sha for name, sha in INDEX_HASHES.items()
+    if json.loads((root / "index/current.json").read_text())[
+        "index_id"
+    ] != INDEX or any(
+        digest(root / "index" / INDEX / name) != sha
+        for name, sha in INDEX_HASHES.items()
     ):
         raise ValueError("Use the verified offline section index")
-    # Keep the $0 preview on the graph's deterministic, evidence-backed path.
     if os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY"):
-        raise ValueError("Unset Gemini credentials for the free preview")
+        raise ValueError("Unset inherited API credentials")
     os.environ.update(
         AGRIINTEL_DATA_ROOT=str(root),
         AGRIINTEL_INDEX_ID=INDEX,
@@ -46,4 +52,60 @@ def connect(agent: Path, root: Path, runtime: Path):
 
     if Path(workflow.__file__).resolve() != agent / "agents/workflow.py":
         raise RuntimeError("Conflicting agent installation")
+    if os.getenv("AGRIINTEL_ENABLE_GEMINI") == "1":
+        from agents.llm import DEFAULT_MODEL
+        from agents.models import CONTEXT, QUERY, RECOMMEND, model_for
+
+        names = {model_for(name) for name in (QUERY, CONTEXT, RECOMMEND)}
+        names.add(os.getenv("GEMINI_MODEL", DEFAULT_MODEL))
+        print(enable_free_provider(names), flush=True)
     return workflow.investigate
+
+
+def enable_free_provider(names):
+    """Model metadata cannot establish account billing. Require separate owner confirmation."""
+    fallback = "Gemini unavailable. Using deterministic generation."
+    if os.getenv("AGRIINTEL_FREE_PROJECT_CONFIRMED") != "1":
+        return "Free-only project not confirmed. Using deterministic generation."
+    if names != {"gemini-3.1-flash-lite"}:
+        return "Model not verified for free use. Using deterministic generation."
+    if any(
+        os.getenv(name)
+        for name in (
+            "GOOGLE_GENAI_USE_VERTEXAI",
+            "GOOGLE_GEMINI_BASE_URL",
+            "GOOGLE_API_KEY",
+            "GEMINI_API_KEY",
+        )
+    ):
+        return fallback
+    try:
+        path = Path.home() / ".config/agriintel/gemini-api-key"
+        with os.fdopen(
+            os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb"
+        ) as stream:
+            info = os.fstat(stream.fileno())
+            if (
+                not stat.S_ISREG(info.st_mode)
+                or info.st_uid != os.getuid()
+                or info.st_mode & 0o077
+            ):
+                return "Credential must be owner-only. Using deterministic generation."
+            secret = stream.read(512).strip().decode("ascii")
+        if (
+            not secret
+            or len(secret) >= 512
+            or not secret.isprintable()
+            or " " in secret
+        ):
+            return fallback
+        from google import genai
+
+        with genai.Client(api_key=secret, http_options={"timeout": 5000}) as client:
+            metadata = client.models.get(model=next(iter(names)))
+            if "generateContent" not in (metadata.supported_actions or []):
+                return fallback
+        os.environ["GEMINI_API_KEY"] = secret
+        return "Gemini model available. Existing workflow budgets apply."
+    except Exception:  # noqa: BLE001 - provider exceptions may include sensitive headers
+        return fallback

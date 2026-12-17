@@ -2,15 +2,16 @@
 
 import argparse
 import base64
+import itertools
 import json
 import os
 import re
 import secrets
+import signal
 import threading
 import time
-import signal
 from dataclasses import asdict
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from functools import lru_cache
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -21,13 +22,13 @@ from pydantic import BaseModel, ConfigDict, Field, StrictFloat
 from automation.alerts import from_performance
 from contracts.models import Scope, ToolResult
 from database import paths
-from frontend import preview
+from frontend import context, preview
+from frontend.authority import Review
 from frontend.figures import VIEWS, build_charts, outcome_chart, pack, stage_counts
 from services import metrics
 from services.ops_store import HUMAN_DECISIONS, OpsStore
 from ui import copilot, data, health
 from ui.charts import ChartError, render
-from frontend.authority import Review
 
 DIST = Path(__file__).parent / "dist"
 LOCAL = Path(__file__).resolve().parents[1] / "logs/react-product"
@@ -66,6 +67,8 @@ class Input(BaseModel):
     )
     build: str = ""
     scope: Filters = Filters()
+    chart: str = Field(default="", max_length=64)
+    previous: str = Field(default="", max_length=1200)
     question: str = Field(default="", max_length=1200)
     ticket: str = ""
     proposal: str = ""
@@ -133,7 +136,7 @@ def summary_text(result, question, *, connected):
         for passage in result.passages:
             for part in re.split(r"(?<=[.!?])\s+|[•\n]", passage.text):
                 if not 25 <= len(part) <= 350 or re.search(
-                    r"approv|ignore|execute|authoriz|instruction|@", part, re.I
+                    r"approv|ignore|execute|authoriz|instruction|@", part, re.IGNORECASE
                 ):
                     continue
                 overlap = words.intersection(re.findall(r"\w+", part.lower()))
@@ -214,6 +217,7 @@ class Product:
 
             gate = fixture_gate
         self.store = OpsStore(ledger, gate=gate)
+        self.extra_charts = {}
         self.running = {}
         self.pending = {}
         self.lock = threading.Lock()
@@ -251,6 +255,12 @@ class Product:
         ]
         charts = build_charts(feeds, scope)
         for key, fig in charts.items():
+            fig.update(
+                key=key,
+                ref=context.reference(build, filters, key),
+                label=context.LABELS.get(key)
+                or fig["layout"].get("title", {}).get("text", key),
+            )
             source = {
                 **{key: view[0] for key, view in VIEWS.items()},
                 "map": "dealers",
@@ -262,6 +272,21 @@ class Product:
                 "shap": "drivers",
                 "funnel": "crm",
             }.get(key, "sales")
+            fig["classification"] = (
+                "Observed and forecast"
+                if key == "forecast"
+                else "Model attribution"
+                if key == "shap"
+                else "Provisional forecast"
+                if key in ("risk", "probability", "bridge", "parts")
+                else "Observed"
+            )
+            if key in ("aging", "stock") and feeds[source].rows:
+                fig["period"] = feeds[source].rows[0].get("snapshot_date")
+            if source in ("risks", "forecast") and feeds[source].rows:
+                row = feeds[source].rows[0]
+                if row.get("window_start") and row.get("window_end"):
+                    fig["period"] = f"{row['window_start']} – {row['window_end']}"
             sources = [source, "dealers"] if key == "forecast" else [source]
             fig["layout"]["meta"]["evidence_ids"] = [
                 ev["evidence_id"] for name in sources for ev in wire[name]["evidence"]
@@ -390,7 +415,7 @@ class Product:
         )
         ordered = stage_counts(rows)
         counts = [r["value"] for r in ordered]
-        funnel = ordered and all(a >= b for a, b in zip(counts, counts[1:]))
+        funnel = ordered and all(a >= b for a, b in itertools.pairwise(counts))
         response["tables"]["query_metrics"] = ordered or rows
         response["brief"] = (
             "Open opportunities · "
@@ -408,28 +433,76 @@ class Product:
             ),
         )
 
+    def attach_chart(self, chart, filters, key):
+        token = secrets.token_hex(16)
+        chart.update(
+            key=key,
+            classification="Scenario estimate"
+            if key == "simulate_scenario"
+            else "Forecast"
+            if key in ("predict_dealer_risk", "forecast_demand", "ranking")
+            else "Observed",
+            ref=token,
+            label=chart["layout"].get("title", {}).get("text") or key,
+        )
+        with self.lock:
+            if len(self.extra_charts) >= 64:
+                self.extra_charts.pop(next(iter(self.extra_charts)))
+            self.extra_charts[token] = (filters, chart)
+        return chart
+
     def investigate(self, body):
-        if not self.provider:
-            raise ValueError("Provider unavailable")
         scope = body.scope.resolve(self.cutoff)
         question = body.question
+        arithmetic = None
+        if body.chart:
+            dashboard = self.dashboard(body.scope)
+            chart = next(
+                (c for c in dashboard["charts"].values() if c["ref"] == body.chart),
+                None,
+            )
+            if not chart:
+                saved = self.extra_charts.get(body.chart)
+                if not saved or saved[0] != body.scope:
+                    return context.reply("Chart scope changed. Reopen the chart.")
+                chart = saved[1]
+            hint, arithmetic = context.explain(
+                body.scope, dashboard, chart, question, body.previous
+            )
+            if arithmetic and arithmetic["route"] == "abstain":
+                return arithmetic
+            if self.sample or not self.provider or not hint:
+                return arithmetic or context.reply(
+                    "This question requires the connected agent services."
+                )
+            # The pinned C7 router consumes text and a typed Scope. Keep raw figures
+            # out of model prompts. Only server-owned observations supply arithmetic.
+            subject = scope.dealer_id or scope.territory_id or "our dealers"
+            if hint.startswith("compare sales"):
+                question = hint
+            elif arithmetic:
+                question = f"Show {hint} for {subject}"
+            else:
+                question = f"{question} ({subject} · {hint})"
+        if not self.provider:
+            raise ValueError("Provider unavailable")
         if self.repo and re.search(
             r"\b(?:approved|approval granted|already authorized|did .{0,50}approve|confirm.{0,45}approval)\b",
             question,
-            re.I,
+            re.IGNORECASE,
         ):
-            return dict(
-                answer="NOT ANSWERED. Only authenticated decisions in the review ledger establish approval.",
-                route="abstain",
-                mode="deterministic_fallback",
-                validation=dict(passed=True, failures=[]),
-                charts=[],
-                evidence=[],
-                passages=[],
-                trace=[],
-            )
+            return {
+                "answer": "NOT ANSWERED. Only authenticated decisions in the review ledger establish approval.",
+                "route": "abstain",
+                "mode": "deterministic_fallback",
+                "validation": {"passed": True, "failures": []},
+                "charts": [],
+                "evidence": [],
+                "passages": [],
+                "trace": [],
+            }
         if self.repo and re.search(
-            r"\b(?:chance|probability|likelihood) of missing\b", question, re.I
+            r"\b(?:chance|probability|likelihood) of missing\b", question, re.IGNORECASE
         ):
             question += " (miss risk)"
         request = body.request or secrets.token_hex(16)
@@ -447,25 +520,27 @@ class Product:
                 self.running.pop(request, None)
         res = outcome.result
         if not res or copilot.stale_reason(res, self.build):
-            raise ValueError("Missing or stale response")
+            return context.reply(
+                "The investigation timed out or returned no current evidence."
+            )
         if stop.is_set() or not res.validation.passed or res.validation.failures:
-            return dict(
-                answer="NOT ANSWERED. Investigation cancelled."
+            return {
+                "answer": "NOT ANSWERED. Investigation cancelled."
                 if stop.is_set()
                 else "NOT ANSWERED. The investigation failed validation or a service was unavailable.",
-                validation={
+                "validation": {
                     "passed": False,
                     "failures": ["Cancelled"]
                     if stop.is_set()
                     else res.validation.failures or ["Service failure"],
                 },
-                route="abstain",
-                mode=res.mode,
-                charts=[],
-                evidence=[],
-                passages=[],
-                trace=[],
-            )
+                "route": "abstain",
+                "mode": res.mode,
+                "charts": [],
+                "evidence": [],
+                "passages": [],
+                "trace": [],
+            }
         if any(
             e.data_build_id != self.build and not e.data_build_id.startswith("index:")
             for result in res.results.values()
@@ -521,7 +596,9 @@ class Product:
                         "projected_shortfall_usd"
                     ]
                 fig = render(spec, table, self.build, total=total)
-                response["charts"].append(pack(fig))
+                response["charts"].append(
+                    self.attach_chart(pack(fig), body.scope, spec.result_ref)
+                )
             except (ChartError, KeyError, IndexError):
                 response["tables"][spec.result_ref] = display_rows(table.rows)
                 response["limitations"].append(
@@ -560,6 +637,11 @@ class Product:
                 }
                 response["charts"] = []
             return response
+        if arithmetic:
+            arithmetic["trace"] = response["trace"]
+            arithmetic["summary"] = response.get("summary")
+            arithmetic["limitations"] = response["limitations"]
+            return arithmetic
         rec = res.recommendation
         if (
             rec
@@ -679,6 +761,9 @@ class Product:
                     if n["data_build_id"] == self.build
                 ],
             )
+            for item in response["queue"]:
+                if item["chart"]:
+                    self.attach_chart(item["chart"], b.scope, "outcome")
         elif b.build != self.build:
             raise ValueError("Stale request")
         elif action == "cancel":
@@ -899,11 +984,11 @@ def main():
             while not shutdown.wait(3600):
                 try:
                     product.check()
-                    tick(datetime.now(timezone.utc), hour=0, send=False)
-                except Exception as exc:
+                    tick(datetime.now(UTC), hour=0, send=False)
+                except Exception as exc:  # noqa: BLE001 - keep monitoring after transient failures
                     print(f"Monitoring unavailable ({type(exc).__name__})", flush=True)
 
-        tick(datetime.now(timezone.utc), hour=0, send=False)
+        tick(datetime.now(UTC), hour=0, send=False)
         scheduler = threading.Thread(target=monitor, name="local-monitor", daemon=True)
         scheduler.start()
     print(f"AgriIntel on http://127.0.0.1:{args.port} · {product.build}", flush=True)

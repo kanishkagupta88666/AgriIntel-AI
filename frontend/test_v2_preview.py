@@ -113,7 +113,7 @@ def test_v2_chromium(frozen):
         warm = perf_counter() - start
         print(f"Command Center first visible chart: {cold:.2f}s initial scope, {warm:.2f}s cached scope")
         assert d["build"] == BUILD and not d["sample"] and d["date"] == CUTOFF
-        expect(page.locator("footer")).to_contain_text("Synthetic demonstration data")
+        expect(page.locator("footer")).to_contain_text("Data sources")
         capture("command-desktop")
         assert page.evaluate(
             "[...document.fonts].some(f => f.family.includes('Inter Variable') && f.status === 'loaded')"
@@ -158,12 +158,12 @@ def test_v2_chromium(frozen):
 
         page.get_by_label("Territory", exact=True).select_option("T02")
         page.get_by_label("Product family", exact=True).select_option("combine")
-        expect(page.locator(".kpis strong").first).to_have_text(f"${scoped:,.0f}")
+        assert float(page.locator(".kpis strong").first.get_attribute("title")) == scoped
         filtered = request("dashboard", {"scope": {"territory": "T02", "family": "combine"}})
         assert filtered["feeds"]["demand"]["rows"] == expected["scoped_demand"]["rows"]
         assert "risks" not in filtered["feeds"]
         button("Reset filters").click()
-        expect(page.locator(".kpis strong").first).to_have_text(f"${retail:,.0f}")
+        assert float(page.locator(".kpis strong").first.get_attribute("title")) == retail
         page.get_by_label("Search table").last.fill("D0000")
         with page.expect_download() as downloaded:
             button("CSV").click()
@@ -215,5 +215,5 @@ def test_v2_chromium(frozen):
         assert errors == ["Failed to load resource: net::ERR_FAILED"], errors
         page.unroute("**/api/dashboard")
         button("Retry").click()
-        expect(page.locator(".kpis strong").first).to_have_text(f"${retail:,.0f}")
+        assert float(page.locator(".kpis strong").first.get_attribute("title")) == retail
         browser.close()

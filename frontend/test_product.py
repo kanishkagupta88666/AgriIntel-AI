@@ -16,7 +16,14 @@ from tests.services.fixture_snapshot import make
 @pytest.fixture
 def sample(tmp_path):
     return Product(
-        make(tmp_path), tmp_path / "ops.sqlite", sample=True, provider=investigate
+        (
+            Path(os.environ["PRODUCT_TEST_FIXTURE"])
+            if os.getenv("PRODUCT_TEST_FIXTURE")
+            else make(tmp_path)
+        ),
+        tmp_path / "ops.sqlite",
+        sample=True,
+        provider=investigate,
     )
 
 
@@ -129,7 +136,7 @@ def test_browser(sample):
                     """[...document.fonts].some(f=>f.family.includes('Inter Variable')&&f.status==='loaded')"""
                 )
                 capture(str(width))
-            button("Ask Copilot").click()
+            button("Chat").click()
             capture("mobile-chat")
             page.keyboard.press("Escape")
             button("Navigation").click()
@@ -154,11 +161,11 @@ def test_browser(sample):
             page.get_by_label("Through", exact=True).select_option("2026-09-30")
             page.get_by_text("2026-07-01 – 2026-09-30 · USD").wait_for()
             page.get_by_label("Territory", exact=True).select_option("T02")
-            expect(page.locator(".kpis strong").first).to_have_text("$330,000")
+            expect(page.locator(".kpis strong").first).to_have_text("$330.0K")
             page.get_by_label("Product family", exact=True).select_option("combine")
-            expect(page.locator(".kpis strong").first).to_have_text("$300,000")
+            expect(page.locator(".kpis strong").first).to_have_text("$300.0K")
             button("Reset filters").click()
-            expect(page.locator(".kpis strong").first).to_have_text("$850,000")
+            expect(page.locator(".kpis strong").first).to_have_text("$850.0K")
             page.get_by_role("tab", name="Wholesale").click()
             page.locator(".legendtext", has_text="Wholesale").wait_for()
             page.get_by_role("tab", name="Retail").click()
@@ -180,7 +187,7 @@ def test_browser(sample):
             )
             button("D0000").click()
             button("Commercial Command Center").click()
-            button("Ask Copilot").click()
+            button("Chat").click()
             page.get_by_role("dialog").get_by_text(
                 "D0000", exact=False
             ).first.wait_for()
@@ -244,6 +251,17 @@ def test_browser(sample):
                 button(name).click()
                 page.get_by_role("heading", name=name, exact=True, level=1).wait_for()
                 assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            button("Commercial Command Center").click()
+            button("Ask about this chart").click()
+            page.get_by_label("Question", exact=True).fill("Explain this chart")
+            button("Ask").click()
+            expect(page.locator(".mini .answer").last).to_contain_text("101.2%")
+            button("Open full Copilot").click()
+            page.get_by_label("Question", exact=True).fill(
+                "Which dealers are behind target?"
+            )
+            button("Ask").click()
+            expect(page.locator("article .answer").first).to_contain_text("$120.0K")
             assert not errors, errors
             browser.close()
     finally:
@@ -342,3 +360,23 @@ def test_reject_unpinned_workflow(tmp_path, monkeypatch):
     checkout = Path(__file__).resolve().parents[1]
     with pytest.raises(ValueError):
         connect(checkout, tmp_path, tmp_path)
+
+
+def test_chart_selection(sample):
+    d = sample.handle("dashboard", Input())
+    chart = d["charts"]["Retail"]
+    body = Input(build=d["build"], question="Explain this chart", chart=chart["ref"])
+    assert "101.2%" in sample.handle("ask", body)["answer"]
+    assert (
+        sample.handle(
+            "ask", body.model_copy(update={"scope": Filters(territory="T02")})
+        )["route"]
+        == "abstain"
+    )
+    assert (
+        sample.handle(
+            "ask", body.model_copy(update={"question": "Why 108.5% attainment?"})
+        )["route"]
+        == "abstain"
+    )
+    assert not sample.pending

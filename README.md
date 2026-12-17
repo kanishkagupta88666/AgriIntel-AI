@@ -1,5 +1,7 @@
 # AgriIntel AI
 
+[Owner UX review and focused results](docs/sessions/2026-12-17_contextual-copilot.md) · [Chart questions and optional free-project Gemini](docs/handover/FINAL_DEMO.md#owner-ux-review--chart-questions-and-optional-gemini)
+
 ## Integrated Mac demo · 17 December 2026
 
 Open [AgriIntel AI](http://127.0.0.1:3000/) on the prepared Mac. After a restart run

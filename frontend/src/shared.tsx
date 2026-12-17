@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { moneyPlot } from "./finance";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   ArrowUpRight,
   ArrowUpDown,
@@ -214,6 +222,7 @@ export function Grid({
             <TableRow key={i}>
               {keys.map((k) => (
                 <TableCell
+                  title={String(r[k] ?? "")}
                   className={typeof r[k] === "number" ? "text-right" : ""}
                   key={k}
                 >
@@ -248,6 +257,7 @@ declare global {
     };
   }
 }
+export const AskChart = createContext<(chart: Chart) => void>(() => {});
 export function Figure({
   chart,
   build,
@@ -257,6 +267,7 @@ export function Figure({
   build: string;
   large?: boolean;
 }) {
+  const ask = useContext(AskChart);
   const ref = useRef<HTMLDivElement>(null),
     [wide, set] = useState(false),
     [failed, fail] = useState(false);
@@ -265,6 +276,7 @@ export function Figure({
     if (!el || !chart) return;
     const plot = window.Plotly;
     const figure = structuredClone(chart);
+    moneyPlot(figure);
     plot
       .newPlot(el, figure.data, figure.layout, {
         displaylogo: false,
@@ -295,7 +307,19 @@ export function Figure({
         )}
       />
       <div className="between">
-        <small>Source · {build}</small>
+        <small title={build}>{chart.classification || "Source"}</small>
+        {chart.ref && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              set(false);
+              ask(chart);
+            }}
+          >
+            Ask about this chart
+          </Button>
+        )}
         {!large && (
           <Button variant="ghost" size="sm" onClick={() => set(true)}>
             <Maximize2 />

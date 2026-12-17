@@ -1,6 +1,12 @@
+import { dollars } from "./finance";
 export type Cell = string | number | null | boolean;
 export type Row = Record<string, Cell>;
 export type Chart = {
+  key?: string;
+  ref?: string;
+  label?: string;
+  period?: string;
+  classification?: string;
   data: Record<string, unknown>[];
   layout: Record<string, unknown>;
 };
@@ -138,10 +144,6 @@ export function format(key: string, v: Cell | undefined) {
       style: "percent",
       maximumFractionDigits: 1,
     });
-  return v.toLocaleString(
-    "en-US",
-    key.endsWith("_usd")
-      ? { style: "currency", currency: "USD", maximumFractionDigits: 0 }
-      : { maximumFractionDigits: 2 },
-  );
+  if (/_usd(?:_|$)/.test(key)) return dollars(v);
+  return v.toLocaleString("en-US", { maximumFractionDigits: 2 });
 }

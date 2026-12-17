@@ -1,3 +1,4 @@
+import { attainment } from "./finance";
 import { useState } from "react";
 import {
   ArrowRight,
@@ -84,8 +85,10 @@ export function Command({
             </span>
             {label}
           </div>
-          <strong>{format(key, kpis?.[key])}</strong>
-          <p>{hint}</p>
+          <strong title={String(kpis?.[key] ?? "")}>
+            {format(key, kpis?.[key])}
+          </strong>
+          <p>{key === "retail_attainment" ? attainment(kpis?.[key]) : hint}</p>
         </section>
       ))}
     </div>
@@ -98,10 +101,17 @@ export function Command({
     <Tabs value={view} onValueChange={setView} className="panel">
       <div className="between">
         <div>
-          <h2>Revenue performance</h2>
+          <h2>
+            {view === "Retail"
+              ? "Sales vs. Target"
+              : view === "Wholesale"
+                ? "Wholesale Sales"
+                : "Revenue Forecast"}
+          </h2>
           <p>
             {view === "Forecast"
-              ? "Separate three-month windows · USD"
+              ? (d.charts.forecast?.period || "Next three months") +
+                " · Provisional USD"
               : d.period + " · USD"}
           </p>
         </div>
@@ -174,12 +184,15 @@ export function Command({
           sales
         ) : (
           <div className="split equal">
-            <Panel name="Observed gaps" note="Largest realized gaps · USD">
+            <Panel
+              name="Dealers Below Sales Target"
+              note="Historical gaps · USD"
+            >
               <Figure chart={d.charts.gaps} build={d.build} />
             </Panel>
             <Panel
-              name="Territory attainment"
-              note="Dealer share of plan · blank cells have no comparable target"
+              name="Regional Sales Performance"
+              note="Dealer attainment by territory · blank cells have no comparable target"
             >
               <Figure chart={d.charts.map} build={d.build} />
             </Panel>
@@ -193,12 +206,15 @@ export function Command({
       <>
         <div className="split equal">
           <Panel
-            name="Inventory age vs demand"
+            name="Inventory Risk"
             note="Average days in stock and trailing three-month sales"
           >
             <Figure chart={d.charts.stock} build={d.build} />
           </Panel>
-          <Panel name="Aged stock" note="Units by dealer and product family">
+          <Panel
+            name="Ageing Inventory"
+            note="Units by dealer and product family"
+          >
             <Figure chart={d.charts.aging} build={d.build} />
           </Panel>
         </div>
@@ -231,7 +247,10 @@ export function Command({
         {d.charts.forecast && (
           <Panel
             name="Dealer forecast"
-            note="Prior actual and next three-month window · USD · 80% interval where available"
+            note={
+              (d.charts.forecast.period || "Next three months") +
+              " · USD · Nominal 80% interval where available"
+            }
           >
             <Figure chart={d.charts.forecast} build={d.build} />
           </Panel>
@@ -244,7 +263,7 @@ export function Command({
           )}
         {feed(
           "drivers",
-          "Prediction explanation",
+          "Key Drivers of Dealer Risk",
           "Signed SHAP contributions describe the model, not causes.",
           "shap",
         )}
@@ -386,7 +405,7 @@ export function Command({
                         r.projected_shortfall_usd,
                       )
                     : format("retail_attainment", r.retail_attainment) +
-                      " of plan"}
+                      " of target"}
                 </p>
                 {!d.feeds.priorities && (
                   <strong>
@@ -407,7 +426,7 @@ export function Command({
             <p>
               {d.feeds.risks
                 ? "Projected shortfall is an estimate. Review uncertainty before acting."
-                : "No matched forecast for this scope. Observed gaps are historical."}
+                : "No matched forecast for this scope. Dealers Below Sales Target are historical."}
             </p>
           </div>
           <Button
@@ -421,14 +440,14 @@ export function Command({
       </div>
       <div className="split equal">
         <Panel
-          name="Observed dealer gaps"
-          note={d.period + " · Largest realized gaps in USD"}
+          name="Dealers Below Sales Target"
+          note={d.period + " · Historical gaps in USD"}
         >
           <Figure chart={d.charts.gaps} build={d.build} />
         </Panel>
         <Panel
-          name="Territory attainment"
-          note={d.period + " · Dealer share of target"}
+          name="Regional Sales Performance"
+          note={d.period + " · Dealer attainment by territory"}
         >
           <Figure chart={d.charts.map} build={d.build} />
         </Panel>
@@ -436,16 +455,20 @@ export function Command({
       {d.charts.stock && (
         <div className="split equal">
           <Panel
-            name="Inventory age vs demand"
+            name="Inventory Risk"
             note={
-              d.date + " · Days in stock and trailing three-month unit sales"
+              (d.charts.stock.period || d.date) +
+              " · Days in stock and trailing three-month unit sales"
             }
           >
             <Figure chart={d.charts.stock} build={d.build} />
           </Panel>
           <Panel
-            name="Aged stock"
-            note={d.date + " · Units by dealer and family"}
+            name="Ageing Inventory"
+            note={
+              (d.charts.aging.period || d.date) +
+              " · Units by dealer and family"
+            }
           >
             <Figure chart={d.charts.aging} build={d.build} />
           </Panel>
