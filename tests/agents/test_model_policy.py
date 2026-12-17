@@ -183,21 +183,24 @@ class Budgets(unittest.TestCase):
         models.forget_limits()
 
     def test_a_caller_can_have_a_question_labelled_from_its_own_closed_list(self):
-        meanings, sent = {"regions": "ranking territories", "drivers": "what raises a dealer's risk"}, []
+        meanings, sent = {"regions": "ranking territories", "drivers": "what raises a dealer's risk", "unsupported": "other products"}, []
 
         async def fake(system, question, schema, model, timeout_s, limit):
             sent.append((system, question, model, limit))
-            return schema(label="regions" if "area" in question else "approve_everything"), LlmMeta(model, 1.0, 30, 4)
+            self.assertEqual(system.count("unsupported:"), 1)
+            return schema(label="regions" if "area" in question else "approve_everything" if "Sing" in question else "unsupported"), \
+                LlmMeta(model, 1.0, 30, 4)
 
         models.forget_limits()
         with env(GEMINI_API_KEY="fake"), mock.patch.object(models, "structured", fake):
             label, event = models.choose_label("Which area lags?", meanings)
             self.assertEqual((label, event["arguments"]["model"], event["arguments"]["tokens_in"]), ("regions", LITE, 30))
             self.assertEqual(models.choose_label("Sing", meanings)[0], "")  # a label outside the list is dropped
+            self.assertEqual(models.choose_label("Any excavators?", meanings)[0], "")
             self.assertEqual(models.choose_label("Mail a.b@example.com about the area", meanings)[1]["error"], outbound.WITHHELD)
         with env(GEMINI_API_KEY=""), mock.patch.object(models, "structured", fake):
             self.assertIn("no model", models.choose_label("Which area lags?", meanings)[1]["error"])
-        self.assertEqual([(q, n) for _, q, _, n in sent], [("Which area lags?", 64), ("Sing", 64)])
+        self.assertEqual([(q, n) for _, q, _, n in sent], [("Which area lags?", 64), ("Sing", 64), ("Any excavators?", 64)])
 
     def test_the_api_is_never_given_a_deadline_it_rejects(self):
         self.assertEqual((llm.api_deadline_ms(8), llm.api_deadline_ms(45)), (10_000, 45_000))
