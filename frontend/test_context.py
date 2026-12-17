@@ -3,7 +3,9 @@
 import re
 import sys
 import types
+from datetime import date
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -542,3 +544,35 @@ def test_real_conversation(name):
         f"**{t['question']}**  \n{t['sent']}\n\n{t['brief']}\n\n_{t['route']}, {t['mode']}, {t['usage']['latency_ms']} ms. "
         f"Next: {' | '.join(t['suggestions'])}_" for t in log))
     assert not wrong, "\n".join(map(str, wrong))
+
+
+def _document(title, chunk, text, when):
+    return SimpleNamespace(title=title, publisher="Deere", chunk_id=chunk, text=text, published_on=date.fromisoformat(when))
+
+
+DOCUMENTS = [
+    _document("Deere Form 10-Q for the quarter ended August 2, 2026", "q#1",
+              "Large tractor demand is expected to soften in fiscal 2025 comparisons.", "2026-08-27"),
+    _document("Deere Form 10-K for fiscal year ended November 2, 2025", "k#1",
+              "Large tractor sales are expected to remain subdued.", "2025-12-18"),
+]
+
+
+def test_a_named_report_is_never_answered_from_another_kind_of_report():
+    from frontend.server import summary_text
+
+    result = SimpleNamespace(answer="", mode="deterministic_fallback", route="knowledge", passages=DOCUMENTS)
+    assert "[k#1]" in summary_text(result, "What did Deere say about large tractor demand in its annual report for fiscal 2025?")
+    assert "[q#1]" in summary_text(result, "What did Deere say about large tractor demand in its 10-Q?")
+    result.passages = DOCUMENTS[:1]
+    assert "[q#1]" not in summary_text(result, "What did Deere say about large tractor demand in its annual report?")
+
+
+def test_a_generated_document_answer_names_the_report_in_plain_words():
+    from frontend.server import summary_text
+
+    answer = 'Public document [k#1], 2025-12-18: "Large tractor sales are expected to remain subdued."'
+    result = SimpleNamespace(answer=answer, mode="llm", route="knowledge", passages=DOCUMENTS)
+    assert summary_text(result, "Deere demand?") == (
+        "“Large tractor sales are expected to remain subdued.”\n"
+        "Deere Form 10-K for fiscal year ended November 2, 2025, 18 Dec 2025 [k#1]")

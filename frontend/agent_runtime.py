@@ -9,7 +9,7 @@ from pathlib import Path
 
 from frontend.preview import digest
 
-CHECKPOINT = "8ee94c2d34e0189953a8fd58a8d6e7202194e47b"
+CHECKPOINT = "1edd850089a9e0def0de97c4cdb36af2ade8972b"
 INDEX = "idx_43f1ae99b483"
 INDEX_HASHES = {
     "chunks.parquet": "5bcf22901d6fa097eeb974cfd85a6f7c3f1dcacdb932c10798793a5784ecacd0",

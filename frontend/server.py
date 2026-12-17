@@ -134,6 +134,18 @@ PUBLISHERS = {
 }
 
 
+REPORTS = {  # a question that names one kind of report is answered from that kind only
+    r"annual report|10-k": "10-k|annual report",
+    r"quarterly report|10-q": "10-q|quarterly report",
+    r"earnings release": "earnings release",
+}
+
+
+def cited(quote, passage):
+    when = context.day(passage.published_on) if passage.published_on else "undated"
+    return f"“{quote}”\n{passage.title}, {when} [{passage.chunk_id}]"
+
+
 def summary_text(result, question):
     """Fallback wording when context.agent_brief has none for this kind of result."""
     lines = result.answer.splitlines()
@@ -146,7 +158,16 @@ def summary_text(result, question):
     if result.route == "abstain":
         return lines[0].removeprefix("NOT ANSWERED. ") if lines else "No answer."
     if result.route == "knowledge" and result.mode == "llm":
-        return "\n".join(lines[:2])  # quotes the validator matched to their passages
+        # The validator matched these quotes to their passages; only the citation is reworded.
+        found = {p.chunk_id: p for p in result.passages}
+        quotes = [
+            cited(m[2], found[m[1]])
+            if (m := re.fullmatch(r'Public document \[([^\]]+)\], [^:]+: "(.+)"', line))
+            and m[1] in found
+            else line
+            for line in lines[:2]
+        ]
+        return "\n".join(quotes)
     if result.route == "knowledge":
         # Quote one retrieved sentence. Keep the passage ID and date, never interpolate a fact.
         words = set(re.findall(r"\b(?:[a-z]{4,}|20\d{2})\b", question.lower())) - {
@@ -157,11 +178,14 @@ def summary_text(result, question):
             "does",
         }
         named = [v for k, v in PUBLISHERS.items() if k in question.lower()]
+        reports = [v for k, v in REPORTS.items() if re.search(k, question.lower())]
         quotes = []
         for passage in result.passages:
             source = f"{passage.title} {passage.publisher}".lower()
             if named and not any(re.search(v, source) for v in named):
                 continue  # another company's statement never answers for the one asked about
+            if reports and not any(re.search(v, source) for v in reports):
+                continue
             for part in re.split(r"(?<=[.!?])\s+|[•\n]", passage.text):
                 if not 25 <= len(part) <= 350 or re.search(
                     r"approv|ignore|execute|authoriz|instruction|@", part, re.IGNORECASE
@@ -169,17 +193,7 @@ def summary_text(result, question):
                     continue
                 overlap = words.intersection(re.findall(r"\w+", part.lower()))
                 if len(overlap) >= 2:
-                    when = (
-                        context.day(passage.published_on)
-                        if passage.published_on
-                        else "undated"
-                    )
-                    quotes.append(
-                        (
-                            len(overlap),
-                            f"“{part.strip()}”\n{passage.title}, {when} [{passage.chunk_id}]",
-                        )
-                    )
+                    quotes.append((len(overlap), cited(part.strip(), passage)))
         return (
             max(quotes, key=lambda q: q[0])[1]
             if quotes
