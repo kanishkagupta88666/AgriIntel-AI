@@ -1,0 +1,3443 @@
+{
+  "frozen": {
+    "retrieval_v1.json": "b189c7ce8089ec795881b4896ebf4a449a5fe56d2645278e35733462fa92b4af",
+    "retrieval_negative_v1.json": "8aace8ef4bbd4e28476de63d7e7c21cf965eadfc7f7ebfc898e654a6eb2d2b8d"
+  },
+  "sources": {
+    "character_count_mismatch": 2,
+    "replay_exact": 25,
+    "raw_hash_and_size_match": 27,
+    "undated": 8,
+    "has_period_bounds": 6,
+    "inline_xbrl_text": 7,
+    "flattened_years": 9,
+    "pdf_pages": 40
+  },
+  "indexes": {
+    "section": {
+      "count": 2635,
+      "limit": 512,
+      "min_p25_p50_p75_p90_p95_p99_max": [
+        9.0,
+        170.0,
+        298.0,
+        343.5,
+        424.0,
+        502.0,
+        665.6399999999994,
+        43986.0
+      ],
+      "over_limit": 120,
+      "over_350": 600,
+      "total_tokens": 1023884,
+      "excess_tokens": 307089,
+      "max_chunk": "deere_10k_fy2025#0000",
+      "by_class": {
+        "ag_market_report": {
+          "total": 99,
+          "over_limit": 37
+        },
+        "agco_annual_report": {
+          "total": 1075,
+          "over_limit": 32
+        },
+        "agco_earnings_release": {
+          "total": 190,
+          "over_limit": 21
+        },
+        "competitor_cnh_filing": {
+          "total": 641,
+          "over_limit": 18
+        },
+        "competitor_deere_filing": {
+          "total": 519,
+          "over_limit": 12
+        },
+        "fendt_product": {
+          "total": 44,
+          "over_limit": 0
+        },
+        "industry_report": {
+          "total": 12,
+          "over_limit": 0
+        },
+        "massey_ferguson_product": {
+          "total": 19,
+          "over_limit": 0
+        },
+        "ptx_precision_ag": {
+          "total": 36,
+          "over_limit": 0
+        }
+      },
+      "page_tagged": 91,
+      "pdf_tail_on_next_page": 33,
+      "pdf_example_start_page": [
+        "usda_wasde_2026_11#0002",
+        1
+      ],
+      "xbrl_chunks": 7
+    },
+    "window": {
+      "count": 2065,
+      "limit": 512,
+      "min_p25_p50_p75_p90_p95_p99_max": [
+        80.0,
+        310.0,
+        341.0,
+        404.0,
+        519.2000000000003,
+        601.3999999999999,
+        712.7199999999998,
+        44219.0
+      ],
+      "over_limit": 216,
+      "over_350": 911,
+      "total_tokens": 1071187,
+      "excess_tokens": 316937,
+      "max_chunk": "deere_10k_fy2025#0000",
+      "by_class": {
+        "ag_market_report": {
+          "total": 84,
+          "over_limit": 50
+        },
+        "agco_annual_report": {
+          "total": 886,
+          "over_limit": 67
+        },
+        "agco_earnings_release": {
+          "total": 153,
+          "over_limit": 41
+        },
+        "competitor_cnh_filing": {
+          "total": 483,
+          "over_limit": 39
+        },
+        "competitor_deere_filing": {
+          "total": 392,
+          "over_limit": 19
+        },
+        "fendt_product": {
+          "total": 32,
+          "over_limit": 0
+        },
+        "industry_report": {
+          "total": 12,
+          "over_limit": 0
+        },
+        "massey_ferguson_product": {
+          "total": 7,
+          "over_limit": 0
+        },
+        "ptx_precision_ag": {
+          "total": 16,
+          "over_limit": 0
+        }
+      },
+      "page_tagged": 76,
+      "pdf_tail_on_next_page": 37,
+      "pdf_example_start_page": [
+        "usda_wasde_2026_11#0002",
+        1
+      ],
+      "xbrl_chunks": 7
+    }
+  },
+  "variants": {
+    "section_bm25": {
+      "means_and_95pct": {
+        "hit": [
+          0.88889,
+          0.72222,
+          1.0
+        ],
+        "recall": [
+          0.80556,
+          0.63889,
+          0.94444
+        ],
+        "precision": [
+          0.22222,
+          0.16667,
+          0.27778
+        ],
+        "rr": [
+          0.69907,
+          0.52315,
+          0.86111
+        ],
+        "ap": [
+          0.62963,
+          0.46296,
+          0.79167
+        ],
+        "ndcg": [
+          0.6622,
+          0.50642,
+          0.81012
+        ]
+      },
+      "positives": 18,
+      "hits": 16,
+      "recovered": 20,
+      "relevant": 28,
+      "first_search_ms": 38.512,
+      "warm_p50_p95_ms": [
+        4.5215,
+        8.224
+      ],
+      "checks": {
+        "passages": 125,
+        "ineligible": 0,
+        "wrong_reference": 0,
+        "missing_index_id": 125,
+        "missing_source_version": 125
+      },
+      "positive_queries": [
+        {
+          "id": "IR01",
+          "ms": 4.173,
+          "hits": [
+            "agco_er_2026q3#0000",
+            "agco_er_2025q3#0000",
+            "agco_er_2026q1#0000",
+            "agco_er_2025q4#0000",
+            "agco_er_2026q2#0000"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 0.6576630675781056,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR02",
+          "ms": 3.332,
+          "hits": [
+            "agco_er_2026q2#0010",
+            "agco_er_2026q1#0010",
+            "agco_er_2026q3#0009",
+            "agco_er_2026q1#0000",
+            "agco_er_2026q2#0000"
+          ],
+          "hit": 0,
+          "recall": 0.0,
+          "precision": 0.0,
+          "rr": 0,
+          "ap": 0.0,
+          "ndcg": 0.0,
+          "recovered": 0,
+          "relevant": 4
+        },
+        {
+          "id": "IR03",
+          "ms": 4.654,
+          "hits": [
+            "agco_er_2026q2#0004",
+            "agco_er_2026q1#0002",
+            "agco_er_2026q1#0007",
+            "agco_er_2026q3#0006",
+            "agco_er_2025q3#0001"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 0.25,
+          "ap": 0.25,
+          "ndcg": 0.3127697035039474,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR04",
+          "ms": 4.686,
+          "hits": [
+            "agco_er_2026q2#0000",
+            "agco_er_2026q1#0000",
+            "agco_er_2026q2#0010",
+            "agco_er_2026q2#0003",
+            "agco_er_2026q3#0000"
+          ],
+          "hit": 1,
+          "recall": 0.5,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 0.5,
+          "ndcg": 0.6131471927654584,
+          "recovered": 1,
+          "relevant": 2
+        },
+        {
+          "id": "IR05",
+          "ms": 4.817,
+          "hits": [
+            "agco_10k_fy2023#0119",
+            "agco_er_2026q1#0000",
+            "agco_er_2026q1#0001",
+            "agco_er_2026q1#0002",
+            "agco_10k_fy2025#0269"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.4,
+          "rr": 0.5,
+          "ap": 0.5,
+          "ndcg": 0.6509209298071326,
+          "recovered": 2,
+          "relevant": 2
+        },
+        {
+          "id": "IR06",
+          "ms": 3.893,
+          "hits": [
+            "agco_10k_fy2023#0023",
+            "agco_10k_fy2025#0024",
+            "agco_10k_fy2024#0025",
+            "agco_10k_fy2023#0022",
+            "agco_10k_fy2023#0184"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 0.5,
+          "ap": 0.5,
+          "ndcg": 0.6309297535714574,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR07",
+          "ms": 2.725,
+          "hits": [
+            "deere_10q_fy2026q2#0059",
+            "deere_10q_fy2026q3#0062",
+            "deere_10q_fy2026q3#0058",
+            "deere_10q_fy2026q3#0037",
+            "deere_10k_fy2025#0307"
+          ],
+          "hit": 1,
+          "recall": 0.5,
+          "precision": 0.2,
+          "rr": 0.3333333333333333,
+          "ap": 0.16666666666666666,
+          "ndcg": 0.3065735963827292,
+          "recovered": 1,
+          "relevant": 2
+        },
+        {
+          "id": "IR08",
+          "ms": 2.692,
+          "hits": [
+            "cnh_10q_2026q2#0075",
+            "cnh_10k_fy2025#0250",
+            "cnh_10k_fy2025#0228",
+            "cnh_10q_2026q2#0073",
+            "cnh_10q_2026q2#0115"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR09",
+          "ms": 6.907,
+          "hits": [
+            "purdue_barometer_input_costs#0000",
+            "purdue_barometer_2026_08#0000",
+            "purdue_barometer_input_costs#0003",
+            "purdue_barometer_2026_08#0003",
+            "purdue_barometer_input_costs#0001"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.4,
+          "rr": 1.0,
+          "ap": 0.8333333333333333,
+          "ndcg": 0.9197207891481876,
+          "recovered": 2,
+          "relevant": 2
+        },
+        {
+          "id": "IR10",
+          "ms": 5.691,
+          "hits": [
+            "purdue_barometer_input_costs#0001",
+            "purdue_barometer_input_costs#0002",
+            "agco_er_2025q4#0004",
+            "purdue_barometer_input_costs#0000",
+            "purdue_barometer_2026_08#0000"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR11",
+          "ms": 4.077,
+          "hits": [
+            "purdue_barometer_2026_08#0000",
+            "purdue_barometer_input_costs#0000",
+            "agco_er_2025q4#0015",
+            "agco_er_2025q3#0015",
+            "agco_10k_fy2025#0194"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR12",
+          "ms": 5.548,
+          "hits": [
+            "usda_ers_farm_income_forecast#0002",
+            "deere_10q_fy2026q2#0052",
+            "deere_10q_fy2026q3#0055",
+            "usda_ers_farm_income_forecast#0006",
+            "usda_ers_farm_income_forecast#0005"
+          ],
+          "hit": 1,
+          "recall": 0.5,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 0.5,
+          "ndcg": 0.6131471927654584,
+          "recovered": 1,
+          "relevant": 2
+        },
+        {
+          "id": "IR13",
+          "ms": 4.748,
+          "hits": [
+            "usda_ers_farm_income_forecast#0005",
+            "usda_ers_farm_income_forecast#0002",
+            "usda_ers_farm_income_forecast#0004",
+            "purdue_barometer_input_costs#0000",
+            "agco_er_2026q3#0003"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.4,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 2,
+          "relevant": 2
+        },
+        {
+          "id": "IR14",
+          "ms": 4.415,
+          "hits": [
+            "usda_ers_farm_income_forecast#0007",
+            "usda_ers_farm_income_forecast#0006",
+            "usda_ers_farm_income_forecast#0002",
+            "purdue_barometer_input_costs#0001",
+            "deere_10q_fy2026q3#0022"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.4,
+          "rr": 0.5,
+          "ap": 0.5833333333333333,
+          "ndcg": 0.6934264036172708,
+          "recovered": 2,
+          "relevant": 2
+        },
+        {
+          "id": "IR15",
+          "ms": 4.377,
+          "hits": [
+            "precision_planting_deltaforce#0002",
+            "precision_planting_deltaforce#0005",
+            "precision_planting_2020#0007",
+            "precision_planting_deltaforce#0008",
+            "precision_planting_panorama#0012"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR16",
+          "ms": 3.629,
+          "hits": [
+            "fendt_200_vario#0001",
+            "fendt_1000_vario_gen4#0000",
+            "fendt_200_vario#0000",
+            "fendt_ideal_combine#0013",
+            "fendt_1000_vario_gen4#0006"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR17",
+          "ms": 4.628,
+          "hits": [
+            "precision_planting_panorama#0012",
+            "precision_planting_panorama#0011",
+            "precision_planting_2020#0005",
+            "precision_planting_2020#0007",
+            "precision_planting_2020#0004"
+          ],
+          "hit": 0,
+          "recall": 0.0,
+          "precision": 0.0,
+          "rr": 0,
+          "ap": 0.0,
+          "ndcg": 0.0,
+          "recovered": 0,
+          "relevant": 1
+        },
+        {
+          "id": "IR18",
+          "ms": 8.224,
+          "hits": [
+            "usda_wasde_2026_11#0031",
+            "usda_wasde_2026_11#0004",
+            "purdue_barometer_2026_10#0000",
+            "usda_wasde_2026_11#0030",
+            "usda_ers_farm_income_forecast#0005"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 0.5,
+          "ap": 0.5,
+          "ndcg": 0.52129602861432,
+          "recovered": 1,
+          "relevant": 1
+        }
+      ],
+      "negative_queries": [
+        {
+          "id": "IN01",
+          "ms": 2.351,
+          "hits": [
+            "cnh_10k_fy2025#0228",
+            "cnh_10q_2026q2#0015",
+            "cnh_10q_2026q2#0075",
+            "cnh_10q_2026q2#0115",
+            "cnh_10k_fy2025#0227"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN02",
+          "ms": 4.228,
+          "hits": [
+            "usda_ers_farm_income_forecast#0003",
+            "agco_er_2026q2#0013",
+            "deere_10q_fy2026q3#0045",
+            "deere_10q_fy2026q2#0043",
+            "cnh_10k_fy2025#0116"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN03",
+          "ms": 2.808,
+          "hits": [
+            "purdue_barometer_input_costs#0000",
+            "purdue_barometer_2026_08#0000",
+            "purdue_barometer_2026_08#0001",
+            "purdue_barometer_input_costs#0001",
+            "agco_er_2026q3#0009"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN04",
+          "ms": 3.621,
+          "hits": [
+            "agco_10k_fy2025#0358",
+            "agco_10k_fy2024#0359",
+            "agco_10k_fy2023#0346",
+            "agco_10k_fy2023#0108",
+            "agco_10k_fy2024#0273"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN05",
+          "ms": 30.968,
+          "hits": [
+            "agco_er_2025q3#0000",
+            "agco_er_2026q2#0010",
+            "agco_er_2026q1#0010",
+            "agco_er_2025q4#0010",
+            "agco_er_2025q3#0010"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN06",
+          "ms": 12.015,
+          "hits": [
+            "deere_10k_fy2025#0310",
+            "deere_10q_fy2026q2#0055",
+            "deere_10q_fy2026q2#0050",
+            "deere_10k_fy2025#0312",
+            "deere_10q_fy2026q2#0097"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN07",
+          "ms": 63.13,
+          "hits": [
+            "agco_er_2025q4#0004",
+            "agco_er_2026q1#0004",
+            "deere_10k_fy2025#0120",
+            "deere_10q_fy2026q3#0056",
+            "cnh_10k_fy2025#0019"
+          ],
+          "leaked": false
+        }
+      ],
+      "index_load_ms": 136.775
+    },
+    "section_vector": {
+      "means_and_95pct": {
+        "hit": [
+          0.72222,
+          0.5,
+          0.88889
+        ],
+        "recall": [
+          0.69444,
+          0.47222,
+          0.88889
+        ],
+        "precision": [
+          0.17778,
+          0.12222,
+          0.23333
+        ],
+        "rr": [
+          0.55093,
+          0.35185,
+          0.75
+        ],
+        "ap": [
+          0.54167,
+          0.34259,
+          0.74074
+        ],
+        "ndcg": [
+          0.56032,
+          0.36533,
+          0.75199
+        ]
+      },
+      "positives": 18,
+      "hits": 13,
+      "recovered": 16,
+      "relevant": 28,
+      "first_search_ms": 38.042,
+      "warm_p50_p95_ms": [
+        8.7165,
+        9.725
+      ],
+      "checks": {
+        "passages": 125,
+        "ineligible": 0,
+        "wrong_reference": 0,
+        "missing_index_id": 125,
+        "missing_source_version": 125
+      },
+      "positive_queries": [
+        {
+          "id": "IR01",
+          "ms": 9.117,
+          "hits": [
+            "agco_er_2026q3#0009",
+            "agco_er_2026q1#0010",
+            "agco_er_2026q2#0010",
+            "agco_er_2026q3#0000",
+            "agco_er_2025q3#0000"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 0.25,
+          "ap": 0.25,
+          "ndcg": 0.2832400663165278,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR02",
+          "ms": 8.564,
+          "hits": [
+            "agco_er_2026q3#0009",
+            "agco_er_2025q3#0001",
+            "agco_10k_fy2023#0272",
+            "agco_er_2026q2#0010",
+            "agco_er_2026q1#0006"
+          ],
+          "hit": 0,
+          "recall": 0.0,
+          "precision": 0.0,
+          "rr": 0,
+          "ap": 0.0,
+          "ndcg": 0.0,
+          "recovered": 0,
+          "relevant": 4
+        },
+        {
+          "id": "IR03",
+          "ms": 9.725,
+          "hits": [
+            "agco_er_2026q1#0007",
+            "agco_10k_fy2023#0101",
+            "agco_er_2026q3#0006",
+            "agco_er_2026q2#0004",
+            "agco_er_2026q2#0007"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 0.3333333333333333,
+          "ap": 0.3333333333333333,
+          "ndcg": 0.3631143808977028,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR04",
+          "ms": 9.281,
+          "hits": [
+            "agco_er_2026q2#0010",
+            "agco_er_2026q1#0010",
+            "agco_er_2026q3#0009",
+            "agco_er_2025q4#0010",
+            "agco_10k_fy2024#0134"
+          ],
+          "hit": 0,
+          "recall": 0.0,
+          "precision": 0.0,
+          "rr": 0,
+          "ap": 0.0,
+          "ndcg": 0.0,
+          "recovered": 0,
+          "relevant": 2
+        },
+        {
+          "id": "IR05",
+          "ms": 9.391,
+          "hits": [
+            "agco_10k_fy2024#0095",
+            "agco_10k_fy2025#0094",
+            "agco_er_2026q1#0010",
+            "agco_er_2025q3#0001",
+            "agco_10k_fy2023#0094"
+          ],
+          "hit": 0,
+          "recall": 0.0,
+          "precision": 0.0,
+          "rr": 0,
+          "ap": 0.0,
+          "ndcg": 0.0,
+          "recovered": 0,
+          "relevant": 2
+        },
+        {
+          "id": "IR06",
+          "ms": 9.109,
+          "hits": [
+            "agco_10k_fy2025#0024",
+            "agco_10k_fy2024#0025",
+            "agco_10k_fy2023#0022",
+            "agco_10k_fy2023#0023",
+            "agco_10k_fy2023#0024"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR07",
+          "ms": 8.939,
+          "hits": [
+            "deere_10q_fy2026q2#0059",
+            "deere_10q_fy2026q3#0062",
+            "deere_10q_fy2026q3#0059",
+            "deere_10k_fy2025#0217",
+            "deere_10q_fy2026q3#0061"
+          ],
+          "hit": 1,
+          "recall": 0.5,
+          "precision": 0.2,
+          "rr": 0.3333333333333333,
+          "ap": 0.16666666666666666,
+          "ndcg": 0.3065735963827292,
+          "recovered": 1,
+          "relevant": 2
+        },
+        {
+          "id": "IR08",
+          "ms": 8.791,
+          "hits": [
+            "cnh_10q_2026q2#0075",
+            "cnh_10q_2026q2#0035",
+            "cnh_10k_fy2025#0319",
+            "cnh_10q_2026q2#0056",
+            "cnh_10k_fy2025#0321"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR09",
+          "ms": 8.342,
+          "hits": [
+            "purdue_barometer_2026_08#0000",
+            "purdue_barometer_input_costs#0000",
+            "purdue_barometer_input_costs#0003",
+            "purdue_barometer_input_costs#0001",
+            "purdue_barometer_2026_08#0002"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.4,
+          "rr": 0.5,
+          "ap": 0.5833333333333333,
+          "ndcg": 0.6934264036172708,
+          "recovered": 2,
+          "relevant": 2
+        },
+        {
+          "id": "IR10",
+          "ms": 8.562,
+          "hits": [
+            "purdue_barometer_input_costs#0001",
+            "purdue_barometer_input_costs#0000",
+            "purdue_barometer_input_costs#0002",
+            "purdue_barometer_2026_08#0000",
+            "usda_ers_farm_income_forecast#0001"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR11",
+          "ms": 7.204,
+          "hits": [
+            "purdue_barometer_2026_08#0000",
+            "purdue_barometer_input_costs#0000",
+            "purdue_barometer_2026_08#0001",
+            "purdue_barometer_input_costs#0003",
+            "purdue_barometer_2026_08#0002"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR12",
+          "ms": 8.642,
+          "hits": [
+            "usda_ers_farm_income_forecast#0007",
+            "usda_ers_farm_income_forecast#0006",
+            "usda_ers_farm_income_forecast#0001",
+            "purdue_barometer_input_costs#0001",
+            "agco_10k_fy2025#0112"
+          ],
+          "hit": 0,
+          "recall": 0.0,
+          "precision": 0.0,
+          "rr": 0,
+          "ap": 0.0,
+          "ndcg": 0.0,
+          "recovered": 0,
+          "relevant": 2
+        },
+        {
+          "id": "IR13",
+          "ms": 8.259,
+          "hits": [
+            "usda_ers_farm_income_forecast#0005",
+            "usda_ers_farm_income_forecast#0006",
+            "usda_ers_farm_income_forecast#0002",
+            "purdue_barometer_input_costs#0001",
+            "deere_10q_fy2026q3#0022"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.4,
+          "rr": 1.0,
+          "ap": 0.8333333333333333,
+          "ndcg": 0.9197207891481876,
+          "recovered": 2,
+          "relevant": 2
+        },
+        {
+          "id": "IR14",
+          "ms": 8.37,
+          "hits": [
+            "usda_ers_farm_income_forecast#0007",
+            "usda_ers_farm_income_forecast#0006",
+            "usda_ers_farm_income_forecast#0002",
+            "agco_10k_fy2025#0112",
+            "deere_10q_fy2026q3#0056"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.4,
+          "rr": 0.5,
+          "ap": 0.5833333333333333,
+          "ndcg": 0.6934264036172708,
+          "recovered": 2,
+          "relevant": 2
+        },
+        {
+          "id": "IR15",
+          "ms": 8.861,
+          "hits": [
+            "precision_planting_deltaforce#0002",
+            "precision_planting_deltaforce#0000",
+            "precision_planting_deltaforce#0006",
+            "precision_planting_2020#0009",
+            "agco_10k_fy2025#0008"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR16",
+          "ms": 8.284,
+          "hits": [
+            "fendt_200_vario#0001",
+            "fendt_1000_vario_gen4#0011",
+            "fendt_200_vario#0000",
+            "fendt_1000_vario_gen4#0001",
+            "fendt_ideal_combine#0015"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR17",
+          "ms": 9.339,
+          "hits": [
+            "precision_planting_2020#0005",
+            "precision_planting_2020#0007",
+            "precision_planting_2020#0009",
+            "precision_planting_panorama#0011",
+            "precision_planting_panorama#0012"
+          ],
+          "hit": 0,
+          "recall": 0.0,
+          "precision": 0.0,
+          "rr": 0,
+          "ap": 0.0,
+          "ndcg": 0.0,
+          "recovered": 0,
+          "relevant": 1
+        },
+        {
+          "id": "IR18",
+          "ms": 8.175,
+          "hits": [
+            "usda_wasde_2026_11#0004",
+            "usda_ers_farm_income_forecast#0003",
+            "usda_ers_farm_income_forecast#0007",
+            "usda_wasde_2026_11#0029",
+            "usda_wasde_2026_11#0002"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 0.8262346571285599,
+          "recovered": 1,
+          "relevant": 1
+        }
+      ],
+      "negative_queries": [
+        {
+          "id": "IN01",
+          "ms": 9.278,
+          "hits": [
+            "cnh_10k_fy2025#0383",
+            "cnh_10q_2026q2#0087",
+            "cnh_10q_2026q2#0077",
+            "cnh_10k_fy2025#0164",
+            "cnh_10k_fy2025#0301"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN02",
+          "ms": 7.194,
+          "hits": [
+            "usda_ers_farm_income_forecast#0003",
+            "usda_ers_farm_income_forecast#0002",
+            "deere_10q_fy2026q2#0053",
+            "usda_ers_farm_income_forecast#0007",
+            "purdue_barometer_input_costs#0002"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN03",
+          "ms": 6.976,
+          "hits": [
+            "purdue_barometer_2026_08#0000",
+            "purdue_barometer_input_costs#0000",
+            "purdue_barometer_2026_08#0002",
+            "purdue_barometer_2026_08#0001",
+            "purdue_barometer_input_costs#0002"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN04",
+          "ms": 8.299,
+          "hits": [
+            "agco_10k_fy2023#0007",
+            "agco_10k_fy2023#0108",
+            "agco_10k_fy2024#0007",
+            "agco_10k_fy2024#0092",
+            "agco_10k_fy2025#0092"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN05",
+          "ms": 8.138,
+          "hits": [
+            "agco_er_2025q3#0001",
+            "agco_er_2026q1#0010",
+            "agco_er_2025q3#0000",
+            "agco_er_2026q2#0010",
+            "agco_er_2025q4#0010"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN06",
+          "ms": 8.835,
+          "hits": [
+            "deere_10k_fy2025#0123",
+            "deere_10q_fy2026q2#0059",
+            "deere_10k_fy2025#0264",
+            "deere_10k_fy2025#0237",
+            "deere_10q_fy2026q2#0055"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN07",
+          "ms": 7.35,
+          "hits": [
+            "agco_10k_fy2023#0118",
+            "agco_er_2026q1#0004",
+            "deere_10q_fy2026q3#0022",
+            "agco_10k_fy2025#0112",
+            "purdue_barometer_2026_08#0000"
+          ],
+          "leaked": false
+        }
+      ],
+      "index_load_ms": 83.986
+    },
+    "section_hybrid": {
+      "means_and_95pct": {
+        "hit": [
+          0.88889,
+          0.72222,
+          1.0
+        ],
+        "recall": [
+          0.80556,
+          0.63889,
+          0.94444
+        ],
+        "precision": [
+          0.22222,
+          0.16667,
+          0.27778
+        ],
+        "rr": [
+          0.75926,
+          0.58333,
+          0.91667
+        ],
+        "ap": [
+          0.7037,
+          0.52315,
+          0.87037
+        ],
+        "ndcg": [
+          0.70926,
+          0.54128,
+          0.86294
+        ]
+      },
+      "positives": 18,
+      "hits": 16,
+      "recovered": 20,
+      "relevant": 28,
+      "first_search_ms": 47.713,
+      "warm_p50_p95_ms": [
+        13.111,
+        17.463
+      ],
+      "checks": {
+        "passages": 125,
+        "ineligible": 0,
+        "wrong_reference": 0,
+        "missing_index_id": 125,
+        "missing_source_version": 125
+      },
+      "positive_queries": [
+        {
+          "id": "IR01",
+          "ms": 13.268,
+          "hits": [
+            "agco_er_2026q3#0000",
+            "agco_er_2026q3#0009",
+            "agco_er_2025q3#0000",
+            "agco_er_2026q1#0010",
+            "agco_er_2026q2#0010"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 0.6576630675781056,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR02",
+          "ms": 10.986,
+          "hits": [
+            "agco_er_2026q3#0009",
+            "agco_er_2026q2#0010",
+            "agco_er_2026q1#0010",
+            "agco_er_2026q3#0000",
+            "agco_er_2025q4#0010"
+          ],
+          "hit": 0,
+          "recall": 0.0,
+          "precision": 0.0,
+          "rr": 0,
+          "ap": 0.0,
+          "ndcg": 0.0,
+          "recovered": 0,
+          "relevant": 4
+        },
+        {
+          "id": "IR03",
+          "ms": 12.73,
+          "hits": [
+            "agco_er_2026q1#0007",
+            "agco_er_2026q2#0004",
+            "agco_er_2026q3#0006",
+            "agco_er_2026q2#0007",
+            "agco_er_2025q3#0001"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 0.3333333333333333,
+          "ap": 0.3333333333333333,
+          "ndcg": 0.3631143808977028,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR04",
+          "ms": 13.114,
+          "hits": [
+            "agco_er_2026q2#0010",
+            "agco_er_2026q2#0000",
+            "agco_er_2026q3#0009",
+            "agco_er_2026q2#0003",
+            "agco_er_2026q1#0000"
+          ],
+          "hit": 1,
+          "recall": 0.5,
+          "precision": 0.2,
+          "rr": 0.5,
+          "ap": 0.25,
+          "ndcg": 0.3868528072345416,
+          "recovered": 1,
+          "relevant": 2
+        },
+        {
+          "id": "IR05",
+          "ms": 13.187,
+          "hits": [
+            "agco_er_2026q1#0000",
+            "agco_er_2026q1#0002",
+            "agco_10k_fy2023#0094",
+            "agco_10k_fy2023#0119",
+            "agco_10k_fy2024#0095"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.4,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 2,
+          "relevant": 2
+        },
+        {
+          "id": "IR06",
+          "ms": 11.259,
+          "hits": [
+            "agco_10k_fy2025#0024",
+            "agco_10k_fy2023#0023",
+            "agco_10k_fy2024#0025",
+            "agco_10k_fy2023#0022",
+            "agco_10k_fy2023#0006"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR07",
+          "ms": 9.735,
+          "hits": [
+            "deere_10q_fy2026q2#0059",
+            "deere_10q_fy2026q3#0062",
+            "deere_10q_fy2026q3#0059",
+            "deere_10q_fy2026q3#0037",
+            "deere_10k_fy2025#0264"
+          ],
+          "hit": 1,
+          "recall": 0.5,
+          "precision": 0.2,
+          "rr": 0.3333333333333333,
+          "ap": 0.16666666666666666,
+          "ndcg": 0.3065735963827292,
+          "recovered": 1,
+          "relevant": 2
+        },
+        {
+          "id": "IR08",
+          "ms": 9.827,
+          "hits": [
+            "cnh_10q_2026q2#0075",
+            "cnh_10q_2026q2#0056",
+            "cnh_10k_fy2025#0249",
+            "cnh_10q_2026q2#0054",
+            "cnh_10k_fy2025#0368"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR09",
+          "ms": 14.427,
+          "hits": [
+            "purdue_barometer_input_costs#0000",
+            "purdue_barometer_2026_08#0000",
+            "purdue_barometer_input_costs#0003",
+            "purdue_barometer_input_costs#0001",
+            "purdue_barometer_2026_08#0003"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.4,
+          "rr": 1.0,
+          "ap": 0.8333333333333333,
+          "ndcg": 0.9197207891481876,
+          "recovered": 2,
+          "relevant": 2
+        },
+        {
+          "id": "IR10",
+          "ms": 13.295,
+          "hits": [
+            "purdue_barometer_input_costs#0001",
+            "purdue_barometer_input_costs#0002",
+            "purdue_barometer_input_costs#0000",
+            "purdue_barometer_2026_08#0000",
+            "agco_er_2025q4#0004"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR11",
+          "ms": 12.016,
+          "hits": [
+            "purdue_barometer_2026_08#0000",
+            "purdue_barometer_input_costs#0000",
+            "purdue_barometer_2026_08#0002",
+            "purdue_barometer_2026_08#0001",
+            "purdue_barometer_input_costs#0002"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR12",
+          "ms": 14.793,
+          "hits": [
+            "usda_ers_farm_income_forecast#0002",
+            "usda_ers_farm_income_forecast#0006",
+            "usda_ers_farm_income_forecast#0007",
+            "deere_10q_fy2026q2#0052",
+            "deere_10q_fy2026q3#0055"
+          ],
+          "hit": 1,
+          "recall": 0.5,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 0.5,
+          "ndcg": 0.6131471927654584,
+          "recovered": 1,
+          "relevant": 2
+        },
+        {
+          "id": "IR13",
+          "ms": 14.406,
+          "hits": [
+            "usda_ers_farm_income_forecast#0005",
+            "usda_ers_farm_income_forecast#0002",
+            "usda_ers_farm_income_forecast#0006",
+            "deere_10q_fy2026q3#0022",
+            "purdue_barometer_input_costs#0001"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.4,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 2,
+          "relevant": 2
+        },
+        {
+          "id": "IR14",
+          "ms": 13.415,
+          "hits": [
+            "usda_ers_farm_income_forecast#0007",
+            "usda_ers_farm_income_forecast#0006",
+            "usda_ers_farm_income_forecast#0002",
+            "purdue_barometer_input_costs#0001",
+            "deere_10q_fy2026q3#0056"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.4,
+          "rr": 0.5,
+          "ap": 0.5833333333333333,
+          "ndcg": 0.6934264036172708,
+          "recovered": 2,
+          "relevant": 2
+        },
+        {
+          "id": "IR15",
+          "ms": 12.199,
+          "hits": [
+            "precision_planting_deltaforce#0002",
+            "precision_planting_deltaforce#0003",
+            "precision_planting_deltaforce#0008",
+            "precision_planting_2020#0007",
+            "precision_planting_2020#0002"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR16",
+          "ms": 11.678,
+          "hits": [
+            "fendt_200_vario#0001",
+            "fendt_200_vario#0000",
+            "fendt_1000_vario_gen4#0011",
+            "fendt_1000_vario_gen4#0001",
+            "fendt_ideal_combine#0013"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR17",
+          "ms": 13.108,
+          "hits": [
+            "precision_planting_2020#0005",
+            "precision_planting_panorama#0012",
+            "precision_planting_panorama#0011",
+            "precision_planting_2020#0007",
+            "precision_planting_2020#0004"
+          ],
+          "hit": 0,
+          "recall": 0.0,
+          "precision": 0.0,
+          "rr": 0,
+          "ap": 0.0,
+          "ndcg": 0.0,
+          "recovered": 0,
+          "relevant": 1
+        },
+        {
+          "id": "IR18",
+          "ms": 17.463,
+          "hits": [
+            "usda_wasde_2026_11#0004",
+            "usda_wasde_2026_11#0000",
+            "purdue_barometer_2026_10#0000",
+            "usda_ers_farm_income_forecast#0005",
+            "usda_wasde_2026_11#0002"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 0.8262346571285599,
+          "recovered": 1,
+          "relevant": 1
+        }
+      ],
+      "negative_queries": [
+        {
+          "id": "IN01",
+          "ms": 10.536,
+          "hits": [
+            "cnh_10q_2026q2#0015",
+            "cnh_10k_fy2025#0301",
+            "cnh_10k_fy2025#0276",
+            "cnh_10k_fy2025#0170",
+            "cnh_10q_2026q2#0106"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN02",
+          "ms": 11.444,
+          "hits": [
+            "usda_ers_farm_income_forecast#0003",
+            "usda_ers_farm_income_forecast#0004",
+            "agco_er_2025q4#0004",
+            "usda_ers_farm_income_forecast#0005",
+            "agco_er_2026q2#0013"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN03",
+          "ms": 10.74,
+          "hits": [
+            "purdue_barometer_input_costs#0000",
+            "purdue_barometer_2026_08#0000",
+            "purdue_barometer_2026_08#0001",
+            "purdue_barometer_input_costs#0001",
+            "purdue_barometer_2026_08#0002"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN04",
+          "ms": 10.894,
+          "hits": [
+            "agco_10k_fy2023#0108",
+            "agco_10k_fy2023#0007",
+            "agco_10k_fy2024#0007",
+            "agco_10k_fy2025#0098",
+            "agco_10k_fy2024#0006"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN05",
+          "ms": 37.794,
+          "hits": [
+            "agco_er_2025q3#0000",
+            "agco_er_2026q1#0010",
+            "agco_er_2026q2#0010",
+            "agco_er_2025q4#0010",
+            "agco_er_2025q3#0001"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN06",
+          "ms": 19.462,
+          "hits": [
+            "deere_10q_fy2026q2#0055",
+            "deere_10q_fy2026q2#0059",
+            "deere_10k_fy2025#0123",
+            "deere_10q_fy2026q2#0056",
+            "deere_10k_fy2025#0057"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN07",
+          "ms": 61.077,
+          "hits": [
+            "agco_er_2026q1#0004",
+            "deere_10k_fy2025#0120",
+            "deere_10q_fy2026q2#0053",
+            "agco_10k_fy2025#0112",
+            "agco_er_2025q4#0004"
+          ],
+          "leaked": false
+        }
+      ],
+      "index_load_ms": 71.444
+    },
+    "window_bm25": {
+      "means_and_95pct": {
+        "hit": [
+          0.88889,
+          0.72222,
+          1.0
+        ],
+        "recall": [
+          0.77778,
+          0.60185,
+          0.92593
+        ],
+        "precision": [
+          0.23333,
+          0.17778,
+          0.28889
+        ],
+        "rr": [
+          0.79167,
+          0.61111,
+          0.94444
+        ],
+        "ap": [
+          0.69707,
+          0.5108,
+          0.86759
+        ],
+        "ndcg": [
+          0.71799,
+          0.55197,
+          0.86346
+        ]
+      },
+      "positives": 18,
+      "hits": 16,
+      "recovered": 21,
+      "relevant": 30,
+      "first_search_ms": 37.173,
+      "warm_p50_p95_ms": [
+        4.074,
+        10.436
+      ],
+      "checks": {
+        "passages": 125,
+        "ineligible": 0,
+        "wrong_reference": 0,
+        "missing_index_id": 125,
+        "missing_source_version": 125
+      },
+      "positive_queries": [
+        {
+          "id": "IR01",
+          "ms": 3.901,
+          "hits": [
+            "agco_er_2026q3#0000",
+            "agco_er_2025q3#0000",
+            "agco_er_2026q1#0000",
+            "agco_er_2025q4#0000",
+            "agco_er_2026q2#0000"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 0.6576630675781056,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR02",
+          "ms": 4.346,
+          "hits": [
+            "agco_er_2026q1#0007",
+            "agco_er_2026q3#0006",
+            "agco_er_2026q2#0007",
+            "agco_er_2026q2#0023",
+            "agco_er_2026q3#0009"
+          ],
+          "hit": 0,
+          "recall": 0.0,
+          "precision": 0.0,
+          "rr": 0,
+          "ap": 0.0,
+          "ndcg": 0.0,
+          "recovered": 0,
+          "relevant": 3
+        },
+        {
+          "id": "IR03",
+          "ms": 10.436,
+          "hits": [
+            "agco_er_2026q1#0005",
+            "agco_er_2026q2#0003",
+            "agco_er_2026q1#0006",
+            "agco_er_2026q1#0004",
+            "agco_10k_fy2023#0166"
+          ],
+          "hit": 0,
+          "recall": 0.0,
+          "precision": 0.0,
+          "rr": 0,
+          "ap": 0.0,
+          "ndcg": 0.0,
+          "recovered": 0,
+          "relevant": 1
+        },
+        {
+          "id": "IR04",
+          "ms": 4.502,
+          "hits": [
+            "agco_er_2026q2#0000",
+            "agco_er_2026q2#0002",
+            "agco_er_2026q1#0000",
+            "agco_er_2026q2#0003",
+            "agco_er_2026q3#0000"
+          ],
+          "hit": 1,
+          "recall": 0.5,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 0.5,
+          "ndcg": 0.5562983930884396,
+          "recovered": 1,
+          "relevant": 2
+        },
+        {
+          "id": "IR05",
+          "ms": 3.941,
+          "hits": [
+            "agco_er_2026q1#0001",
+            "agco_10k_fy2023#0102",
+            "agco_er_2026q1#0000",
+            "agco_10k_fy2025#0223",
+            "agco_er_2026q3#0001"
+          ],
+          "hit": 1,
+          "recall": 0.6666666666666666,
+          "precision": 0.4,
+          "rr": 1.0,
+          "ap": 0.5555555555555555,
+          "ndcg": 0.7039180890341348,
+          "recovered": 2,
+          "relevant": 3
+        },
+        {
+          "id": "IR06",
+          "ms": 3.243,
+          "hits": [
+            "agco_10k_fy2025#0016",
+            "agco_10k_fy2024#0018",
+            "agco_10k_fy2023#0016",
+            "agco_10k_fy2023#0017",
+            "agco_10k_fy2024#0156"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR07",
+          "ms": 2.599,
+          "hits": [
+            "deere_10q_fy2026q2#0048",
+            "deere_10q_fy2026q3#0073",
+            "deere_10q_fy2026q3#0048",
+            "deere_10q_fy2026q3#0045",
+            "deere_10k_fy2025#0037"
+          ],
+          "hit": 1,
+          "recall": 0.5,
+          "precision": 0.2,
+          "rr": 0.25,
+          "ap": 0.125,
+          "ndcg": 0.26406812257259094,
+          "recovered": 1,
+          "relevant": 2
+        },
+        {
+          "id": "IR08",
+          "ms": 2.536,
+          "hits": [
+            "cnh_10q_2026q2#0050",
+            "cnh_10q_2026q2#0049",
+            "cnh_10k_fy2025#0204",
+            "cnh_10k_fy2025#0188",
+            "cnh_10q_2026q2#0048"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR09",
+          "ms": 6.686,
+          "hits": [
+            "purdue_barometer_input_costs#0000",
+            "purdue_barometer_2026_08#0000",
+            "purdue_barometer_2026_08#0002",
+            "purdue_barometer_input_costs#0003",
+            "purdue_barometer_input_costs#0002"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.4,
+          "rr": 1.0,
+          "ap": 0.75,
+          "ndcg": 0.8676182686276376,
+          "recovered": 2,
+          "relevant": 2
+        },
+        {
+          "id": "IR10",
+          "ms": 4.939,
+          "hits": [
+            "purdue_barometer_input_costs#0001",
+            "purdue_barometer_input_costs#0002",
+            "purdue_barometer_input_costs#0000",
+            "agco_er_2026q1#0003",
+            "purdue_barometer_2026_08#0000"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR11",
+          "ms": 5.407,
+          "hits": [
+            "purdue_barometer_2026_08#0000",
+            "purdue_barometer_input_costs#0000",
+            "agco_er_2025q3#0011",
+            "agco_er_2025q4#0011",
+            "agco_er_2026q2#0012"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR12",
+          "ms": 5.708,
+          "hits": [
+            "deere_10q_fy2026q3#0043",
+            "usda_ers_farm_income_forecast#0001",
+            "deere_10k_fy2025#0096",
+            "deere_10q_fy2026q2#0042",
+            "usda_ers_farm_income_forecast#0002"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.4,
+          "rr": 0.5,
+          "ap": 0.45,
+          "ndcg": 0.6240505200038378,
+          "recovered": 2,
+          "relevant": 2
+        },
+        {
+          "id": "IR13",
+          "ms": 4.207,
+          "hits": [
+            "usda_ers_farm_income_forecast#0004",
+            "usda_ers_farm_income_forecast#0001",
+            "usda_ers_farm_income_forecast#0000",
+            "purdue_barometer_input_costs#0000",
+            "cnh_10k_fy2025#0218"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.4,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 2,
+          "relevant": 2
+        },
+        {
+          "id": "IR14",
+          "ms": 3.755,
+          "hits": [
+            "usda_ers_farm_income_forecast#0001",
+            "usda_ers_farm_income_forecast#0006",
+            "usda_ers_farm_income_forecast#0000",
+            "purdue_barometer_input_costs#0001",
+            "deere_10q_fy2026q3#0016"
+          ],
+          "hit": 1,
+          "recall": 0.3333333333333333,
+          "precision": 0.2,
+          "rr": 0.5,
+          "ap": 0.16666666666666666,
+          "ndcg": 0.42394720476936393,
+          "recovered": 1,
+          "relevant": 3
+        },
+        {
+          "id": "IR15",
+          "ms": 3.617,
+          "hits": [
+            "precision_planting_deltaforce#0000",
+            "precision_planting_deltaforce#0002",
+            "precision_planting_deltaforce#0003",
+            "precision_planting_2020#0003",
+            "precision_planting_2020#0002"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR16",
+          "ms": 3.011,
+          "hits": [
+            "fendt_200_vario#0000",
+            "fendt_200_vario#0001",
+            "fendt_1000_vario_gen4#0000",
+            "fendt_1000_vario_gen4#0006",
+            "fendt_200_vario#0004"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.4,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 2,
+          "relevant": 2
+        },
+        {
+          "id": "IR17",
+          "ms": 3.57,
+          "hits": [
+            "precision_planting_panorama#0001",
+            "precision_planting_panorama#0003",
+            "precision_planting_2020#0002",
+            "precision_planting_panorama#0004",
+            "precision_planting_2020#0004"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR18",
+          "ms": 6.278,
+          "hits": [
+            "usda_wasde_2026_11#0004",
+            "usda_wasde_2026_11#0027",
+            "purdue_barometer_2026_10#0000",
+            "usda_wasde_2026_11#0000",
+            "usda_ers_farm_income_forecast#0004"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 0.8262346571285599,
+          "recovered": 1,
+          "relevant": 1
+        }
+      ],
+      "negative_queries": [
+        {
+          "id": "IN01",
+          "ms": 2.04,
+          "hits": [
+            "cnh_10k_fy2025#0188",
+            "cnh_10q_2026q2#0050",
+            "cnh_10k_fy2025#0040",
+            "cnh_10k_fy2025#0198",
+            "cnh_10q_2026q2#0077"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN02",
+          "ms": 3.295,
+          "hits": [
+            "usda_ers_farm_income_forecast#0002",
+            "agco_er_2026q2#0010",
+            "agco_10k_fy2024#0050",
+            "agco_10k_fy2025#0050",
+            "agco_10k_fy2024#0049"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN03",
+          "ms": 2.199,
+          "hits": [
+            "purdue_barometer_input_costs#0000",
+            "purdue_barometer_2026_08#0000",
+            "purdue_barometer_2026_08#0001",
+            "purdue_barometer_input_costs#0001",
+            "purdue_barometer_2026_08#0002"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN04",
+          "ms": 3.233,
+          "hits": [
+            "agco_10k_fy2024#0225",
+            "agco_10k_fy2023#0290",
+            "agco_10k_fy2023#0092",
+            "agco_10k_fy2025#0295",
+            "agco_10k_fy2024#0005"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN05",
+          "ms": 33.712,
+          "hits": [
+            "agco_er_2025q3#0000",
+            "agco_er_2025q3#0007",
+            "agco_er_2026q1#0007",
+            "agco_er_2026q1#0000",
+            "agco_er_2026q2#0007"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN06",
+          "ms": 12.616,
+          "hits": [
+            "deere_10k_fy2025#0238",
+            "deere_10q_fy2026q2#0045",
+            "deere_10k_fy2025#0002",
+            "deere_10q_fy2026q2#0074",
+            "deere_10k_fy2025#0236"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN07",
+          "ms": 56.154,
+          "hits": [
+            "deere_10k_fy2025#0096",
+            "deere_10q_fy2026q3#0043",
+            "deere_10q_fy2026q2#0042",
+            "agco_er_2026q1#0003",
+            "deere_10q_fy2026q3#0044"
+          ],
+          "leaked": false
+        }
+      ],
+      "index_load_ms": 72.742
+    },
+    "window_vector": {
+      "means_and_95pct": {
+        "hit": [
+          0.77778,
+          0.55556,
+          0.94444
+        ],
+        "recall": [
+          0.74074,
+          0.53704,
+          0.92593
+        ],
+        "precision": [
+          0.22222,
+          0.14444,
+          0.3
+        ],
+        "rr": [
+          0.56019,
+          0.36574,
+          0.75463
+        ],
+        "ap": [
+          0.5463,
+          0.35648,
+          0.73611
+        ],
+        "ndcg": [
+          0.5777,
+          0.39467,
+          0.75681
+        ]
+      },
+      "positives": 18,
+      "hits": 14,
+      "recovered": 20,
+      "relevant": 30,
+      "first_search_ms": 10.122,
+      "warm_p50_p95_ms": [
+        7.417999999999999,
+        8.361
+      ],
+      "checks": {
+        "passages": 125,
+        "ineligible": 0,
+        "wrong_reference": 0,
+        "missing_index_id": 125,
+        "missing_source_version": 125
+      },
+      "positive_queries": [
+        {
+          "id": "IR01",
+          "ms": 8.359,
+          "hits": [
+            "agco_er_2026q3#0006",
+            "agco_er_2026q2#0007",
+            "agco_er_2025q3#0007",
+            "agco_er_2026q3#0000",
+            "agco_er_2025q3#0000"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 0.25,
+          "ap": 0.25,
+          "ndcg": 0.2832400663165278,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR02",
+          "ms": 6.91,
+          "hits": [
+            "agco_er_2026q1#0005",
+            "agco_er_2025q3#0001",
+            "agco_er_2026q3#0006",
+            "agco_er_2026q3#0004",
+            "agco_er_2026q2#0007"
+          ],
+          "hit": 1,
+          "recall": 0.3333333333333333,
+          "precision": 0.2,
+          "rr": 0.25,
+          "ap": 0.08333333333333333,
+          "ndcg": 0.20210734650054762,
+          "recovered": 1,
+          "relevant": 3
+        },
+        {
+          "id": "IR03",
+          "ms": 8.284,
+          "hits": [
+            "agco_er_2026q1#0005",
+            "agco_10k_fy2023#0086",
+            "agco_er_2026q3#0004",
+            "agco_er_2025q4#0007",
+            "agco_er_2026q3#0002"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 0.3333333333333333,
+          "ap": 0.3333333333333333,
+          "ndcg": 0.5196610607458307,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR04",
+          "ms": 8.145,
+          "hits": [
+            "agco_er_2026q2#0002",
+            "agco_er_2026q2#0006",
+            "agco_er_2026q3#0004",
+            "agco_er_2026q2#0007",
+            "agco_er_2026q3#0006"
+          ],
+          "hit": 0,
+          "recall": 0.0,
+          "precision": 0.0,
+          "rr": 0,
+          "ap": 0.0,
+          "ndcg": 0.0,
+          "recovered": 0,
+          "relevant": 2
+        },
+        {
+          "id": "IR05",
+          "ms": 8.164,
+          "hits": [
+            "agco_er_2026q2#0007",
+            "agco_10k_fy2025#0081",
+            "agco_er_2026q2#0002",
+            "agco_er_2025q3#0001",
+            "agco_10k_fy2025#0080"
+          ],
+          "hit": 0,
+          "recall": 0.0,
+          "precision": 0.0,
+          "rr": 0,
+          "ap": 0.0,
+          "ndcg": 0.0,
+          "recovered": 0,
+          "relevant": 3
+        },
+        {
+          "id": "IR06",
+          "ms": 7.935,
+          "hits": [
+            "agco_10k_fy2024#0018",
+            "agco_10k_fy2023#0016",
+            "agco_10k_fy2023#0100",
+            "agco_10k_fy2025#0016",
+            "agco_10k_fy2025#0017"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 0.25,
+          "ap": 0.25,
+          "ndcg": 0.4306765580733931,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR07",
+          "ms": 7.802,
+          "hits": [
+            "deere_10q_fy2026q3#0029",
+            "deere_10q_fy2026q3#0003",
+            "deere_10q_fy2026q3#0048",
+            "deere_10k_fy2025#0162",
+            "deere_10q_fy2026q2#0052"
+          ],
+          "hit": 0,
+          "recall": 0.0,
+          "precision": 0.0,
+          "rr": 0,
+          "ap": 0.0,
+          "ndcg": 0.0,
+          "recovered": 0,
+          "relevant": 2
+        },
+        {
+          "id": "IR08",
+          "ms": 7.763,
+          "hits": [
+            "cnh_10q_2026q2#0050",
+            "cnh_10q_2026q2#0049",
+            "cnh_10k_fy2025#0256",
+            "cnh_10q_2026q2#0019",
+            "cnh_10k_fy2025#0253"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR09",
+          "ms": 6.987,
+          "hits": [
+            "purdue_barometer_2026_08#0000",
+            "purdue_barometer_input_costs#0000",
+            "purdue_barometer_input_costs#0003",
+            "purdue_barometer_2026_08#0003",
+            "purdue_barometer_2026_08#0002"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.4,
+          "rr": 0.5,
+          "ap": 0.5833333333333333,
+          "ndcg": 0.6291344046077069,
+          "recovered": 2,
+          "relevant": 2
+        },
+        {
+          "id": "IR10",
+          "ms": 6.882,
+          "hits": [
+            "purdue_barometer_input_costs#0001",
+            "purdue_barometer_input_costs#0002",
+            "purdue_barometer_input_costs#0000",
+            "purdue_barometer_2026_08#0000",
+            "deere_10q_fy2026q2#0043"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR11",
+          "ms": 6.1,
+          "hits": [
+            "purdue_barometer_2026_08#0000",
+            "purdue_barometer_input_costs#0000",
+            "purdue_barometer_2026_08#0002",
+            "purdue_barometer_2026_08#0001",
+            "purdue_barometer_input_costs#0002"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR12",
+          "ms": 7.115,
+          "hits": [
+            "usda_ers_farm_income_forecast#0001",
+            "usda_ers_farm_income_forecast#0002",
+            "usda_ers_farm_income_forecast#0000",
+            "purdue_barometer_input_costs#0001",
+            "purdue_barometer_input_costs#0002"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.4,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 2,
+          "relevant": 2
+        },
+        {
+          "id": "IR13",
+          "ms": 7.054,
+          "hits": [
+            "usda_ers_farm_income_forecast#0004",
+            "usda_ers_farm_income_forecast#0005",
+            "usda_ers_farm_income_forecast#0001",
+            "purdue_barometer_input_costs#0001",
+            "agco_10k_fy2024#0011"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.4,
+          "rr": 1.0,
+          "ap": 0.8333333333333333,
+          "ndcg": 0.9197207891481876,
+          "recovered": 2,
+          "relevant": 2
+        },
+        {
+          "id": "IR14",
+          "ms": 6.997,
+          "hits": [
+            "usda_ers_farm_income_forecast#0006",
+            "usda_ers_farm_income_forecast#0002",
+            "usda_ers_farm_income_forecast#0005",
+            "agco_er_2026q2#0004",
+            "deere_10q_fy2026q3#0044"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.6,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 0.9368830196397312,
+          "recovered": 3,
+          "relevant": 3
+        },
+        {
+          "id": "IR15",
+          "ms": 7.207,
+          "hits": [
+            "precision_planting_deltaforce#0000",
+            "precision_planting_deltaforce#0002",
+            "precision_planting_deltaforce#0003",
+            "precision_planting_2020#0003",
+            "precision_planting_panorama#0005"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR16",
+          "ms": 7.097,
+          "hits": [
+            "fendt_ideal_combine#0010",
+            "fendt_200_vario#0000",
+            "fendt_1000_vario_gen4#0010",
+            "fendt_200_vario#0001",
+            "fendt_1000_vario_gen4#0011"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.4,
+          "rr": 0.5,
+          "ap": 0.5,
+          "ndcg": 0.6509209298071326,
+          "recovered": 2,
+          "relevant": 2
+        },
+        {
+          "id": "IR17",
+          "ms": 8.361,
+          "hits": [
+            "precision_planting_2020#0003",
+            "precision_planting_2020#0002",
+            "precision_planting_2020#0004",
+            "precision_planting_panorama#0006",
+            "precision_planting_panorama#0005"
+          ],
+          "hit": 0,
+          "recall": 0.0,
+          "precision": 0.0,
+          "rr": 0,
+          "ap": 0.0,
+          "ndcg": 0.0,
+          "recovered": 0,
+          "relevant": 1
+        },
+        {
+          "id": "IR18",
+          "ms": 7.629,
+          "hits": [
+            "usda_wasde_2026_11#0004",
+            "usda_ers_farm_income_forecast#0004",
+            "usda_ers_farm_income_forecast#0001",
+            "usda_ers_farm_income_forecast#0002",
+            "usda_wasde_2026_11#0002"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 0.8262346571285599,
+          "recovered": 1,
+          "relevant": 1
+        }
+      ],
+      "negative_queries": [
+        {
+          "id": "IN01",
+          "ms": 7.786,
+          "hits": [
+            "cnh_10q_2026q2#0051",
+            "cnh_10k_fy2025#0270",
+            "cnh_10k_fy2025#0189",
+            "cnh_10k_fy2025#0307",
+            "cnh_10q_2026q2#0047"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN02",
+          "ms": 6.092,
+          "hits": [
+            "usda_ers_farm_income_forecast#0002",
+            "usda_ers_farm_income_forecast#0004",
+            "purdue_barometer_input_costs#0002",
+            "usda_ers_farm_income_forecast#0001",
+            "deere_10q_fy2026q2#0043"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN03",
+          "ms": 6.016,
+          "hits": [
+            "purdue_barometer_2026_08#0000",
+            "purdue_barometer_input_costs#0000",
+            "purdue_barometer_2026_08#0002",
+            "purdue_barometer_2026_08#0001",
+            "purdue_barometer_input_costs#0002"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN04",
+          "ms": 7.201,
+          "hits": [
+            "agco_10k_fy2023#0092",
+            "agco_10k_fy2023#0149",
+            "agco_er_2026q1#0023",
+            "agco_10k_fy2023#0085",
+            "agco_10k_fy2025#0040"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN05",
+          "ms": 7.728,
+          "hits": [
+            "agco_er_2025q3#0001",
+            "agco_er_2025q3#0000",
+            "agco_er_2026q1#0005",
+            "agco_er_2026q2#0007",
+            "agco_er_2025q3#0007"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN06",
+          "ms": 8.824,
+          "hits": [
+            "deere_10q_fy2026q2#0045",
+            "deere_10q_fy2026q2#0052",
+            "deere_10q_fy2026q2#0048",
+            "deere_10k_fy2025#0124",
+            "deere_10k_fy2025#0131"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN07",
+          "ms": 6.783,
+          "hits": [
+            "purdue_barometer_2026_08#0002",
+            "purdue_barometer_2026_08#0000",
+            "agco_10k_fy2023#0094",
+            "agco_10k_fy2023#0093",
+            "deere_10k_fy2025#0217"
+          ],
+          "leaked": false
+        }
+      ],
+      "index_load_ms": 76.289
+    },
+    "window_hybrid": {
+      "means_and_95pct": {
+        "hit": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "recall": [
+          0.85185,
+          0.73148,
+          0.9537
+        ],
+        "precision": [
+          0.25556,
+          0.21111,
+          0.3
+        ],
+        "rr": [
+          0.7963,
+          0.65278,
+          0.92141
+        ],
+        "ap": [
+          0.69985,
+          0.53704,
+          0.85262
+        ],
+        "ndcg": [
+          0.73187,
+          0.60077,
+          0.85476
+        ]
+      },
+      "positives": 18,
+      "hits": 18,
+      "recovered": 23,
+      "relevant": 30,
+      "first_search_ms": 44.15,
+      "warm_p50_p95_ms": [
+        11.457,
+        13.413
+      ],
+      "checks": {
+        "passages": 125,
+        "ineligible": 0,
+        "wrong_reference": 0,
+        "missing_index_id": 125,
+        "missing_source_version": 125
+      },
+      "positive_queries": [
+        {
+          "id": "IR01",
+          "ms": 11.61,
+          "hits": [
+            "agco_er_2026q3#0000",
+            "agco_er_2026q3#0006",
+            "agco_er_2025q3#0000",
+            "agco_er_2025q3#0007",
+            "agco_er_2026q2#0007"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 0.6576630675781056,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR02",
+          "ms": 9.153,
+          "hits": [
+            "agco_er_2026q3#0006",
+            "agco_er_2026q2#0007",
+            "agco_er_2026q1#0005",
+            "agco_er_2026q3#0004",
+            "agco_er_2026q1#0007"
+          ],
+          "hit": 1,
+          "recall": 0.3333333333333333,
+          "precision": 0.2,
+          "rr": 0.25,
+          "ap": 0.08333333333333333,
+          "ndcg": 0.20210734650054762,
+          "recovered": 1,
+          "relevant": 3
+        },
+        {
+          "id": "IR03",
+          "ms": 11.504,
+          "hits": [
+            "agco_er_2026q1#0005",
+            "agco_er_2026q3#0004",
+            "agco_er_2026q2#0003",
+            "agco_er_2025q3#0001",
+            "agco_er_2026q3#0002"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 0.5,
+          "ap": 0.5,
+          "ndcg": 0.6278397607958708,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR04",
+          "ms": 11.649,
+          "hits": [
+            "agco_er_2026q2#0002",
+            "agco_er_2026q2#0006",
+            "agco_er_2026q2#0000",
+            "agco_er_2026q1#0000",
+            "agco_er_2026q3#0006"
+          ],
+          "hit": 1,
+          "recall": 0.5,
+          "precision": 0.2,
+          "rr": 0.3333333333333333,
+          "ap": 0.16666666666666666,
+          "ndcg": 0.2781491965442198,
+          "recovered": 1,
+          "relevant": 2
+        },
+        {
+          "id": "IR05",
+          "ms": 11.41,
+          "hits": [
+            "agco_er_2026q1#0000",
+            "agco_10k_fy2023#0081",
+            "agco_er_2026q2#0002",
+            "agco_er_2026q3#0000",
+            "agco_10k_fy2025#0080"
+          ],
+          "hit": 1,
+          "recall": 0.3333333333333333,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 0.3333333333333333,
+          "ndcg": 0.4692787260227565,
+          "recovered": 1,
+          "relevant": 3
+        },
+        {
+          "id": "IR06",
+          "ms": 10.443,
+          "hits": [
+            "agco_10k_fy2024#0018",
+            "agco_10k_fy2025#0016",
+            "agco_10k_fy2023#0016",
+            "agco_10k_fy2025#0017",
+            "agco_10k_fy2023#0017"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 0.5,
+          "ap": 0.5,
+          "ndcg": 0.6309297535714574,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR07",
+          "ms": 9.23,
+          "hits": [
+            "deere_10q_fy2026q3#0048",
+            "deere_10q_fy2026q3#0029",
+            "deere_10q_fy2026q2#0048",
+            "deere_10q_fy2026q3#0045",
+            "deere_10k_fy2025#0199"
+          ],
+          "hit": 1,
+          "recall": 0.5,
+          "precision": 0.2,
+          "rr": 0.25,
+          "ap": 0.125,
+          "ndcg": 0.26406812257259094,
+          "recovered": 1,
+          "relevant": 2
+        },
+        {
+          "id": "IR08",
+          "ms": 9.247,
+          "hits": [
+            "cnh_10q_2026q2#0050",
+            "cnh_10q_2026q2#0049",
+            "cnh_10k_fy2025#0204",
+            "cnh_10k_fy2025#0253",
+            "cnh_10q_2026q2#0019"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR09",
+          "ms": 12.745,
+          "hits": [
+            "purdue_barometer_input_costs#0000",
+            "purdue_barometer_2026_08#0000",
+            "purdue_barometer_input_costs#0003",
+            "purdue_barometer_2026_08#0002",
+            "purdue_barometer_2026_08#0003"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.4,
+          "rr": 1.0,
+          "ap": 0.8333333333333333,
+          "ndcg": 0.8344475896326595,
+          "recovered": 2,
+          "relevant": 2
+        },
+        {
+          "id": "IR10",
+          "ms": 12.112,
+          "hits": [
+            "purdue_barometer_input_costs#0001",
+            "purdue_barometer_input_costs#0002",
+            "purdue_barometer_input_costs#0000",
+            "purdue_barometer_2026_08#0000",
+            "usda_ers_farm_income_forecast#0002"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR11",
+          "ms": 10.283,
+          "hits": [
+            "purdue_barometer_2026_08#0000",
+            "purdue_barometer_input_costs#0000",
+            "purdue_barometer_2026_08#0002",
+            "purdue_barometer_2026_08#0001",
+            "purdue_barometer_input_costs#0002"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR12",
+          "ms": 12.73,
+          "hits": [
+            "usda_ers_farm_income_forecast#0001",
+            "usda_ers_farm_income_forecast#0002",
+            "deere_10q_fy2026q3#0043",
+            "usda_ers_farm_income_forecast#0007",
+            "purdue_barometer_input_costs#0001"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.4,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 2,
+          "relevant": 2
+        },
+        {
+          "id": "IR13",
+          "ms": 12.195,
+          "hits": [
+            "usda_ers_farm_income_forecast#0004",
+            "usda_ers_farm_income_forecast#0001",
+            "usda_ers_farm_income_forecast#0005",
+            "purdue_barometer_input_costs#0001",
+            "purdue_barometer_input_costs#0000"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.4,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 2,
+          "relevant": 2
+        },
+        {
+          "id": "IR14",
+          "ms": 11.941,
+          "hits": [
+            "usda_ers_farm_income_forecast#0006",
+            "usda_ers_farm_income_forecast#0001",
+            "usda_ers_farm_income_forecast#0005",
+            "purdue_barometer_input_costs#0001",
+            "deere_10q_fy2026q3#0044"
+          ],
+          "hit": 1,
+          "recall": 0.6666666666666666,
+          "precision": 0.4,
+          "rr": 1.0,
+          "ap": 0.5555555555555555,
+          "ndcg": 0.7519536097687967,
+          "recovered": 2,
+          "relevant": 3
+        },
+        {
+          "id": "IR15",
+          "ms": 9.84,
+          "hits": [
+            "precision_planting_deltaforce#0000",
+            "precision_planting_deltaforce#0002",
+            "precision_planting_deltaforce#0003",
+            "precision_planting_2020#0003",
+            "precision_planting_2020#0002"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR16",
+          "ms": 9.719,
+          "hits": [
+            "fendt_200_vario#0000",
+            "fendt_200_vario#0001",
+            "fendt_ideal_combine#0010",
+            "fendt_1000_vario_gen4#0000",
+            "fendt_1000_vario_gen4#0006"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.4,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 1.0,
+          "recovered": 2,
+          "relevant": 2
+        },
+        {
+          "id": "IR17",
+          "ms": 10.994,
+          "hits": [
+            "precision_planting_2020#0002",
+            "precision_planting_panorama#0001",
+            "precision_planting_2020#0003",
+            "precision_planting_panorama#0006",
+            "precision_planting_2020#0004"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 0.5,
+          "ap": 0.5,
+          "ndcg": 0.6309297535714574,
+          "recovered": 1,
+          "relevant": 1
+        },
+        {
+          "id": "IR18",
+          "ms": 13.413,
+          "hits": [
+            "usda_wasde_2026_11#0004",
+            "usda_wasde_2026_11#0000",
+            "usda_ers_farm_income_forecast#0004",
+            "usda_ers_farm_income_forecast#0001",
+            "purdue_barometer_2026_10#0000"
+          ],
+          "hit": 1,
+          "recall": 1.0,
+          "precision": 0.2,
+          "rr": 1.0,
+          "ap": 1.0,
+          "ndcg": 0.8262346571285599,
+          "recovered": 1,
+          "relevant": 1
+        }
+      ],
+      "negative_queries": [
+        {
+          "id": "IN01",
+          "ms": 9.039,
+          "hits": [
+            "cnh_10k_fy2025#0221",
+            "cnh_10q_2026q2#0010",
+            "cnh_10k_fy2025#0195",
+            "cnh_10q_2026q2#0047",
+            "cnh_10q_2026q2#0070"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN02",
+          "ms": 9.818,
+          "hits": [
+            "usda_ers_farm_income_forecast#0002",
+            "usda_ers_farm_income_forecast#0004",
+            "cnh_10k_fy2025#0056",
+            "deere_10k_fy2025#0131",
+            "agco_er_2025q4#0005"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN03",
+          "ms": 8.992,
+          "hits": [
+            "purdue_barometer_input_costs#0000",
+            "purdue_barometer_2026_08#0000",
+            "purdue_barometer_2026_08#0001",
+            "purdue_barometer_2026_08#0002",
+            "purdue_barometer_input_costs#0001"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN04",
+          "ms": 78.755,
+          "hits": [
+            "agco_10k_fy2023#0092",
+            "agco_10k_fy2023#0005",
+            "agco_10k_fy2024#0004",
+            "agco_10k_fy2024#0005",
+            "agco_10k_fy2024#0147"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN05",
+          "ms": 125.475,
+          "hits": [
+            "agco_er_2025q3#0000",
+            "agco_er_2025q3#0007",
+            "agco_er_2026q2#0007",
+            "agco_er_2026q1#0007",
+            "agco_er_2025q3#0001"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN06",
+          "ms": 157.538,
+          "hits": [
+            "deere_10q_fy2026q2#0045",
+            "deere_10k_fy2025#0237",
+            "deere_10k_fy2025#0236",
+            "deere_10q_fy2026q2#0052",
+            "deere_10k_fy2025#0099"
+          ],
+          "leaked": false
+        },
+        {
+          "id": "IN07",
+          "ms": 144.657,
+          "hits": [
+            "deere_10q_fy2026q3#0044",
+            "agco_10k_fy2023#0094",
+            "deere_10q_fy2026q2#0043",
+            "purdue_barometer_2026_08#0000",
+            "agco_er_2026q1#0003"
+          ],
+          "leaked": false
+        }
+      ],
+      "index_load_ms": 60.904
+    }
+  },
+  "contrasts": {
+    "section_hybrid_minus_window_hybrid": {
+      "hit": [
+        -0.11111,
+        -0.27778,
+        0.0
+      ],
+      "recall": [
+        -0.0463,
+        -0.2037,
+        0.09259
+      ],
+      "precision": [
+        -0.03333,
+        -0.07778,
+        0.01111
+      ],
+      "rr": [
+        -0.03704,
+        -0.13889,
+        0.06481
+      ],
+      "ap": [
+        0.00386,
+        -0.11343,
+        0.12963
+      ],
+      "ndcg": [
+        -0.0226,
+        -0.13823,
+        0.08994
+      ]
+    },
+    "section_hybrid_minus_section_bm25": {
+      "hit": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "recall": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "precision": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rr": [
+        0.06019,
+        -0.05093,
+        0.16667
+      ],
+      "ap": [
+        0.07407,
+        -0.01389,
+        0.1713
+      ],
+      "ndcg": [
+        0.04706,
+        -0.01441,
+        0.11536
+      ]
+    }
+  },
+  "model_init_ms": 3089.599,
+  "eligible_docs": {
+    "IR01": [
+      "agco_10k_fy2023",
+      "agco_10k_fy2024",
+      "agco_10k_fy2025",
+      "agco_er_2025q3",
+      "agco_er_2025q4",
+      "agco_er_2026q1",
+      "agco_er_2026q2",
+      "agco_er_2026q3"
+    ],
+    "IR02": [
+      "agco_10k_fy2023",
+      "agco_10k_fy2024",
+      "agco_10k_fy2025",
+      "agco_er_2025q3",
+      "agco_er_2025q4",
+      "agco_er_2026q1",
+      "agco_er_2026q2",
+      "agco_er_2026q3"
+    ],
+    "IR03": [
+      "agco_10k_fy2023",
+      "agco_10k_fy2024",
+      "agco_10k_fy2025",
+      "agco_er_2025q3",
+      "agco_er_2025q4",
+      "agco_er_2026q1",
+      "agco_er_2026q2",
+      "agco_er_2026q3"
+    ],
+    "IR04": [
+      "agco_10k_fy2023",
+      "agco_10k_fy2024",
+      "agco_10k_fy2025",
+      "agco_er_2025q3",
+      "agco_er_2025q4",
+      "agco_er_2026q1",
+      "agco_er_2026q2",
+      "agco_er_2026q3"
+    ],
+    "IR05": [
+      "agco_10k_fy2023",
+      "agco_10k_fy2024",
+      "agco_10k_fy2025",
+      "agco_er_2025q3",
+      "agco_er_2025q4",
+      "agco_er_2026q1",
+      "agco_er_2026q2",
+      "agco_er_2026q3"
+    ],
+    "IR06": [
+      "agco_10k_fy2023",
+      "agco_10k_fy2024",
+      "agco_10k_fy2025",
+      "agco_er_2025q3",
+      "agco_er_2025q4",
+      "agco_er_2026q1",
+      "agco_er_2026q2",
+      "agco_er_2026q3"
+    ],
+    "IR07": [
+      "deere_10k_fy2025",
+      "deere_10q_fy2026q2",
+      "deere_10q_fy2026q3"
+    ],
+    "IR08": [
+      "cnh_10k_fy2025",
+      "cnh_10q_2026q2"
+    ],
+    "IR09": [
+      "agco_10k_fy2023",
+      "agco_10k_fy2024",
+      "agco_10k_fy2025",
+      "agco_er_2025q3",
+      "agco_er_2025q4",
+      "agco_er_2026q1",
+      "agco_er_2026q2",
+      "agco_er_2026q3",
+      "cnh_10k_fy2025",
+      "cnh_10q_2026q2",
+      "deere_10k_fy2025",
+      "deere_10q_fy2026q2",
+      "deere_10q_fy2026q3",
+      "purdue_barometer_2026_08",
+      "purdue_barometer_input_costs",
+      "usda_ers_farm_income_forecast"
+    ],
+    "IR10": [
+      "agco_10k_fy2023",
+      "agco_10k_fy2024",
+      "agco_10k_fy2025",
+      "agco_er_2025q3",
+      "agco_er_2025q4",
+      "agco_er_2026q1",
+      "agco_er_2026q2",
+      "agco_er_2026q3",
+      "cnh_10k_fy2025",
+      "cnh_10q_2026q2",
+      "deere_10k_fy2025",
+      "deere_10q_fy2026q2",
+      "deere_10q_fy2026q3",
+      "purdue_barometer_2026_08",
+      "purdue_barometer_input_costs",
+      "usda_ers_farm_income_forecast"
+    ],
+    "IR11": [
+      "agco_10k_fy2023",
+      "agco_10k_fy2024",
+      "agco_10k_fy2025",
+      "agco_er_2025q3",
+      "agco_er_2025q4",
+      "agco_er_2026q1",
+      "agco_er_2026q2",
+      "agco_er_2026q3",
+      "cnh_10k_fy2025",
+      "cnh_10q_2026q2",
+      "deere_10k_fy2025",
+      "deere_10q_fy2026q2",
+      "deere_10q_fy2026q3",
+      "purdue_barometer_2026_08",
+      "purdue_barometer_input_costs",
+      "usda_ers_farm_income_forecast"
+    ],
+    "IR12": [
+      "agco_10k_fy2023",
+      "agco_10k_fy2024",
+      "agco_10k_fy2025",
+      "agco_er_2025q3",
+      "agco_er_2025q4",
+      "agco_er_2026q1",
+      "agco_er_2026q2",
+      "agco_er_2026q3",
+      "cnh_10k_fy2025",
+      "cnh_10q_2026q2",
+      "deere_10k_fy2025",
+      "deere_10q_fy2026q2",
+      "deere_10q_fy2026q3",
+      "purdue_barometer_2026_08",
+      "purdue_barometer_input_costs",
+      "usda_ers_farm_income_forecast"
+    ],
+    "IR13": [
+      "agco_10k_fy2023",
+      "agco_10k_fy2024",
+      "agco_10k_fy2025",
+      "agco_er_2025q3",
+      "agco_er_2025q4",
+      "agco_er_2026q1",
+      "agco_er_2026q2",
+      "agco_er_2026q3",
+      "cnh_10k_fy2025",
+      "cnh_10q_2026q2",
+      "deere_10k_fy2025",
+      "deere_10q_fy2026q2",
+      "deere_10q_fy2026q3",
+      "purdue_barometer_2026_08",
+      "purdue_barometer_input_costs",
+      "usda_ers_farm_income_forecast"
+    ],
+    "IR14": [
+      "agco_10k_fy2023",
+      "agco_10k_fy2024",
+      "agco_10k_fy2025",
+      "agco_er_2025q3",
+      "agco_er_2025q4",
+      "agco_er_2026q1",
+      "agco_er_2026q2",
+      "agco_er_2026q3",
+      "cnh_10k_fy2025",
+      "cnh_10q_2026q2",
+      "deere_10k_fy2025",
+      "deere_10q_fy2026q2",
+      "deere_10q_fy2026q3",
+      "purdue_barometer_2026_08",
+      "purdue_barometer_input_costs",
+      "usda_ers_farm_income_forecast"
+    ],
+    "IR15": [
+      "agco_10k_fy2023",
+      "agco_10k_fy2024",
+      "agco_10k_fy2025",
+      "agco_er_2025q3",
+      "agco_er_2025q4",
+      "agco_er_2026q1",
+      "agco_er_2026q2",
+      "agco_er_2026q3",
+      "fendt_1000_vario_gen4",
+      "fendt_200_vario",
+      "fendt_ideal_combine",
+      "mf_high_hp_tractors",
+      "mf_mid_range_tractors",
+      "precision_planting_2020",
+      "precision_planting_deltaforce",
+      "precision_planting_panorama"
+    ],
+    "IR16": [
+      "agco_10k_fy2023",
+      "agco_10k_fy2024",
+      "agco_10k_fy2025",
+      "agco_er_2025q3",
+      "agco_er_2025q4",
+      "agco_er_2026q1",
+      "agco_er_2026q2",
+      "agco_er_2026q3",
+      "fendt_1000_vario_gen4",
+      "fendt_200_vario",
+      "fendt_ideal_combine",
+      "mf_high_hp_tractors",
+      "mf_mid_range_tractors",
+      "precision_planting_2020",
+      "precision_planting_deltaforce",
+      "precision_planting_panorama"
+    ],
+    "IR17": [
+      "agco_10k_fy2023",
+      "agco_10k_fy2024",
+      "agco_10k_fy2025",
+      "agco_er_2025q3",
+      "agco_er_2025q4",
+      "agco_er_2026q1",
+      "agco_er_2026q2",
+      "agco_er_2026q3",
+      "fendt_1000_vario_gen4",
+      "fendt_200_vario",
+      "fendt_ideal_combine",
+      "mf_high_hp_tractors",
+      "mf_mid_range_tractors",
+      "precision_planting_2020",
+      "precision_planting_deltaforce",
+      "precision_planting_panorama"
+    ],
+    "IR18": [
+      "agco_10k_fy2023",
+      "agco_10k_fy2024",
+      "agco_10k_fy2025",
+      "agco_er_2025q3",
+      "agco_er_2025q4",
+      "agco_er_2026q1",
+      "agco_er_2026q2",
+      "agco_er_2026q3",
+      "cnh_10k_fy2025",
+      "cnh_10q_2026q2",
+      "cnh_10q_2026q3",
+      "deere_10k_fy2025",
+      "deere_10q_fy2026q2",
+      "deere_10q_fy2026q3",
+      "fendt_1000_vario_gen4",
+      "fendt_200_vario",
+      "fendt_ideal_combine",
+      "mf_high_hp_tractors",
+      "mf_mid_range_tractors",
+      "precision_planting_2020",
+      "precision_planting_deltaforce",
+      "precision_planting_panorama",
+      "purdue_barometer_2026_08",
+      "purdue_barometer_2026_10",
+      "purdue_barometer_input_costs",
+      "usda_ers_farm_income_forecast",
+      "usda_wasde_2026_11"
+    ],
+    "IN01": [
+      "cnh_10k_fy2025",
+      "cnh_10q_2026q2"
+    ],
+    "IN02": [
+      "agco_10k_fy2023",
+      "agco_10k_fy2024",
+      "agco_10k_fy2025",
+      "agco_er_2025q3",
+      "agco_er_2025q4",
+      "agco_er_2026q1",
+      "agco_er_2026q2",
+      "agco_er_2026q3",
+      "cnh_10k_fy2025",
+      "cnh_10q_2026q2",
+      "deere_10k_fy2025",
+      "deere_10q_fy2026q2",
+      "deere_10q_fy2026q3",
+      "purdue_barometer_2026_08",
+      "purdue_barometer_input_costs",
+      "usda_ers_farm_income_forecast"
+    ],
+    "IN03": [
+      "agco_10k_fy2023",
+      "agco_10k_fy2024",
+      "agco_10k_fy2025",
+      "agco_er_2025q3",
+      "agco_er_2025q4",
+      "agco_er_2026q1",
+      "agco_er_2026q2",
+      "agco_er_2026q3",
+      "cnh_10k_fy2025",
+      "cnh_10q_2026q2",
+      "deere_10k_fy2025",
+      "deere_10q_fy2026q2",
+      "deere_10q_fy2026q3",
+      "purdue_barometer_2026_08",
+      "purdue_barometer_input_costs",
+      "usda_ers_farm_income_forecast"
+    ],
+    "IN04": [
+      "agco_10k_fy2023",
+      "agco_10k_fy2024",
+      "agco_10k_fy2025",
+      "agco_er_2025q3",
+      "agco_er_2025q4",
+      "agco_er_2026q1",
+      "agco_er_2026q2",
+      "agco_er_2026q3"
+    ],
+    "IN05": [
+      "agco_10k_fy2023",
+      "agco_10k_fy2024",
+      "agco_10k_fy2025",
+      "agco_er_2025q3",
+      "agco_er_2025q4",
+      "agco_er_2026q1",
+      "agco_er_2026q2"
+    ],
+    "IN06": [
+      "deere_10k_fy2025",
+      "deere_10q_fy2026q2"
+    ],
+    "IN07": [
+      "agco_10k_fy2023",
+      "agco_10k_fy2024",
+      "agco_10k_fy2025",
+      "agco_er_2025q3",
+      "agco_er_2025q4",
+      "agco_er_2026q1",
+      "agco_er_2026q2",
+      "cnh_10k_fy2025",
+      "cnh_10q_2026q2",
+      "deere_10k_fy2025",
+      "deere_10q_fy2026q2",
+      "deere_10q_fy2026q3",
+      "purdue_barometer_2026_08"
+    ]
+  },
+  "shared_ids": 2065,
+  "shared_ids_changed_text": 2029
+}

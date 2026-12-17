@@ -1,5 +1,7 @@
 # Requirement traceability matrix
 
+**P0.4 · 17 December 2026 · independent acceptance pending.** The independent matrix supersedes the implementation-only status below. Every prior requirement remains in force. [Verification](P04_VERIFICATION.md) · [Matrix](P04_TRACEABILITY.md) · [Remediation](P04_REMEDIATION.md)
+
 **P0.3 · 16 December 2026 · APPROVED FOR RAG AND MCP INTEGRATION — SUBJECT TO DOCUMENTED CAPABILITY LIMITATIONS.** [Independent decision](ML_READINESS_INDEPENDENT.md) · [Verification and isolated preview](sessions/2026-12-16_independent-ml-closure.md). Runtime 5972952 with s42-v2-a3ef88e10f7e only. Shared 1a.2 remains active. No production or activation approval. Earlier entries are historical.
 Covers all of README v2.0. **Every row is mandatory.** The gate (P0.x, P1, P2) sets the order of work, not whether it gets done. Owner of this file: integration lead. Agents report changes in their session reports, and the lead updates the row at integration.
 

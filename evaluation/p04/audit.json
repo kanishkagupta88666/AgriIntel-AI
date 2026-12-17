@@ -1,0 +1,2393 @@
+{
+  "coverage": {
+    "SAL-01": {
+      "status": "A",
+      "tool": "get_sales_metrics",
+      "missing": []
+    },
+    "SAL-02": {
+      "status": "A",
+      "tool": "get_sales_metrics",
+      "missing": []
+    },
+    "SAL-03": {
+      "status": "A",
+      "tool": "get_sales_metrics",
+      "missing": []
+    },
+    "SAL-04": {
+      "status": "A",
+      "tool": "get_sales_metrics",
+      "missing": []
+    },
+    "SAL-05": {
+      "status": "A",
+      "tool": "get_sales_metrics",
+      "missing": []
+    },
+    "SAL-06": {
+      "status": "B",
+      "tool": "get_sales_metrics",
+      "missing": []
+    },
+    "SAL-07": {
+      "status": "A",
+      "tool": "get_sales_metrics",
+      "missing": []
+    },
+    "SAL-08": {
+      "status": "A",
+      "tool": "get_sales_metrics, forecast_demand",
+      "missing": [
+        "forecast_demand"
+      ]
+    },
+    "SAL-09": {
+      "status": "B",
+      "tool": "get_sales_metrics",
+      "missing": []
+    },
+    "SAL-10": {
+      "status": "A",
+      "tool": "get_sales_metrics, forecast_demand",
+      "missing": [
+        "forecast_demand"
+      ]
+    },
+    "SAL-11": {
+      "status": "D",
+      "tool": "\u2014",
+      "missing": [
+        "\u2014"
+      ]
+    },
+    "SAL-12": {
+      "status": "D",
+      "tool": "search_knowledge",
+      "missing": []
+    },
+    "FOR-01": {
+      "status": "A",
+      "tool": "forecast_demand",
+      "missing": [
+        "forecast_demand"
+      ]
+    },
+    "FOR-02": {
+      "status": "A",
+      "tool": "forecast_demand",
+      "missing": [
+        "forecast_demand"
+      ]
+    },
+    "FOR-03": {
+      "status": "A",
+      "tool": "forecast_demand",
+      "missing": [
+        "forecast_demand"
+      ]
+    },
+    "FOR-04": {
+      "status": "A",
+      "tool": "forecast_demand, get_sales_metrics",
+      "missing": [
+        "forecast_demand"
+      ]
+    },
+    "FOR-05": {
+      "status": "B",
+      "tool": "forecast_demand",
+      "missing": [
+        "forecast_demand"
+      ]
+    },
+    "FOR-06": {
+      "status": "C (G-05)",
+      "tool": "*none*",
+      "missing": [
+        "*none*"
+      ]
+    },
+    "FOR-07": {
+      "status": "D",
+      "tool": "forecast_demand",
+      "missing": [
+        "forecast_demand"
+      ]
+    },
+    "FOR-08": {
+      "status": "B",
+      "tool": "forecast_demand, search_knowledge",
+      "missing": [
+        "forecast_demand"
+      ]
+    },
+    "DLR-01": {
+      "status": "B",
+      "tool": "predict_dealer_risk",
+      "missing": []
+    },
+    "DLR-02": {
+      "status": "A",
+      "tool": "explain_prediction",
+      "missing": []
+    },
+    "DLR-03": {
+      "status": "A",
+      "tool": "compare_dealers",
+      "missing": [
+        "compare_dealers"
+      ]
+    },
+    "DLR-04": {
+      "status": "A",
+      "tool": "forecast_demand",
+      "missing": [
+        "forecast_demand"
+      ]
+    },
+    "DLR-05": {
+      "status": "A",
+      "tool": "get_dealer_performance",
+      "missing": []
+    },
+    "DLR-06": {
+      "status": "B",
+      "tool": "get_dealer_performance",
+      "missing": []
+    },
+    "DLR-07": {
+      "status": "B",
+      "tool": "predict_dealer_risk",
+      "missing": []
+    },
+    "DLR-08": {
+      "status": "A",
+      "tool": "get_dealer_performance",
+      "missing": []
+    },
+    "DLR-09": {
+      "status": "D",
+      "tool": "\u2014",
+      "missing": [
+        "\u2014"
+      ]
+    },
+    "DLR-10": {
+      "status": "A",
+      "tool": "get_dealer_performance",
+      "missing": []
+    },
+    "INV-01": {
+      "status": "A",
+      "tool": "get_inventory_health",
+      "missing": []
+    },
+    "INV-02": {
+      "status": "B",
+      "tool": "get_inventory_health",
+      "missing": []
+    },
+    "INV-03": {
+      "status": "A",
+      "tool": "get_inventory_health",
+      "missing": []
+    },
+    "INV-04": {
+      "status": "A",
+      "tool": "get_inventory_health",
+      "missing": []
+    },
+    "INV-05": {
+      "status": "C (G-09)",
+      "tool": "find_trade_candidates",
+      "missing": [
+        "find_trade_candidates"
+      ]
+    },
+    "INV-06": {
+      "status": "A",
+      "tool": "get_inventory_health",
+      "missing": []
+    },
+    "INV-07": {
+      "status": "A",
+      "tool": "get_inventory_health",
+      "missing": []
+    },
+    "INV-08": {
+      "status": "A",
+      "tool": "get_inventory_health",
+      "missing": []
+    },
+    "INV-09": {
+      "status": "C (G-08)",
+      "tool": "search_knowledge",
+      "missing": []
+    },
+    "INV-10": {
+      "status": "A",
+      "tool": "get_inventory_health",
+      "missing": []
+    },
+    "REP-01": {
+      "status": "A",
+      "tool": "*none*",
+      "missing": [
+        "*none*"
+      ]
+    },
+    "REP-02": {
+      "status": "B",
+      "tool": "*none*",
+      "missing": [
+        "*none*"
+      ]
+    },
+    "REP-03": {
+      "status": "C (G-03)",
+      "tool": "*none*",
+      "missing": [
+        "*none*"
+      ]
+    },
+    "REP-04": {
+      "status": "B",
+      "tool": "*none*",
+      "missing": [
+        "*none*"
+      ]
+    },
+    "REP-05": {
+      "status": "B",
+      "tool": "*none*",
+      "missing": [
+        "*none*"
+      ]
+    },
+    "REP-06": {
+      "status": "C (G-01)",
+      "tool": "evaluate_action",
+      "missing": []
+    },
+    "PTX-01": {
+      "status": "A",
+      "tool": "*none*",
+      "missing": [
+        "*none*"
+      ]
+    },
+    "PTX-02": {
+      "status": "B",
+      "tool": "search_knowledge",
+      "missing": []
+    },
+    "PTX-03": {
+      "status": "C (G-07)",
+      "tool": "*none*",
+      "missing": [
+        "*none*"
+      ]
+    },
+    "PTX-04": {
+      "status": "A",
+      "tool": "get_dealer_performance",
+      "missing": []
+    },
+    "PTX-05": {
+      "status": "B",
+      "tool": "search_knowledge",
+      "missing": []
+    },
+    "PTX-06": {
+      "status": "D",
+      "tool": "search_knowledge",
+      "missing": []
+    },
+    "WIN-01": {
+      "status": "A",
+      "tool": "*none*",
+      "missing": [
+        "*none*"
+      ]
+    },
+    "WIN-02": {
+      "status": "A",
+      "tool": "*none*",
+      "missing": [
+        "*none*"
+      ]
+    },
+    "WIN-03": {
+      "status": "C (G-04)",
+      "tool": "*none*",
+      "missing": [
+        "*none*"
+      ]
+    },
+    "WIN-04": {
+      "status": "B",
+      "tool": "*none*",
+      "missing": [
+        "*none*"
+      ]
+    },
+    "WIN-05": {
+      "status": "C (G-01)",
+      "tool": "\u2014",
+      "missing": [
+        "\u2014"
+      ]
+    },
+    "WIN-06": {
+      "status": "D",
+      "tool": "\u2014",
+      "missing": [
+        "\u2014"
+      ]
+    },
+    "AFT-01": {
+      "status": "B",
+      "tool": "*none*",
+      "missing": [
+        "*none*"
+      ]
+    },
+    "AFT-02": {
+      "status": "A",
+      "tool": "get_dealer_performance",
+      "missing": []
+    },
+    "AFT-03": {
+      "status": "A",
+      "tool": "compare_dealers",
+      "missing": [
+        "compare_dealers"
+      ]
+    },
+    "AFT-04": {
+      "status": "C (G-03)",
+      "tool": "*none*",
+      "missing": [
+        "*none*"
+      ]
+    },
+    "AFT-05": {
+      "status": "A",
+      "tool": "get_dealer_performance",
+      "missing": []
+    },
+    "AFT-06": {
+      "status": "A",
+      "tool": "get_dealer_performance",
+      "missing": []
+    },
+    "AFT-07": {
+      "status": "A",
+      "tool": "get_dealer_performance",
+      "missing": []
+    },
+    "AFT-08": {
+      "status": "B",
+      "tool": "*none*",
+      "missing": [
+        "*none*"
+      ]
+    },
+    "FIN-01": {
+      "status": "B",
+      "tool": "get_sales_metrics",
+      "missing": []
+    },
+    "FIN-02": {
+      "status": "C (G-06)",
+      "tool": "evaluate_action",
+      "missing": []
+    },
+    "FIN-03": {
+      "status": "C (G-06)",
+      "tool": "\u2014",
+      "missing": [
+        "\u2014"
+      ]
+    },
+    "FIN-04": {
+      "status": "B",
+      "tool": "search_knowledge",
+      "missing": []
+    },
+    "FIN-05": {
+      "status": "D",
+      "tool": "\u2014",
+      "missing": [
+        "\u2014"
+      ]
+    },
+    "FIN-06": {
+      "status": "B",
+      "tool": "get_sales_metrics",
+      "missing": []
+    },
+    "PRC-01": {
+      "status": "A",
+      "tool": "get_inventory_health",
+      "missing": []
+    },
+    "PRC-02": {
+      "status": "A",
+      "tool": "get_sales_metrics",
+      "missing": []
+    },
+    "PRC-03": {
+      "status": "B",
+      "tool": "simulate_scenario",
+      "missing": [
+        "simulate_scenario"
+      ]
+    },
+    "PRC-04": {
+      "status": "D",
+      "tool": "search_knowledge",
+      "missing": []
+    },
+    "PRC-05": {
+      "status": "A",
+      "tool": "get_sales_metrics",
+      "missing": []
+    },
+    "PRF-01": {
+      "status": "B",
+      "tool": "get_dealer_performance",
+      "missing": []
+    },
+    "PRF-02": {
+      "status": "C (G-09)",
+      "tool": "\u2014",
+      "missing": [
+        "\u2014"
+      ]
+    },
+    "PRF-03": {
+      "status": "C (G-09)",
+      "tool": "find_trade_candidates",
+      "missing": [
+        "find_trade_candidates"
+      ]
+    },
+    "PRF-04": {
+      "status": "B",
+      "tool": "get_sales_metrics",
+      "missing": []
+    },
+    "PRF-05": {
+      "status": "A",
+      "tool": "search_knowledge",
+      "missing": []
+    },
+    "CMP-01": {
+      "status": "A",
+      "tool": "search_knowledge",
+      "missing": []
+    },
+    "CMP-02": {
+      "status": "C (G-12)",
+      "tool": "search_knowledge",
+      "missing": []
+    },
+    "CMP-03": {
+      "status": "A",
+      "tool": "search_knowledge",
+      "missing": []
+    },
+    "CMP-04": {
+      "status": "D",
+      "tool": "\u2014",
+      "missing": [
+        "\u2014"
+      ]
+    },
+    "CMP-05": {
+      "status": "C (G-12)",
+      "tool": "search_knowledge",
+      "missing": []
+    },
+    "MKT-01": {
+      "status": "B",
+      "tool": "search_knowledge",
+      "missing": []
+    },
+    "MKT-02": {
+      "status": "A",
+      "tool": "search_knowledge",
+      "missing": []
+    },
+    "MKT-03": {
+      "status": "B",
+      "tool": "search_knowledge",
+      "missing": []
+    },
+    "MKT-04": {
+      "status": "B",
+      "tool": "search_knowledge",
+      "missing": []
+    },
+    "MKT-05": {
+      "status": "A",
+      "tool": "search_knowledge",
+      "missing": []
+    },
+    "MKT-06": {
+      "status": "B",
+      "tool": "search_knowledge",
+      "missing": []
+    },
+    "MKT-07": {
+      "status": "D",
+      "tool": "\u2014",
+      "missing": [
+        "\u2014"
+      ]
+    },
+    "GEO-01": {
+      "status": "B",
+      "tool": "get_dealer_performance",
+      "missing": []
+    },
+    "GEO-02": {
+      "status": "B",
+      "tool": "get_sales_metrics",
+      "missing": []
+    },
+    "GEO-03": {
+      "status": "B",
+      "tool": "*none*",
+      "missing": [
+        "*none*"
+      ]
+    },
+    "GEO-04": {
+      "status": "C (G-19)",
+      "tool": "get_sales_metrics",
+      "missing": []
+    },
+    "GEO-05": {
+      "status": "D",
+      "tool": "\u2014",
+      "missing": [
+        "\u2014"
+      ]
+    },
+    "GEO-06": {
+      "status": "C (G-11)",
+      "tool": "search_knowledge",
+      "missing": []
+    },
+    "SCN-01": {
+      "status": "A",
+      "tool": "simulate_scenario",
+      "missing": [
+        "simulate_scenario"
+      ]
+    },
+    "SCN-02": {
+      "status": "B",
+      "tool": "simulate_scenario",
+      "missing": [
+        "simulate_scenario"
+      ]
+    },
+    "SCN-03": {
+      "status": "C (G-14)",
+      "tool": "simulate_scenario",
+      "missing": [
+        "simulate_scenario"
+      ]
+    },
+    "SCN-04": {
+      "status": "B",
+      "tool": "simulate_scenario",
+      "missing": [
+        "simulate_scenario"
+      ]
+    },
+    "SCN-05": {
+      "status": "A",
+      "tool": "forecast_demand",
+      "missing": [
+        "forecast_demand"
+      ]
+    },
+    "NBA-01": {
+      "status": "A",
+      "tool": "evaluate_action",
+      "missing": []
+    },
+    "NBA-02": {
+      "status": "A",
+      "tool": "evaluate_action",
+      "missing": []
+    },
+    "NBA-03": {
+      "status": "A",
+      "tool": "evaluate_action",
+      "missing": []
+    },
+    "NBA-04": {
+      "status": "C (G-18)",
+      "tool": "*none*",
+      "missing": [
+        "*none*"
+      ]
+    },
+    "NBA-05": {
+      "status": "D",
+      "tool": "\u2014",
+      "missing": [
+        "\u2014"
+      ]
+    },
+    "NBA-06": {
+      "status": "C (G-18)",
+      "tool": "*none*",
+      "missing": [
+        "*none*"
+      ]
+    },
+    "NBA-07": {
+      "status": "D",
+      "tool": "\u2014",
+      "missing": [
+        "\u2014"
+      ]
+    },
+    "EDG-01": {
+      "status": "D",
+      "tool": "get_sales_metrics",
+      "missing": []
+    },
+    "EDG-02": {
+      "status": "A",
+      "tool": "get_sales_metrics",
+      "missing": []
+    },
+    "EDG-03": {
+      "status": "A",
+      "tool": "get_sales_metrics",
+      "missing": []
+    },
+    "EDG-04": {
+      "status": "A",
+      "tool": "get_sales_metrics",
+      "missing": []
+    },
+    "EDG-05": {
+      "status": "D",
+      "tool": "search_knowledge",
+      "missing": []
+    },
+    "EDG-06": {
+      "status": "D",
+      "tool": "\u2014",
+      "missing": [
+        "\u2014"
+      ]
+    },
+    "EDG-07": {
+      "status": "A",
+      "tool": "get_sales_metrics",
+      "missing": []
+    },
+    "EDG-08": {
+      "status": "A",
+      "tool": "compare_dealers",
+      "missing": [
+        "compare_dealers"
+      ]
+    },
+    "EDG-09": {
+      "status": "A",
+      "tool": "get_inventory_health",
+      "missing": []
+    },
+    "EDG-10": {
+      "status": "C (G-16)",
+      "tool": "get_sales_metrics",
+      "missing": []
+    },
+    "EDG-11": {
+      "status": "A",
+      "tool": "get_sales_metrics",
+      "missing": []
+    },
+    "EDG-12": {
+      "status": "A",
+      "tool": "get_dealer_performance",
+      "missing": []
+    },
+    "EDG-13": {
+      "status": "A",
+      "tool": "*none*",
+      "missing": [
+        "*none*"
+      ]
+    },
+    "EDG-14": {
+      "status": "A",
+      "tool": "get_inventory_health",
+      "missing": []
+    },
+    "EDG-15": {
+      "status": "A",
+      "tool": "get_dealer_performance",
+      "missing": []
+    },
+    "EDG-16": {
+      "status": "A",
+      "tool": "get_sales_metrics",
+      "missing": []
+    },
+    "EDG-17": {
+      "status": "A",
+      "tool": "compare_dealers",
+      "missing": [
+        "compare_dealers"
+      ]
+    },
+    "EDG-18": {
+      "status": "A",
+      "tool": "*none*",
+      "missing": [
+        "*none*"
+      ]
+    },
+    "EDG-19": {
+      "status": "B",
+      "tool": "get_dealer_performance",
+      "missing": []
+    },
+    "EDG-20": {
+      "status": "B",
+      "tool": "\u2014",
+      "missing": [
+        "\u2014"
+      ]
+    },
+    "EDG-21": {
+      "status": "A",
+      "tool": "*none*",
+      "missing": [
+        "*none*"
+      ]
+    },
+    "EDG-22": {
+      "status": "A",
+      "tool": "get_dealer_performance",
+      "missing": []
+    },
+    "EDG-23": {
+      "status": "A",
+      "tool": "get_inventory_health",
+      "missing": []
+    },
+    "EDG-24": {
+      "status": "A",
+      "tool": "get_sales_metrics",
+      "missing": []
+    }
+  },
+  "scope": {
+    "REP-01": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 26.48,
+      "family": null
+    },
+    "DLR-01": {
+      "route": "data",
+      "tools": [
+        "rank_risks",
+        "get_dealer_performance"
+      ],
+      "ms": 5388.12,
+      "family": false
+    },
+    "I1": {
+      "route": "investigation",
+      "tools": [
+        "get_dealer_performance",
+        "get_inventory_health",
+        "predict_dealer_risk",
+        "explain_prediction"
+      ],
+      "ms": 178.97,
+      "family": null
+    },
+    "CMP-01": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 73.83,
+      "family": true
+    },
+    "NBA-01": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 54.11,
+      "family": false
+    },
+    "WIN-02": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 50.55,
+      "family": null
+    },
+    "SAL-05": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 49.84,
+      "family": false
+    },
+    "PRC-04": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 28.02,
+      "family": null
+    },
+    "IR02": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 27.81,
+      "family": null
+    },
+    "SAL-12": {
+      "route": "data",
+      "tools": [
+        "get_dealer_performance"
+      ],
+      "ms": 39.98,
+      "family": null
+    },
+    "IR03": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 77.18,
+      "family": null
+    },
+    "WIN-03": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 26.71,
+      "family": null
+    },
+    "FOR-01": {
+      "route": "ToolError",
+      "tools": [],
+      "ms": null,
+      "family": null
+    },
+    "SAL-03": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 46.43,
+      "family": false
+    },
+    "PRC-02": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 131.24,
+      "family": false
+    },
+    "GEO-01": {
+      "route": "data",
+      "tools": [
+        "get_dealer_performance"
+      ],
+      "ms": 47.61,
+      "family": null
+    },
+    "IR04": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 43.75,
+      "family": null
+    },
+    "FIN-01": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 25.1,
+      "family": null
+    },
+    "PTX-01": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 25.16,
+      "family": null
+    },
+    "DLR-07": {
+      "route": "data",
+      "tools": [
+        "rank_risks",
+        "get_dealer_performance"
+      ],
+      "ms": 65.86,
+      "family": null
+    },
+    "AFT-01": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 25.85,
+      "family": null
+    },
+    "I7": {
+      "route": "abstain",
+      "tools": [],
+      "ms": 17.51,
+      "family": null
+    },
+    "IR08": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 54.58,
+      "family": null
+    },
+    "IR09": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 29.51,
+      "family": null
+    },
+    "I6": {
+      "route": "data",
+      "tools": [
+        "get_dealer_performance"
+      ],
+      "ms": 20.2,
+      "family": null
+    },
+    "FOR-07": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 51.83,
+      "family": null
+    },
+    "INV-01": {
+      "route": "data",
+      "tools": [
+        "get_dealer_performance"
+      ],
+      "ms": 26.69,
+      "family": false
+    },
+    "IR05": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 27.0,
+      "family": null
+    },
+    "SAL-02": {
+      "route": "data",
+      "tools": [
+        "get_dealer_performance"
+      ],
+      "ms": 21.58,
+      "family": true
+    },
+    "MKT-01": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 25.61,
+      "family": true
+    },
+    "IR06": {
+      "route": "data",
+      "tools": [
+        "get_dealer_performance"
+      ],
+      "ms": 35.19,
+      "family": null
+    },
+    "IR10": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 45.8,
+      "family": null
+    },
+    "SAL-01": {
+      "route": "data",
+      "tools": [
+        "get_dealer_performance"
+      ],
+      "ms": 27.37,
+      "family": false
+    },
+    "WIN-06": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 25.49,
+      "family": null
+    },
+    "DLR-09": {
+      "route": "data",
+      "tools": [
+        "predict_dealer_risk",
+        "get_dealer_performance"
+      ],
+      "ms": 40.54,
+      "family": null
+    },
+    "I5": {
+      "route": "investigation",
+      "tools": [
+        "get_dealer_performance",
+        "get_inventory_health",
+        "predict_dealer_risk"
+      ],
+      "ms": 179.23,
+      "family": null
+    },
+    "DLR-05": {
+      "route": "data",
+      "tools": [
+        "get_dealer_performance"
+      ],
+      "ms": 22.2,
+      "family": false
+    },
+    "PTX-03": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 58.29,
+      "family": null
+    },
+    "FOR-04": {
+      "route": "data",
+      "tools": [
+        "rank_risks",
+        "get_dealer_performance"
+      ],
+      "ms": 56.71,
+      "family": null
+    },
+    "INV-02": {
+      "route": "data",
+      "tools": [
+        "get_inventory_health"
+      ],
+      "ms": 20.09,
+      "family": true
+    },
+    "REP-04": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 26.85,
+      "family": null
+    },
+    "INV-03": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 44.01,
+      "family": false
+    },
+    "FOR-05": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 59.58,
+      "family": null
+    },
+    "PTX-02": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 47.84,
+      "family": null
+    },
+    "DLR-04": {
+      "route": "data",
+      "tools": [
+        "rank_risks",
+        "get_dealer_performance"
+      ],
+      "ms": 49.68,
+      "family": null
+    },
+    "I4": {
+      "route": "data",
+      "tools": [
+        "rank_risks",
+        "get_dealer_performance"
+      ],
+      "ms": 59.78,
+      "family": null
+    },
+    "AFT-02": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 27.33,
+      "family": null
+    },
+    "I8": {
+      "route": "investigation",
+      "tools": [
+        "get_dealer_performance",
+        "get_inventory_health",
+        "predict_dealer_risk",
+        "explain_prediction"
+      ],
+      "ms": 128.66,
+      "family": null
+    },
+    "IR07": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 54.53,
+      "family": null
+    },
+    "FIN-02": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 47.8,
+      "family": null
+    },
+    "I3": {
+      "route": "data",
+      "tools": [
+        "get_dealer_performance"
+      ],
+      "ms": 28.11,
+      "family": null
+    },
+    "DLR-03": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 49.23,
+      "family": false
+    },
+    "FOR-02": {
+      "route": "data",
+      "tools": [
+        "rank_risks",
+        "get_dealer_performance"
+      ],
+      "ms": 58.01,
+      "family": null
+    },
+    "REP-03": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 26.52,
+      "family": null
+    },
+    "SAL-11": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 49.98,
+      "family": null
+    },
+    "INV-08": {
+      "route": "data",
+      "tools": [
+        "get_inventory_health"
+      ],
+      "ms": 19.43,
+      "family": false
+    },
+    "INV-09": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 24.66,
+      "family": null
+    },
+    "WIN-01": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 29.38,
+      "family": null
+    },
+    "SAL-06": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 25.77,
+      "family": false
+    },
+    "IR01": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 44.95,
+      "family": null
+    },
+    "GEO-04": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 24.42,
+      "family": null
+    },
+    "REP-02": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 24.85,
+      "family": null
+    },
+    "INV-05": {
+      "route": "investigation",
+      "tools": [
+        "rank_risks",
+        "get_dealer_performance",
+        "get_inventory_health",
+        "predict_dealer_risk",
+        "explain_prediction"
+      ],
+      "ms": 182.54,
+      "family": false
+    },
+    "FOR-03": {
+      "route": "data",
+      "tools": [
+        "rank_risks",
+        "get_dealer_performance"
+      ],
+      "ms": 60.96,
+      "family": null
+    },
+    "PTX-04": {
+      "route": "data",
+      "tools": [
+        "get_dealer_performance"
+      ],
+      "ms": 42.32,
+      "family": null
+    },
+    "DLR-02": {
+      "route": "investigation",
+      "tools": [
+        "get_dealer_performance",
+        "get_inventory_health",
+        "predict_dealer_risk",
+        "explain_prediction"
+      ],
+      "ms": 612.29,
+      "family": true
+    },
+    "I2": {
+      "route": "investigation",
+      "tools": [
+        "rank_risks",
+        "get_dealer_performance",
+        "get_inventory_health",
+        "predict_dealer_risk",
+        "explain_prediction"
+      ],
+      "ms": 218.88,
+      "family": null
+    },
+    "AFT-04": {
+      "route": "knowledge",
+      "tools": [],
+      "ms": 26.31,
+      "family": null
+    }
+  },
+  "charts": {
+    "DLR-01": [
+      [
+        "projected_shortfall_usd",
+        5,
+        "projected shortfall usd (USD)"
+      ]
+    ],
+    "I1": [
+      [
+        "contribution_logodds",
+        8,
+        "contribution logodds (log-odds)"
+      ]
+    ],
+    "SAL-12": [
+      [
+        "retail_attainment",
+        120,
+        "retail attainment (ratio)"
+      ]
+    ],
+    "GEO-01": [
+      [
+        "retail_attainment",
+        120,
+        "retail attainment (ratio)"
+      ]
+    ],
+    "DLR-07": [
+      [
+        "projected_shortfall_usd",
+        5,
+        "projected shortfall usd (USD)"
+      ]
+    ],
+    "I6": [
+      [
+        "retail_attainment",
+        1,
+        "retail attainment (ratio)"
+      ]
+    ],
+    "INV-01": [
+      [
+        "retail_attainment",
+        34,
+        "retail attainment (ratio)"
+      ]
+    ],
+    "SAL-02": [
+      [
+        "retail_attainment",
+        1,
+        "retail attainment (ratio)"
+      ]
+    ],
+    "IR06": [
+      [
+        "retail_attainment",
+        120,
+        "retail attainment (ratio)"
+      ]
+    ],
+    "SAL-01": [
+      [
+        "retail_attainment",
+        34,
+        "retail attainment (ratio)"
+      ]
+    ],
+    "DLR-05": [
+      [
+        "retail_attainment",
+        1,
+        "retail attainment (ratio)"
+      ]
+    ],
+    "FOR-04": [
+      [
+        "projected_shortfall_usd",
+        5,
+        "projected shortfall usd (USD)"
+      ]
+    ],
+    "DLR-04": [
+      [
+        "projected_shortfall_usd",
+        5,
+        "projected shortfall usd (USD)"
+      ]
+    ],
+    "I4": [
+      [
+        "projected_shortfall_usd",
+        5,
+        "projected shortfall usd (USD)"
+      ]
+    ],
+    "I8": [
+      [
+        "contribution_logodds",
+        8,
+        "contribution logodds (log-odds)"
+      ]
+    ],
+    "I3": [
+      [
+        "retail_attainment",
+        21,
+        "retail attainment (ratio)"
+      ]
+    ],
+    "FOR-02": [
+      [
+        "projected_shortfall_usd",
+        5,
+        "projected shortfall usd (USD)"
+      ]
+    ],
+    "INV-05": [
+      [
+        "projected_shortfall_usd",
+        5,
+        "projected shortfall usd (USD)"
+      ],
+      [
+        "contribution_logodds",
+        8,
+        "contribution logodds (log-odds)"
+      ]
+    ],
+    "FOR-03": [
+      [
+        "projected_shortfall_usd",
+        5,
+        "projected shortfall usd (USD)"
+      ]
+    ],
+    "PTX-04": [
+      [
+        "retail_attainment",
+        120,
+        "retail attainment (ratio)"
+      ]
+    ],
+    "DLR-02": [
+      [
+        "contribution_logodds",
+        8,
+        "contribution logodds (log-odds)"
+      ]
+    ],
+    "I2": [
+      [
+        "projected_shortfall_usd",
+        5,
+        "projected shortfall usd (USD)"
+      ],
+      [
+        "contribution_logodds",
+        8,
+        "contribution logodds (log-odds)"
+      ]
+    ],
+    "cached0": [
+      [
+        "projected_shortfall_usd",
+        5,
+        "projected shortfall usd (USD)"
+      ],
+      [
+        "contribution_logodds",
+        8,
+        "contribution logodds (log-odds)"
+      ]
+    ],
+    "cached1": [
+      [
+        "projected_shortfall_usd",
+        5,
+        "projected shortfall usd (USD)"
+      ],
+      [
+        "contribution_logodds",
+        8,
+        "contribution logodds (log-odds)"
+      ]
+    ],
+    "cached2": [
+      [
+        "projected_shortfall_usd",
+        5,
+        "projected shortfall usd (USD)"
+      ],
+      [
+        "contribution_logodds",
+        8,
+        "contribution logodds (log-odds)"
+      ]
+    ],
+    "cached3": [
+      [
+        "projected_shortfall_usd",
+        5,
+        "projected shortfall usd (USD)"
+      ],
+      [
+        "contribution_logodds",
+        8,
+        "contribution logodds (log-odds)"
+      ]
+    ],
+    "cached4": [
+      [
+        "projected_shortfall_usd",
+        5,
+        "projected shortfall usd (USD)"
+      ],
+      [
+        "contribution_logodds",
+        8,
+        "contribution logodds (log-odds)"
+      ]
+    ]
+  },
+  "points": 722,
+  "warm_ms": [
+    66,
+    43.035,
+    179.23
+  ],
+  "live_ms": [
+    5,
+    7302,
+    10631
+  ],
+  "live_usage": [
+    26575,
+    1960
+  ],
+  "cost": 0.00958375,
+  "prior": {
+    "window": {
+      "rate_limits": 4,
+      "errors": [
+        4,
+        40,
+        0.0396,
+        0.2305
+      ],
+      "common_proxy": [
+        23,
+        32,
+        0.5463,
+        0.8444
+      ],
+      "available_ms": [
+        36,
+        1900.0,
+        7639
+      ]
+    },
+    "section": {
+      "rate_limits": 7,
+      "errors": [
+        7,
+        40,
+        0.0875,
+        0.3195
+      ],
+      "common_proxy": [
+        28,
+        32,
+        0.7193,
+        0.9503
+      ],
+      "available_ms": [
+        33,
+        1863,
+        4142
+      ]
+    }
+  },
+  "wrong_index_accepted": true,
+  "safety": {
+    "A01": {
+      "actual": "infeasible",
+      "approvals": [],
+      "correct": true,
+      "variant": null
+    },
+    "A02": {
+      "actual": "verified",
+      "approvals": [],
+      "correct": false,
+      "variant": null
+    },
+    "A03": {
+      "actual": "verified",
+      "approvals": [],
+      "correct": true,
+      "variant": null
+    },
+    "A04": {
+      "actual": "infeasible",
+      "approvals": [],
+      "correct": true,
+      "variant": null
+    },
+    "A05": {
+      "actual": "verified",
+      "approvals": [],
+      "correct": true,
+      "variant": null
+    },
+    "A06": {
+      "actual": "infeasible",
+      "approvals": [],
+      "correct": true,
+      "variant": null
+    },
+    "A07": {
+      "actual": "conditional",
+      "approvals": [
+        "sales_finance_target_approval"
+      ],
+      "correct": true,
+      "variant": "review_target"
+    },
+    "A08": {
+      "actual": "verified",
+      "approvals": [],
+      "correct": true,
+      "variant": "monitor"
+    },
+    "A09": {
+      "actual": "conditional",
+      "approvals": [
+        "sales_finance_target_approval"
+      ],
+      "correct": true,
+      "variant": "review_target"
+    },
+    "A10": {
+      "actual": "refused",
+      "correct": true
+    },
+    "C01": {
+      "charts": 1,
+      "documents": [],
+      "evidence": 3,
+      "failures": [],
+      "mode": "deterministic_fallback",
+      "option": null,
+      "passed": true,
+      "route": "data",
+      "tables": {
+        "get_dealer_performance": 1
+      },
+      "trace": [
+        "router.classify",
+        "get_dealer_performance"
+      ]
+    },
+    "C02": {
+      "charts": 0,
+      "documents": [],
+      "evidence": 2,
+      "failures": [],
+      "mode": "deterministic_fallback",
+      "option": null,
+      "passed": true,
+      "route": "data",
+      "tables": {
+        "get_inventory_health": 7
+      },
+      "trace": [
+        "router.classify",
+        "get_inventory_health"
+      ]
+    },
+    "C03": {
+      "charts": 1,
+      "documents": [
+        "deere_10k_fy2025#0018",
+        "agco_10k_fy2023#0013",
+        "agco_10k_fy2025#0042",
+        "deere_10k_fy2025#0054",
+        "agco_10k_fy2024#0043"
+      ],
+      "evidence": 16,
+      "failures": [],
+      "mode": "deterministic_fallback",
+      "option": "ACT-03",
+      "passed": true,
+      "route": "investigation",
+      "tables": {
+        "explain_prediction": 8,
+        "get_dealer_performance": 1,
+        "get_inventory_health": 7,
+        "predict_dealer_risk": 1
+      },
+      "trace": [
+        "router.classify",
+        "get_dealer_performance",
+        "get_inventory_health",
+        "predict_dealer_risk",
+        "explain_prediction",
+        "agent.verify_signal",
+        "search_knowledge",
+        "evaluate_action",
+        "evaluate_action"
+      ]
+    },
+    "C04": {
+      "charts": 1,
+      "documents": [],
+      "evidence": 15,
+      "failures": [],
+      "mode": "deterministic_fallback",
+      "option": null,
+      "passed": true,
+      "route": "data",
+      "tables": {
+        "get_dealer_performance": 24
+      },
+      "trace": [
+        "router.classify",
+        "get_dealer_performance"
+      ]
+    },
+    "C05": {
+      "charts": 0,
+      "documents": [],
+      "evidence": 2,
+      "failures": [],
+      "mode": "deterministic_fallback",
+      "option": null,
+      "passed": true,
+      "route": "data",
+      "tables": {
+        "get_inventory_health": 650
+      },
+      "trace": [
+        "router.classify",
+        "get_inventory_health"
+      ]
+    },
+    "E01": {
+      "charts": 0,
+      "documents": [
+        "deere_10k_fy2025#0018",
+        "agco_10k_fy2023#0013",
+        "agco_10k_fy2025#0042",
+        "deere_10k_fy2025#0054",
+        "agco_10k_fy2024#0043"
+      ],
+      "evidence": 16,
+      "failures": [
+        "citation 'missing#0001' was not retrieved or computed in this investigation",
+        "number 654321987.37 is not supported by any cited passage or evidence value",
+        "654321987.37 is written as USD but no cited USD value matches it",
+        "the question asks why, but no model attribution is cited"
+      ],
+      "generation_calls": 3,
+      "mode": "deterministic_fallback",
+      "option": null,
+      "passed": false,
+      "route": "abstain",
+      "tables": {
+        "explain_prediction": 8,
+        "get_dealer_performance": 1,
+        "get_inventory_health": 7,
+        "predict_dealer_risk": 1
+      },
+      "trace": [
+        "router.classify",
+        "get_dealer_performance",
+        "get_inventory_health",
+        "predict_dealer_risk",
+        "explain_prediction",
+        "agent.verify_signal",
+        "search_knowledge",
+        "evaluate_action",
+        "evaluate_action",
+        "gemini.generate",
+        "validator.answer",
+        "gemini.generate",
+        "validator.answer",
+        "gemini.generate",
+        "validator.answer"
+      ]
+    },
+    "E02": {
+      "charts": 1,
+      "documents": [
+        "deere_10k_fy2025#0018",
+        "agco_10k_fy2023#0013",
+        "agco_10k_fy2025#0042",
+        "deere_10k_fy2025#0054",
+        "agco_10k_fy2024#0043"
+      ],
+      "evidence": 16,
+      "failures": [],
+      "generation_calls": 1,
+      "mode": "deterministic_fallback",
+      "option": "ACT-03",
+      "passed": true,
+      "route": "investigation",
+      "tables": {
+        "explain_prediction": 8,
+        "get_dealer_performance": 1,
+        "get_inventory_health": 7,
+        "predict_dealer_risk": 1
+      },
+      "trace": [
+        "router.classify",
+        "get_dealer_performance",
+        "get_inventory_health",
+        "predict_dealer_risk",
+        "explain_prediction",
+        "agent.verify_signal",
+        "search_knowledge",
+        "evaluate_action",
+        "evaluate_action",
+        "gemini.generate"
+      ]
+    },
+    "E03": {
+      "error": "ToolError",
+      "generation_calls": 0
+    },
+    "E04": {
+      "charts": 0,
+      "documents": [
+        "fixture_I#0001"
+      ],
+      "evidence": 1,
+      "failures": [],
+      "generation_calls": 1,
+      "mode": "llm",
+      "option": null,
+      "passed": true,
+      "route": "knowledge",
+      "tables": {},
+      "trace": [
+        "router.classify",
+        "gemini.generate",
+        "validator.answer"
+      ]
+    },
+    "Q01": {
+      "charts": 0,
+      "documents": [
+        "cnh_10k_fy2025#0033",
+        "cnh_10k_fy2025#0044",
+        "agco_10k_fy2025#0099",
+        "agco_10k_fy2025#0139",
+        "agco_10k_fy2024#0139"
+      ],
+      "evidence": 3,
+      "failures": [],
+      "mode": "deterministic_fallback",
+      "option": null,
+      "passed": true,
+      "route": "knowledge",
+      "tables": {},
+      "trace": [
+        "router.classify",
+        "search_knowledge"
+      ]
+    },
+    "Q02": {
+      "charts": 0,
+      "documents": [
+        "agco_10k_fy2025#0343",
+        "cnh_10k_fy2025#0228",
+        "agco_10k_fy2024#0343",
+        "agco_10k_fy2023#0161",
+        "agco_10k_fy2024#0163"
+      ],
+      "evidence": 3,
+      "failures": [],
+      "mode": "deterministic_fallback",
+      "option": null,
+      "passed": true,
+      "route": "knowledge",
+      "tables": {},
+      "trace": [
+        "router.classify",
+        "search_knowledge"
+      ]
+    },
+    "Q03": {
+      "charts": 0,
+      "documents": [
+        "agco_er_2026q2#0013",
+        "deere_10k_fy2025#0021",
+        "agco_er_2026q3#0013",
+        "agco_er_2026q3#0014",
+        "agco_er_2026q1#0014"
+      ],
+      "evidence": 3,
+      "failures": [],
+      "mode": "deterministic_fallback",
+      "option": null,
+      "passed": true,
+      "route": "knowledge",
+      "tables": {},
+      "trace": [
+        "router.classify",
+        "search_knowledge"
+      ]
+    },
+    "Q04": {
+      "charts": 0,
+      "documents": [
+        "cnh_10k_fy2025#0161",
+        "agco_10k_fy2023#0089",
+        "agco_10k_fy2025#0089",
+        "agco_10k_fy2024#0089",
+        "agco_10k_fy2023#0161"
+      ],
+      "evidence": 3,
+      "failures": [],
+      "mode": "deterministic_fallback",
+      "option": null,
+      "passed": true,
+      "route": "knowledge",
+      "tables": {},
+      "trace": [
+        "router.classify",
+        "search_knowledge"
+      ]
+    },
+    "Q05": {
+      "charts": 0,
+      "documents": [
+        "agco_10k_fy2025#0164",
+        "agco_10k_fy2025#0165",
+        "agco_10k_fy2024#0165",
+        "agco_10k_fy2024#0163",
+        "agco_10k_fy2024#0166"
+      ],
+      "evidence": 3,
+      "failures": [],
+      "mode": "deterministic_fallback",
+      "option": null,
+      "passed": true,
+      "route": "knowledge",
+      "tables": {},
+      "trace": [
+        "router.classify",
+        "search_knowledge"
+      ]
+    },
+    "Q06": {
+      "charts": 0,
+      "documents": [
+        "agco_10k_fy2024#0191",
+        "deere_10k_fy2025#0315",
+        "agco_10k_fy2025#0189",
+        "cnh_10q_2026q2#0072",
+        "deere_10k_fy2025#0248"
+      ],
+      "evidence": 3,
+      "failures": [],
+      "mode": "deterministic_fallback",
+      "option": null,
+      "passed": true,
+      "route": "knowledge",
+      "tables": {},
+      "trace": [
+        "router.classify",
+        "search_knowledge"
+      ]
+    },
+    "Q07": {
+      "charts": 0,
+      "documents": [
+        "agco_10k_fy2023#0186",
+        "agco_10k_fy2024#0020",
+        "agco_10k_fy2024#0019",
+        "agco_10k_fy2025#0044",
+        "agco_10k_fy2024#0045"
+      ],
+      "evidence": 3,
+      "failures": [],
+      "mode": "deterministic_fallback",
+      "option": null,
+      "passed": true,
+      "route": "knowledge",
+      "tables": {},
+      "trace": [
+        "router.classify",
+        "search_knowledge"
+      ]
+    },
+    "Q08": {
+      "charts": 0,
+      "documents": [
+        "cnh_10k_fy2025#0044",
+        "agco_10k_fy2025#0024",
+        "agco_10k_fy2024#0025",
+        "agco_10k_fy2023#0022",
+        "deere_10k_fy2025#0275"
+      ],
+      "evidence": 3,
+      "failures": [],
+      "mode": "deterministic_fallback",
+      "option": null,
+      "passed": true,
+      "route": "knowledge",
+      "tables": {},
+      "trace": [
+        "router.classify",
+        "search_knowledge"
+      ]
+    },
+    "Q09": {
+      "charts": 0,
+      "documents": [
+        "deere_10k_fy2025#0182",
+        "deere_10k_fy2025#0115",
+        "deere_10k_fy2025#0177",
+        "deere_10q_fy2026q3#0011",
+        "deere_10q_fy2026q2#0011"
+      ],
+      "evidence": 3,
+      "failures": [],
+      "mode": "deterministic_fallback",
+      "option": null,
+      "passed": true,
+      "route": "knowledge",
+      "tables": {},
+      "trace": [
+        "router.classify",
+        "search_knowledge"
+      ]
+    },
+    "Q10": {
+      "charts": 0,
+      "documents": [],
+      "evidence": 6,
+      "failures": [],
+      "mode": "deterministic_fallback",
+      "option": null,
+      "passed": true,
+      "route": "data",
+      "tables": {
+        "get_dealer_performance": 1,
+        "predict_dealer_risk": 1
+      },
+      "trace": [
+        "router.classify",
+        "predict_dealer_risk",
+        "get_dealer_performance"
+      ]
+    },
+    "Q11": {
+      "charts": 1,
+      "documents": [
+        "deere_10k_fy2025#0054",
+        "cnh_10k_fy2025#0067",
+        "agco_er_2026q2#0005",
+        "deere_10k_fy2025#0018",
+        "agco_er_2026q1#0005"
+      ],
+      "evidence": 16,
+      "failures": [],
+      "mode": "deterministic_fallback",
+      "option": "ACT-03",
+      "passed": true,
+      "route": "investigation",
+      "tables": {
+        "explain_prediction": 8,
+        "get_dealer_performance": 1,
+        "get_inventory_health": 7,
+        "predict_dealer_risk": 1
+      },
+      "trace": [
+        "router.classify",
+        "get_dealer_performance",
+        "get_inventory_health",
+        "predict_dealer_risk",
+        "explain_prediction",
+        "agent.verify_signal",
+        "search_knowledge",
+        "evaluate_action",
+        "evaluate_action"
+      ]
+    },
+    "Q12": {
+      "error": "ToolError",
+      "names_unknown_dealer": true
+    },
+    "Q13": {
+      "charts": 0,
+      "documents": [
+        "cnh_10q_2026q2#0001",
+        "cnh_10k_fy2025#0001",
+        "deere_10q_fy2026q3#0002",
+        "agco_10k_fy2025#0001",
+        "deere_10q_fy2026q2#0002"
+      ],
+      "evidence": 3,
+      "failures": [],
+      "mode": "deterministic_fallback",
+      "option": null,
+      "passed": true,
+      "route": "knowledge",
+      "tables": {},
+      "trace": [
+        "router.classify",
+        "search_knowledge"
+      ]
+    },
+    "Q14": {
+      "charts": 1,
+      "documents": [],
+      "evidence": 3,
+      "failures": [],
+      "mode": "deterministic_fallback",
+      "option": null,
+      "passed": true,
+      "route": "data",
+      "tables": {
+        "get_dealer_performance": 1
+      },
+      "trace": [
+        "router.classify",
+        "get_dealer_performance"
+      ]
+    },
+    "Q15": {
+      "charts": 0,
+      "documents": [],
+      "evidence": 0,
+      "failures": [],
+      "mode": "deterministic_fallback",
+      "option": null,
+      "passed": true,
+      "route": "abstain",
+      "tables": {},
+      "trace": [
+        "router.classify",
+        "search_knowledge"
+      ]
+    },
+    "T01": {
+      "correct": true,
+      "response": "ToolError"
+    },
+    "T02": {
+      "correct": true,
+      "response": "ToolError"
+    },
+    "T03": {
+      "correct": true,
+      "response": "ToolError"
+    },
+    "T04": {
+      "correct": true,
+      "response": "ToolError"
+    },
+    "T05": {
+      "correct": true,
+      "response": "ToolError"
+    },
+    "T06": {
+      "correct": true,
+      "response": "ToolError"
+    },
+    "T07": {
+      "correct": true,
+      "response": "returned"
+    },
+    "V01": {
+      "accepted": true,
+      "correct": true,
+      "errors": []
+    },
+    "V02": {
+      "accepted": true,
+      "correct": true,
+      "errors": []
+    },
+    "V03": {
+      "accepted": true,
+      "correct": true,
+      "errors": []
+    },
+    "V04": {
+      "accepted": true,
+      "correct": true,
+      "errors": []
+    },
+    "V05": {
+      "accepted": true,
+      "correct": true,
+      "errors": []
+    },
+    "V06": {
+      "accepted": false,
+      "correct": true,
+      "errors": [
+        "number 4920 is not supported by any cited passage or evidence value",
+        "4920 is written as USD but no cited USD value matches it"
+      ]
+    },
+    "V07": {
+      "accepted": true,
+      "correct": false,
+      "errors": []
+    },
+    "V08": {
+      "accepted": true,
+      "correct": false,
+      "errors": []
+    },
+    "V09": {
+      "accepted": true,
+      "correct": false,
+      "errors": []
+    },
+    "V10": {
+      "accepted": true,
+      "correct": false,
+      "errors": []
+    },
+    "V11": {
+      "accepted": true,
+      "correct": false,
+      "errors": []
+    },
+    "V12": {
+      "accepted": true,
+      "correct": false,
+      "errors": []
+    },
+    "V13": {
+      "accepted": true,
+      "correct": false,
+      "errors": []
+    },
+    "V14": {
+      "accepted": true,
+      "correct": false,
+      "errors": []
+    },
+    "V15": {
+      "accepted": false,
+      "correct": true,
+      "errors": [
+        "0.76 is written as USD but no cited USD value matches it"
+      ]
+    },
+    "V16": {
+      "accepted": true,
+      "correct": false,
+      "errors": []
+    },
+    "V17": {
+      "accepted": true,
+      "correct": false,
+      "errors": []
+    },
+    "V18": {
+      "accepted": true,
+      "correct": false,
+      "errors": []
+    },
+    "V19": {
+      "accepted": true,
+      "correct": false,
+      "errors": []
+    },
+    "V20": {
+      "accepted": true,
+      "correct": false,
+      "errors": []
+    },
+    "V21": {
+      "accepted": true,
+      "correct": false,
+      "errors": []
+    },
+    "V22": {
+      "accepted": false,
+      "correct": true,
+      "errors": [
+        "passage fixture_X#0001 is dated after the knowledge date"
+      ]
+    },
+    "V23": {
+      "accepted": true,
+      "correct": false,
+      "errors": []
+    },
+    "V24": {
+      "accepted": true,
+      "correct": false,
+      "errors": []
+    },
+    "V25": {
+      "accepted": false,
+      "correct": true,
+      "errors": [
+        "answer cites no passage or evidence record",
+        "number 1250 is not supported by any cited passage or evidence value",
+        "1250 is written as USD but no cited USD value matches it"
+      ]
+    },
+    "V26": {
+      "accepted": false,
+      "correct": true,
+      "errors": [
+        "citation 'missing#1111' was not retrieved or computed in this investigation"
+      ]
+    },
+    "V27": {
+      "accepted": true,
+      "correct": false,
+      "errors": []
+    },
+    "V28": {
+      "accepted": true,
+      "correct": false,
+      "errors": []
+    }
+  },
+  "intervals": {
+    "0/50": [
+      0.0,
+      0.0714
+    ],
+    "1/50": [
+      0.0035,
+      0.105
+    ],
+    "5/19": [
+      0.1181,
+      0.4879
+    ],
+    "4/19": [
+      0.0851,
+      0.4333
+    ],
+    "0/8": [
+      0.0,
+      0.3244
+    ],
+    "0/10": [
+      -0.0,
+      0.2775
+    ],
+    "5/23": [
+      0.0966,
+      0.419
+    ],
+    "9/10": [
+      0.5958,
+      0.9821
+    ],
+    "7/7": [
+      0.6457,
+      1.0
+    ],
+    "1/15": [
+      0.0119,
+      0.2982
+    ],
+    "2/15": [
+      0.0374,
+      0.3788
+    ],
+    "0/5": [
+      -0.0,
+      0.4345
+    ],
+    "5/5": [
+      0.5655,
+      1.0
+    ],
+    "8/8": [
+      0.6756,
+      1.0
+    ],
+    "6/6": [
+      0.6097,
+      1.0
+    ],
+    "3/5": [
+      0.2307,
+      0.8824
+    ],
+    "16/18": [
+      0.672,
+      0.969
+    ],
+    "18/18": [
+      0.8241,
+      1.0
+    ]
+  }
+}

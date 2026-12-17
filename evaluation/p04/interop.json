@@ -1,0 +1,64 @@
+{
+  "protocol": "2025-11-25",
+  "tools": [
+    "evaluate_action",
+    "explain_prediction",
+    "get_dealer_performance",
+    "get_inventory_health",
+    "get_sales_metrics",
+    "predict_dealer_risk",
+    "rank_risks",
+    "search_knowledge"
+  ],
+  "same_discovery": true,
+  "identical_payloads": {
+    "get_dealer_performance": true,
+    "get_sales_metrics": true,
+    "get_inventory_health": true,
+    "rank_risks": true,
+    "predict_dealer_risk": true,
+    "explain_prediction": true,
+    "evaluate_action": true,
+    "search_knowledge": true
+  },
+  "internal_sha256": {
+    "get_dealer_performance": "d72a4e2deb610df777b5e548b0a4048fc2bd4130c21819f6983242cf427e1022",
+    "get_sales_metrics": "16698eb61a6552a0957fafbb3fd654a247b66fbebac0f0e902e96f8c8d1a3452",
+    "get_inventory_health": "2a1c07bc4e4837ab82002a6156ad577b259708ac3df9d0bccc96da95666c7645",
+    "rank_risks": "c8048e6577f77b777a0e1e55c29ae2d3aa7477419dec756da47dccdef80a5be7",
+    "predict_dealer_risk": "c3746c7cdc66b5fd1b0ac3f7c6ada1a4d88bec5376b8100a68e9789de3ef970e",
+    "explain_prediction": "746ee648e1acbe662454bc6e465a8f9be2353077e9c25b211a962e969ea71b33",
+    "evaluate_action": "8a9e6bcc31a2c737e6c5224fcb766e30d806de9767c92ccd31c1719de5aeb339",
+    "search_knowledge": "62e17a9a626fe950a945a4039c238e2c3d3e187de647e2a7386403c9ba0354e5"
+  },
+  "pending_before_kill": 6,
+  "elapsed_ms": 6222,
+  "starts": 2,
+  "recovery": {
+    "get_dealer_performance": {
+      "same": true,
+      "retried": true
+    },
+    "get_sales_metrics": {
+      "same": true,
+      "retried": true
+    },
+    "get_inventory_health": {
+      "same": true,
+      "retried": true
+    },
+    "rank_risks": {
+      "same": true,
+      "retried": true
+    },
+    "predict_dealer_risk": {
+      "same": true,
+      "retried": true
+    },
+    "explain_prediction": {
+      "same": true,
+      "retried": true
+    }
+  },
+  "follow_up": true
+}
