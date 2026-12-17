@@ -108,6 +108,13 @@ def _failure(e: Exception) -> RuntimeError:
     return ModelUnavailable(text) if any(w in type(e).__name__ for w in ("Timeout", "Connect")) else RuntimeError(text)
 
 
+MIN_API_DEADLINE_S = 10  # the API rejects a shorter request deadline with 400; the caller's own limit is kept locally
+
+
+def api_deadline_ms(timeout_s: float) -> int:
+    return int(max(timeout_s, MIN_API_DEADLINE_S) * 1000)
+
+
 async def structured(system: str, prompt: str, schema: type[BaseModel], model: str, timeout_s: float,
                      max_output_tokens: int):
     """One short structured call, no retry. Failures raise RuntimeError with the code only."""
@@ -116,10 +123,10 @@ async def structured(system: str, prompt: str, schema: type[BaseModel], model: s
     api = client(model)  # keep a reference: a temporary client closes before the request is sent
     config = types.GenerateContentConfig(
         system_instruction=system, temperature=0, response_mime_type="application/json", response_schema=schema,
-        max_output_tokens=max_output_tokens, http_options=types.HttpOptions(timeout=int(timeout_s * 1000)))
+        max_output_tokens=max_output_tokens, http_options=types.HttpOptions(timeout=api_deadline_ms(timeout_s)))
     t = time.perf_counter()
     try:
-        reply = await api.aio.models.generate_content(model=model, contents=prompt, config=config)
+        reply = await asyncio.wait_for(api.aio.models.generate_content(model=model, contents=prompt, config=config), timeout_s)
         out = schema.model_validate_json(reply.text or "")
     except Exception as e:
         raise _failure(e) from None
@@ -140,7 +147,7 @@ async def generate_answer(question: str, as_of: date, passages: list[RetrievedPa
     api = client(model)
     config = types.GenerateContentConfig(
         system_instruction=SYSTEM, temperature=0, response_mime_type="application/json", response_schema=Answer,
-        max_output_tokens=cfg.BUDGETS["generation"], http_options=types.HttpOptions(timeout=int(timeout_s * 1000)))
+        max_output_tokens=cfg.BUDGETS["generation"], http_options=types.HttpOptions(timeout=api_deadline_ms(timeout_s)))
     t = time.perf_counter()
     ttft, text, usage, version = None, [], None, None
     try:
