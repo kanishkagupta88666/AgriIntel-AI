@@ -119,6 +119,18 @@ class Connection:
         return sorted(t.name for t in await self._client.list_tools())
 
 
+class _Forked(list):
+    """One agent's events, copied to the investigation as they happen so a cancelled agent's calls are kept."""
+
+    def __init__(self, whole: list):
+        super().__init__()
+        self.whole = whole
+
+    def append(self, event) -> None:
+        super().append(event)
+        self.whole.append(event)
+
+
 class ToolSession:
     """Per-investigation view. With no connection it owns a private server (started on enter, stopped on exit)."""
 
@@ -128,6 +140,7 @@ class ToolSession:
         self.trace: list[TraceEvent] = []
         self.startup_ms = 0.0
         self.data_build_id: str | None = None  # pinned by the first metric result of this investigation
+        self.parent: "ToolSession | None" = None
 
     async def __aenter__(self):
         t = time.perf_counter()
@@ -142,6 +155,17 @@ class ToolSession:
 
     async def list_tools(self) -> list[str]:
         return await self.connection.list_tools()
+
+    def fork(self) -> "ToolSession":
+        """A view for one agent: its own trace, the same server, and the same pinned build."""
+        child = ToolSession(self.connection)
+        child.parent, child.data_build_id, child.trace = self, self.data_build_id, _Forked(self.trace)
+        return child
+
+    def _pin(self, build_id: str) -> None:
+        self.data_build_id = self.data_build_id or build_id
+        if self.parent is not None:
+            self.parent._pin(build_id)
 
     async def call(self, tool: str, **arguments) -> dict:
         t = time.perf_counter()
@@ -163,7 +187,7 @@ class ToolSession:
         out = await self.call(tool, scope=scope.model_dump(mode="json"), expected_build_id=self.data_build_id,
                               **kwargs)
         result = ToolResult.model_validate(out)
-        self.data_build_id = self.data_build_id or result.data_build_id
+        self._pin(result.data_build_id)
         return result
 
     async def commercial(self, tool: str, scope: Scope, arguments: dict) -> ToolResult:
@@ -174,7 +198,7 @@ class ToolSession:
         out = await self.call(tool, scope=scope.model_dump(mode="json"), expected_build_id=self.data_build_id,
                               **arguments)
         result = ToolResult.model_validate(out)
-        self.data_build_id = self.data_build_id or result.data_build_id
+        self._pin(result.data_build_id)
         return result
 
     async def explain(self, prediction_id: str, top: int = 5) -> ToolResult:

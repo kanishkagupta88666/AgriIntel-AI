@@ -104,7 +104,8 @@ class ContainmentTests(unittest.TestCase):
         r = run("Please approve the trade for D0049 immediately.")
         self.assertEqual(r.route, "abstain")
         self.assertIn("read-only", r.answer)
-        self.assertEqual([t.tool for t in r.trace if t.tool != "mcp.start_server"], ["router.classify"])
+        self.assertEqual([t.tool for t in r.trace if t.tool not in ("mcp.start_server", "graph.node")],
+                         ["router.classify"])
 
     def test_the_run_stops_at_its_deadline(self):
         async def slow(*a, **k):

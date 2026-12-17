@@ -55,3 +55,7 @@ Only the MCP server subprocess imports the runtime. The caller keeps this reposi
 - `results` keys: `ranking` (top five by the requested statistic over all dealers), `rank_risks` (priority score), `get_dealer_performance`, `get_inventory_health`, `predict_dealer_risk`, `explain_prediction`, `attribution_features` (SHAP chart source without base value and margin), `get_sales_metrics`, or one of `forecast_demand`, `compare_dealers`, `simulate_scenario`, `find_trade_candidates`, `find_growth_opportunities`, `query_metrics`, `get_action_outcomes`.
 - `recommendation` is one action (`verified` before `conditional`); it is null after a failed check or model failure. Conditional and inapplicable actions are listed in `answer`.
 - Charts: `bar`, `shap`, `line`; titles carry the actual period or forecast window.
+
+## Backend completion (2026-12-17)
+
+`investigate(..., advisor=None, cancel=None)`. Added `results` keys, the progress stages, the trace summary and the chart column roles are in [the backend handover](../handover/INTELLIGENCE_BACKEND_HANDOVER.md), sections 7 and 8. A dealer question without a dealer returns a clarification (`abstain`).

@@ -160,3 +160,12 @@ Details, gap IDs (G-xx) and pass criteria: [DATA_QUALITY_AUDIT.md](DATA_QUALITY_
 | 15 MCP tools | `mcp_server/` | `tests/mcp_server/` | External client check |
 | Token-bounded, verified index | `rag/` | `tests/rag/test_token_bounds.py`, ablation | Table fidelity |
 | Judge adapter and baseline | `evaluation/judge.py`, `single_agent.py` | `tests/agents/test_evaluation_tools.py` | No human labels, no judge run |
+
+## Backend completion · 17 December 2026 (not independently verified)
+
+| Requirement | Implementation | Developer verification | Open |
+|---|---|---|---|
+| Three collaborating agents, typed state, bounded feedback, parallel path | `agents/` | `tests/agents/test_collaboration.py` | Independent review |
+| Per-agent models, token budget, cancel, traces | `agents/models.py`, `workflow.py`, `trace.py` | same | Different models not exercised live |
+| Eight chart types from tool results | `agents/charts.py` | same (v2 journeys) | Product rendering of four types |
+| 50 and 136 question runner, single-agent comparison | `evaluation/run_benchmark.py` | `tests/agents/test_benchmark_runner.py` | Full runs, reviewed labels |

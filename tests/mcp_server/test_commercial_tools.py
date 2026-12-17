@@ -122,10 +122,10 @@ class V2ToolTests(unittest.TestCase):
         scope = Scope(as_of_date=AS_OF)
         for question, key, charts in (
             ("Which dealer has the highest financial risk of missing target, why, and what should management do?",
-             "ranking", 2),
+             "ranking", 5),  # ranking, SHAP, forecast interval, shortfall bridge, inventory
             ("Compare dealers D0015 and D0049.", "compare_dealers", 1),
             ("What is the combine demand forecast for territory T02?", "forecast_demand", 1),
-            ("Which dealers should trade aged stock?", "find_trade_candidates", 0),
+            ("Which dealers should trade aged stock?", "find_trade_candidates", 1),
             ("What if we cut price by 5%?", "simulate_scenario", 1),
         ):
             with self.subTest(question):

@@ -24,3 +24,7 @@
 - `router.py`: refusals, commercial tool intents and argument parsing (deterministic; unmatched phrasings fall to document search).
 - `playbook.py`: ACT-01 to ACT-10. Only ACT-03 and ACT-10 (monitor) can be `verified`.
 - Verify: `tests/agents/` (`test_guardrails.py`, `test_containment.py` hold the failure-class regressions).
+
+## Modules after backend completion
+
+`workflow.py` (graph), `query_agent.py`, `context_agent.py`, `recommendation_agent.py`, `compose.py` (answer assembly), `charts.py`, `models.py` (per-agent models and budget), `trace.py`, `state.py`. See [the backend handover](../docs/handover/INTELLIGENCE_BACKEND_HANDOVER.md).

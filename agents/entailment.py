@@ -116,7 +116,8 @@ def statement(e: EvidenceRecord) -> str:
                 f"{abs(value):.2f} log-odds, not a cause.")
     label = _LABEL.get(metric, metric.replace("_", " "))
     lead = {"observation": "observed", "prediction": "model forecast", "synthetic_policy": "fallback forecast, not "
-            "the model,", "scenario_estimate": "scenario estimate"}[e.evidence_class]
+            "the model,", "scenario_estimate": "scenario estimate",
+            "hypothesis": "unconfirmed estimate of"}[e.evidence_class]
     return f"{who} {lead} {label}{when}: {_shown(value, e.unit)}."
 
 

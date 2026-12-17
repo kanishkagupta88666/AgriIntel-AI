@@ -70,6 +70,27 @@ def _prompt(question: str, as_of: date, passages: list[RetrievedPassage], failur
 TRANSIENT = {429, 500, 503, 504}
 
 
+async def structured(system: str, prompt: str, schema: type[BaseModel], model: str, timeout_s: float,
+                     max_output_tokens: int):
+    """One short structured call, no retry. Failures raise RuntimeError with the code only."""
+    load_dotenv()
+    client = genai.Client()
+    config = types.GenerateContentConfig(
+        system_instruction=system, temperature=0, response_mime_type="application/json", response_schema=schema,
+        max_output_tokens=max_output_tokens, http_options=types.HttpOptions(timeout=int(timeout_s * 1000)))
+    t = time.perf_counter()
+    try:
+        reply = await client.aio.models.generate_content(model=model, contents=prompt, config=config)
+        out = schema.model_validate_json(reply.text or "")
+    except errors.APIError as e:
+        raise RuntimeError(f"Gemini call failed: code={e.code} status={e.status}") from None
+    except Exception as e:
+        raise RuntimeError(f"Gemini call failed: {type(e).__name__}") from None
+    usage = reply.usage_metadata
+    return out, LlmMeta(model, (time.perf_counter() - t) * 1000, usage.prompt_token_count if usage else None,
+                        usage.candidates_token_count if usage else None, model_version=reply.model_version)
+
+
 async def generate_answer(question: str, as_of: date, passages: list[RetrievedPassage],
                           failures: list[str] | None = None, *, facts: list[str] | None = None, model: str | None = None, timeout_s: float = 45,
                           retries: int = 1, on_text=None) -> tuple[Answer, LlmMeta]:
@@ -81,7 +102,7 @@ async def generate_answer(question: str, as_of: date, passages: list[RetrievedPa
     client = genai.Client()  # keep a reference: a temporary client closes before the request is sent
     config = types.GenerateContentConfig(
         system_instruction=SYSTEM, temperature=0, response_mime_type="application/json", response_schema=Answer,
-        http_options=types.HttpOptions(timeout=int(timeout_s * 1000)))
+        max_output_tokens=2048, http_options=types.HttpOptions(timeout=int(timeout_s * 1000)))
     prompt = _prompt(question, as_of, passages, failures or [], facts)
     timeouts, last = 0, "unknown"
     for attempt in range(1, retries + 2):

@@ -2,6 +2,10 @@
 
 **P0.3 · 16 December 2026 · APPROVED FOR RAG AND MCP INTEGRATION — SUBJECT TO DOCUMENTED CAPABILITY LIMITATIONS.** [Independent decision](docs/ML_READINESS_INDEPENDENT.md) · [Verification and isolated preview](docs/sessions/2026-12-16_independent-ml-closure.md). Runtime 5972952 with s42-v2-a3ef88e10f7e only. Shared 1a.2 remains active. No production or activation approval. Earlier entries are historical.
 
+## Intelligence backend (Agent 2 branch, 17 December 2026; not merged, not independently verified)
+
+`fix/p04-remediation`: three-agent LangGraph, 15 MCP tools, ten playbook actions, fail-closed validation, token-bounded retrieval, traces and benchmark runner. Open: Product decision-store prerequisites and browser tests; full 50/136 runs; reviewed labels. Updated on the feature branch at the owner's request. [Handover](docs/handover/INTELLIGENCE_BACKEND_HANDOVER.md).
+
 ## 2026-12-16 · Data and ML workstream consolidation
 
 The implementation branch now verifies existing mart identity, manifest, database, schema and counts before reuse. It rejects invalid or nonfinite scenario changes before calculation. The unmodified 7721325 probe exited 0 with the corrected implementation. Implementation evidence includes 25 focused passes, 347 full-suite passes with four public-file skips and seven passes during isolated rollback rehearsal. The three existing interview packages passed strict checks and reconciliation. The integration suite separately passed 268 tests with four skips in 32.37 s. Both environments passed dependency checks for 140 packages. No model refit or data refresh for the sealed candidate.

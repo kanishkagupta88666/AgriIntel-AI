@@ -1,6 +1,8 @@
 # RAG, MCP and LangGraph handover
 
-## P0.4 remediation · 2026-12-17 (supersedes everything below where they differ)
+## Current: [intelligence backend handover](INTELLIGENCE_BACKEND_HANDOVER.md) (2026-12-17)
+
+## P0.4 remediation · 2026-12-17 (superseded where it differs from the current handover)
 
 Branch `fix/p04-remediation`. Status per finding and retest steps: [P04_REMEDIATION_STATUS.md](../rag/P04_REMEDIATION_STATUS.md). Product items: [P04_PRODUCT_HANDOFF.md](P04_PRODUCT_HANDOFF.md). Demo: `AGRIINTEL_RUNTIME=<runtime> AGRIINTEL_DATA_ROOT=<private v2 root> python -m evaluation.demo_journeys` (`--offline` avoids model calls). Current index: `idx_43f1ae99b483`, private roots only.
 

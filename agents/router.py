@@ -1,6 +1,6 @@
 """Deterministic router and entity resolution for the first slice. IDs are matched, never guessed."""
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 
 _METRIC = re.compile(r"\b(sales|sold|targets?|attainment|inventory|stock|shortfall|risk|revenue|retail|wholesale|"
@@ -66,6 +66,24 @@ def _signed(question: str, noun: str, unit: str) -> float | None:
     return None
 
 
+_ACTION_WORDS = (("ACT-01", r"\b(transfer|trade)\w*"), ("ACT-02", r"\ballocation\w*"), ("ACT-04", r"\bincentives?\b"),
+                 ("ACT-05", r"\bfinancing\b"), ("ACT-06", r"\breplacement\b"), ("ACT-07", r"\b(upgrade\w*|ptx)\b"),
+                 ("ACT-08", r"\bwin[- ]?back\b"), ("ACT-09", r"\b(aftermarket|service)\b"), ("ACT-10", r"\btargets?\b"))
+_FEASIBLE = re.compile(r"\b(feasib\w+|eligib\w+|can we|could we|are we able|allowed to|possible to)\b", re.I)
+_UNSPECIFIED_DEALER = re.compile(r"\b(this|that|the|a named|a) dealer\b(?!\s+(with|who|that|most|network))", re.I)
+_ALSO_CONTEXT = re.compile(r"\b(and|alongside|plus)\b\s+(what (did|does|do)\b|public\b|market context\b|industry\b)", re.I)
+_NOT_HELD = (r"\b(share|percent\w*|proportion)\b[^?]*\bfinanc\w+|\bfinanc\w+ (share|terms)\b|\bprofit\w*|"
+             r"\b(gross|dealer|our) margins?\b|\bdiscounts? (share|as a share)\b|\bshare of gross\b")
+
+
+def _actions(question: str) -> tuple[str, ...]:
+    """Playbook actions the question asks about, by ID or by a feasibility question naming one."""
+    ids = tuple(dict.fromkeys(a.upper() for a in re.findall(r"\bACT-(?:0[1-9]|10)\b", question, re.I)))
+    if ids or not _FEASIBLE.search(question):
+        return ids
+    return tuple(a for a, pattern in _ACTION_WORDS if re.search(pattern, question, re.I))
+
+
 def _commercial(question: str) -> tuple[str, dict, str | None] | None:
     """(tool, arguments, refusal) for a question one commercial tool answers, or None."""
     q = question.lower()
@@ -92,6 +110,11 @@ def _commercial(question: str) -> tuple[str, dict, str | None] | None:
         return "compare_dealers", {"dealer_ids": dealers or None}, None
     if re.search(r"\baction outcomes?\b|\boutcomes? of (the |our )?actions?|\bdid (the|our) actions? work", q):
         return "get_action_outcomes", {}, None
+    if re.search(r"\b(sales |crm )?(pipeline|funnel)\b", q):
+        return "query_metrics", {"metric": "open_opportunities"}, None
+    if re.search(r"\bterritor(y|ies)\b|\bregions?\b|\bregional\b", q) and not _TERRITORY.search(question) \
+            and re.search(r"\b(which|compare|rank|by|across)\b", q) and not re.search(r"\bdealers?\b|\brisk", q):
+        return "territory_attainment", {}, None
     if re.search(r"\bwin rate\b|\bcrm conversion\b|\bconversion rate\b", q):
         return "query_metrics", {"metric": "crm_conversion"}, None
     for kind, pattern in _GROWTH:
@@ -118,6 +141,9 @@ def _refusal(question: str, as_of: date | None, internal: bool, several: bool = 
         return None if _DOMAIN.search(question) else "The question is outside the public documents and sales data held here."
     if len(set(_DEALER.findall(question))) > 1 and not several:
         return "One dealer can be investigated at a time: ask about one dealer."
+    if re.search(_NOT_HELD, question, re.I):
+        return ("Financing terms, discount shares, margin and profit are not held by this assistant, so it will not "
+                "answer with a different figure.")
     for pattern, reason in _MISSING:
         if re.search(pattern, question, re.I):
             return reason
@@ -140,6 +166,10 @@ class Intent:
     refusal: str | None = None    # why the request is declined, when it is
     tool: str | None = None       # a commercial tool that answers the question on its own
     arguments: tuple = ()         # its arguments, as (name, value) pairs
+    matched: bool = True          # False: no rule applied, so a model classifier may be asked
+    needs_dealer: bool = False    # about one dealer, but none is named: the filter must supply it, else ask
+    actions: tuple = ()           # playbook actions asked about, for a feasibility question
+    with_context: bool = False    # a data question that also asks for public context
 
 
 def classify(question: str) -> str:
@@ -147,23 +177,62 @@ def classify(question: str) -> str:
 
 
 def parse(question: str, as_of: date | None = None) -> Intent:
+    also = _ALSO_CONTEXT.search(question)
+    if also:  # "<data question> and what did AGCO report ...": both halves are answered
+        head = parse(question[:also.start()], as_of)
+        tail = question[also.end(1):]
+        if head.route in ("data", "abstain") and (_COMPANY.search(tail) or _REPORTING.search(tail) or _DOMAIN.search(tail)):
+            refusal = _refusal(question, as_of, internal=True)
+            if refusal:
+                return Intent("abstain", refusal=refusal)
+            if head.route == "data":
+                return replace(head, with_context=True)
     dealer = _DEALER.search(question)
     territory = _TERRITORY.search(question)
     company = bool(_COMPANY.search(question) and _REPORTING.search(question) and not (dealer or territory))
     internal = not company and bool(dealer or territory or re.search(r"\b(our|my|which|dealers?\w*|territor\w+)\b",
                                                                   question, re.I))
-    commercial = None if company else _commercial(question)
-    refusal = _refusal(question, as_of, internal or commercial is not None,
+    actions = () if company else _actions(question)
+    commercial = None if company or actions else _commercial(question)
+    refusal = _refusal(question, as_of, internal or commercial is not None or bool(actions),
                        several=bool(commercial and commercial[0] == "compare_dealers"))
     if refusal or (commercial and commercial[2]):
-        return Intent("abstain", refusal=refusal or commercial[2])
+        reason = refusal or commercial[2]
+        # "we" with no recognised word is a business question the rules could not place
+        unplaced = reason.startswith("The question is outside") and bool(re.search(r"\b(we|us|our)\b", question, re.I))
+        return Intent("abstain", refusal=reason, matched=not unplaced)
+    if actions:
+        return Intent("investigation", dealer.group(0) if dealer else None, wants_action=True, actions=actions,
+                      needs_dealer=dealer is None)
     if commercial:
         return Intent("data", dealer.group(0) if dealer and commercial[0] != "compare_dealers" else None,
                       territory.group(0) if territory else None, tool=commercial[0],
                       arguments=tuple(commercial[1].items()))
-    if not company and _ABOUT_DEALERS.search(question) and _METRIC.search(question):
+    unspecified = dealer is None and bool(_UNSPECIFIED_DEALER.search(question))
+    next_step = dealer is not None and bool(_WHY.search(question))  # "what should we do for D0049?"
+    if not company and _ABOUT_DEALERS.search(question) and (_METRIC.search(question) or unspecified or next_step):
         why = bool(_WHY.search(question))
         return Intent("investigation" if why else "data", dealer.group(0) if dealer else None,
                       territory.group(0) if territory else None, bool(_INVENTORY.search(question)), why,
-                      bool(_PREDICTIVE.search(question)), bool(_SERIES.search(question)))
-    return Intent("knowledge")
+                      bool(_PREDICTIVE.search(question)), bool(_SERIES.search(question)), needs_dealer=unspecified)
+    return Intent("knowledge", matched=company or bool(_COMPANY.search(question) or _REPORTING.search(question)))
+
+
+LABELS = {  # what a model's label may turn into; dealer and territory IDs still come only from the question
+    "sales_performance": {"route": "data"}, "dealer_risk": {"route": "data", "predictive": True},
+    "inventory": {"route": "data", "inventory": True},
+    "demand_forecast": {"route": "data", "tool": "forecast_demand", "arguments": (("product_family", None),)},
+    "trade_candidates": {"route": "data", "tool": "find_trade_candidates", "arguments": (("limit", 10),)},
+    "growth": {"route": "data", "tool": "find_growth_opportunities",
+               "arguments": (("opportunity_type", "all"), ("limit", 10))},
+    "dealer_comparison": {"route": "data", "tool": "compare_dealers", "arguments": (("dealer_ids", None),)},
+    "territory": {"route": "data", "tool": "territory_attainment"}, "documents": {"route": "knowledge"},
+    "unsupported": {"route": "abstain", "refusal": "This request is not one the assistant can answer from its data "
+                                                   "or documents."},
+}
+
+
+def from_label(label: str, question: str) -> Intent:
+    dealer, territory = _DEALER.search(question), _TERRITORY.search(question)
+    return Intent(dealer_id=dealer.group(0) if dealer else None,
+                  territory_id=territory.group(0) if territory else None, **LABELS[label])

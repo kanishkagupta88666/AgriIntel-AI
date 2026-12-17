@@ -20,7 +20,8 @@ GROWTH_TYPES = ("replacement", "ptx", "winback", "aftermarket", "all")
 # metric -> (source column, how it is served)
 QUERY_METRICS = {"retail_revenue": "retail_revenue_usd", "wholesale_revenue": "wholesale_revenue_usd",
                  "target_attainment": "retail_attainment", "inventory_units": "units_on_hand",
-                 "aged_inventory": "aged_units", "crm_conversion": "win_rate_closed_12m"}
+                 "aged_inventory": "aged_units", "crm_conversion": "win_rate_closed_12m",
+                 "open_opportunities": "open_opportunities"}
 
 
 class Unavailable(RuntimeError):
@@ -76,7 +77,7 @@ def query_metrics(metric: str, scope: Scope, grain: str = "dealer", limit: int =
     if metric not in QUERY_METRICS:
         raise ValueError(f"metric {metric!r} is not governed here; supported: {sorted(QUERY_METRICS)}")
     column = QUERY_METRICS[metric]
-    if metric == "crm_conversion":
+    if metric in ("crm_conversion", "open_opportunities"):
         result = _need(commercial).get_crm_stage_metrics(scope)
         rows = [r for r in result.rows if r["metric"] == column]
         return result.model_copy(update={"rows": rows, "evidence": [e for e in result.evidence if e.metric == column]})
