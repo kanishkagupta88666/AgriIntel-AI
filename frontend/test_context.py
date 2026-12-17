@@ -591,6 +591,6 @@ def test_display_wording_changes_no_value():
              "layout": {"title": {"text": "Model feature contributions for D0015 (log-odds)"}, "xaxis": {}}}
     out = context.plain_chart(chart, "attribution_features")
     assert out["data"][0]["x"] == [4.7, -1.8]
-    assert out["data"][0]["y"] == ["The size of the next three-month target", "All other features"]
+    assert out["data"][0]["y"] == ["The size of the next three-month target", "Everything else"]
     dash = {"feeds": {"market": {"rows": [{"territory_id": "T03", "name": "Upper Midwest"}]}}}
     assert context.with_names("D0116 (T03) in territory T03; T05", dash) == "D0116 (Upper Midwest) in Upper Midwest (T03); T05"

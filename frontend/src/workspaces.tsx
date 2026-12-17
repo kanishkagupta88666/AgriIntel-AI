@@ -10,29 +10,48 @@ import type { Workspace } from "./main";
 
 export function Recommendation({
   rec,
+  names,
   hideEvidence = false,
 }: {
   rec: Rec;
+  names?: Record<string, string>;
   hideEvidence?: boolean;
 }) {
   return (
     <div className="recommendation">
       <div className="between">
         <h2>
-          {rec.action_id} · {rec.subject_ids.join(", ")}
+          {names?.[rec.action_id] || rec.action_id} ·{" "}
+          {rec.subject_ids.join(", ")}
         </h2>
         <Badge color={rec.feasibility === "verified" ? "success" : "warning"}>
-          {rec.feasibility}
+          {rec.feasibility === "verified"
+            ? "Can go to review"
+            : title(rec.feasibility)}
         </Badge>
       </div>
-      <p>{compactText(rec.rationale)}</p>
       <p>
-        Owner · {rec.owner_role} · Playbook {rec.playbook_version}
+        Suggested lead: {rec.owner_role.replaceAll("_", " ")}. Nothing happens
+        until a person decides.
       </p>
       {rec.unresolved_approvals.length > 0 && (
-        <p>Outstanding · {rec.unresolved_approvals.join(", ")}</p>
+        <p>
+          Still needed:{" "}
+          {rec.unresolved_approvals
+            .map((a) => a.replaceAll("_", " "))
+            .join(", ")}
+        </p>
       )}
-      {!hideEvidence && <small>Evidence · {rec.evidence_ids.join(", ")}</small>}
+      <details>
+        <summary>Why this was suggested</summary>
+        <p>{compactText(rec.rationale)}</p>
+        <p>
+          {rec.action_id} · Playbook {rec.playbook_version}
+        </p>
+        {!hideEvidence && (
+          <small>Evidence · {rec.evidence_ids.join(", ")}</small>
+        )}
+      </details>
     </div>
   );
 }
@@ -103,8 +122,9 @@ export function Decisions({ d, refresh }: Workspace) {
               onClick={() => pick(i)}
             >
               <strong>
-                {p.recommendation.action_id} ·{" "}
-                {p.recommendation.subject_ids.join(", ")}
+                {d.actions?.[p.recommendation.action_id] ||
+                  p.recommendation.action_id}{" "}
+                · {p.recommendation.subject_ids.join(", ")}
               </strong>
               <Badge>{p.to_state}</Badge>
             </button>
@@ -119,7 +139,7 @@ export function Decisions({ d, refresh }: Workspace) {
           </Panel>
         ) : (
           <Panel name="Action details" note={item.to_state}>
-            <Recommendation rec={item.recommendation} />
+            <Recommendation rec={item.recommendation} names={d.actions} />
             {item.to_state === "Proposed" &&
               item.recommendation.action_id === "ACT-10" &&
               item.recommendation.feasibility === "conditional" &&

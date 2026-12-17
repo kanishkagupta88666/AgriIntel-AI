@@ -459,6 +459,15 @@ class Product:
             ),
         )
 
+    def action_names(self):
+        if not (self.repo and self.provider):
+            return {}
+        try:
+            from agents.playbook import PLAYBOOK
+        except ImportError:  # a stand-in provider without the agent checkout
+            return {}
+        return {k: v["name"] for k, v in PLAYBOOK["actions"].items()}
+
     def attach_chart(self, chart, filters, key):
         token = secrets.token_hex(16)
         context.plain_chart(chart, key)
@@ -777,10 +786,7 @@ class Product:
         response["brief"] = summary_text(res, body.question)
         found = None
         if self.repo and res.route != "abstain":
-            from agents.playbook import PLAYBOOK
-
-            names = {k: v["name"] for k, v in PLAYBOOK["actions"].items()}
-            found = context.agent_brief(res, plan, where, names)
+            found = context.agent_brief(res, plan, where, self.action_names())
         if found:
             response["brief"] = found[0]
             response["_about"] = {
@@ -994,6 +1000,7 @@ class Product:
                 },
                 briefing=briefing if self.build in briefing else "",
                 queue=list(self.queue()),
+                actions=self.action_names(),
                 notifications=[
                     n
                     for n in self.store.notifications()

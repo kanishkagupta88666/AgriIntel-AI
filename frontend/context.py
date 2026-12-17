@@ -183,7 +183,8 @@ def plain_chart(chart, key):
             trace["hovertemplate"] = (trace.get("hovertemplate") or "").replace(trace["name"], name)
             trace["name"] = name
         if key == "attribution_features" and isinstance(trace.get("y"), list):
-            text = [FEATURES.get(v, str(v).strip("()").replace("_", " ")) for v in trace["y"]]
+            text = [FEATURES.get(v, "everything else" if v == "(all other features)" else str(v).replace("_", " "))
+                    for v in trace["y"]]
             trace["y"] = [t[:1].upper() + t[1:] for t in text]
     if key == "attribution_features" and "xaxis" in chart["layout"]:
         chart["layout"]["xaxis"]["title"] = {"text": "Lowers risk ← model weight → raises risk"}

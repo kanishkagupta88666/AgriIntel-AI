@@ -396,7 +396,11 @@ function Reply({
       {chart && <Figure chart={chart} build={ws.d.build} bare />}
       {r.recommendation && (
         <>
-          <Recommendation rec={r.recommendation} hideEvidence />
+          <Recommendation
+            rec={r.recommendation}
+            names={ws.d.actions}
+            hideEvidence
+          />
           <Button
             size="sm"
             disabled={
@@ -542,7 +546,11 @@ export function ChatView({
     [problem, fail] = useState("");
   useEffect(() => {
     const box = list.current;
-    if (box) box.scrollTop = box.scrollHeight;
+    // Start at the newest question, so a long answer is read from its first line.
+    const asked = box && [...box.querySelectorAll<HTMLElement>(".mine")].at(-1);
+    if (box && asked)
+      box.scrollTop +=
+        asked.getBoundingClientRect().top - box.getBoundingClientRect().top - 8;
   }, [chat.messages]);
   useEffect(() => {
     if (embedded) input.current?.focus();

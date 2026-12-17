@@ -40,6 +40,7 @@ export type Proposal = {
 };
 export type Dashboard = {
   briefing?: string;
+  actions?: Record<string, string>;
   ends: string[];
   build: string;
   date: string;
