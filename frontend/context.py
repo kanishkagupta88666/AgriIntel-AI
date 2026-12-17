@@ -157,6 +157,39 @@ FEATURES = {
     "parts_net_12m": "parts sales over twelve months",
     "fin_offer_rate_90d": "recent financing offers",
 }
+FEATURES.update(pipe_due_count="the number of quotes due soon", capacity_units="the dealer's capacity")
+# Chat charts come from the agents with analyst wording. Only words change here, never values.
+TITLES = {
+    "attribution_features": "What the model weighs for this dealer (not causes)",
+    "predict_dealer_risk": "Forecast sales against target (provisional)",
+    "shortfall_bridge": "Projected shortfall (provisional)",
+    "get_inventory_health": "Stock and aged units by product",
+    "find_trade_candidates": "Estimated trade benefit by unit (assumed costs)",
+}
+SERIES = {"forecast low 80 (forecast)": "Low estimate", "forecast revenue (forecast)": "Forecast",
+          "forecast high 80 (forecast)": "High estimate", "target (plan)": "Target", "expected benefit": "Estimated benefit"}
+
+
+def plain_chart(chart, key):
+    title = chart["layout"].get("title") or {}
+    dates = re.findall(r"\d{4}-\d\d-\d\d", title.get("text") or "")
+    if key in TITLES:
+        chart["layout"]["title"] = {**title, "text": TITLES[key]}
+        if dates:
+            chart["period"] = " – ".join(dates[:2])
+    for trace in chart["data"]:
+        name = SERIES.get(trace.get("name"))
+        if name:
+            trace["hovertemplate"] = (trace.get("hovertemplate") or "").replace(trace["name"], name)
+            trace["name"] = name
+        if key == "attribution_features" and isinstance(trace.get("y"), list):
+            text = [FEATURES.get(v, str(v).strip("()").replace("_", " ")) for v in trace["y"]]
+            trace["y"] = [t[:1].upper() + t[1:] for t in text]
+    if key == "attribution_features" and "xaxis" in chart["layout"]:
+        chart["layout"]["xaxis"]["title"] = {"text": "Lowers risk ← model weight → raises risk"}
+    return chart
+
+
 APPROVALS = {
     "sending_dealer_consent": "the sending dealer's consent",
     "receiving_dealer_consent": "the receiving dealer's consent",
@@ -246,6 +279,7 @@ INTENTS = [(name, re.compile(pattern, re.I)) for name, pattern in (
 )]
 BARE = re.compile(r"^(and |so |but )*(why|how so|explain( it| this| that| this chart)?|tell me more|go on|more detail|"
                   r"what does (this|it) (show|mean)|why is (this|that|it)( so)?)[ ?.!]*$", re.I)
+CHART = re.compile(r"\b(explain|summari[sz]e|describe) (this|the) (chart|graph)\b|\bwhat does (this|the) (chart|graph) (show|mean)\b", re.I)
 WHAT_ABOUT = re.compile(r"^\W*(and|so|ok(ay)?|now|what about|how about|same for|for)\b", re.I)
 REFERS = re.compile(r"\b(this|that|these|those|it|its|it's|they|their|them|here|there|the (result|number|figure|total|same))\b|"
                     r"\bwhat happens next\b|^\W*why\W*$", re.I)
@@ -311,6 +345,16 @@ def rows(dashboard, name):
 
 def warnings(dashboard, *names):
     return list(dict.fromkeys(w for n in names for w in dashboard["feeds"].get(n, {}).get("warnings", [])))
+
+
+def with_names(text, dashboard):
+    """Add territory names to display text. The full record keeps the IDs."""
+    for r in rows(dashboard, "market"):
+        if r.get("name"):
+            i, name = re.escape(r["territory_id"]), r["name"]
+            text = re.sub(rf"\({i}\)", f"({name})", text)
+            text = re.sub(rf"\b(?:territory )?{i}\b", f"{name} ({r['territory_id']})", text)
+    return text
 
 
 def place(filters, dashboard=None):
@@ -421,7 +465,9 @@ def resolve(question, filters, dashboard, key, load, *, focus="", page="", turns
     if BARE.match(q) or not plan.intent:
         plan.remembered = True
         follows = bool(BARE.match(q) or WHAT_ABOUT.match(q) or REFERS.search(q))
-        if last and follows:
+        if key and (CHART.search(q) or BARE.match(q) and last and last.chart != key):
+            plan.intent = DEFAULT_INTENT.get(key, "attainment" if topic == "sales" else topic)  # the chart, not the last answer
+        elif last and follows:
             follow = {"probability": "why_risk", "shortfall": "why_risk", "forecast": "why_risk" if last.used.dealer else
                       "shortfall", "attainment": "contributors", "compare_period": "contributors", "trend": "contributors"}
             plan.intent = follow.get(last.intent, last.intent) if BARE.match(q) else last.intent

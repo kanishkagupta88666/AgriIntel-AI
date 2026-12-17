@@ -576,3 +576,21 @@ def test_a_generated_document_answer_names_the_report_in_plain_words():
     assert summary_text(result, "Deere demand?") == (
         "“Large tractor sales are expected to remain subdued.”\n"
         "Deere Form 10-K for fiscal year ended November 2, 2025, 18 Dec 2025 [k#1]")
+
+
+def test_explaining_a_newly_opened_chart_ignores_the_previous_answer():
+    for question in ("explain this chart", "explain this", "what does this chart show?"):
+        chat = Chat("Retail")
+        chat.ask("Which dealers contributed most to the result?")
+        chat.key = "outlook"
+        assert "is forecast for Nov 2026–Jan 2027" in chat.ask(question).brief
+
+
+def test_display_wording_changes_no_value():
+    chart = {"data": [{"type": "bar", "x": [4.7, -1.8], "y": ["target_next3m", "(all other features)"]}],
+             "layout": {"title": {"text": "Model feature contributions for D0015 (log-odds)"}, "xaxis": {}}}
+    out = context.plain_chart(chart, "attribution_features")
+    assert out["data"][0]["x"] == [4.7, -1.8]
+    assert out["data"][0]["y"] == ["The size of the next three-month target", "All other features"]
+    dash = {"feeds": {"market": {"rows": [{"territory_id": "T03", "name": "Upper Midwest"}]}}}
+    assert context.with_names("D0116 (T03) in territory T03; T05", dash) == "D0116 (Upper Midwest) in Upper Midwest (T03); T05"

@@ -461,6 +461,7 @@ class Product:
 
     def attach_chart(self, chart, filters, key):
         token = secrets.token_hex(16)
+        context.plain_chart(chart, key)
         chart.update(
             key=key,
             classification="Scenario estimate"
@@ -683,6 +684,8 @@ class Product:
         )
         response.setdefault("clarification", None)
         response.setdefault("brief", response["answer"].removeprefix("NOT ANSWERED. "))
+        if dashboard:
+            response["brief"] = context.with_names(response["brief"], dashboard)
         response.setdefault("limitations", [])
         response.setdefault("tables", {})
         response.setdefault("recommendation", None)
