@@ -358,3 +358,14 @@ def test_requests_without_credentials_are_not_failed_guesses(live):
     call, *_ = live(client_failures=2, global_failures=2)
     assert [call("GET", "/", password=None, forwarded="9.9.9.9")[0] for _ in range(6)] == [401] * 6
     assert call("GET", "/", forwarded="9.9.9.9")[0] == 200
+
+
+def test_keys_from_secret_variables_become_private_files_and_leave_the_environment(tmp_path, monkeypatch):
+    monkeypatch.setattr(hosted, "KEYS", tmp_path)
+    for name, value in (("VIEWER", "v" * 64), ("SLACK", "hook")):
+        monkeypatch.setenv(f"AGRI_KEY_{name}", value)
+    hosted.materialize()
+    assert (tmp_path / "viewer").read_text() == "v" * 64 and (tmp_path / "slack").read_text() == "hook"
+    assert not (tmp_path / "gemini").exists()
+    assert oct((tmp_path / "viewer").stat().st_mode & 0o777) == "0o600"
+    assert not [k for k in hosted.os.environ if k.startswith("AGRI_KEY_")]

@@ -64,7 +64,8 @@ start
 docker exec -i "$id" python - < deploy/integrated/smoke.py
 ownercheck() {
   { sed '/^if __name__/,$d' deploy/integrated/azure/owner_check.py
-    printf '%s\n' 'from pathlib import Path as P' 'k = {r: P("/run/keys", r).read_text().strip() for r in ROLES}' \
+    # smoke.py already decided D0015 in this ledger, so the local run asks about another dealer.
+    printf '%s\n' 'QUESTION = QUESTION.replace("D0015", "D0035")' 'from pathlib import Path as P' 'k = {r: P("/run/keys", r).read_text().strip() for r in ROLES}' \
       "import sys; sys.exit(run(Client('http://127.0.0.1:3000', k['viewer'], 'check.invalid'), k, P('/blob/ownercheck.json'), $1))"
   } | docker exec -i "$id" python -
 }
@@ -86,8 +87,9 @@ r = urlopen(Request("http://127.0.0.1:3000/api/dashboard", body, {
     "Host": "check.invalid", "Origin": "https://check.invalid", "X-AgriIntel": "product",
     "Content-Type": "application/json", "Authorization": "Basic " + auth}), timeout=110)
 d = json.load(r)
-assert len(d["queue"]) == 1 and d["queue"][0]["to_state"] == "Completed"
-print("Decision survived container replacement:", d["queue"][0]["to_state"], "· notifications", len(d["notifications"]))
+# smoke.py and the owner check each completed one decision
+assert len(d["queue"]) == 2 and all(q["to_state"] == "Completed" for q in d["queue"])
+print("Decisions survived container replacement:", len(d["queue"]), "Completed · notifications", len(d["notifications"]))
 PY
 ownercheck True
 echo "Hosted wrapper check passed"

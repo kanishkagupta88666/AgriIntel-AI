@@ -388,6 +388,16 @@ def harden(base, guard):
     return Hardened
 
 
+def materialize():
+    """Express environments cannot mount secret files. Write keys from secret-backed variables into the
+    in-memory volume, owner-only, then remove them from the environment. A mounted /run/keys also works."""
+    for name in ("viewer", "manager", "finance", "gemini", "slack"):
+        value = os.environ.pop(f"AGRI_KEY_{name.upper()}", None)
+        if value:
+            with os.fdopen(os.open(KEYS / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
+                f.write(value)
+
+
 def optional(name):
     path = KEYS / name
     return path.read_text().strip() if path.is_file() else ""
@@ -395,6 +405,7 @@ def optional(name):
 
 def main():
     sys.path.insert(0, "/opt/product")
+    materialize()
     ledger = Ledger(ledger_url(), identity())
     gemini, hook = optional("gemini"), optional("slack")
     allowed = set(filter(None, os.environ.get("AGRI_SLACK_ALERTS", "").split(",")))
