@@ -5,6 +5,12 @@ Only Agent 3 writes here (`$AGRIINTEL_DATA_ROOT/ops/ops.sqlite`). Every change i
 decision and never creates a second action. A simulated work item only: nothing here executes a real transaction.
 """
 import hashlib
+import json
+from contextvars import ContextVar
+
+# Bound by the HTTP adapter, never populated from request JSON.
+principal = ContextVar("principal", default=None)
+
 import sqlite3
 from contextlib import contextmanager
 from datetime import date, datetime, time, timezone
@@ -23,6 +29,7 @@ TRANSITIONS: dict[str, tuple[tuple[str, ...], str]] = {
     "reject": (("Proposed",), "Rejected"),
     "defer": (("Proposed",), "Deferred"),
     "revalidate": (("Proposed",), "Proposed"),
+    "request_review": (("Proposed",), "Proposed"),
     "modify": (("Proposed",), "Proposed"),
     "reassess": (("Deferred",), "Proposed"),
     "assign_owner": (("Approved",), "InProgress"),
@@ -35,6 +42,13 @@ NEEDS_REASON = {"reject", "defer", "modify", "cancel"}
 HUMAN_DECISIONS = ("approve", "reject", "modify", "defer")
 
 _SCHEMA = """
+CREATE TABLE IF NOT EXISTS operations (
+ seq INTEGER PRIMARY KEY, kind TEXT NOT NULL, key TEXT NOT NULL, actor TEXT NOT NULL,
+ build TEXT NOT NULL, body TEXT NOT NULL, at TEXT NOT NULL, UNIQUE(kind,key));
+CREATE TRIGGER IF NOT EXISTS operations_immutable BEFORE UPDATE ON operations
+ BEGIN SELECT RAISE(ABORT, 'immutable operation'); END;
+CREATE TRIGGER IF NOT EXISTS operations_retain BEFORE DELETE ON operations
+ BEGIN SELECT RAISE(ABORT, 'immutable operation'); END;
 CREATE TABLE IF NOT EXISTS delivery_claims (key TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS decisions (
   seq INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -194,6 +208,33 @@ class OpsStore:
         finally:
             con.close()
 
+    def log(self, kind, key, build, body):
+        with self._tx() as con:
+            return con.execute("INSERT OR IGNORE INTO operations(kind,key,actor,build,body,at) VALUES (?,?,?,?,?,?)",
+                (kind,key,(principal.get() or ("scheduler",))[0],build,json.dumps(body,allow_nan=False,default=str),
+                 self._clock().isoformat())).rowcount == 1
+
+    def records(self, kind, build, key=None, limit=30):
+        with self._tx() as con:
+            return [dict(dict(r),body=json.loads(r["body"])) for r in con.execute(
+                "SELECT * FROM operations WHERE kind=? AND build=? AND (? IS NULL OR key=?) ORDER BY seq DESC LIMIT ?",
+                (kind,build,key,key,limit))]
+
+    def _authorize(self, con, role, request_id, event):
+        user = principal.get()
+        if user is None:  # trusted in-process Streamlit and fixture clients
+            return
+        name, authority = user
+        if authority != "regional_manager" or role != authority:
+            raise IllegalTransition("Manager required")
+        if not request_id.strip():
+            raise IllegalTransition("Request ID required")
+        con.execute("INSERT OR IGNORE INTO operations(kind,key,actor,build,body,at) VALUES ('actor',?,?,?, ?,?)",
+                    (request_id,name,"ledger",json.dumps(event),self._clock().isoformat()))
+        row=con.execute("SELECT actor,body FROM operations WHERE kind='actor' AND key=?", (request_id,)).fetchone()
+        if (row["actor"],json.loads(row["body"])) != (name,event):
+            raise RequestConflict("Request already used")
+
     def _append(self, request_id: str, proposal_id: str, event: str, rec: Recommendation | None, actor_role: str,
                 reason: str, owner: str | None = None, next_review_at: datetime | None = None) -> Decision:
         if not request_id.strip():
@@ -214,6 +255,7 @@ class OpsStore:
                 raise ValueError("next_review_at must be timezone-aware")
 
         with self._tx() as con:
+            self._authorize(con, actor_role, request_id, event)
             fp = hashlib.sha256(repr((proposal_id, event, actor_role, reason, owner, str(next_review_at),
                                       rec.model_dump_json() if rec else None)).encode()).hexdigest()
             seen = con.execute("SELECT * FROM decisions WHERE request_id=?", (request_id,)).fetchone()
@@ -230,6 +272,17 @@ class OpsStore:
                     raise IllegalTransition(f"unknown proposal {proposal_id}")
                 rec = Recommendation.model_validate_json(last["recommendation_json"])
             state = last["to_state"] if last else ("(new)" if event == "propose" else "Proposed")
+            if principal.get() and not last and event != "propose":
+                raise IllegalTransition("Submit the original proposal first")
+            if last and event != "revalidate" and rec != _row(last).recommendation:
+                raise IllegalTransition("Proposal changed")
+            if event in ("approve","assign_owner","complete","review_outcome","revalidate") and (
+                rec.feasibility != "verified" or rec.unresolved_approvals
+                or (event != "revalidate" and last and last["needs_revalidation"])
+            ):
+                raise IllegalTransition("Conditional or infeasible action requires fresh verification and all approvals")
+            if event == "request_review" and (not reason.strip() or rec.feasibility != "conditional"):
+                raise IllegalTransition("Expected a conditional proposal and review context")
             allowed, to_state = TRANSITIONS[event]
             if state not in allowed:
                 raise IllegalTransition(f"cannot {event} from {state}")
@@ -330,6 +383,7 @@ class OpsStore:
         fp = hashlib.sha256(repr((proposal_id, metric, baseline, follow_up, unit, str(observed_on), horizon_days,
                                   actor_role, note)).encode()).hexdigest()
         with self._tx() as con:
+            self._authorize(con,actor_role,request_id,"outcome")
             seen = con.execute("SELECT * FROM outcomes WHERE request_id=?", (request_id,)).fetchone()
             if seen:
                 if seen["fingerprint"] != fp:
@@ -339,6 +393,13 @@ class OpsStore:
                                (proposal_id,)).fetchone()
             if not last or last["to_state"] != "OutcomeReview":
                 raise IllegalTransition("an outcome can only be saved in the OutcomeReview state")
+            if principal.get():
+                current = con.execute("SELECT * FROM decisions WHERE proposal_id=? ORDER BY seq DESC LIMIT 1",(proposal_id,)).fetchone()
+                if _row(current).recommendation.feasibility != "verified" or horizon_days not in (30,60):
+                    raise IllegalTransition("Verified action and 30/60 day review required")
+                if con.execute("SELECT 1 FROM outcomes WHERE proposal_id=? AND horizon_days=? AND metric=?",
+                               (proposal_id,horizon_days,metric)).fetchone():
+                    raise IllegalTransition("Observation already recorded")
             con.execute("INSERT INTO outcomes (request_id, fingerprint, proposal_id, metric, baseline_value, follow_up_value,"
                         " unit, observed_on, horizon_days, actor_role, note, recorded_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                         (request_id, fp, proposal_id, metric, baseline, follow_up, unit, observed_on.isoformat(),
@@ -368,6 +429,7 @@ class OpsStore:
         now = self._clock()
         fp = hashlib.sha256(repr((proposal_id, actor_role, rating, comment, proposed_change)).encode()).hexdigest()
         with self._tx() as con:
+            self._authorize(con,actor_role,request_id,"feedback")
             seen = con.execute("SELECT * FROM feedback WHERE request_id=?", (request_id,)).fetchone()
             if seen:
                 if seen["fingerprint"] != fp:
