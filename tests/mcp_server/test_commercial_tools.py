@@ -103,6 +103,16 @@ class V2ToolTests(unittest.TestCase):
         self.assertEqual(outcomes["rows"], [])
         self.assertTrue(any("no action outcome" in w for w in outcomes["warnings"]))
 
+    def test_the_allocation_review_lists_only_flagged_rows_in_scope(self):
+        out, = self.call(("query_metrics", {"metric": "allocation_review", "scope": {**SCOPE, "territory_id": "T02"},
+                                            "limit": 10}))
+        self.assertTrue(out["rows"])
+        self.assertEqual({r["territory_id"] for r in out["rows"]}, {"T02"})
+        self.assertTrue({r["flag"] for r in out["rows"]} <= {"short", "surplus"})
+        self.assertEqual([r["gap_units"] for r in out["rows"]], sorted(r["gap_units"] for r in out["rows"]))
+        self.assertTrue(any("reviewed" in w for w in out["warnings"]))
+        self.assertEqual(len(out["evidence"]), len(out["rows"]))
+
     def test_all_ten_actions_are_judged_and_only_performance_reviews_can_be_verified(self):
         scope = {**SCOPE, "dealer_id": "D0015"}
         decisions = self.call(*[("evaluate_action", {"action_id": f"ACT-{i:02d}", "scope": scope})

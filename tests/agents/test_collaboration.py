@@ -152,10 +152,11 @@ class ModelAndBudgetTests(unittest.TestCase):
 
     def test_each_agent_has_its_own_model_setting(self):
         seen = []
-        with mock.patch.dict(os.environ, {"AGRIINTEL_MODEL_RECOMMENDATION": "model-r", "AGRIINTEL_MODEL_CONTEXT": "model-c"}):
+        with mock.patch.dict(os.environ, {"AGRIINTEL_MODEL_RECOMMENDATION": "gemini-3.8-flash",
+                                          "AGRIINTEL_MODEL_CONTEXT": "gemini-3.6-flash"}):
             run(WHY, generate=self.generator(seen))
             run("What did AGCO report about tractor demand?", generate=self.generator(seen))
-        self.assertEqual((seen[0], seen[-1]), ("model-r", "model-c"))
+        self.assertEqual((seen[0], seen[-1]), ("gemini-3.8-flash", "gemini-3.6-flash"))
 
     def test_tables_and_feasibility_are_written_from_rows_without_a_model(self):
         for question in ("Show monthly retail sales for D0015", "Is ACT-05 feasible for D0049?"):

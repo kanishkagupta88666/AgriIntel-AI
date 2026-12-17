@@ -19,6 +19,8 @@ from fastmcp import Client
 from fastmcp.client.transports import PythonStdioTransport
 from fastmcp.exceptions import ToolError
 
+from agents.model_config import MAX_TOOL_CALLS
+from agents.outbound import WITHHELD, private
 from contracts.models import RetrievedPassage, Scope, ToolResult, TraceEvent
 
 SERVER = Path(__file__).with_name("server.py")
@@ -43,7 +45,7 @@ def _server_env() -> dict[str, str]:
 
 
 def _sanitize(args: dict[str, Any]) -> dict[str, Any]:
-    return {k: (v[:200] if isinstance(v, str) else v) for k, v in args.items()}
+    return {k: (WITHHELD if private(v) else v[:200]) if isinstance(v, str) else v for k, v in args.items()}
 
 
 class Connection:
@@ -141,6 +143,7 @@ class ToolSession:
         self.startup_ms = 0.0
         self.data_build_id: str | None = None  # pinned by the first metric result of this investigation
         self.parent: "ToolSession | None" = None
+        self.calls = 0
 
     async def __aenter__(self):
         t = time.perf_counter()
@@ -170,7 +173,11 @@ class ToolSession:
     async def call(self, tool: str, **arguments) -> dict:
         t = time.perf_counter()
         error = None
+        root = self.parent or self
+        root.calls += 1
         try:
+            if root.calls > MAX_TOOL_CALLS:
+                raise ToolError(f"the investigation reached its limit of {MAX_TOOL_CALLS} tool calls")
             result, reconnected = await self.connection.call_tool(tool, arguments)
             if reconnected:
                 self.trace.append(TraceEvent(tool="mcp.reconnect", duration_ms=0.0))

@@ -5,9 +5,12 @@ drop irrelevant ones and can never add or edit one. Conflicts between sources ar
 """
 import time
 
+from agents import model_config as cfg
+from agents.context_budget import fit_lines, fit_passages
 from agents.entailment import INSTRUCTION
-from agents.models import CONTEXT, token_budget
+from agents.models import token_budget
 from agents.state import InvestigationState
+from agents.validator import statement
 from contracts.models import TraceEvent
 from mcp_server.client import ToolSession
 
@@ -37,11 +40,16 @@ async def context_agent(session: ToolSession, state: InvestigationState, advisor
     # passages asked for by name are about the dealer's situation, so they come before the general ones
     passages = ([*new[:3], *held, *new[3:]] if topics else new)[:MAX_PASSAGES]
     out = {"index_id": index_id}
-    if advisor and passages and state["route"] == "investigation" and state.get("tokens_used", 0) < token_budget():
+    if advisor and passages and state["route"] == "investigation" and \
+            state.get("tokens_used", 0) + cfg.BUDGETS["passages"] < token_budget():
         t = time.perf_counter()
-        findings = " ".join(f"{e.metric}={e.value}" for e in state.get("evidence", [])[:12])
+        # the hand-off between agents: whole statements, with their units, dates and IDs, within their own limit
+        lines, _ = fit_lines([f"[{e.evidence_id}] {statement(e)}" for e in state.get("evidence", [])
+                              if e.evidence_class != "hypothesis"], cfg.BUDGETS["handoff"], state["question"])
+        findings = "\n".join(lines)
         try:
-            keep, meta = await advisor.screen(state["question"], findings, passages, timeout_s)
+            keep, meta = await advisor.screen(state["question"], findings,
+                                              fit_passages(passages, cfg.BUDGETS["passages"]), timeout_s)
         except (RuntimeError, TimeoutError) as e:  # the screen is optional: keep what retrieval found
             session.trace.append(TraceEvent(tool="agent.screen_relevance", duration_ms=(time.perf_counter() - t) * 1000,
                                        error=str(e)[:200]))

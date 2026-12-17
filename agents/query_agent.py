@@ -8,6 +8,8 @@ from datetime import date
 from fastmcp.exceptions import ToolError
 
 from agents import charts
+from agents.context_budget import relevance
+from agents.model_config import EVIDENCE_RECORDS
 from agents.playbook import PLAYBOOK
 from agents.state import InvestigationState
 from contracts.models import ChartSpec, Column, EvidenceRecord, ToolResult, TraceEvent
@@ -129,7 +131,7 @@ async def query_agent(session: ToolSession, state: InvestigationState) -> dict:
     elif intent.tool:
         tool = intent.tool
         res = results[tool] = await session.commercial(tool, scope, dict(intent.arguments))
-        evidence = res.evidence[:60]
+        evidence = _most_relevant(res.evidence, state["question"])
         chart = charts.tool_charts(tool, res)
         if tool == "query_metrics":
             chart = charts.pipeline_chart(res)
@@ -227,6 +229,16 @@ async def query_agent(session: ToolSession, state: InvestigationState) -> dict:
     return {"scope": scope, "results": results, "evidence": evidence, "subjects": subjects, "charts": chart,
             # an empty list from a commercial tool is an answer ("none found"), not missing data
             "sufficient": bool(evidence) or bool(intent.tool), "tool_name": tool, **extra}
+
+
+def _most_relevant(evidence: list[EvidenceRecord], question: str) -> list[EvidenceRecord]:
+    """A bounded hand-off in the tool's order. When it must be cut, records the question names are kept first."""
+    if len(evidence) <= EVIDENCE_RECORDS:
+        return evidence
+    score = [relevance(f"{e.metric} {e.scope.dealer_id} {e.scope.territory_id} {e.scope.product_family}", question)
+             for e in evidence]
+    keep = set(sorted(range(len(evidence)), key=lambda i: (-score[i], i))[:EVIDENCE_RECORDS])
+    return [e for i, e in enumerate(evidence) if i in keep]
 
 
 def _window(rows: list[dict]) -> str:

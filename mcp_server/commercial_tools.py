@@ -21,7 +21,7 @@ GROWTH_TYPES = ("replacement", "ptx", "winback", "aftermarket", "all")
 QUERY_METRICS = {"retail_revenue": "retail_revenue_usd", "wholesale_revenue": "wholesale_revenue_usd",
                  "target_attainment": "retail_attainment", "inventory_units": "units_on_hand",
                  "aged_inventory": "aged_units", "crm_conversion": "win_rate_closed_12m",
-                 "open_opportunities": "open_opportunities"}
+                 "open_opportunities": "open_opportunities", "allocation_review": "gap_units"}
 
 
 class Unavailable(RuntimeError):
@@ -72,6 +72,21 @@ def find_growth_opportunities(opportunity_type: str, scope: Scope, limit: int = 
     return service.list_scores(scope, opportunity_type, limit)
 
 
+def _allocation(scope: Scope, limit: int) -> ToolResult:
+    """Dealer-family rows the reviewed allocation service flags, shortest first. A review list, not an order."""
+    result = _need(opportunities).review_allocation(scope, None)
+    flagged = [r for r in result.rows if r["flag"] in ("short", "surplus")]
+    model = result.evidence[0].model_id if result.evidence else None
+    evidence = [EvidenceRecord(evidence_class="prediction", metric=f"gap_units:{r['product_family']}",
+                               value=round(float(r["gap_units"]), 2), unit="units", source_kind="synthetic",
+                               scope=scope.model_copy(update={"dealer_id": r["dealer_id"]}), model_id=model,
+                               data_build_id=result.data_build_id) for r in flagged[:limit]]
+    short = sum(r["flag"] == "short" for r in flagged)
+    return result.model_copy(update={"rows": flagged[:limit], "evidence": evidence, "warnings": [
+        f"{short} dealer-family rows are short and {len(flagged) - short} in surplus, of {len(result.rows)} reviewed; "
+        f"{min(limit, len(flagged))} listed, shortest first", *result.warnings]})
+
+
 def query_metrics(metric: str, scope: Scope, grain: str = "dealer", limit: int = 100) -> ToolResult:
     """Governed, read-only selection of one metric the services already compute. No SQL text is accepted."""
     if metric not in QUERY_METRICS:
@@ -81,6 +96,8 @@ def query_metrics(metric: str, scope: Scope, grain: str = "dealer", limit: int =
         result = _need(commercial).get_crm_stage_metrics(scope)
         rows = [r for r in result.rows if r["metric"] == column]
         return result.model_copy(update={"rows": rows, "evidence": [e for e in result.evidence if e.metric == column]})
+    if metric == "allocation_review":
+        return _allocation(scope, limit)
     if column in ("units_on_hand", "aged_units"):
         if grain not in ("dealer", "family"):
             raise ValueError("inventory metrics are served by grain 'dealer' or 'family'")

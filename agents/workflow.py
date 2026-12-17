@@ -19,15 +19,19 @@ from pathlib import Path
 from typing import Awaitable, Callable
 
 from fastmcp.exceptions import ToolError
+from langgraph.errors import GraphRecursionError
 from langgraph.graph import END, START, StateGraph
 
 from agents.compose import shown_decisions, to_result as _to_result
 from agents.context_agent import context_agent
-from agents.llm import Answer, LlmMeta, generate_answer, llm_available
-from agents.models import CONTEXT, QUERY, RECOMMEND, GeminiAdvisor, model_for, token_budget
+from agents import model_config as cfg
+from agents.context_budget import fit_lines, fit_passages, tokens
+from agents.llm import SYSTEM, Answer, LlmMeta, _prompt, generate_answer, llm_available
+from agents.models import CONTEXT, QUERY, RECOMMEND, GeminiAdvisor, first_available, input_budget, ready, token_budget
+from agents.outbound import WITHHELD, private
 from agents.query_agent import query_agent
 from agents.recommendation_agent import decision_line, recommendation_agent
-from agents.router import from_label, parse
+from agents.router import company_wide, from_label, parse
 from agents.state import InvestigationState
 from agents.trace import summarize
 from agents.validator import check_claims, statement, validate_answer
@@ -39,6 +43,7 @@ DEADLINE_S = 75.0          # below the product adapter's 90 s, which abandons th
 GENERATE_TIMEOUT_S = 45.0
 CLASSIFY_TIMEOUT_S = 8.0
 SCREEN_TIMEOUT_S = 10.0
+MAX_STEPS = 25             # graph steps; the longest path (two follow-ups, three attempts) is 15
 MIN_ATTEMPT_S = 1.0        # do not start a model call with less time than this left
 Generate = Callable[..., Awaitable[tuple[Answer, LlmMeta]]]
 Progress = Callable[[str, str], None]
@@ -58,6 +63,38 @@ def _fact_line(e: EvidenceRecord) -> str:
     return (f"[{e.evidence_id}] STATEMENT: {statement(e)} (metric {e.metric}; "
             f"{_KIND.get(e.evidence_class, e.evidence_class)}; synthetic data, build {e.data_build_id}"
             f"{', model ' + e.model_id if e.model_id else ''})")
+
+
+def _fit(state: InvestigationState, passages, evidence, budget: int) -> tuple[list[str], list, dict]:
+    """The facts and passages one request carries. The instructions, the question, the correction and the limitations
+    are reserved first; facts and then passages share what is left, each within its own limit."""
+    question = state["question"]
+    notes = [f"SIGNAL CHECK (deterministic): {state['signal']}"] if state.get("signal") else []
+    notes += [f"NOTE: {state['unavailable']}"] if state.get("unavailable") else []
+    notes += dict.fromkeys(f"NOTE: {w}" for res in state.get("results", {}).values() for w in res.warnings)
+    share = cfg.BUDGETS["notes"] // max(1, len(notes))  # a long limitation is shortened, never dropped
+    notes = [n if tokens(n) <= share else n[:share * 3 - 14] + "... (shortened)" for n in notes]
+    reserved = tokens(SYSTEM) + tokens(_prompt(question, state["scope"].as_of_date, [], state.get("failures") or [],
+                                               notes)) + 60
+    # hypotheses (candidate benefits) are shown by the recommendation code, never selected by a model as fact; only
+    # synthetic records and their assumptions may be sent
+    lines = [_fact_line(e) for e in evidence if e.evidence_class != "hypothesis"
+             and e.source_kind in ("synthetic", "assumption")]
+    free = max(0, budget - reserved)
+    wanted = min(cfg.BUDGETS["passages"], sum(tokens(p.text) + 60 for p in passages))
+    # passages carry the answer to a document question, so there they are served first
+    facts, dropped = fit_lines(lines, min(cfg.BUDGETS["evidence"], max(0, free - wanted) if state["route"] == "knowledge"
+                                          else max(free // 2, free - wanted)), question)
+    shown = fit_passages(passages, max(0, min(cfg.BUDGETS["passages"], free - sum(tokens(f) for f in facts))
+                                       - 60 * len(passages)))
+    if dropped:
+        notes.append(f"NOTE: {dropped} lines were left out to fit: do not say the list is complete.")
+    prompt = _prompt(question, state["scope"].as_of_date, shown, state.get("failures") or [], facts + notes)
+    return facts + notes, shown, {
+        "facts": len(facts), "facts_dropped": dropped, "notes": len(notes), "passages": len(shown),
+        "passages_cut": sum(a.text != b.text for a, b in zip(passages, shown)) + len(passages) - len(shown),
+        "input_estimate": tokens(SYSTEM) + tokens(prompt), "input_budget": budget,
+        "output_budget": cfg.BUDGETS["generation"]}
 
 
 def build_graph(session: ToolSession, generate: Generate | None, progress: Progress,
@@ -83,6 +120,8 @@ def build_graph(session: ToolSession, generate: Generate | None, progress: Progr
                 used = (meta.tokens_in or 0) + (meta.tokens_out or 0)
                 events.append(_event("router.model_classify", started, agent=QUERY, model=meta.model, label=label,
                                      tokens_in=meta.tokens_in, tokens_out=meta.tokens_out))
+        if intent.needs_dealer and intent.actions and not scope.dealer_id:
+            intent = company_wide(state["question"]) or intent
         route_, reason = intent.route, intent.refusal
         for name, asked, filtered in (("dealer", intent.dealer_id, scope.dealer_id),
                                       ("territory", intent.territory_id, scope.territory_id)):
@@ -135,27 +174,34 @@ def build_graph(session: ToolSession, generate: Generate | None, progress: Progr
             return {"mode": "deterministic_fallback", "attempt": state["attempt"], "outage": True,
                     "trace": [_event("gemini.generate", t, error="not started: deadline reached")]}
         agent = {"investigation": RECOMMEND, "knowledge": CONTEXT, "data": QUERY}[state["route"]]
-        # hypotheses (candidate benefits) are shown by the recommendation code, never selected by a model as fact
-        facts = [_fact_line(e) for e in evidence if e.evidence_class != "hypothesis"]
-        if state.get("signal"):
-            facts.append(f"SIGNAL CHECK (deterministic): {state['signal']}")
-        if state.get("unavailable"):
-            facts.append(f"NOTE: {state['unavailable']}")
-        facts += [f"NOTE ({name}): {w}" for name, res in state.get("results", {}).items() for w in res.warnings]
+        models, reason = ready(agent)
+        if not models:  # nothing was asked of a model, so the deterministic answer stands whole
+            return {"mode": "deterministic_fallback", "attempt": state["attempt"],
+                    "trace": [_event("gemini.generate", t, agent=agent, error=reason)]}
+        facts, shown, record = _fit(state, passages, evidence, min(map(input_budget, models)))
+        spend = record["input_estimate"] + cfg.BUDGETS["generation"]
+        fitted = _event("context.budget", t, agent=agent, **record)
+        if state.get("tokens_used", 0) + spend > token_budget():
+            return {"mode": "deterministic_fallback", "attempt": state["attempt"], "trace": [fitted, _event(
+                "gemini.generate", t, agent=agent, error="not started: the token budget for this investigation is spent")]}
+        refused = []
         try:
-            a, meta = await asyncio.wait_for(generate(
-                state["question"], state["scope"].as_of_date, passages, state.get("failures"), facts=facts,
-                on_text=lambda _: progress("answer", "streaming"),
-                timeout_s=min(GENERATE_TIMEOUT_S, left), model=model_for(agent)), left)
+            a, meta = await asyncio.wait_for(first_available(
+                agent, lambda model, seconds: generate(
+                    state["question"], state["scope"].as_of_date, shown, state.get("failures"), facts=facts,
+                    on_text=lambda _: progress("answer", "streaming"), timeout_s=seconds, model=model),
+                min(GENERATE_TIMEOUT_S, left),
+                lambda model, started, error: refused.append(
+                    _event("gemini.generate", started, agent=agent, model=model, error=error))), left)
         except (RuntimeError, TimeoutError) as e:
             return {"mode": "deterministic_fallback", "attempt": state["attempt"] + 1, "outage": True,
-                    "trace": [_event("gemini.generate", t, agent=agent, error=str(e)[:200] or "deadline reached")]}
+                    "trace": [fitted, *refused,
+                              _event("gemini.generate", t, agent=agent, error=str(e)[:200] or "deadline reached")]}
         ev = _event("gemini.generate", t, agent=agent, model=meta.model, model_version=meta.model_version,
                     tokens_in=meta.tokens_in, tokens_out=meta.tokens_out, tokens_thinking=meta.tokens_thinking,
-                    ttft_ms=round(meta.ttft_ms) if meta.ttft_ms else None, attempt=state["attempt"] + 1,
-                    api_retries=meta.attempts - 1, timeouts=meta.timeouts)
+                    ttft_ms=round(meta.ttft_ms) if meta.ttft_ms else None, attempt=state["attempt"] + 1)
         return {"mode": "llm", "attempt": state["attempt"] + 1, "answerable": a.answerable, "answer": a.answer,
-                "citations": a.citations, "trace": [ev],
+                "citations": a.citations, "trace": [fitted, *refused, ev],
                 "tokens_used": (meta.tokens_in or 0) + (meta.tokens_out or 0)}
 
     async def validate(state: InvestigationState):
@@ -272,8 +318,9 @@ async def _investigate(connection, question: str, scope: Scope, incident_id: str
         async with asyncio.timeout(deadline_s):  # cancels the graph and any call still running
             async with session:
                 graph = build_graph(session, generate, progress, deadline_at, advisor)
-                work = asyncio.ensure_future(graph.ainvoke({"question": question, "scope": scope,
-                                                            "incident_id": incident_id, "trace": []}))
+                work = asyncio.ensure_future(graph.ainvoke(
+                    {"question": question, "scope": scope, "incident_id": incident_id, "trace": []},
+                    {"recursion_limit": MAX_STEPS}))
                 try:
                     while not work.done():
                         if cancel and cancel.is_set():
@@ -284,6 +331,8 @@ async def _investigate(connection, question: str, scope: Scope, incident_id: str
                     work.cancel()
     except TimeoutError:
         return _not_answered(f"The request passed its {deadline_s:g} s deadline and was stopped.", session.trace)
+    except GraphRecursionError:
+        return _not_answered("The investigation took too many steps and was stopped.", session.trace)
     except (ToolError, ToolTimeout, TransportError) as e:
         return _not_answered(f"A required tool failed: {str(e)[:200]}", session.trace)
     if session.startup_ms:  # only the investigation that had to start the server pays for it
@@ -301,9 +350,15 @@ def investigate(question: str, scope: Scope, incident_id: str | None = None, *, 
     if generate is None and llm_available():
         generate = generate_answer
         advisor = advisor or GeminiAdvisor()
+    held = private(question)
+    if held:  # answered here, without a model, and not kept
+        generate = advisor = None
     result = get_service().run(_investigate, question, scope, incident_id, generate, advisor,
                                on_progress or (lambda *_: None), deadline_s, cancel)
-    _persist_trace(question, scope, incident_id, result)
+    if held:
+        result.trace.append(TraceEvent(tool="guard.outbound", duration_ms=0.0, arguments={
+            "sent": False, "reason": f"{held} in the question"}))
+    _persist_trace(WITHHELD if held else question, scope, incident_id, result)
     return result
 
 

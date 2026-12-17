@@ -7,7 +7,9 @@ _METRIC = re.compile(r"\b(sales|sold|targets?|attainment|inventory|stock|shortfa
                      r"units?|miss(es|ed)?|performance|aging|aged|supply)\b", re.I)
 _ABOUT_DEALERS = re.compile(r"\b(dealers?\w*|territor\w+|our|my)\b|\bD\d{3,4}\b|\bT\d{2}\b", re.I)
 _WHY = re.compile(r"\b(why|should|what (can|do)|recommend\w*|action|intervene|next step|discuss)\b", re.I)
-_INVENTORY = re.compile(r"\b(inventory|stock|aging|aged|floorplan|supply)\b", re.I)
+_INVENTORY = re.compile(r"\b(inventory|stock|age?ing|aged|floorplan|supply)\b", re.I)
+# stock the business holds, asked about without "our" or a dealer: never a question about public filings
+_OWN_STOCK = re.compile(r"\b(attention|overstock\w*|aged|age?ing|old(est)? (stock|inventory)|slow[- ]moving)\b", re.I)
 _PREDICTIVE = re.compile(r"\b(risk\w*|likely|miss(es)?|shortfall|forecast\w*|expected|projected|will|going to)\b", re.I)
 _DEALER = re.compile(r"\bD\d{3,4}\b")
 _TERRITORY = re.compile(r"\bT\d{2}\b")
@@ -99,7 +101,9 @@ def _commercial(question: str) -> tuple[str, dict, str | None] | None:
         elif abs(price or 0) > 15 or abs(rate or 0) > 3:
             refusal = "Scenarios are limited to a price change within 15% and a rate change within 3 points."
         return "simulate_scenario", {"price_change_pct": price or 0.0, "rate_change_points": rate or 0.0}, refusal
-    if re.search(r"\btrade (stock|units|inventory)|\btrade[- ]candidate|\bshould trade\b|"
+    if re.search(r"\ballocation\b", q) and not _COMPANY.search(question):
+        return "query_metrics", {"metric": "allocation_review", "limit": 20}, None
+    if re.search(r"\btrade (stock|units|inventory|opportunit\w+|proposals?)|\bdealer[- ]to[- ]dealer|\btrade[- ]candidate|\bshould trade\b|"
                  r"\btransfer(red)? (candidate|stock|units)|\b(move|transfer)\b.*\baged\b", q):
         return "find_trade_candidates", {"limit": 10}, None
     if re.search(r"\bdemand forecast|\bforecast\b[^?]*\bdemand\b|\bunit demand\b|\bdemand\b[^?]*\bforecast", q):
@@ -210,12 +214,25 @@ def parse(question: str, as_of: date | None = None) -> Intent:
                       arguments=tuple(commercial[1].items()))
     unspecified = dealer is None and bool(_UNSPECIFIED_DEALER.search(question))
     next_step = dealer is not None and bool(_WHY.search(question))  # "what should we do for D0049?"
+    if not _COMPANY.search(question) and not (dealer or territory) and _INVENTORY.search(question) \
+            and _OWN_STOCK.search(question) and not _WHY.search(question):
+        return Intent("data", inventory=True)
     if not company and _ABOUT_DEALERS.search(question) and (_METRIC.search(question) or unspecified or next_step):
         why = bool(_WHY.search(question))
         return Intent("investigation" if why else "data", dealer.group(0) if dealer else None,
                       territory.group(0) if territory else None, bool(_INVENTORY.search(question)), why,
                       bool(_PREDICTIVE.search(question)), bool(_SERIES.search(question)), needs_dealer=unspecified)
     return Intent("knowledge", matched=company or bool(_COMPANY.search(question) or _REPORTING.search(question)))
+
+
+def company_wide(question: str) -> Intent | None:
+    """The list that answers a feasibility question when no dealer is named or filtered. It holds candidates to review;
+    whether one is feasible is judged for a dealer."""
+    q = question.lower()
+    if _UNSPECIFIED_DEALER.search(question) or re.search(r"\bact-\d", q):
+        return None
+    found = _commercial(question)
+    return Intent("data", tool=found[0], arguments=tuple(found[1].items())) if found and not found[2] else None
 
 
 LABELS = {  # what a model's label may turn into; dealer and territory IDs still come only from the question

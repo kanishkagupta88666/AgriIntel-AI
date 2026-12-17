@@ -47,7 +47,9 @@ def _cell(value, unit: str | None) -> str:
 
 
 def _tool_report(tool: str, res: ToolResult, n: int = 8) -> str:
-    out = [f"{_TOOL_TITLE[tool]}. SYNTHETIC data, build {res.data_build_id}."]
+    title = ("Allocation review for the next 3 months (provisional forecast split by sales share; nothing is ordered)"
+             if any(c.name == "gap_units" for c in res.columns) else _TOOL_TITLE[tool])
+    out = [f"{title}. SYNTHETIC data, build {res.data_build_id}."]
     if not res.rows:
         out.append("No row matched this scope.")
     unusable = lambda r, c: r.get("applicability") == "material_ood" and c.name in ("probability", "score")
@@ -156,6 +158,9 @@ def _data_report(state: InvestigationState) -> list[str]:
         parts.append(f"Stock on {', '.join(dates) or 'no date'} ({res.data_build_id}, synthetic): "
                      f"{sum(r['units_on_hand'] for r in res.rows)} units on hand, "
                      f"{sum(r['aged_units'] for r in res.rows)} aged, in {len(res.rows)} dealer-family rows.")
+        oldest = sorted((r for r in res.rows if r["aged_units"]), key=lambda r: (-r["aged_units"], r["dealer_id"]))[:5]
+        parts += [f"- {r['dealer_id']} {r['product_family'].replace('_', ' ')}: {r['aged_units']} aged of "
+                  f"{r['units_on_hand']} units" for r in oldest]
     return parts
 
 

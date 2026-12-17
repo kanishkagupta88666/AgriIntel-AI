@@ -78,7 +78,7 @@ def score(task, answer, meta) -> dict:
 async def run_task(sem, model, task):
     async with sem:
         try:
-            a, meta = await generate_answer(task["q"], task["as_of"], task["passages"], model=model, retries=1)
+            a, meta = await generate_answer(task["q"], task["as_of"], task["passages"], model=model)
             return {"id": task["id"], "structured_valid": True, **score(task, a, meta)}
         except Exception as e:  # any failure is a failed call for that model, never a crashed benchmark
             msg = str(e) if isinstance(e, RuntimeError) else f"{type(e).__name__}"
