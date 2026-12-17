@@ -1,0 +1,29 @@
+name: Product sample
+on:
+  push:
+    branches: [main, feat/product-demo]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    if: vars.FREE_CI_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm --prefix frontend ci && npm --prefix frontend run build
+      - run: |
+          python -m pip install -r deploy/sample.lock pytest==9.2.0 playwright==1.66.0
+          python -m pip check
+          python -m playwright install --with-deps chromium
+          python -m pytest frontend/test_product.py tests/ui/test_automation.py -q
+      - run: docker build -f deploy/Dockerfile -t agri-review .

@@ -566,3 +566,18 @@ article {
     transition-duration: 0.01ms !important;
   }
 }
+
+[data-slot="dialog-content"].drawer {
+  inset: 0 0 0 auto;
+  height: 100dvh;
+  max-height: none;
+  max-width: min(100%, 425px);
+  translate: none;
+  border-radius: 0;
+  align-content: start;
+  gap: .75rem;
+  overflow-y: auto;
+}
+.mini { min-width: 0; overflow-wrap: anywhere; }
+.mini article { padding-block: .875rem; border-top: 1px solid var(--color-border); }
+.mini .composer { position: sticky; bottom: 0; padding-block: .5rem; background: var(--color-background); }

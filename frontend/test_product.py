@@ -110,7 +110,8 @@ def test_browser(sample):
                 assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
                 if location := os.getenv("PRODUCT_CAPTURES"):
                     page.screenshot(
-                        path=str(Path(location) / f"{name}.png"), full_page=True
+                        path=str(Path(location) / f"{name}.png"),
+                        full_page=name not in {"embedded", "mobile-chat"},
                     )
 
             page.goto(f"http://127.0.0.1:{server.server_port}")
@@ -128,6 +129,9 @@ def test_browser(sample):
                     """[...document.fonts].some(f=>f.family.includes('Inter Variable')&&f.status==='loaded')"""
                 )
                 capture(str(width))
+            button("Ask Copilot").click()
+            capture("mobile-chat")
+            page.keyboard.press("Escape")
             button("Navigation").click()
             page.get_by_role("dialog").get_by_text("AI Copilot").click()
             page.get_by_label("Question", exact=True).wait_for()
@@ -175,11 +179,18 @@ def test_browser(sample):
                 and "D0001" not in payload
             )
             button("D0000").click()
-            button("Investigate").click()
+            button("Commercial Command Center").click()
+            button("Ask Copilot").click()
+            page.get_by_role("dialog").get_by_text(
+                "D0000", exact=False
+            ).first.wait_for()
             page.locator(".question").first.click()
             button("Ask").click()
             page.get_by_text("Fixture answer", exact=False).wait_for()
             page.evaluate("scrollTo(0,0)")
+            capture("embedded")
+            button("Open full Copilot").click()
+            page.get_by_text("Fixture answer", exact=False).wait_for()
             capture("copilot")
             button("Send for decision review").click()
             button("Approve").click()
@@ -238,3 +249,96 @@ def test_browser(sample):
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_demo_boundary(sample):
+    import base64
+    from http.client import HTTPConnection
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server.product = sample
+    server.demo = os.urandom(32)
+    server.domain = "review.example.org"
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        headers = {
+            "Host": server.domain,
+            "Origin": "https://" + server.domain,
+            "X-AgriIntel": "product",
+        }
+
+        def request(action):
+            conn = HTTPConnection("127.0.0.1", server.server_port, timeout=10)
+            conn.request("POST", "/api/" + action, "{}", headers)
+            response = conn.getresponse()
+            response.read()
+            conn.close()
+            return response.status
+
+        assert request("dashboard") == 401
+        headers["Authorization"] = (
+            "Basic " + base64.b64encode(b"review:" + server.demo).decode()
+        )
+        assert request("dashboard") == 200
+        for action in ["submit", "decision", "scenario"]:
+            assert request(action) == 403
+        headers["Origin"] = "https://other.example.org"
+        assert request("dashboard") == 403
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_mixed_evidence(sample):
+    original = sample.provider
+
+    def mixed(*args):
+        response = original(*args)
+        result = response.results["r1"]
+        result.evidence[0] = result.evidence[0].model_copy(
+            update={"data_build_id": "old"}
+        )
+        return response
+
+    sample.provider = mixed
+    with pytest.raises(ValueError):
+        sample.handle("ask", Input(build=sample.build, question="Why?"))
+    assert not sample.pending
+
+
+def test_no_external_alert_transport():
+    from automation.alerts import _post
+
+    for url in ["file:///tmp/private", "https://example.org/services/a/b/c"]:
+        with pytest.raises(ValueError):
+            _post(url, b"{}")
+
+
+def test_service_chart_selection():
+    from contracts.models import Column, ToolResult
+    from frontend.figures import VIEWS, service_charts
+
+    for name, (feed, x, y, _, predicted) in VIEWS.items():
+        result = ToolResult(
+            data_build_id="fixture-build-001",
+            columns=[Column(name=x, type="string"), Column(name=y, type="number")],
+            rows=[{x: str(i), y: i} for i in range(11)],
+        )
+        bars = dict(service_charts({feed: result}))[name]["data"][0]
+        assert len(bars["x"]) == 10
+        assert dict(service_charts({feed: result}))[name]["layout"]["xaxis"][
+            "categoryarray"
+        ] == [str(i) for i in range(10)]
+        assert bool(bars["marker"]["pattern"]["shape"]) == predicted
+        result.rows[1][x] = result.rows[0][x]
+        assert name not in dict(service_charts({feed: result}))
+
+
+def test_reject_unpinned_workflow(tmp_path, monkeypatch):
+    from frontend.agent_runtime import connect
+
+    monkeypatch.setattr("subprocess.check_output", lambda *args, **kwargs: "other")
+
+    checkout = Path(__file__).resolve().parents[1]
+    with pytest.raises(ValueError):
+        connect(checkout, tmp_path, tmp_path)

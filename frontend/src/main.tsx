@@ -21,6 +21,12 @@ import {
   RotateCcw,
   CalendarDays,
 } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+} from "./ui/dialog";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { LoadingIndicator } from "./ui/loading";
@@ -221,6 +227,15 @@ function App() {
               Search <kbd>⌘ K</kbd>
             </span>
           </Button>
+          {page === "Overview" && ws && (
+            <Button
+              aria-label="Ask Copilot"
+              onClick={() => show("Ask Copilot")}
+            >
+              <MessagesSquare />
+              <span className="hidden sm:inline">Ask Copilot</span>
+            </Button>
+          )}
           <Button
             className="relative"
             size="icon"
@@ -233,6 +248,11 @@ function App() {
           </Button>
         </header>
         <main id="content">
+          {d?.readOnly && (
+            <p className="notice">
+              Private sample review · Decision writes disabled
+            </p>
+          )}
           {review && (
             <p className="notice">
               Offline review · Saved test records at a fixed cutoff. Run the
@@ -372,11 +392,29 @@ function App() {
           <footer>
             Independent prototype · No AGCO affiliation ·{" "}
             {d?.build || "No snapshot"}{" "}
-            {d?.sample ? "· Invented test records" : d?.provenance ? "· Synthetic demonstration data" : ""}
+            {d?.sample
+              ? "· Invented test records"
+              : d?.provenance
+                ? "· Synthetic demonstration data"
+                : ""}
           </footer>
         </main>
       </div>
-      {dialog && (
+      {dialog === "Ask Copilot" && ws && (
+        <Dialog open onOpenChange={() => show("")}>
+          <DialogContent className="drawer">
+            <DialogTitle>Ask Copilot</DialogTitle>
+            <DialogDescription>Using your dashboard filters</DialogDescription>
+            <Copilot
+              {...ws}
+              embedded
+              threads={threads}
+              setThreads={setThreads}
+            />
+          </DialogContent>
+        </Dialog>
+      )}
+      {dialog && dialog !== "Ask Copilot" && (
         <Modal
           name={dialog}
           hint={
@@ -454,7 +492,12 @@ function App() {
               {d.provenance && (
                 <dl>
                   {Object.entries(d.provenance).map(([name, value]) => (
-                    <div key={name}><dt><strong>{name}</strong></dt><dd>{value}</dd></div>
+                    <div key={name}>
+                      <dt>
+                        <strong>{name}</strong>
+                      </dt>
+                      <dd>{value}</dd>
+                    </div>
                   ))}
                 </dl>
               )}

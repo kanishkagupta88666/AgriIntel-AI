@@ -5,10 +5,11 @@ Thresholds are ASSUMED policy, not findings. Detection reads only the metric ser
 """
 import json
 import os
+import re
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
 
 from contracts.models import Scope
 from services.ops_store import OpsStore
@@ -74,9 +75,16 @@ def record_monitoring(store: OpsStore, perf, alerts: list[Alert]) -> None:
 Transport = Callable[[str, bytes], int]
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
 def _post(url: str, body: bytes) -> int:
+    if not re.fullmatch(r"https://hooks[.]slack[.]com/services/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+", url):
+        raise ValueError("Invalid Slack destination")
     req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
-    with urllib.request.urlopen(req, timeout=10) as r:  # noqa: S310 - the URL is the operator's configured webhook
+    with urllib.request.build_opener(_NoRedirect).open(req, timeout=10) as r:
         return r.status
 
 
@@ -98,7 +106,7 @@ def dispatch(alerts: list[Alert], store: OpsStore, *, webhook: str | None = None
                 status, detail = ("sent", f"HTTP {code}") if 200 <= code < 300 else ("failed", f"HTTP {code}")
             except Exception as e:  # noqa: BLE001
                 status, detail = "failed", type(e).__name__
-        row, created = store.log_notification(a.key, "slack", a.dealer_id, a.severity, status, detail, a.data_build_id)
+        _, created = store.log_notification(a.key, "slack", a.dealer_id, a.severity, status, detail, a.data_build_id)
         if not created:
             counts["duplicate"] += 1
             continue

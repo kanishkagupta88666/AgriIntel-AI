@@ -141,6 +141,22 @@ export function Command({
       <Grid rows={rows} columns={dealerKeys} build={d.build} open={dealer} />
     </Panel>
   );
+  function comparison(keys: string[], note: string) {
+    const shown = keys.filter((k) => d.charts[k]);
+    return shown.length ? (
+      <div className="split equal">
+        {shown.map((k) => (
+          <Panel
+            key={k}
+            name={(d.charts[k].layout.title as { text: string }).text}
+            note={d.date + " · " + note + " · Up to 10 records"}
+          >
+            <Figure chart={d.charts[k]} build={d.build} />
+          </Panel>
+        ))}
+      </div>
+    ) : null;
+  }
   if (page === "Dealers")
     return (
       <>
@@ -202,6 +218,11 @@ export function Command({
           shortfall is the monetary estimate. Estimates are synthetic and carry
           uncertainty.
         </div>
+        {!scope.dealer &&
+          comparison(
+            ["risk", "probability"],
+            "Next three months · Provisional ranking",
+          )}
         {feed(
           "risks",
           "Financial risk ranking",
@@ -215,11 +236,12 @@ export function Command({
             <Figure chart={d.charts.forecast} build={d.build} />
           </Panel>
         )}
-        {scope.dealer && feed(
-          "forecast",
-          "Dealer forecast records",
-          "Provisional. The nominal 80% interval covered 78.75% in the inspected synthetic test, with lower coverage for small dealers.",
-        )}
+        {scope.dealer &&
+          feed(
+            "forecast",
+            "Dealer forecast records",
+            "Provisional. The nominal 80% interval covered 78.75% in the inspected synthetic test, with lower coverage for small dealers.",
+          )}
         {feed(
           "drivers",
           "Prediction explanation",
@@ -247,6 +269,7 @@ export function Command({
   if (page === "Growth")
     return (
       <>
+        {comparison(["parts", "history"], "Separate cohorts · Review only")}
         {feed(
           "growth",
           "Parts potential",
@@ -257,11 +280,21 @@ export function Command({
           "Replacement review",
           "Review only. No uplift inference.",
         )}
-        {d.provenance && <details className="panel">
-          <summary>Replacement prospecting cohorts</summary>
-          {feed("replacement_no_family", "No same-family quote", "Review only. This cohort has weaker ranking evidence than the full population.")}
-          {feed("replacement_no_open", "No open opportunity", "Review only. Full-cohort performance does not apply to prospecting.")}
-        </details>}
+        {d.provenance && (
+          <details className="panel">
+            <summary>Replacement prospecting cohorts</summary>
+            {feed(
+              "replacement_no_family",
+              "No same-family quote",
+              "Review only. This cohort has weaker ranking evidence than the full population.",
+            )}
+            {feed(
+              "replacement_no_open",
+              "No open opportunity",
+              "Review only. Full-cohort performance does not apply to prospecting.",
+            )}
+          </details>
+        )}
         {feed(
           "ptx",
           "Precision upgrades",
@@ -272,7 +305,12 @@ export function Command({
           "Customer win-back",
           "Historical review only for withheld customers. Other likelihoods are exploratory.",
         )}
-        {d.provenance && feed("historical", "Withheld win-back review", "Ordered by historical spend. Likelihood is withheld.")}
+        {d.provenance &&
+          feed(
+            "historical",
+            "Withheld win-back review",
+            "Ordered by historical spend. Likelihood is withheld.",
+          )}
       </>
     );
   if (page === "CRM")
@@ -287,13 +325,15 @@ export function Command({
         {feed(
           "conversion",
           "CRM win ranking",
-          "Review-only estimates for quoted opportunities.",
+          d.date + " · First 10 ranked quotes where available · Review only",
+          "quotes",
         )}
       </>
     );
   if (page === "Market")
     return (
       <>
+        {comparison(["territories", "units"], "Synthetic territories")}
         {feed(
           "market",
           "Market signals",
@@ -379,6 +419,38 @@ export function Command({
           </Button>
         </Panel>
       </div>
+      <div className="split equal">
+        <Panel
+          name="Observed dealer gaps"
+          note={d.period + " · Largest realized gaps in USD"}
+        >
+          <Figure chart={d.charts.gaps} build={d.build} />
+        </Panel>
+        <Panel
+          name="Territory attainment"
+          note={d.period + " · Dealer share of target"}
+        >
+          <Figure chart={d.charts.map} build={d.build} />
+        </Panel>
+      </div>
+      {d.charts.stock && (
+        <div className="split equal">
+          <Panel
+            name="Inventory age vs demand"
+            note={
+              d.date + " · Days in stock and trailing three-month unit sales"
+            }
+          >
+            <Figure chart={d.charts.stock} build={d.build} />
+          </Panel>
+          <Panel
+            name="Aged stock"
+            note={d.date + " · Units by dealer and family"}
+          >
+            <Figure chart={d.charts.aging} build={d.build} />
+          </Panel>
+        </div>
+      )}
       {table}
       {!!d.feeds.kpis?.warnings.length && (
         <details>
@@ -393,7 +465,9 @@ export function Command({
 }
 
 function Scenario({ d, scope }: Pick<Workspace, "d" | "scope">) {
-  const [result, setResult] = useState<(Feed & { evidence: Row[] }) | null>(null);
+  const [result, setResult] = useState<(Feed & { evidence: Row[] }) | null>(
+    null,
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function run(e: React.FormEvent<HTMLFormElement>) {
@@ -403,11 +477,14 @@ function Scenario({ d, scope }: Pick<Workspace, "d" | "scope">) {
     setError("");
     setBusy(true);
     try {
-      setResult(await api("scenario", {
-        build: d.build, scope,
-        price_change: Number(values.get("price_change")),
-        rate_change: Number(values.get("rate_change")),
-      }));
+      setResult(
+        await api("scenario", {
+          build: d.build,
+          scope,
+          price_change: Number(values.get("price_change")),
+          rate_change: Number(values.get("rate_change")),
+        }),
+      );
     } catch (err) {
       setError(String(err));
     } finally {
@@ -415,21 +492,59 @@ function Scenario({ d, scope }: Pick<Workspace, "d" | "scope">) {
     }
   }
   return (
-    <Panel name="Price and financing scenario" note="Three-month what-if using assumed elasticities.">
+    <Panel
+      name="Price and financing scenario"
+      note="Three-month what-if using assumed elasticities."
+    >
       <form className="filters" onSubmit={run} onChange={() => setResult(null)}>
-        <label>Price change (%)<input name="price_change" type="number" min={-15} max={15} step="any" defaultValue={0} required disabled={busy} /></label>
-        <label>Rate change (points)<input name="rate_change" type="number" min={-3} max={3} step="any" defaultValue={0} required disabled={busy} /></label>
-        <Button disabled={busy}>{busy ? "Calculating…" : "Run scenario"}</Button>
+        <label>
+          Price change (%)
+          <input
+            name="price_change"
+            type="number"
+            min={-15}
+            max={15}
+            step="any"
+            defaultValue={0}
+            required
+            disabled={busy}
+          />
+        </label>
+        <label>
+          Rate change (points)
+          <input
+            name="rate_change"
+            type="number"
+            min={-3}
+            max={3}
+            step="any"
+            defaultValue={0}
+            required
+            disabled={busy}
+          />
+        </label>
+        <Button disabled={busy}>
+          {busy ? "Calculating…" : "Run scenario"}
+        </Button>
       </form>
       {error && <p role="alert">{error}</p>}
-      {result && <>
-        <Grid rows={result.rows} build={d.build} />
-        {result.warnings.map(w => <p key={w}>{w}</p>)}
-        <p>Payment figures illustrate one financing example per family.</p>
-        <details><summary>Scenario evidence</summary>
-          {result.evidence.map(e => <p key={String(e.evidence_id)}>{e.metric} · {e.source_kind} · {e.evidence_id}</p>)}
-        </details>
-      </>}
+      {result && (
+        <>
+          <Grid rows={result.rows} build={d.build} />
+          {result.warnings.map((w) => (
+            <p key={w}>{w}</p>
+          ))}
+          <p>Payment figures illustrate one financing example per family.</p>
+          <details>
+            <summary>Scenario evidence</summary>
+            {result.evidence.map((e) => (
+              <p key={String(e.evidence_id)}>
+                {e.metric} · {e.source_kind} · {e.evidence_id}
+              </p>
+            ))}
+          </details>
+        </>
+      )}
     </Panel>
   );
 }

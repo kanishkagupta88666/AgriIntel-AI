@@ -16,7 +16,7 @@ from frontend.server import Input
 
 CHROME = os.getenv("PLAYWRIGHT_CHROMIUM_EXECUTABLE")
 URL = "http://127.0.0.1:3000"
-HEADERS = {"X-AgriIntel": "product"}
+HEADERS = {"X-AgriIntel": "product", "Origin": URL}
 CUTOFF = "2026-10-31"
 
 

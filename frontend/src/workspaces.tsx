@@ -33,6 +33,7 @@ function Recommendation({ rec }: { rec: Rec }) {
 }
 
 export function Copilot({
+  embedded,
   scope,
   d,
   threads,
@@ -40,6 +41,7 @@ export function Copilot({
   go,
   refresh,
 }: Workspace & {
+  embedded?: boolean;
   threads: Thread[];
   setThreads: Dispatch<SetStateAction<Thread[]>>;
 }) {
@@ -87,37 +89,39 @@ export function Copilot({
     }
   }
   return (
-    <div className="workspace">
-      <Panel name="Conversations" note="This browser session">
-        <Button
-          variant="outline"
-          onClick={() => {
-            select(-1);
-            ask("");
-            report("");
-          }}
-        >
-          <Plus />
-          New investigation
-        </Button>
-        {threads.map((t, i) => (
-          <button
-            key={i}
-            className="conversation"
-            aria-current={index === i}
-            onClick={() => select(i)}
+    <div className={embedded ? "mini" : "workspace"}>
+      {!embedded && (
+        <Panel name="Conversations" note="This browser session">
+          <Button
+            variant="outline"
+            onClick={() => {
+              select(-1);
+              ask("");
+              report("");
+            }}
           >
-            <MessageSquare size={15} />
-            {t.question}
-          </button>
-        ))}
-        {!threads.length && <p>No questions yet.</p>}
-      </Panel>
-      <section className="panel">
+            <Plus />
+            New investigation
+          </Button>
+          {threads.map((t, i) => (
+            <button
+              key={i}
+              className="conversation"
+              aria-current={index === i}
+              onClick={() => select(i)}
+            >
+              <MessageSquare size={15} />
+              {t.question}
+            </button>
+          ))}
+          {!threads.length && <p>No questions yet.</p>}
+        </Panel>
+      )}
+      <section className={embedded ? "flex flex-col gap-4" : "panel"}>
         <div className="between">
           <h2 className="flex items-center gap-2">
             <MessagesSquare size={19} />
-            Commercial investigation
+            {embedded ? "Current scope" : "Commercial investigation"}
           </h2>
           <Badge color="gray">
             {d.sample
@@ -140,7 +144,32 @@ export function Copilot({
             remain accessible.
           </Empty>
         )}
-        {r && (
+        {embedded &&
+          threads
+            .filter((t) => t.context === context)
+            .slice(0, 5)
+            .reverse()
+            .map(({ question, result }, i) => (
+              <article key={i}>
+                <strong>{question}</strong>
+                <p className="mt-2">
+                  {d.sample
+                    ? "Fixed test response"
+                    : result.route === "abstain"
+                      ? "Abstained"
+                      : result.mode === "llm"
+                        ? "Model response"
+                        : "Deterministic fallback"}{" "}
+                  · Evidence ({result.evidence.length + result.passages.length})
+                </p>
+                <p className="answer">
+                  {result.answer.length > 500
+                    ? result.answer.slice(0, 500) + "…"
+                    : result.answer}
+                </p>
+              </article>
+            ))}
+        {!embedded && r && (
           <article>
             <strong>{thread.question}</strong>
             <p>{thread.context}</p>
@@ -207,7 +236,7 @@ export function Copilot({
             </details>
           </article>
         )}
-        {!r && (
+        {(!r || (embedded && thread.context !== context)) && (
           <>
             <h3>Suggested questions</h3>
             {[
@@ -249,6 +278,11 @@ export function Copilot({
           </Button>
         </form>
         {busy && <span role="status">Waiting for response…</span>}
+        {embedded && (
+          <Button variant="outline" onClick={() => go("Copilot")}>
+            Open full Copilot
+          </Button>
+        )}
       </section>
     </div>
   );

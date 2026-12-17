@@ -1,0 +1,11 @@
+tunnel: REPLACE_UUID
+credentials-file: /absolute/private/path/REPLACE_UUID.json
+ingress:
+  - hostname: review.example.org
+    service: http://127.0.0.1:3301
+    originRequest:
+      access:
+        required: true
+        teamName: REPLACE_TEAM
+        audTag: [REPLACE_APPLICATION_AUD]
+  - service: http_status:404

@@ -66,7 +66,10 @@ def read(repo, root, scope, *, scenario=None):
     result = subprocess.run(
         [repo / ".venv/bin/python", "-I", Path(__file__).resolve()],
         cwd=repo,
-        env={**os.environ, "AGRIINTEL_DATA_ROOT": str(root)},
+        env={
+            **{k: os.environ[k] for k in ("HOME", "PATH", "TMPDIR", "LANG") if k in os.environ},
+            "AGRIINTEL_DATA_ROOT": str(root),
+        },
         input=json.dumps({"scope": scope.model_dump(mode="json"), "scenario": scenario}),
         text=True,
         capture_output=True,
@@ -112,7 +115,7 @@ def collect():
     for kind in ("ptx", "replacement", "conversion"):
         add(kind, opportunities.list_scores, point, kind)
     for population in ("no_family", "no_open"):
-        add(f"replacement_{population}", lambda: opportunities.list_scores(
+        add(f"replacement_{population}", lambda population=population: opportunities.list_scores(
             point, "replacement", population=population
         ))
     add("inactive", opportunities.list_inactive_customers, point)

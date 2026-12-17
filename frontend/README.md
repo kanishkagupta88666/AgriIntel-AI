@@ -15,7 +15,7 @@ npm --prefix frontend run build
   --data-repo "$PWD/../AgriIntel-Approved-Runtime"
 ```
 
-The preview uses port 3000 and stores its simulated operations in `logs/approved-v2-preview/ops/ops.sqlite`. Use **Data health** for the cutoff, age, dataset, model IDs and mart. Risk and forecasts includes the price and financing scenario. Select a dealer for revenue and SHAP, or clear dealer scope for territory-family demand. Live Copilot intake remains disabled during this checkpoint.
+The preview uses port 3000 and stores its simulated operations in `logs/approved-v2-preview/ops/ops.sqlite`. Use **Data health** for the cutoff, age, dataset, model IDs and mart. Risk and forecasts includes the price and financing scenario. Select a dealer for revenue and SHAP, or clear dealer scope for territory-family demand. Copilot is off by default for this preview. See the [optional pinned C7 adapter and private demonstration](../deploy/README.md).
 
 ### Recreate the isolated preview root
 
@@ -51,7 +51,7 @@ Open http://127.0.0.1:3000/ and select a dealer, Investigate, a suggested questi
 
 ```sh
 cd ~/Projects/AgriIntel-Product
-git fetch origin feat/react-product
+git fetch origin feat/product-demo
 PY="$PWD/.venv/bin/python"
 UI="$HOME/Projects/AgriIntel-React-review"
 mkdir "$UI" && git archive FETCH_HEAD | tar -x -C "$UI" && (

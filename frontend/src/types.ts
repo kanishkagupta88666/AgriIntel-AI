@@ -47,6 +47,7 @@ export type Dashboard = {
   charts: Record<string, Chart>;
   alerts: Row[];
   notifications: Row[];
+  readOnly?: boolean;
   queue: Proposal[];
   issues: Record<string, string>;
 };

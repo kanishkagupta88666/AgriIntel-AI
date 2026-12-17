@@ -47,8 +47,94 @@ def chart(source, kind, title, x, y):
     return render(spec, source, source.data_build_id)
 
 
+# The first ten rows retain service selection, without aggregating customer scores.
+VIEWS = {
+    "risk": (
+        "risks",
+        "dealer_id",
+        "projected_shortfall_usd",
+        "Projected shortfall · USD",
+        True,
+    ),
+    "probability": (
+        "risks",
+        "dealer_id",
+        "risk_probability",
+        "Estimated miss probability",
+        True,
+    ),
+    "parts": (
+        "growth",
+        "customer_id",
+        "expected_value_usd",
+        "Gross parts potential · USD",
+        True,
+    ),
+    "history": (
+        "historical",
+        "customer_id",
+        "value_36m_usd",
+        "Historical spend · 36 months · USD",
+        False,
+    ),
+    "quotes": (
+        "conversion",
+        "opportunity_id",
+        "quoted_value_usd",
+        "Quoted amount · USD",
+        False,
+    ),
+    "territories": (
+        "market",
+        "territory_id",
+        "retail_usd_12m",
+        "Retail · trailing 12 months · USD",
+        False,
+    ),
+    "units": (
+        "market",
+        "territory_id",
+        "retail_units_12m",
+        "Retail · trailing 12 months · units",
+        False,
+    ),
+}
+
+
+def service_charts(feeds):
+    for key, (source, category, measure, title, estimate) in VIEWS.items():
+        result = feeds.get(source)
+        if not result:
+            continue
+        rows = [
+            r
+            for r in result.rows[:10]
+            if r.get(category) and r.get(measure) is not None
+        ]
+        if not rows or len({r[category] for r in rows}) != len(rows):
+            continue
+        spec = ChartSpec(
+            chart_type="bar",
+            title=title,
+            result_ref=source,
+            x=category,
+            y=[measure],
+            forecast_columns=[measure] if estimate else [],
+        )
+        figure = render(
+            spec, result.model_copy(update={"rows": rows}), result.data_build_id
+        )
+        figure.update_yaxes(title="", automargin=True)
+        figure.update_xaxes(
+            type="category",
+            categoryorder="array",
+            categoryarray=[r[category] for r in rows],
+        )
+        yield key, pack(figure)
+
+
 def build_charts(feeds, scope):
-    figures = {}
+    figures = dict(service_charts(feeds))
     sales = feeds["sales"]
     for name, cols in [
         ("Retail", ["retail_revenue_usd", "target_retail_usd"]),

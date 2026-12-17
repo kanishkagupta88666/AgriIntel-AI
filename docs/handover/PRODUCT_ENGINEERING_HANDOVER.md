@@ -108,3 +108,7 @@ Each row separates code evidence from the evaluation actually available. Test na
 1. Owner and lead decide review order for the stacked PRs, acceptance of the Connect design against the five missing references, and permission to use a supplied corporate logo. Independent disclosure stays visible.
 2. Owner sets approval roles, consent, conditional-action policy, outcome windows, monitoring thresholds, time zone, retention, Slack test authorization and deployment budget. No commercial writes or automatic retraining.
 3. First technical check after authorization is a read-only reconciliation of the approved publication, imports and manifests. Keep AGRIINTEL_INVESTIGATE_ENTRY unset outside tests. Start locally with `python -m streamlit run app.py` only when ready. Compare independent SQL before connecting the investigation service. Leave worker and Slack disabled until their separate checks. Tableau and cloud remain supplemental after core acceptance.
+
+### Private demonstration addendum · 17 December 2026
+
+Resume on feat/product-demo, based on integrate/react-v2-preview at 2fd1a3e. Keep historical screenshots and the Streamlit fallback intact. [Runbook](../../deploy/README.md) · [Browser evidence and open integration checks](../sessions/2026-12-17_product-demo.md). The local sample and protected container are separate from the approved analytical runtime. Next verify the isolated R, D and A combination before demonstrating any real investigations. No shared activation, deployment or Slack delivery occurred.

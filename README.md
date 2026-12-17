@@ -6,6 +6,14 @@
 
 **Product checkpoint · 17 December 2026.** The owner approved React commit `1062dbc` on `feat/react-product` as the visual baseline. The local preview pairs it with the independently reviewed seed-42 v2 warehouse, sealed ML package and analytical mart. Streamlit remains the fallback. [Launch and verification](frontend/README.md) · [Product handover](docs/handover/PRODUCT_ENGINEERING_HANDOVER.md) · [Design decision](docs/adr/0004-react-product.md).
 
+### Private product review
+
+[Launch and deployment](deploy/README.md) · [Dashboard](docs/screenshots/demo/1440.png) · [Embedded investigation](docs/screenshots/demo/embedded.png) · [Full Copilot](docs/screenshots/demo/copilot.png) · [Recorded walkthrough](docs/screenshots/demo/walkthrough.mp4) · [Results](docs/sessions/2026-12-17_product-demo.md)
+
+Build with `npm --prefix frontend ci && npm --prefix frontend run build`, then run `python -m frontend.server --sample` in the existing Product environment. Visit http://127.0.0.1:3000. The recording uses invented test records and a fixed answer. The dashboard and Copilot share the same scope, investigation history and Python endpoint. DuckDB and service results feed Plotly, checked recommendations go to a human decision ledger, and a separate host job handles monitoring and optional Slack. The opt-in LangGraph and MCP adapter requires the reviewed analytical runtime, agent checkout and local index. Live integration is pending.
+
+The production React build and authenticated sample container passed local browser and HTTP checks. The sample used 213 MiB peak server memory in one measured run. External review blocks writes. Keep real analytical work on the isolated local host. No hosted application or paid services were provisioned.
+
 ### Agentic Commercial Decision Intelligence for Agricultural Equipment Sales
 
 **AGCO-focused independent engineering prototype · US agricultural territories · Synthetic commercial data + public market intelligence**

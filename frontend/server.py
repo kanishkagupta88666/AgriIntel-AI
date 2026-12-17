@@ -1,8 +1,10 @@
 """Local product adapter. No commercial execution or publication endpoint."""
 
 import argparse
+import base64
 import json
 import os
+import re
 import secrets
 import threading
 import time
@@ -19,7 +21,7 @@ from automation.alerts import from_performance
 from contracts.models import Scope, ToolResult
 from database import paths
 from frontend import preview
-from frontend.figures import build_charts, outcome_chart, pack
+from frontend.figures import VIEWS, build_charts, outcome_chart, pack
 from services import metrics
 from services.ops_store import HUMAN_DECISIONS, OpsStore
 from ui import copilot, data, health
@@ -153,6 +155,7 @@ class Product:
         charts = build_charts(feeds, scope)
         for key, fig in charts.items():
             source = {
+                **{key: view[0] for key, view in VIEWS.items()},
                 "map": "dealers",
                 "gaps": "dealers",
                 "stock": "inventory",
@@ -249,6 +252,11 @@ class Product:
         res = outcome.result
         if not res or copilot.stale_reason(res, self.build):
             raise ValueError("Missing or stale response")
+        if not res.validation.passed:
+            raise ValueError("Investigation validation failed")
+        if any(e.data_build_id != self.build and not e.data_build_id.startswith("index:")
+               for result in res.results.values() for e in result.evidence):
+            raise ValueError("Mixed investigation evidence")
         response = res.model_dump(mode="json", exclude={"results"})
         response["charts"] = [
             pack(render(spec, res.results[spec.result_ref], self.build))
@@ -392,16 +400,49 @@ class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(DIST), **kwargs)
 
+    def authorized(self):
+        if not getattr(self.server, "demo", None):
+            return True
+        expected = b"Basic " + base64.b64encode(b"review:" + self.server.demo)
+        if secrets.compare_digest(self.headers.get("Authorization", "").encode(), expected):
+            return True
+        self.send_response(401)
+        self.send_header("WWW-Authenticate", 'Basic realm="AgriIntel review"')
+        self.end_headers()
+        return False
+
+    def list_directory(self, path):
+        self.send_error(404)
+
+    def do_HEAD(self):
+        if self.authorized():
+            super().do_HEAD()
+
+    def do_GET(self):
+        if self.path == "/healthz":
+            try:
+                self.server.product.check()
+                self.send_response(200 if (DIST / "index.html").is_file() else 503)
+            except (ValueError, OSError):
+                self.send_response(503)
+            self.end_headers()
+        elif self.authorized():
+            super().do_GET()
+
     def do_POST(self):
-        from urllib.parse import urlsplit
+        if not self.authorized():
+            return
+        demo = getattr(self.server, "demo", None)
+        if demo and self.path not in ("/api/dashboard", "/api/ask"):
+            self.send_error(403)
+            return
 
         host = self.headers.get("Host", "")
-        if host not in {
+        if (host != self.server.domain if demo else host not in {
             f"127.0.0.1:{self.server.server_port}",
             f"localhost:{self.server.server_port}",
-        } or (
-            self.headers.get("Origin")
-            and urlsplit(self.headers["Origin"]).netloc != host
+        }) or (
+            self.headers.get("Origin") != ("https://" if demo else "http://") + host
         ):
             self.send_error(403)
             return
@@ -421,6 +462,10 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             body = Input.model_validate_json(self.rfile.read(length))
             response = self.server.product.handle(self.path[5:], body)
+            if demo:
+                response.pop("ticket", None)
+                if self.path == "/api/dashboard":
+                    response.update(queue=[], notifications=[], readOnly=True)
             payload = json.dumps(response, allow_nan=False, default=str).encode()
             self.send_response(200)
         except Exception as exc:  # noqa: BLE001 - sanitize failures at the HTTP boundary
@@ -436,6 +481,8 @@ class Handler(SimpleHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--agent-repo", type=Path)
+    parser.add_argument("--demo-domain")
     parser.add_argument("--sample", action="store_true")
     parser.add_argument("--root", type=Path)
     parser.add_argument("--data-repo", type=Path)
@@ -447,6 +494,11 @@ def main():
         parser.error(
             "The reviewed Data runtime requires an explicit isolated --root, without --sample."
         )
+    if args.agent_repo and not args.data_repo:
+        parser.error("C7 requires the approved isolated runtime")
+    if args.demo_domain and (not args.sample or args.root or
+                             not re.fullmatch(r"[a-z0-9.-]+", args.demo_domain)):
+        parser.error("External review requires a dedicated sample and hostname")
     if args.sample:
         from tests.e2e.fixture_entry import investigate
         from tests.services.fixture_snapshot import make
@@ -470,7 +522,16 @@ def main():
         repo=args.data_repo.resolve() if args.data_repo else None,
         provider=provider,
     )
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    if args.agent_repo:
+        from frontend.agent_runtime import connect
+        product.provider = connect(args.agent_repo.resolve(), product.root, product.repo)
+    bind = "0.0.0.0" if args.demo_domain and os.getenv("AGRI_CONTAINER") == "1" else "127.0.0.1"
+    server = ThreadingHTTPServer((bind, args.port), Handler)
+    server.domain = args.demo_domain
+    if args.demo_domain:
+        server.demo = Path(os.environ["DEMO_PASSWORD_FILE"]).read_bytes().strip()
+        if len(server.demo) < 32:
+            parser.error("Use a generated demo password of 32+ characters")
     server.product = product
     print(f"AgriIntel on http://127.0.0.1:{args.port} · {product.build}", flush=True)
     server.serve_forever()
