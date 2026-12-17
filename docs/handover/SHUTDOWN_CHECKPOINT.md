@@ -1,3 +1,39 @@
+# AgriIntel shutdown checkpoint · 17 December 2026 (Agent 2: RAG, MCP, LangGraph)
+
+The 16 December checkpoint below is kept unchanged; this section covers only Agent 2's workstream since then.
+
+## State
+- Worktree `~/Projects/AgriIntel-RAG`, branch `fix/p04-remediation`. Implementation commit `b52f355`, pushed; this checkpoint is the commit on top of it. Not merged, not independently verified.
+- Full suite at `b52f355` with private roots and the v2 runtime: 538 passed, 13 skipped (Playwright not installed), 1 xfailed (Product decision store). Not rerun for this documentation-only checkpoint.
+- Shared pointers unchanged: `data/gold/active.json` 5711ec09..., `data/index/current.json` ca88471b...
+
+## Completed
+P0.4 remediation; token-bounded index; 15 MCP tools; ten playbook actions; three-agent LangGraph; routing, per-agent models, cancel, traces, charts; benchmark runner; ten demonstration journeys. Details: [backend handover](INTELLIGENCE_BACKEND_HANDOVER.md).
+
+## Unfinished and blockers
+- Blocked, Product: decision store approves and completes actions with open approvals; browser tests ([handoff](P04_PRODUCT_HANDOFF.md)).
+- Not done: full 50 and 136 question runs, reviewed labels and judge agreement, external MCP client check, live test of the model classifier and of different models per agent, conflicting-source detection, table fidelity.
+- Application integration (Codex) has not started.
+
+## Exact next implementation step
+In `services/ops_store.py` (Product/Codex), refuse `approve`, `assign_owner` and `complete` inside the same transaction unless the stored recommendation is `verified` with no unresolved approval. Acceptance: `tests/agents/test_evaluation_tools.py` strict xfail passes, then remove its marker. Then follow section 8 of the backend handover.
+
+## Local-only files (git-ignored, on disk, not backed up remotely)
+- `logs/shutdown-20261217/`: copy of the session scratch scripts, task outputs and the replay copy of the independent safety harness (private: keep out of Git), with SHA256SUMS.
+- `logs/`: private data roots `p04-v2-root` and `reg-root` (the latter links into `AgriIntel-AI/data`), index `idx_43f1ae99b483`, request traces, full-suite, ablation, safety-replay and benchmark-smoke output. `git clean -x` would delete all of it.
+
+## Resume
+```sh
+cd ~/Projects/AgriIntel-RAG
+git status -sb && git log --oneline -3
+git ls-remote origin refs/heads/fix/p04-remediation
+(cd logs/shutdown-20261217 && shasum -a 256 -c SHA256SUMS --quiet)
+claude --model sonnet --name agent2-rag --add-dir /Users/kanishkagupta/Projects/AgriIntel-AI/data
+```
+Prompt: "Read docs/handover/SHUTDOWN_CHECKPOINT.md and docs/handover/INTELLIGENCE_BACKEND_HANDOVER.md on fix/p04-remediation. Do not regenerate data, retrain, merge or change shared pointers. Report the state, then wait for my instruction."
+
+---
+
 # AgriIntel shutdown checkpoint · 16 December 2026
 
 **Resume with the integration lead first.** P0.3 closed at [d25be7d](../ML_READINESS_INDEPENDENT.md), approved for RAG and MCP integration subject to documented capability limitations. This permits downstream integration only. Shared Gold remains syn-interview-s42-v1a.2-00e438b8bd. No release, activation, consolidation or new development occurred in this checkpoint.
