@@ -1,5 +1,6 @@
-import { compactText, day } from "./finance";
-import { useState, useEffect, useRef } from "react";
+import { compactText, day, monthYear } from "./finance";
+import { Dialog as Side } from "radix-ui";
+import { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Sprout,
@@ -9,6 +10,7 @@ import {
   PanelLeft,
   ChevronRight,
   Bell,
+  X,
   Search,
   Database,
   Menu,
@@ -40,6 +42,8 @@ import {
   type Chart,
   type Dashboard,
   type Scope,
+  learnTerritories,
+  territoryLabel,
 } from "./types";
 import { Command } from "./command";
 import { Decisions } from "./workspaces";
@@ -111,6 +115,14 @@ function App() {
           ]
         : [],
     );
+  const wide = useSyncExternalStore(
+    (notify) => {
+      const query = matchMedia("(min-width: 1100px)");
+      query.addEventListener("change", notify);
+      return () => query.removeEventListener("change", notify);
+    },
+    () => matchMedia("(min-width: 1100px)").matches,
+  );
   const refresh = () => reload((v) => v + 1);
   useEffect(() => {
     let ok = true;
@@ -119,7 +131,10 @@ function App() {
     attach(undefined);
     api<Dashboard>("dashboard", { scope })
       .then((data) => {
-        if (ok) update(data);
+        if (ok) {
+          learnTerritories(data.feeds.market?.rows);
+          update(data);
+        }
       })
       .catch((e) => {
         if (ok) setError(e.message);
@@ -160,6 +175,19 @@ function App() {
     window.scrollTo(0, 0);
   }
   const ws = d && { d, scope, go: visit, filter, refresh };
+  const chatView = (embedded?: boolean) =>
+    ws && (
+      <ChatView
+        ws={ws}
+        chat={chat}
+        selected={selected}
+        attach={attach}
+        focus={focus}
+        setFocus={setFocus}
+        page={page}
+        embedded={embedded}
+      />
+    );
   const navigation = (
     <nav>
       {pages.map((p, i) => {
@@ -203,7 +231,13 @@ function App() {
         show("Ask Copilot");
       }}
     >
-      <div className={"shell " + (compact ? "compact" : "")}>
+      <div
+        className={
+          "shell " +
+          (compact ? "compact " : "") +
+          (wide && dialog === "Ask Copilot" ? "chat-open" : "")
+        }
+      >
         <a className="sr-only focus:not-sr-only" href="#content">
           Skip to content
         </a>
@@ -306,8 +340,7 @@ function App() {
                 >
                   {d.sample && <Badge color="warning">Test fixture</Badge>}
                   <CalendarDays size={15} />
-                  As of {day(d.date)}
-                  {d.stale ? " · Stale" : ""}
+                  Data through {day(d.date)}
                 </button>
               )}
             </div>
@@ -338,7 +371,7 @@ function App() {
                       >
                         {ws.d.ends.map((v, i) => (
                           <option key={v} value={i ? v : ""}>
-                            {v}
+                            {monthYear(v)}
                           </option>
                         ))}
                       </select>
@@ -386,7 +419,9 @@ function App() {
                                 </option>
                                 {ws.d.options[k as "dealer"].map((o) => (
                                   <option key={o} value={o}>
-                                    {o.replaceAll("_", " ")}
+                                    {k === "territory"
+                                      ? territoryLabel(o)
+                                      : o.replaceAll("_", " ")}
                                   </option>
                                 ))}
                               </>
@@ -449,30 +484,49 @@ function App() {
             )}
           </main>
         </div>
-        {dialog === "Ask Copilot" && ws && (
+        {dialog === "Ask Copilot" && ws && wide && (
+          <Side.Root open modal={false} onOpenChange={() => show("")}>
+            <Side.Portal>
+              <Side.Content
+                className="side-panel"
+                aria-describedby={undefined}
+                onInteractOutside={(event) => event.preventDefault()}
+                onOpenAutoFocus={(event) => event.preventDefault()}
+                onCloseAutoFocus={(event) => {
+                  event.preventDefault();
+                  requestAnimationFrame(() =>
+                    document
+                      .querySelector<HTMLElement>(".chat-launch")
+                      ?.focus(),
+                  );
+                }}
+              >
+                <Side.Title>Ask AgriIntel</Side.Title>
+                <Side.Close className="panel-close" aria-label="Close chat">
+                  <X size={18} />
+                </Side.Close>
+                {chatView(true)}
+              </Side.Content>
+            </Side.Portal>
+          </Side.Root>
+        )}
+        {dialog === "Ask Copilot" && ws && !wide && (
           <Dialog open onOpenChange={() => show("")}>
             <DialogContent
               className="drawer"
               aria-describedby={undefined}
               onCloseAutoFocus={(event) => {
                 event.preventDefault();
-                document.querySelector<HTMLElement>(".chat-launch")?.focus();
+                requestAnimationFrame(() =>
+                  document.querySelector<HTMLElement>(".chat-launch")?.focus(),
+                );
               }}
             >
               <DialogTitle>Ask AgriIntel</DialogTitle>
               <DialogDescription className="sr-only">
                 Ask a question about the figures on this page
               </DialogDescription>
-              <ChatView
-                ws={ws}
-                chat={chat}
-                selected={selected}
-                attach={attach}
-                focus={focus}
-                setFocus={setFocus}
-                page={page}
-                embedded
-              />
+              {chatView(true)}
             </DialogContent>
           </Dialog>
         )}
@@ -553,8 +607,19 @@ function App() {
                 <p>
                   Synthetic commercial data. AgriIntel AI is an independent
                   project and is not affiliated with AGCO. <br />
-                  Cutoff {d.date} · {d.stale ? "Stale" : "Snapshot"} ·
-                  Validation {d.validation}
+                  Data through {day(d.date)}
+                  {d.provenance?.["Snapshot age"]
+                    ? " · " + d.provenance["Snapshot age"] + " old"
+                    : ""}{" "}
+                  ·{" "}
+                  {d.stale
+                    ? "Older than the expected refresh (stale)"
+                    : "Within the expected refresh"}{" "}
+                  · Validation {d.validation}
+                </p>
+                <p>
+                  Territory names (Corn Belt, Great Plains and so on) are
+                  synthetic geography. Dealers have IDs only.
                 </p>
                 <p>
                   {d.sample

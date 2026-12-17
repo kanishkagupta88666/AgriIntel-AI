@@ -339,23 +339,55 @@ def test_no_external_alert_transport():
 
 
 def test_service_chart_selection():
+    """Rows are ranked by the measure before the cut, whatever order the feed uses."""
     from contracts.models import Column, ToolResult
     from frontend.figures import VIEWS, service_charts
 
-    for name, (feed, x, y, _, predicted) in VIEWS.items():
+    for name, (feed, x, y, _, predicted, limit, complete, _focus) in VIEWS.items():
         result = ToolResult(
             data_build_id="fixture-build-001",
             columns=[Column(name=x, type="string"), Column(name=y, type="number")],
             rows=[{x: str(i), y: i} for i in range(11)],
         )
-        bars = dict(service_charts({feed: result}))[name]["data"][0]
-        assert len(bars["x"]) == 10
-        assert dict(service_charts({feed: result}))[name]["layout"]["xaxis"][
-            "categoryarray"
-        ] == [str(i) for i in range(10)]
-        assert bool(bars["marker"]["pattern"]["shape"]) == predicted
+        fig = dict(service_charts({feed: result}))[name]
+        bars = fig["data"][0]
+        assert bars["orientation"] == "h"
+        assert len(bars["x"]) == min(limit, 11)
+        assert bars["x"] == sorted(bars["x"], reverse=True)
+        assert bars["x"][0] == 10  # the largest, though it was the last row of the feed
+        assert fig["layout"]["yaxis"]["categoryarray"] == bars["y"]
+        assert bool(bars["marker"].get("pattern", {}).get("shape")) == predicted
+        note = fig["layout"]["meta"]["note"]
+        assert ("among the" in note) == (not complete)
         result.rows[1][x] = result.rows[0][x]
         assert name not in dict(service_charts({feed: result}))
+
+
+def test_risk_views_ignore_the_stored_rank():
+    from contracts.models import Column, ToolResult
+    from frontend.figures import service_charts
+
+    rows = [
+        {"rank": 1, "dealer_id": "D1", "projected_shortfall_usd": 3.9e6, "risk_probability": 0.60},
+        {"rank": 2, "dealer_id": "D2", "projected_shortfall_usd": 2.6e6, "risk_probability": 0.95},
+        {"rank": 3, "dealer_id": "D3", "projected_shortfall_usd": 3.03e6, "risk_probability": 0.80},
+    ] + [
+        {"rank": 4 + i, "dealer_id": f"E{i}", "projected_shortfall_usd": 1e5 + i, "risk_probability": 0.1}
+        for i in range(10)
+    ]
+    # The feed's own rank puts D2 second, yet D3 is larger in dollars.
+    cols = [Column(name="dealer_id", type="string")] + [
+        Column(name=n, type="number", unit=u)
+        for n, u in (("projected_shortfall_usd", "USD"), ("risk_probability", "probability"), ("rank", None))
+    ]
+    feed = ToolResult(data_build_id="b", columns=cols, rows=rows)
+    charts = dict(service_charts({"risks": feed}))
+    dollars = charts["risk"]["data"][0]
+    assert dollars["y"][:3] == ["D1", "D3", "D2"] and len(dollars["y"]) == 8
+    assert dollars["x"] == sorted(dollars["x"], reverse=True)
+    chance = charts["probability"]["data"][0]
+    assert chance["y"][:3] == ["D2", "D3", "D1"]
+    assert "top 8 of 13 dealers" in charts["risk"]["layout"]["meta"]["note"]
 
 
 def test_reject_unpinned_workflow(tmp_path, monkeypatch):

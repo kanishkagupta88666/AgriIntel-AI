@@ -148,6 +148,15 @@ export async function api<T>(
   if (!res.ok) throw Error(obj.error || "Request failed");
   return obj;
 }
+/** Territory names, remembered from every unfiltered or filtered load, because a filter narrows the feed. */
+export const territoryNames: Record<string, string> = {};
+export function learnTerritories(rows: Row[] | undefined) {
+  for (const r of rows || [])
+    if (typeof r.territory_id === "string" && typeof r.name === "string")
+      territoryNames[r.territory_id] = r.name;
+}
+export const territoryLabel = (id: string) =>
+  territoryNames[id] ? `${territoryNames[id]} (${id})` : id;
 export const initial: Scope = {
   through: "",
   months: 3,
@@ -162,10 +171,12 @@ export const title = (s: string) =>
     .replace(/^./, (c) => c.toUpperCase());
 export function format(key: string, v: Cell | undefined) {
   if (v == null) return "—";
+  if (typeof v === "string" && /^T\d+$/.test(v) && /territory/.test(key))
+    return territoryLabel(v);
   if (
     typeof v === "string" &&
     /^\d{4}-\d{2}-\d{2}$/.test(v) &&
-    /date|_on$|_at$|period|window|as_of/.test(key)
+    /date|_on$|_at$|period|window|as_of|month/.test(key)
   )
     return day(v);
   if (
@@ -176,7 +187,7 @@ export function format(key: string, v: Cell | undefined) {
   if (typeof v !== "number") return String(v);
   if (key === "expected_shortfall_usd" || key === "expected_shortfall_score")
     return v.toLocaleString("en-US", { maximumFractionDigits: 2 });
-  if (/attainment|probability|win_rate/.test(key)) return pct(v);
+  if (/attainment|probability|win_rate|change$/.test(key)) return pct(v);
   if (/_usd(?:_|$)/.test(key)) return dollars(v);
   return v.toLocaleString("en-US", { maximumFractionDigits: 2 });
 }

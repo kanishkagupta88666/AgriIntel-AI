@@ -30,6 +30,7 @@ def stage_counts(rows):
     return sorted(stages, key=lambda r: CRM_ORDER.index(r["stage"]))
 
 
+TARGET_FILL = "#b3bcc8"  # light tint of the target slate, so bar and legend swatch match
 ACTUAL, TARGET, FORECAST, GAP = (
     PALETTE["observed"],
     PALETTE["target"],
@@ -38,7 +39,7 @@ ACTUAL, TARGET, FORECAST, GAP = (
 )
 
 
-def pack(fig, *, money=None, unit=None, period=None, focus=None, note=None):
+def pack(fig, *, money=None, unit=None, period=None, focus=None, note=None, labels=False):
     """Common presentation. `money` names the USD axis ("x" or "y") for the client's compact formatting.
 
     The plotted title stays as the business title (the client shows it in the panel header
@@ -76,6 +77,7 @@ def pack(fig, *, money=None, unit=None, period=None, focus=None, note=None):
                 ("period", period),
                 ("focus", focus),
                 ("note", note),
+                ("labels", labels),
             )
             if v
         }
@@ -97,72 +99,31 @@ def chart(source, kind, title, x, y):
     return render(spec, source, source.data_build_id)
 
 
-# The first ten rows retain service selection, without aggregating customer scores.
+# Each view ranks every row of its feed by the measure, then shows the top few. The cut happens after
+# sorting, so a feed's own rank order never decides what is shown. Feeds that the services cap at 20 rows
+# are described as "among the listed", never as the largest overall.
+# (source feed, label column, measure, title, forecast?, rows shown, feed is complete, focus kind)
 VIEWS = {
-    "risk": (
-        "risks",
-        "dealer_id",
-        "projected_shortfall_usd",
-        "Largest Projected Shortfalls",
-        True,
-    ),
-    "probability": (
-        "risks",
-        "dealer_id",
-        "risk_probability",
-        "Chance of Missing Target",
-        True,
-    ),
-    "parts": (
-        "growth",
-        "customer_id",
-        "expected_value_usd",
-        "Parts Revenue Potential",
-        True,
-    ),
-    "history": (
-        "historical",
-        "customer_id",
-        "value_36m_usd",
-        "Past Customer Spend",
-        False,
-    ),
-    "quotes": (
-        "conversion",
-        "opportunity_id",
-        "quoted_value_usd",
-        "Quoted Value",
-        False,
-    ),
-    "territories": (
-        "market",
-        "territory_id",
-        "retail_usd_12m",
-        "Retail Sales by Territory",
-        False,
-    ),
-    "units": (
-        "market",
-        "territory_id",
-        "retail_units_12m",
-        "Units Sold by Territory",
-        False,
-    ),
+    "risk": ("risks", "dealer_id", "projected_shortfall_usd", "Largest Projected Shortfalls", True, 8, True, "dealer"),
+    "probability": ("risks", "dealer_id", "risk_probability", "Chance of Missing Target", True, 8, True, "dealer"),
+    "parts": ("growth", "customer_id", "expected_value_usd", "Parts Revenue Potential", True, 10, False, None),
+    "history": ("historical", "customer_id", "value_36m_usd", "Past Customer Spend", False, 10, False, None),
+    "quotes": ("conversion", "opportunity_id", "quoted_value_usd", "Quoted Value", False, 10, False, None),
+    "territories": ("market", "territory_id", "retail_usd_12m", "Retail Sales by Territory", False, 10, True, "territory"),
+    "units": ("market", "territory_id", "retail_units_12m", "Units Sold by Territory", False, 10, True, "territory"),
 }
 
 
 def service_charts(feeds):
-    for key, (source, category, measure, title, estimate) in VIEWS.items():
+    for key, (source, category, measure, title, estimate, limit, complete, focus) in VIEWS.items():
         result = feeds.get(source)
         if not result:
             continue
-        rows = [
-            r
-            for r in result.rows[:10]
-            if r.get(category) and r.get(measure) is not None
-        ]
-        if not rows or len({r[category] for r in rows}) != len(rows):
+        usable = [r for r in result.rows if r.get(category) and r.get(measure) is not None]
+        if not usable or len({r[category] for r in usable}) != len(usable):
             continue
+        usable.sort(key=lambda r: (-r[measure], str(r[category])))
+        rows = usable[:limit]
         spec = ChartSpec(
             chart_type="bar",
             title=title,
@@ -171,34 +132,60 @@ def service_charts(feeds):
             y=[measure],
             forecast_columns=[measure] if estimate else [],
         )
-        figure = render(
-            spec, result.model_copy(update={"rows": rows}), result.data_build_id
+        render(spec, result.model_copy(update={"rows": rows}), result.data_build_id)  # validates
+        money = measure.endswith("_usd")
+        ids = [r[category] for r in rows]
+        marker = (
+            {
+                "color": "rgba(180,83,9,.16)",
+                "pattern": {"shape": "/", "fgcolor": FORECAST, "size": 7},
+                "line": {"color": FORECAST, "width": 1.2},
+            }
+            if estimate
+            else {"color": ACTUAL}
         )
-        figure.update_yaxes(title="", automargin=True)
-        figure.update_xaxes(title="")
-        if estimate:
-            figure.update_traces(
-                marker={
-                    "color": "rgba(180,83,9,.16)",
-                    "pattern": {"shape": "/", "fgcolor": FORECAST, "size": 7},
-                    "line": {"color": FORECAST, "width": 1.2},
-                }
+        fig = go.Figure(layout={"meta": {}})
+        fig.add_bar(
+            x=[r[measure] for r in rows],
+            y=ids,
+            orientation="h",
+            name=title,
+            marker=marker,
+            customdata=[[i] for i in ids],
+        )
+        if not money:
+            share = "probability" in measure
+            fmt = ".1%" if share else ",.0f"
+            fig.update_traces(
+                texttemplate="%{x:" + fmt + "}",
+                textposition="outside",
+                cliponaxis=False,
+                hovertemplate="<b>%{y}</b><br>%{x:" + fmt + "}<extra></extra>",
             )
-        else:
-            figure.update_traces(marker_color=ACTUAL)
-        figure.update_xaxes(
-            type="category",
-            categoryorder="array",
-            categoryarray=[r[category] for r in rows],
+            fig.update_xaxes(tickformat=".0%" if share else ",.0f")
+        fig.update_layout(title_text=title, bargap=0.35, showlegend=False)
+        fig.update_yaxes(
+            type="category", categoryorder="array", categoryarray=ids, autorange="reversed", title="", automargin=True
+        )
+        fig.update_xaxes(title="", rangemode="tozero")
+        if not money:
+            fig.update_xaxes(range=[0, max(r[measure] for r in rows) * 1.2 or 1])
+        _bar_style(fig, horizontal=True)
+        noun = {"risks": "dealers", "market": "territories"}.get(source, "listed records")
+        note = (
+            f"Showing the top {len(rows)} of {len(usable)} {noun}, ranked by this measure."
+            if complete and len(usable) > len(rows)
+            else f"All {len(usable)} {noun}, ranked by this measure."
+            if complete
+            else f"Top {len(rows)} among the {len(usable)} listed. The list is capped, so this is not a ranking of everything."
         )
         yield key, pack(
-            figure,
-            money="y" if measure.endswith("_usd") else None,
-            unit="US dollars"
-            if measure.endswith("_usd")
-            else "probability"
-            if "probability" in measure
-            else "units",
+            fig,
+            money="x" if money else None,
+            unit="US dollars" if money else "probability" if "probability" in measure else "units",
+            focus=focus,
+            note=note,
+            labels=money,
         )
 
 
@@ -289,7 +276,7 @@ def regions_chart(dealers):
     fig.add_bar(x=labels, y=[r["revenue"] for r in rows], name="Actual sales", customdata=custom,
                 marker_color=ACTUAL)
     fig.add_bar(x=labels, y=[r["target"] for r in rows], name="Target", customdata=custom,
-                marker_color=TARGET, marker_opacity=0.45)
+                marker_color=TARGET_FILL)
     fig.update_layout(title_text="Regional Sales Performance", barmode="group", bargap=0.35,
                       bargroupgap=0.08, hovermode="x unified")
     fig.update_xaxes(type="category", categoryorder="array", categoryarray=labels, title="")
@@ -299,10 +286,11 @@ def regions_chart(dealers):
 
 
 def gaps_chart(dealers, limit=8):
-    ranked = sorted(
+    below = sorted(
         (r for r in dealers.rows if (r["realized_gap_usd"] or 0) > 0),
         key=lambda r: (-r["realized_gap_usd"], r["dealer_id"]),
-    )[:limit]
+    )
+    ranked = below[:limit]
     if not ranked:
         return None
     ids = [r["dealer_id"] for r in ranked]
@@ -323,7 +311,16 @@ def gaps_chart(dealers, limit=8):
                      title="", automargin=True)
     fig.update_xaxes(title="", rangemode="tozero")
     _bar_style(fig, horizontal=True)
-    return pack(fig, money="x", unit="US dollars", focus="dealer")
+    return pack(
+        fig,
+        money="x",
+        unit="US dollars",
+        focus="dealer",
+        labels=True,
+        note=f"Top {len(ranked)} of {len(below)} dealers below target, by dollars short."
+        if len(below) > len(ranked)
+        else f"All {len(below)} dealers below target, by dollars short.",
+    )
 
 
 def outlook_chart(feeds, scope):
@@ -367,6 +364,7 @@ def outlook_chart(feeds, scope):
     _bar_style(fig)
     return pack(
         fig,
+        labels=True,
         money="y",
         unit="US dollars · three-month totals",
         period=f"{_long(past[0][0]['period_start'])} – {_long(past[-1][-1]['period_end'])}, "
@@ -392,7 +390,8 @@ def aging_chart(inv):
     fig.update_layout(title_text="Ageing Inventory", bargap=0.4, showlegend=False)
     fig.update_yaxes(type="category", categoryorder="array", categoryarray=labels,
                      autorange="reversed", title="", automargin=True)
-    fig.update_xaxes(title="", rangemode="tozero")
+    fig.update_xaxes(title="", range=[0, max(v[0] for _, v in ordered) * 1.15 or 1])
+    fig.update_traces(texttemplate="%{x:,.0f}", textposition="outside", cliponaxis=False)
     _bar_style(fig, horizontal=True)
     return pack(fig, unit="units over 180 days in stock")
 

@@ -19,6 +19,7 @@ import {
   review,
   title,
   chartTitle,
+  territoryLabel,
   type Answer,
   type Chart,
   type Scope,
@@ -59,7 +60,7 @@ export function scopeLine(scope: Scope, period?: string) {
     period
       ? dateRange(period)
       : `Last ${scope.months} month${scope.months > 1 ? "s" : ""}`,
-    scope.territory || "All territories",
+    scope.territory ? territoryLabel(scope.territory) : "All territories",
     scope.dealer || "All dealers",
     scope.family ? title(scope.family) : "All families",
   ].join(" · ");
@@ -451,11 +452,71 @@ function Reply({
   );
 }
 
-const starters = [
-  "Which dealers are furthest behind target?",
-  "What is driving the projected shortfall?",
-  "Where is ageing inventory concentrated?",
-];
+// At most three suggestions, chosen for the chart being discussed or else for the page.
+const explain = "Explain this chart";
+const chartStarters: Record<string, string[]> = {
+  Retail: [
+    explain,
+    "How far above or below target are we?",
+    "Which dealers are behind target?",
+  ],
+  Wholesale: [explain, "How do wholesale shipments compare with retail sales?"],
+  regions: [
+    explain,
+    "Which territory is furthest behind target?",
+    "Which dealers drive that gap?",
+  ],
+  gaps: [
+    explain,
+    "Why are these dealers behind target?",
+    "Which dealer needs attention first?",
+  ],
+  outlook: [
+    explain,
+    "Is the forecast below recent sales?",
+    "How many dealers does the forecast cover?",
+  ],
+  aging: [
+    explain,
+    "Which product family has the most aged stock?",
+    "Where is aged inventory concentrated?",
+  ],
+  risk: [explain, "Which dealers are most likely to miss target?"],
+  probability: [explain, "Which dealers are most likely to miss target?"],
+  forecast: [explain, "Is this dealer forecast below target?"],
+  shap: [explain, "What pushes this dealer's risk up?"],
+};
+const pageStarters: Partial<Record<Page, string[]>> = {
+  Overview: [
+    "Which dealers are furthest behind target?",
+    "How are sales against target?",
+    "Where is ageing inventory concentrated?",
+  ],
+  Dealers: [
+    "Which dealers are furthest behind target?",
+    "Which territory is weakest?",
+    "How is this dealer doing against target?",
+  ],
+  Forecasts: [
+    "Which dealers are most likely to miss target?",
+    "What is driving the projected shortfall?",
+    "How reliable are these forecasts?",
+  ],
+  Inventory: [
+    "Where is ageing inventory concentrated?",
+    "Which product family has the most aged stock?",
+  ],
+};
+export function startersFor(page: Page, chart?: Chart) {
+  return (
+    (chart?.key && chartStarters[chart.key]) ||
+    pageStarters[page] || [
+      "Which dealers are furthest behind target?",
+      "What is driving the projected shortfall?",
+      "Where is ageing inventory concentrated?",
+    ]
+  ).slice(0, 3);
+}
 export function ChatView({
   ws,
   chat,
@@ -523,7 +584,9 @@ export function ChatView({
             )}
             {focus && (
               <span className="chip">
-                {focus.kind === "dealer" ? "Dealer" : "Territory"} {focus.id}
+                {focus.kind === "dealer"
+                  ? "Dealer " + focus.id
+                  : territoryLabel(focus.id)}
                 <button
                   aria-label={`Remove focus ${focus.id}`}
                   onClick={() => setFocus()}
@@ -555,7 +618,7 @@ export function ChatView({
                 available.
               </p>
             ) : (
-              starters.map((q) => (
+              startersFor(page, selected).map((q) => (
                 <Button
                   key={q}
                   variant="outline"

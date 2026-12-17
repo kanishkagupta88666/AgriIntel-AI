@@ -52,6 +52,11 @@ const MONTHS = [
   "Nov",
   "Dec",
 ];
+/** "2026-10-31" becomes "Oct 2026". */
+export function monthYear(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(iso.trim());
+  return m ? `${MONTHS[Number(m[2]) - 1]} ${m[1]}` : iso;
+}
 /** "2026-07-01" becomes "Jul 1, 2026". Other text is returned unchanged. */
 export function day(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
@@ -93,7 +98,13 @@ export function attainment(v: unknown) {
 }
 type Trace = Record<string, unknown>;
 const num = (v: unknown): v is number => typeof v === "number";
-function pointText(chart: Chart, t: Trace, index: number, v: number) {
+function pointText(
+  chart: Chart,
+  t: Trace,
+  index: number,
+  v: number,
+  label: (id: string) => string,
+) {
   const c = (t.customdata as unknown[][] | undefined)?.[index] || [];
   const suffix = (t.meta as { suffix?: string } | undefined)?.suffix;
   let text = dollars(v);
@@ -103,7 +114,7 @@ function pointText(chart: Chart, t: Trace, index: number, v: number) {
     text += " · " + c[4] + (c[4] === 1 ? " dealer" : " dealers");
   if (chart.key === "gaps")
     text =
-      `Below target by ${dollars(v)}<br>Territory ${c[1]}` +
+      `Below target by ${dollars(v)}<br>${label(String(c[1]))}` +
       (num(c[2]) && num(c[3])
         ? `<br>Sales ${dollars(c[2])} against target ${dollars(c[3])}`
         : "") +
@@ -113,8 +124,41 @@ function pointText(chart: Chart, t: Trace, index: number, v: number) {
   return suffix ? text + "<br>" + suffix : text;
 }
 // Only modify a presentation copy. Plotly receives the original numeric arrays.
-export function moneyPlot(chart: Chart) {
-  const meta = (chart.layout.meta || {}) as { money?: "x" | "y" };
+/** Replace territory IDs on category axes. Horizontal charts get one line, vertical ones two. */
+export function relabel(chart: Chart, label: (id: string) => string) {
+  for (const t of chart.data) {
+    const horizontal = t.orientation === "h";
+    const swap = (a: unknown) =>
+      Array.isArray(a)
+        ? a.map((v) =>
+            typeof v === "string" && label(v) !== v
+              ? horizontal
+                ? label(v)
+                : label(v).replace(" (", "<br>(")
+              : v,
+          )
+        : a;
+    t.x = swap(t.x);
+    t.y = swap(t.y);
+  }
+  for (const key of ["xaxis", "yaxis"]) {
+    const axis = chart.layout[key] as { categoryarray?: unknown[] } | undefined;
+    const first = chart.data[0];
+    if (axis?.categoryarray && first) {
+      const source = key === "xaxis" ? first.x : first.y;
+      if (Array.isArray(source) && source.length === axis.categoryarray.length)
+        axis.categoryarray = source;
+    }
+  }
+}
+export function moneyPlot(
+  chart: Chart,
+  label: (id: string) => string = (id) => id,
+) {
+  const meta = (chart.layout.meta || {}) as {
+    money?: "x" | "y";
+    labels?: boolean;
+  };
   const legacy = chart.layout.yaxis as Record<string, unknown> | undefined;
   const side =
     meta.money ||
@@ -173,7 +217,9 @@ export function moneyPlot(chart: Chart) {
     if (!Array.isArray(v) || !["bar", "scatter"].includes(String(t.type)))
       continue;
     if ((t.text && !named) || t.error_y) continue;
-    t.hovertext = v.map((n, i) => (num(n) ? pointText(chart, t, i, n) : ""));
+    t.hovertext = v.map((n, i) =>
+      num(n) ? pointText(chart, t, i, n, label) : "",
+    );
     const exact = side ? `<br>Exact $%{${vk}:,.2f}` : "";
     t.hovertemplate =
       (unified ? "" : `<b>%{${other}}</b><br>`) +
@@ -182,5 +228,18 @@ export function moneyPlot(chart: Chart) {
       "<extra>" +
       (unified || chart.data.length > 1 ? "%{fullData.name}" : "") +
       "</extra>";
+    if (side && meta.labels) {
+      // Compact value at the end of each bar.
+      t.text = v.map((n) => (num(n) ? dollars(n) : ""));
+      t.textposition = "outside";
+      t.cliponaxis = false;
+    }
+  }
+  if (side && meta.labels) {
+    const top = Math.max(
+      0,
+      ...chart.data.flatMap((t) => (values(t) || []).filter(num)),
+    );
+    if (top > 0) axis.range = [0, top * (side === "x" ? 1.22 : 1.12)];
   }
 }

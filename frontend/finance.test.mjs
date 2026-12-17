@@ -8,6 +8,8 @@ import {
   dateRange,
   compactText,
   moneyPlot,
+  relabel,
+  monthYear,
   attainment,
 } from "./src/finance.ts";
 
@@ -135,3 +137,41 @@ assert.equal(
   compactText("from 2026-08-01 to 2026-10-31"),
   "from Aug 1, 2026 to Oct 31, 2026",
 );
+
+// Bar-end labels, compact, with room on the axis.
+const shortfall = {
+  key: "risk",
+  data: [
+    {
+      type: "bar",
+      orientation: "h",
+      name: "Largest Projected Shortfalls",
+      y: ["D1", "D2"],
+      x: [3899109.48, 2600000],
+    },
+  ],
+  layout: { meta: { money: "x", labels: true } },
+};
+moneyPlot(shortfall);
+assert.deepEqual(shortfall.data[0].text, ["$3.90M", "$2.60M"]);
+assert.equal(shortfall.data[0].textposition, "outside");
+assert.ok(shortfall.layout.xaxis.range[1] > 3899109.48);
+assert.equal(shortfall.data[0].x[0], 3899109.48);
+assert.equal(monthYear("2026-10-31"), "Oct 2026");
+// Territory names replace IDs on axes, not in the data behind them.
+const names = { T01: "Corn Belt" };
+const label = (id) => (names[id] ? `${names[id]} (${id})` : id);
+const regions = {
+  key: "regions",
+  data: [
+    { type: "bar", name: "Actual sales", x: ["T01", "T09"], y: [1, 2], customdata: [["T01"], ["T09"]] },
+  ],
+  layout: { xaxis: { categoryarray: ["T01", "T09"] }, meta: { money: "y" } },
+};
+relabel(regions, label);
+assert.deepEqual(regions.data[0].x, ["Corn Belt<br>(T01)", "T09"]);
+assert.deepEqual(regions.layout.xaxis.categoryarray, regions.data[0].x);
+assert.deepEqual(regions.data[0].customdata[0], ["T01"]);
+const sideways = { data: [{ type: "bar", orientation: "h", y: ["T01"], x: [1] }], layout: {} };
+relabel(sideways, label);
+assert.deepEqual(sideways.data[0].y, ["Corn Belt (T01)"]);

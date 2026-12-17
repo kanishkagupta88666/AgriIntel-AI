@@ -24,3 +24,13 @@ Teal (actual), slate (target, dashed or pale) and amber hatched (forecast) are u
 - `server.py` still labels chart classification and source evidence IDs for `regions` and `outlook` from the `sales` feed; the client overrides the outlook label.
 - Territory and dealer names are IDs, because no feed provides names.
 - Screenshots (ignored by Git) are in `logs/screens/`.
+
+## Follow-up (coordinator review)
+- Ranked service charts (risk, probability, parts, history, quotes, territories, units) now sort every feed row by the measure before cutting (8 for risk and probability, 10 otherwise) and draw horizontal bars with the compact value at the bar end. A test uses a feed whose stored rank differs from its dollar order. Feeds capped at 20 rows say "among the listed". The Priority review card says it is ordered by review priority, not by amount.
+- Territory names come from the `market` feed (`name`), remembered client-side because a filter narrows that feed. "Corn Belt (T01)" appears in the regional chart, filter, tables, tooltips and chat; dealers keep IDs. Data sources says the geography is synthetic.
+- Risk and forecasts has one dealer ranking (chance of missing target, forecast revenue, target, projected shortfall, review status) merged from `risks` and `priorities`; the other columns, the review-queue fields and a full CSV sit under "All columns". Demand, inventory, growth, CRM and market tables use the same plain-header pattern. CRM shows open opportunities by stage and the win rate in words. Feed warnings are in Data notes.
+- Header reads "Data through Oct 31, 2026"; age and freshness are in Data sources; the Through filter shows "Oct 2026".
+- Chat is a non-modal side panel at 1100 px and wider (dashboard stays visible and usable, Escape and a close button, focus returns to the Chat button); below that it is a full-screen sheet. A filter change while it is open adds the divider. Empty chat offers at most three suggestions chosen for the chart or page.
+- Target bars use a light slate fill so the legend swatch matches the bar.
+- Test changes: `test_service_chart_selection` now expects ranked horizontal bars (it expected the first ten rows in feed order); new `test_risk_views_ignore_the_stored_rank`. finance.test.mjs covers bar-end labels, month labels and territory relabelling.
+- Operational note: the demo server drains on SIGTERM, so a restart needs to wait for the port to free; an earlier restart had left the old process serving stale Python.
