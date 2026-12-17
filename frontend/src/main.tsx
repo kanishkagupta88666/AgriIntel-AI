@@ -1,5 +1,5 @@
-import { compactText } from "./finance";
-import { useState, useEffect } from "react";
+import { compactText, day } from "./finance";
+import { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Sprout,
@@ -32,7 +32,7 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { LoadingIndicator } from "./ui/loading";
 import { BadgeWithDot as Badge } from "./ui/badge";
-import { AskChart, Grid, Modal, Empty } from "./shared";
+import { AskChart, Grid, Modal, Panel, Empty } from "./shared";
 import {
   api,
   review,
@@ -42,7 +42,8 @@ import {
   type Scope,
 } from "./types";
 import { Command } from "./command";
-import { Copilot, Decisions, type Thread } from "./workspaces";
+import { Decisions } from "./workspaces";
+import { ChatView, useChat, scopeLine, type Focus } from "./chat";
 import "./style.css";
 import palette from "./palette.json";
 for (const [name, value] of Object.entries(palette))
@@ -80,7 +81,8 @@ export type Workspace = {
   refresh: () => void;
 };
 function App() {
-  const [selected, attach] = useState<Chart>();
+  const [selected, attach] = useState<Chart>(),
+    [focus, setFocus] = useState<Focus>();
   const [page, go] = useState<Page>("Overview"),
     [scope, filter] = useState(initial),
     [d, update] = useState<Dashboard>(),
@@ -89,13 +91,21 @@ function App() {
   const [dialog, show] = useState(""),
     [q, search] = useState(""),
     [compact, collapse] = useState(false),
-    [threads, setThreads] = useState<Thread[]>(
+    chat = useChat(
       review
         ? [
             {
+              id: "saved-question",
+              role: "user",
+              text: "Which dealers are furthest behind target?",
+            },
+            {
+              id: "saved-answer",
+              role: "assistant",
+              status: "done",
               question: "Which dealers are furthest behind target?",
-              context:
-                "fixture-build-001 · Saved browser fixture · All dealers",
+              request: "saved",
+              key: "",
               result: review.answer,
             },
           ]
@@ -118,6 +128,21 @@ function App() {
       ok = false;
     };
   }, [version, scope]);
+  const first = useRef(true);
+  useEffect(() => {
+    // Keep the conversation, say plainly that the filters moved, and drop the old focus.
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    setFocus(undefined);
+    chat.scopeChanged(
+      "Filters changed to " +
+        scopeLine(scope) +
+        ". Answers above used the earlier filters.",
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scope]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key === "k") {
@@ -166,8 +191,15 @@ function App() {
   );
   return (
     <AskChart.Provider
-      value={(chart) => {
+      value={(chart, pick) => {
         attach(chart);
+        setFocus(pick);
+        if (pick)
+          chat.setDraft(
+            pick.kind === "dealer"
+              ? `Why is dealer ${pick.id} below target?`
+              : `How is territory ${pick.id} performing?`,
+          );
         show("Ask Copilot");
       }}
     >
@@ -187,12 +219,12 @@ function App() {
           {navigation}
           <div className="mt-auto">
             <button
-              onClick={() => show("Data health")}
-              title="Data health"
-              aria-label="Data health"
+              onClick={() => show("Data sources")}
+              title="Data sources and about"
+              aria-label="Data sources and about"
             >
               <Database />
-              <span>Data health</span>
+              <span>Data sources</span>
             </button>
           </div>
         </aside>
@@ -268,13 +300,13 @@ function App() {
               </div>
               {d && (
                 <button
-                  title="View data health"
+                  title="View data sources"
                   className="stamp"
-                  onClick={() => show("Data health")}
+                  onClick={() => show("Data sources")}
                 >
                   {d.sample && <Badge color="warning">Test fixture</Badge>}
                   <CalendarDays size={15} />
-                  As of {d.date}
+                  As of {day(d.date)}
                   {d.stale ? " · Stale" : ""}
                 </button>
               )}
@@ -381,13 +413,20 @@ function App() {
                   </div>
                 )}
                 {page === "Copilot" ? (
-                  <Copilot
-                    selected={selected}
-                    attach={attach}
-                    {...ws}
-                    threads={threads}
-                    setThreads={setThreads}
-                  />
+                  <Panel
+                    name="Ask AgriIntel"
+                    note="Uses the filters above. The same conversation is available from the Chat button."
+                  >
+                    <ChatView
+                      ws={ws}
+                      chat={chat}
+                      selected={selected}
+                      attach={attach}
+                      focus={focus}
+                      setFocus={setFocus}
+                      page={page}
+                    />
+                  </Panel>
                 ) : page === "Decisions" ? (
                   <Decisions {...ws} />
                 ) : (
@@ -396,8 +435,8 @@ function App() {
               </>
             )}
             <footer>
-              <button onClick={() => show("Data health")}>
-                AgriIntel AI · Data sources &amp; ownership
+              <button onClick={() => show("Data sources")}>
+                AgriIntel AI · Data sources &amp; about
               </button>
             </footer>
             {ws && page !== "Copilot" && !dialog && (
@@ -412,18 +451,27 @@ function App() {
         </div>
         {dialog === "Ask Copilot" && ws && (
           <Dialog open onOpenChange={() => show("")}>
-            <DialogContent className="drawer">
-              <DialogTitle>Ask Copilot</DialogTitle>
-              <DialogDescription>
-                Using your dashboard filters
+            <DialogContent
+              className="drawer"
+              aria-describedby={undefined}
+              onCloseAutoFocus={(event) => {
+                event.preventDefault();
+                document.querySelector<HTMLElement>(".chat-launch")?.focus();
+              }}
+            >
+              <DialogTitle>Ask AgriIntel</DialogTitle>
+              <DialogDescription className="sr-only">
+                Ask a question about the figures on this page
               </DialogDescription>
-              <Copilot
+              <ChatView
+                ws={ws}
+                chat={chat}
                 selected={selected}
                 attach={attach}
-                {...ws}
+                focus={focus}
+                setFocus={setFocus}
+                page={page}
                 embedded
-                threads={threads}
-                setThreads={setThreads}
               />
             </DialogContent>
           </Dialog>
@@ -436,7 +484,9 @@ function App() {
                 ? "Jump to a workspace or dealer."
                 : dialog === "Navigation"
                   ? "Choose a workspace"
-                  : d?.build || "No dataset"
+                  : dialog === "Data sources"
+                    ? "Where the figures come from"
+                    : d?.build || "No dataset"
             }
             close={() => {
               show("");
@@ -501,16 +551,15 @@ function App() {
             ) : (
               <>
                 <p>
-                  AgriIntel AI · Commercial intelligence portfolio by Kanishka
-                  Gupta. Independent project, unaffiliated with AGCO. Sales
-                  records are synthetic. <br />
+                  Synthetic commercial data. AgriIntel AI is an independent
+                  project and is not affiliated with AGCO. <br />
                   Cutoff {d.date} · {d.stale ? "Stale" : "Snapshot"} ·
                   Validation {d.validation}
                 </p>
                 <p>
                   {d.sample
                     ? "Isolated test warehouse. No live models or agent calls."
-                    : "Synthetic enterprise observations. Projections are estimates."}
+                    : "Sales, targets and inventory are simulated enterprise records. Forecasts are estimates."}
                 </p>
                 {d.provenance && (
                   <dl>

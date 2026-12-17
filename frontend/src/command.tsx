@@ -1,4 +1,4 @@
-import { attainment } from "./finance";
+import { attainment, dateRange } from "./finance";
 import { useState } from "react";
 import {
   ArrowRight,
@@ -14,8 +14,8 @@ import {
 import { Button } from "./ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "./ui/tabs";
 import { BadgeWithDot as Badge } from "./ui/badge";
-import { Panel, Figure, Grid, Empty } from "./shared";
-import { api, format } from "./types";
+import { Panel, Figure, ChartPanel, Grid, Empty } from "./shared";
+import { api, format, chartTitle, title } from "./types";
 import type { Feed, Row } from "./types";
 import type { Page, Workspace } from "./main";
 const metrics = [
@@ -61,15 +61,22 @@ export function Command({
         )}
         {!f ? (
           <Empty>
-            {d.issues[key] ||
-              "This service is unavailable for the selected snapshot."}
+            {key === "drivers" && !scope.dealer
+              ? "Select a dealer to see what drives its risk."
+              : d.issues[key] ||
+                "This service is unavailable for the selected snapshot."}
           </Empty>
         ) : (
           <>
             <Grid rows={f.rows} build={d.build} open={dealer} />
-            {f.warnings.map((w) => (
-              <p key={w}>{w}</p>
-            ))}
+            {!!f.warnings.length && (
+              <details>
+                <summary>Data notes ({f.warnings.length})</summary>
+                {f.warnings.map((w) => (
+                  <p key={w}>{w}</p>
+                ))}
+              </details>
+            )}
           </>
         )}
       </Panel>
@@ -93,76 +100,98 @@ export function Command({
       ))}
     </div>
   );
-  const hasProjection = !!d.charts.forecast;
-  const series = hasProjection
-    ? ["Retail", "Wholesale", "Forecast"]
-    : ["Retail", "Wholesale"];
+  const unitNote = dateRange(d.period) + " · US dollars";
   const sales = (
     <Tabs value={view} onValueChange={setView} className="panel">
       <div className="between">
         <div>
-          <h2>
-            {view === "Retail"
-              ? "Sales vs. Target"
-              : view === "Wholesale"
-                ? "Wholesale Sales"
-                : "Revenue Forecast"}
-          </h2>
-          <p>
-            {view === "Forecast"
-              ? (d.charts.forecast?.period || "Next three months") +
-                " · Provisional USD"
-              : d.period + " · USD"}
-          </p>
+          <h2>{view === "Retail" ? "Sales vs. Target" : "Wholesale Sales"}</h2>
+          <p>{unitNote}</p>
         </div>
-        <TabsList aria-label="Revenue series">
-          {series.map((v) => (
-            <TabsTrigger key={v} value={v}>
-              {v}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+        {scope.dealer && (
+          <TabsList aria-label="Revenue series">
+            {["Retail", "Wholesale"].map((v) => (
+              <TabsTrigger key={v} value={v}>
+                {v === "Retail" ? "Sales vs. target" : "Wholesale"}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        )}
       </div>
-      {series.map((v) => (
+      {["Retail", "Wholesale"].map((v) => (
         <TabsContent key={v} value={v}>
-          <Figure
-            chart={d.charts[v === "Forecast" ? "forecast" : v]}
-            build={d.build}
-          />
-          {v === "Forecast" && (
-            <p>
-              Next three complete months · provisional 80% interval where
-              available. See Risk and forecasts for limitations.
-            </p>
-          )}
+          <Figure chart={d.charts[v]} build={d.build} />
         </TabsContent>
       ))}
       <details>
-        <summary>Monthly records & export</summary>
-        <Grid rows={d.feeds.sales?.rows || []} build={d.build} />
+        <summary>Monthly records &amp; export</summary>
+        <Grid
+          rows={d.feeds.sales?.rows || []}
+          build={d.build}
+          columns={[
+            "period_start",
+            "period_end",
+            "retail_units",
+            "retail_revenue_usd",
+            "wholesale_revenue_usd",
+            "target_retail_usd",
+            "retail_attainment",
+          ]}
+        />
       </details>
     </Tabs>
+  );
+  const chartPanel = (key: string, name: string, empty: string) => (
+    <ChartPanel
+      chart={d.charts[key]}
+      name={name}
+      build={d.build}
+      period={d.period}
+      empty={empty}
+    />
+  );
+  const regions = chartPanel(
+    "regions",
+    "Regional Sales Performance",
+    "Territory sales are not available for these filters.",
+  );
+  const gaps = chartPanel(
+    "gaps",
+    "Dealers Below Target",
+    "No dealers are below target for these filters.",
+  );
+  const outlook = chartPanel(
+    "outlook",
+    "Revenue Outlook",
+    scope.family
+      ? "The revenue outlook is not available for one product family. Clear the product family filter."
+      : "The revenue outlook needs a forecast for every dealer in this view. It is not available for these filters.",
+  );
+  const aging = chartPanel(
+    "aging",
+    "Ageing Inventory",
+    "No inventory snapshot is available for these filters.",
   );
   const table = (
     <Panel
       name="Dealer performance"
-      note={d.period + " · Select a dealer for details"}
+      note={dateRange(d.period) + " · Select a dealer for details"}
     >
       <Grid rows={rows} columns={dealerKeys} build={d.build} open={dealer} />
     </Panel>
   );
-  function comparison(keys: string[], note: string) {
+  function comparison(keys: string[]) {
     const shown = keys.filter((k) => d.charts[k]);
     return shown.length ? (
-      <div className="split equal">
+      <div className={shown.length > 1 ? "split equal" : ""}>
         {shown.map((k) => (
-          <Panel
+          <ChartPanel
             key={k}
-            name={(d.charts[k].layout.title as { text: string }).text}
-            note={d.date + " · " + note + " · Up to 10 records"}
-          >
-            <Figure chart={d.charts[k]} build={d.build} />
-          </Panel>
+            chart={d.charts[k]}
+            name={chartTitle(d.charts[k])}
+            build={d.build}
+            period={d.period}
+          />
         ))}
       </div>
     ) : null;
@@ -184,18 +213,8 @@ export function Command({
           sales
         ) : (
           <div className="split equal">
-            <Panel
-              name="Dealers Below Sales Target"
-              note="Historical gaps · USD"
-            >
-              <Figure chart={d.charts.gaps} build={d.build} />
-            </Panel>
-            <Panel
-              name="Regional Sales Performance"
-              note="Dealer attainment by territory · blank cells have no comparable target"
-            >
-              <Figure chart={d.charts.map} build={d.build} />
-            </Panel>
+            {gaps}
+            {regions}
           </div>
         )}
         {table}
@@ -204,20 +223,7 @@ export function Command({
   if (page === "Inventory")
     return (
       <>
-        <div className="split equal">
-          <Panel
-            name="Inventory Risk"
-            note="Average days in stock and trailing three-month sales"
-          >
-            <Figure chart={d.charts.stock} build={d.build} />
-          </Panel>
-          <Panel
-            name="Ageing Inventory"
-            note="Units by dealer and product family"
-          >
-            <Figure chart={d.charts.aging} build={d.build} />
-          </Panel>
-        </div>
+        {aging}
         {feed(
           "inventory",
           "Stock ledger",
@@ -234,26 +240,22 @@ export function Command({
           shortfall is the monetary estimate. Estimates are synthetic and carry
           uncertainty.
         </div>
-        {!scope.dealer &&
-          comparison(
-            ["risk", "probability"],
-            "Next three months · Provisional ranking",
-          )}
+        <div className="split equal">
+          {outlook}
+          {!scope.dealer && d.charts.risk && comparison(["risk"])}
+        </div>
         {feed(
           "risks",
           "Financial risk ranking",
           "Next three complete months · Select a dealer to scope its forecast",
         )}
         {d.charts.forecast && (
-          <Panel
-            name="Dealer forecast"
-            note={
-              (d.charts.forecast.period || "Next three months") +
-              " · USD · Nominal 80% interval where available"
-            }
-          >
-            <Figure chart={d.charts.forecast} build={d.build} />
-          </Panel>
+          <ChartPanel
+            chart={d.charts.forecast}
+            name="Dealer Revenue Forecast"
+            build={d.build}
+            period={d.period}
+          />
         )}
         {scope.dealer &&
           feed(
@@ -266,11 +268,6 @@ export function Command({
           "Key Drivers of Dealer Risk",
           "Signed SHAP contributions describe the model, not causes.",
           "shap",
-        )}
-        {d.charts.bridge && (
-          <Panel name="Projected shortfall" note="Target less forecast · USD">
-            <Figure chart={d.charts.bridge} build={d.build} />
-          </Panel>
         )}
         {feed(
           "priorities",
@@ -288,7 +285,7 @@ export function Command({
   if (page === "Growth")
     return (
       <>
-        {comparison(["parts", "history"], "Separate cohorts · Review only")}
+        {comparison(["parts"])}
         {feed(
           "growth",
           "Parts potential",
@@ -345,14 +342,13 @@ export function Command({
           "conversion",
           "CRM win ranking",
           d.date + " · First 10 ranked quotes where available · Review only",
-          "quotes",
         )}
       </>
     );
   if (page === "Market")
     return (
       <>
-        {comparison(["territories", "units"], "Synthetic territories")}
+        {comparison(["territories"])}
         {feed(
           "market",
           "Market signals",
@@ -397,7 +393,10 @@ export function Command({
                   <ArrowUpRight size={16} />
                 </div>
                 <p>
-                  {r.gate_status || r.territory_id} ·{" "}
+                  {r.gate_status
+                    ? title(String(r.gate_status))
+                    : r.territory_id}{" "}
+                  ·{" "}
                   {d.feeds.priorities
                     ? "Projected shortfall " +
                       format(
@@ -418,17 +417,6 @@ export function Command({
           ) : (
             <Empty>No priorities in this scope.</Empty>
           )}
-          <div className="risk">
-            <div className="between">
-              <h3>Forecast outlook</h3>
-              <Badge>{d.feeds.risks ? "Provisional" : "Unavailable"}</Badge>
-            </div>
-            <p>
-              {d.feeds.risks
-                ? "Projected shortfall is an estimate. Review uncertainty before acting."
-                : "No matched forecast for this scope. Dealers Below Sales Target are historical."}
-            </p>
-          </div>
           <Button
             className="w-full"
             variant="outline"
@@ -439,41 +427,13 @@ export function Command({
         </Panel>
       </div>
       <div className="split equal">
-        <Panel
-          name="Dealers Below Sales Target"
-          note={d.period + " · Historical gaps in USD"}
-        >
-          <Figure chart={d.charts.gaps} build={d.build} />
-        </Panel>
-        <Panel
-          name="Regional Sales Performance"
-          note={d.period + " · Dealer attainment by territory"}
-        >
-          <Figure chart={d.charts.map} build={d.build} />
-        </Panel>
+        {regions}
+        {gaps}
       </div>
-      {d.charts.stock && (
-        <div className="split equal">
-          <Panel
-            name="Inventory Risk"
-            note={
-              (d.charts.stock.period || d.date) +
-              " · Days in stock and trailing three-month unit sales"
-            }
-          >
-            <Figure chart={d.charts.stock} build={d.build} />
-          </Panel>
-          <Panel
-            name="Ageing Inventory"
-            note={
-              (d.charts.aging.period || d.date) +
-              " · Units by dealer and family"
-            }
-          >
-            <Figure chart={d.charts.aging} build={d.build} />
-          </Panel>
-        </div>
-      )}
+      <div className="split equal">
+        {outlook}
+        {aging}
+      </div>
       {table}
       {!!d.feeds.kpis?.warnings.length && (
         <details>

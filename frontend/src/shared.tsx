@@ -1,4 +1,4 @@
-import { moneyPlot } from "./finance";
+import { moneyPlot, dateRange, day } from "./finance";
 import {
   createContext,
   useContext,
@@ -14,6 +14,7 @@ import {
   Search,
   Inbox,
   Maximize2,
+  MessageCircleQuestion,
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -31,7 +32,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "./ui/dialog";
-import { format, title, type Row, type Chart } from "./types";
+import { format, title, chartTitle, type Row, type Chart } from "./types";
 
 export function Modal({
   name,
@@ -257,32 +258,63 @@ declare global {
     };
   }
 }
-export const AskChart = createContext<(chart: Chart) => void>(() => {});
+export type FocusPick = { id: string; kind: "dealer" | "territory" };
+export const AskChart = createContext<
+  (chart: Chart, focus?: FocusPick) => void
+>(() => {});
+const classes: Record<string, string> = {
+  outlook: "Observed history · Provisional forecast",
+};
+function moneyAxes(layout: Chart["layout"]) {
+  // Charts are read, not explored: no zoom or drag, so ticks stay as designed.
+  layout.dragmode = false;
+  for (const key of Object.keys(layout))
+    if (/^[xy]axis\d*$/.test(key))
+      (layout[key] as Record<string, unknown>).fixedrange = true;
+}
 export function Figure({
   chart,
   build,
   large = false,
+  bare = false,
+  empty = "Chart unavailable for these records.",
 }: {
   chart?: Chart;
   build: string;
   large?: boolean;
+  bare?: boolean;
+  empty?: string;
 }) {
   const ask = useContext(AskChart);
   const ref = useRef<HTMLDivElement>(null),
     [wide, set] = useState(false),
-    [failed, fail] = useState(false);
+    [failed, fail] = useState(false),
+    [picked, pick] = useState<FocusPick>();
+  const kind = (chart?.layout.meta as { focus?: FocusPick["kind"] } | undefined)
+    ?.focus;
   useEffect(() => {
     const el = ref.current;
     if (!el || !chart) return;
     const plot = window.Plotly;
     const figure = structuredClone(chart);
     moneyPlot(figure);
+    moneyAxes(figure.layout);
+    if (bare)
+      for (const k of ["xaxis", "yaxis"])
+        (figure.layout[k] as Record<string, unknown> | undefined) &&
+          ((figure.layout[k] as Record<string, unknown>).title = "");
+    delete figure.layout.title; // the panel header carries the business title
     plot
       .newPlot(el, figure.data, figure.layout, {
         displaylogo: false,
         responsive: true,
-        displayModeBar: "hover",
-        modeBarButtonsToRemove: ["lasso2d", "select2d"],
+        displayModeBar: false,
+      })
+      .then(() => {
+        (el as unknown as PlotlyEvents).on?.("plotly_click", (event) => {
+          const id = event.points?.[0]?.customdata?.[0];
+          if (kind && typeof id === "string") pick({ id, kind });
+        });
       })
       .catch(() => fail(true));
     const observer = new ResizeObserver(() => {
@@ -293,49 +325,140 @@ export function Figure({
       observer.disconnect();
       plot.purge(el);
     };
-  }, [chart]);
-  if (!chart?.data.length || failed)
-    return <Empty>Chart unavailable for these records.</Empty>;
+  }, [chart, kind, bare]);
+  useEffect(() => pick(undefined), [chart]);
+  if (!chart?.data.length || failed) return <Empty>{empty}</Empty>;
+  const name = chartTitle(chart);
+  const ids = kind
+    ? [
+        ...new Set(
+          chart.data.flatMap((t) =>
+            ((t.customdata as unknown[][] | undefined) || []).map((c) =>
+              String(c[0]),
+            ),
+          ),
+        ),
+      ]
+    : [];
+  const note = (chart.layout.meta as { note?: string } | undefined)?.note;
   return (
     <>
       <div
         ref={ref}
         className="figure"
+        data-key={chart.key}
         role="group"
-        aria-label={String(
-          (chart.layout.title as { text: string })?.text || "Analytical chart",
-        )}
+        aria-label={name}
       />
-      <div className="between">
-        <small title={build}>{chart.classification || "Source"}</small>
-        {chart.ref && (
+      {note && !bare && <p className="figure-note">{note}</p>}
+      {picked && !bare && (
+        <div className="pick" role="status">
+          <span>
+            {picked.kind === "dealer" ? "Dealer" : "Territory"}{" "}
+            <strong>{picked.id}</strong> selected
+          </span>
           <Button
-            variant="ghost"
-            size="sm"
+            size="xs"
             onClick={() => {
-              set(false);
-              ask(chart);
+              ask(chart, picked);
+              pick(undefined);
             }}
           >
-            Ask about this chart
+            Ask about {picked.id}
           </Button>
-        )}
-        {!large && (
-          <Button variant="ghost" size="sm" onClick={() => set(true)}>
-            <Maximize2 />
-            Expand
+          <Button size="xs" variant="ghost" onClick={() => pick(undefined)}>
+            Clear
           </Button>
-        )}
-      </div>
+        </div>
+      )}
+      {!bare && (
+        <div className="figure-foot">
+          <small title={build}>
+            {classes[chart.key || ""] || chart.classification || "Source"}
+          </small>
+          {!!ids.length && (
+            <select
+              aria-label={`Select a ${kind} in ${name}`}
+              value=""
+              onChange={(e) =>
+                e.target.value && kind && pick({ id: e.target.value, kind })
+              }
+            >
+              <option value="">Select a {kind}…</option>
+              {ids.map((id) => (
+                <option key={id}>{id}</option>
+              ))}
+            </select>
+          )}
+          {chart.ref && (
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label={`Ask about this chart: ${name}`}
+              onClick={() => {
+                set(false);
+                ask(chart);
+              }}
+            >
+              <MessageCircleQuestion /> Ask about this chart
+            </Button>
+          )}
+          {!large && (
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label={`Expand chart: ${name}`}
+              onClick={() => set(true)}
+            >
+              <Maximize2 />
+              Expand
+            </Button>
+          )}
+        </div>
+      )}
       {wide && (
         <Modal
-          name="Chart detail"
-          hint="Drag to zoom. Double-click to reset. Use the camera to download."
+          name={name}
+          hint="Hover over a bar or point for exact values."
           close={() => set(false)}
         >
           <Figure chart={chart} build={build} large />
         </Modal>
       )}
     </>
+  );
+}
+type PlotlyEvents = {
+  on?: (
+    name: string,
+    handler: (e: { points?: { customdata?: unknown[] }[] }) => void,
+  ) => void;
+};
+/** A panel with the chart's business title, its date range and its one unit. */
+export function ChartPanel({
+  chart,
+  name,
+  build,
+  period,
+  empty,
+}: {
+  chart?: Chart;
+  name: string;
+  build: string;
+  period: string;
+  empty?: string;
+}) {
+  const meta = (chart?.layout.meta || {}) as { period?: string; unit?: string };
+  const when = meta.period
+    ? meta.period
+    : chart?.period
+      ? /^\d{4}-\d{2}-\d{2}$/.test(chart.period)
+        ? "Snapshot " + day(chart.period)
+        : dateRange(chart.period)
+      : dateRange(period);
+  return (
+    <Panel name={name} note={[when, meta.unit].filter(Boolean).join(" · ")}>
+      <Figure chart={chart} build={build} empty={empty} />
+    </Panel>
   );
 }
