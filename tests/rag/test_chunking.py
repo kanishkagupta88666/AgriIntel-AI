@@ -41,3 +41,26 @@ class ChunkingTests(unittest.TestCase):
     def test_overlap_not_smaller_than_size_is_rejected(self):
         with self.assertRaises(ValueError):
             chunk_document(_doc("a b c"), size=10, overlap=10)
+
+
+class SectionChunkTests(unittest.TestCase):
+    def doc(self, text):
+        from datetime import date
+        from rag.corpus import Document
+        return Document("fixture_d", "t", "p", "u", "filing", date(2026, 1, 1), text)
+
+    def test_a_chunk_never_crosses_a_heading_and_later_windows_keep_the_title(self):
+        from rag.chunking import section_chunks
+        body = " ".join(f"alpha{i}" for i in range(100))
+        other = " ".join(f"beta{i}" for i in range(400))
+        chunks = section_chunks(self.doc(f"Market Update\n{body}\nRegional Results\n{other}"))
+        self.assertFalse(any("alpha" in c.text and "beta" in c.text for c in chunks))
+        self.assertTrue(chunks[-1].text.startswith("Regional Results: "))
+        self.assertEqual([c.seq for c in chunks], list(range(len(chunks))))
+
+    def test_table_rows_and_sentences_are_not_headings(self):
+        from rag.chunking import is_heading
+        self.assertTrue(is_heading("Item 1A. Risk Factors"))
+        self.assertTrue(is_heading("SAFE HARBOR STATEMENT"))
+        self.assertFalse(is_heading("Retained earnings5,790.3 6,047.2"))
+        self.assertFalse(is_heading("We provide our dealers with volume incentives."))

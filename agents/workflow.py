@@ -9,14 +9,17 @@ with at most MAX_RETRIES regenerations. `mode` is "llm" only when Gemini wrote a
 otherwise the labelled deterministic evidence report is returned. Nothing here fabricates a number.
 """
 import time
+import uuid
 from typing import Awaitable, Callable
 
+from fastmcp.exceptions import ToolError
 from langgraph.graph import END, START, StateGraph
 
 from agents.llm import Answer, LlmMeta, generate_answer, llm_available
+from agents.playbook import PLAYBOOK
 from agents.router import parse
 from agents.state import InvestigationState
-from agents.validator import validate_answer
+from agents.validator import check_claims, check_structure, validate_answer
 from contracts.models import (ChartSpec, EvidenceRecord, InvestigationResult, Recommendation, Scope, ToolResult,
                               TraceEvent, ValidationResult)
 from mcp_server.client import ToolSession, get_service
@@ -32,8 +35,9 @@ def _event(tool: str, started: float, error: str | None = None, **args) -> Trace
                       error=error)
 
 
-_KIND = {"observation": "observed result", "prediction": "MODEL PREDICTION, not an observed result",
-         "attribution": "model explanation (contribution to the model's log-odds), not a real-world cause"}
+_KIND = {"observation": "observed result", "prediction": "PROVISIONAL MODEL FORECAST, not an observed result",
+         "attribution": "model attribution (contribution to the model's log-odds), not a real-world cause",
+         "synthetic_policy": "synthetic target or planning rule, not an observation"}
 
 
 def _fact_line(e: EvidenceRecord) -> str:
@@ -50,13 +54,41 @@ def _worst_dealers(result: ToolResult, n: int = WORST_N) -> list[dict]:
     return ranked[:n]
 
 
+def _decision_line(d: dict) -> str:
+    return (f"{d['action_id']} for {d['dealer_id']} is {d['feasibility']}; {' '.join(d['reasons'])}; owner "
+            f"{d['owner_role']}; unresolved approvals: {', '.join(d['unresolved_approvals']) or 'none'}.")
+
+
+def _verify_signal(dealer: str, results: dict[str, ToolResult]) -> tuple[str, TraceEvent]:
+    """Does the observed record agree with the forecast? Deterministic, uses the playbook's attainment threshold."""
+    t = time.perf_counter()
+    threshold = PLAYBOOK["actions"]["ACT-03"]["trigger"]["threshold"]
+    rows = results["get_dealer_performance"].rows
+    att = next((r["retail_attainment"] for r in rows if r["dealer_id"] == dealer), None)
+    pred = results.get("predict_dealer_risk")
+    gap = pred.rows[0]["projected_shortfall_usd"] if pred and pred.rows else None
+    if att is None or gap is None:
+        outcome, text = "unavailable", "observed attainment or the forecast gap is missing, so the signal is unverified"
+    elif (att < threshold) == (gap > 0):
+        outcome = "corroborated"
+        text = (f"observed attainment {att:.1%} (threshold {threshold:.0%}) agrees with the forecast direction "
+                f"({'a shortfall' if gap > 0 else 'no shortfall'})")
+    else:
+        outcome = "not_corroborated"
+        text = (f"observed attainment {att:.1%} (threshold {threshold:.0%}) does not agree with the forecast "
+                f"({'a shortfall' if gap > 0 else 'no shortfall'}): review before acting")
+    return f"{outcome}: {text}.", _event("agent.verify_signal", t, dealer=dealer, outcome=outcome,
+                                         observed_attainment=None if att is None else round(att, 4))
+
+
 def build_graph(session: ToolSession, generate: Generate | None, progress: Progress):
     async def route(state: InvestigationState):
         t = time.perf_counter()
         intent = parse(state["question"])
         progress("route", intent.route)
         return {"intent": intent, "route": intent.route, "attempt": 0, "results": {}, "evidence": [],
-                "trace": [_event("router.classify", t, route=intent.route, dealer=intent.dealer_id)]}
+                "trace": [_event("router.classify", t, route=intent.route, dealer=intent.dealer_id,
+                                 request_id=uuid.uuid4().hex)]}
 
     async def query_agent(state: InvestigationState):
         progress("query_agent", "calling metric and prediction tools")
@@ -65,29 +97,66 @@ def build_graph(session: ToolSession, generate: Generate | None, progress: Progr
                                                            ("territory_id", intent.territory_id)) if v})
         before = len(session.trace)
         results: dict[str, ToolResult] = {}
-        evidence, chart, subjects = [], [], []
+        evidence, chart, subjects, extra = [], [], [], {}
+        investigating = intent.route == "investigation" and not (intent.inventory or scope.product_family
+                                                                  or scope.hp_band)
         if intent.inventory:
             results["get_inventory_health"] = await session.metric("get_inventory_health", scope)
             evidence = results["get_inventory_health"].evidence[:30]
             tool = "get_inventory_health"
+        elif investigating:
+            tool = "investigation"
+            if intent.dealer_id:
+                focus = intent.dealer_id
+            else:
+                ranked = results["rank_risks"] = await session.metric("rank_risks", scope, limit=WORST_N)
+                focus = ranked.rows[0]["dealer_id"] if ranked.rows else None
+                chart.append(ChartSpec(chart_type="bar", title="Projected 3-month shortfall in USD (provisional model "
+                                       "forecast, synthetic data)", result_ref="rank_risks", x="dealer_id",
+                                       y=["projected_shortfall_usd"], forecast_columns=["projected_shortfall_usd"]))
+            if focus is None:
+                return {"scope": scope, "results": results, "sufficient": False, "trace": session.trace[before:]}
+            one = scope.model_copy(update={"dealer_id": focus, "territory_id": None})
+            subjects = [focus]
+            # observed first: an unknown dealer or unsupported scope fails here, visibly
+            results["get_dealer_performance"] = await session.metric("get_dealer_performance", one)
+            results["get_inventory_health"] = await session.metric("get_inventory_health", one)
+            try:  # a refusal (no model for this date) leaves an observed-only investigation that says so
+                pred = results["predict_dealer_risk"] = await session.metric("predict_dealer_risk", one)
+                if pred.rows and pred.rows[0]["risk_probability"] is not None:
+                    results["explain_prediction"] = await session.explain(pred.rows[0]["prediction_id"], top=5)
+                    chart.append(ChartSpec(chart_type="shap", title=f"Model attribution for {focus} (log-odds, not "
+                                           "causes)", result_ref="explain_prediction", x="feature",
+                                           y=["contribution_logodds"]))
+            except ToolError as e:
+                extra["unavailable"] = f"model forecast unavailable: {str(e)[:160]}"
+            seen: dict[str, EvidenceRecord] = {}
+            for res in results.values():
+                for e in res.evidence:
+                    if e.scope.dealer_id == focus or (res is results.get("rank_risks")
+                                                      and e.metric == "projected_shortfall_usd"):
+                        seen.setdefault(e.evidence_id, e)
+            evidence = list(seen.values())
+            check, event = _verify_signal(focus, results)
+            extra["signal"] = check
+            session.trace.append(event)
         elif intent.predictive:
-            # Verified models: ranking is by projected shortfall in USD, risk probability beside it (C4).
+            # Verified models: the service ranks; projected shortfall is the money, risk probability sits beside it.
             if intent.dealer_id:
                 pred = results["predict_dealer_risk"] = await session.metric("predict_dealer_risk", scope)
                 tool = "predict_dealer_risk"
                 subjects = [intent.dealer_id]
-                if intent.wants_action and pred.rows:
-                    results["explain_prediction"] = await session.explain(pred.rows[0]["prediction_id"], top=5)
                 results["get_dealer_performance"] = await session.metric("get_dealer_performance", scope)
             else:
                 ranked = results["rank_risks"] = await session.metric("rank_risks", scope, limit=WORST_N)
                 tool = "rank_risks"
                 subjects = [r["dealer_id"] for r in ranked.rows]
-                chart = [ChartSpec(chart_type="bar", title="Projected 3-month shortfall in USD (model forecast)",
-                                   result_ref="rank_risks", x="dealer_id", y=["projected_shortfall_usd"])]
+                chart = [ChartSpec(chart_type="bar", title="Projected 3-month shortfall in USD (provisional model "
+                                   "forecast, synthetic data)", result_ref="rank_risks", x="dealer_id",
+                                   y=["projected_shortfall_usd"], forecast_columns=["projected_shortfall_usd"])]
                 results["get_dealer_performance"] = await session.metric("get_dealer_performance", scope)
             keep = set(subjects)
-            for name, res in results.items():
+            for res in results.values():
                 evidence += [e for e in res.evidence if e.scope.dealer_id in keep]
         else:
             results["get_dealer_performance"] = await session.metric("get_dealer_performance", scope)
@@ -99,7 +168,7 @@ def build_graph(session: ToolSession, generate: Generate | None, progress: Progr
             chart = [ChartSpec(chart_type="bar", title="Retail attainment by dealer, last 3 complete months",
                                result_ref=tool, x="dealer_id", y=["retail_attainment"])]
         return {"scope": scope, "results": results, "evidence": evidence, "subjects": subjects, "charts": chart,
-                "sufficient": bool(evidence), "tool_name": tool, "trace": session.trace[before:]}
+                "sufficient": bool(evidence), "tool_name": tool, "trace": session.trace[before:], **extra}
 
     async def context_agent(state: InvestigationState):
         progress("context_agent", "retrieving dated public passages")
@@ -129,13 +198,12 @@ def build_graph(session: ToolSession, generate: Generate | None, progress: Progr
             return {"mode": "deterministic_fallback", "attempt": state["attempt"]}
         t = time.perf_counter()
         facts = [_fact_line(e) for e in evidence]
-        chosen = state.get("chosen")
-        if chosen:
-            facts.append(f"[playbook:{chosen['action_id']}] PLAYBOOK DECISION (deterministic, SYNTHETIC SAMPLE POLICY): {chosen['action_id']} "
-                         f"{chosen['name'] if 'name' in chosen else ''} for {chosen['dealer_id']} is "
-                         f"{chosen['feasibility']}; {' '.join(chosen['reasons'])}; owner {chosen['owner_role']}; "
-                         f"unresolved approvals: {chosen['unresolved_approvals'] or 'none'}. Mention this decision; "
-                         "do not invent other actions.")
+        if state.get("signal"):
+            facts.append(f"SIGNAL CHECK (deterministic): {state['signal']}")
+        if state.get("unavailable"):
+            facts.append(f"NOTE: {state['unavailable']}")
+        facts += [f"[playbook:{d['action_id']}] PLAYBOOK DECISION (deterministic, SYNTHETIC SAMPLE POLICY): "
+                  f"{_decision_line(d)} Do not invent other actions." for d in state.get("decisions", [])]
         facts += [f"NOTE ({name}): {w}" for name, res in state.get("results", {}).items() for w in res.warnings]
         try:
             a, meta = await generate(state["question"], state["scope"].as_of_date, passages, state.get("failures"),
@@ -143,23 +211,32 @@ def build_graph(session: ToolSession, generate: Generate | None, progress: Progr
         except RuntimeError as e:
             return {"mode": "deterministic_fallback", "attempt": state["attempt"] + 1,
                     "trace": [_event("gemini.generate", t, error=str(e)[:200])]}
-        ev = _event("gemini.generate", t, model=meta.model, tokens_in=meta.tokens_in, tokens_out=meta.tokens_out,
-                    ttft_ms=round(meta.ttft_ms) if meta.ttft_ms else None, attempt=state["attempt"] + 1)
+        ev = _event("gemini.generate", t, model=meta.model, model_version=meta.model_version,
+                    tokens_in=meta.tokens_in, tokens_out=meta.tokens_out, tokens_thinking=meta.tokens_thinking,
+                    ttft_ms=round(meta.ttft_ms) if meta.ttft_ms else None, attempt=state["attempt"] + 1,
+                    api_retries=meta.attempts - 1, timeouts=meta.timeouts)
         return {"mode": "llm", "attempt": state["attempt"] + 1, "answerable": a.answerable, "answer": a.answer,
                 "citations": a.citations, "trace": [ev]}
 
     async def validate(state: InvestigationState):
-        if state.get("mode") != "llm" or not state.get("answerable"):
+        if state.get("mode") != "llm":
+            # a failed earlier attempt stays failed when the retry itself errors
+            return {} if state.get("failures") else {"passed": True, "failures": []}
+        if not state.get("answerable"):
             return {"passed": True, "failures": []}
-        progress("validate", "numbers and citations")
+        progress("validate", "numbers, citations, units and dates")
         t = time.perf_counter()
-        chosen = state.get("chosen") or {}
-        v = validate_answer(state["answer"], state["citations"], state.get("passages", []),
-                            state.get("evidence", []), state["question"],
-                            policy_text=" ".join(chosen.get("reasons", [])) + f" {chosen.get('threshold', '')}",
-                            extra_ids=frozenset({f"playbook:{chosen['action_id']}"}) if chosen else frozenset())
-        return {"passed": v.passed, "failures": v.failures,
-                "trace": [_event("validator.answer", t, passed=v.passed, failures=[f[:120] for f in v.failures[:3]])]}
+        decisions = state.get("decisions", [])
+        policy = " ".join(f"{_decision_line(d)} {d.get('threshold', '')}" for d in decisions)
+        policy += " " + state.get("signal", "")
+        args = (state["answer"], state["citations"], state.get("passages", []), state.get("evidence", []))
+        v = validate_answer(*args, state["question"], policy_text=policy,
+                            extra_ids=frozenset(f"playbook:{d['action_id']}" for d in decisions))
+        failures = v.failures + check_claims(*args, state["question"], state["scope"].as_of_date, policy_text=policy,
+                                             open_approvals=any(d["unresolved_approvals"] for d in decisions))
+        return {"passed": not failures, "failures": failures,
+                "trace": [_event("validator.answer", t, passed=not failures,
+                                 failures=[f[:120] for f in failures[:3]])]}
 
     def after_route(state):
         return "knowledge" if state["route"] == "knowledge" else "query"
@@ -206,6 +283,51 @@ def _table(res: ToolResult, rows: list[dict]) -> str:
                      if r.get("retail_attainment") is not None and r.get("target_retail_usd") is not None)
 
 
+def _usd(x) -> str:
+    return "not available" if x is None else f"${x:,.0f}"
+
+
+def _ranking_block(res: ToolResult) -> str:
+    return (f"Dealers in the service's risk ranking order, MODEL-PROJECTED and provisional, not observed results "
+            f"({res.data_build_id}, synthetic):\n" + "\n".join(
+        f"- {r['rank']}. {r['dealer_id']} ({r['territory_id']}): projected shortfall {_usd(r['projected_shortfall_usd'])}, "
+        f"risk probability {'withheld' if r['risk_probability'] is None else format(r['risk_probability'], '.0%')}, "
+        f"forecast {_usd(r['forecast_revenue_usd'])} vs target {_usd(r['target_usd'])}" for r in res.rows))
+
+
+def _investigation_report(state: InvestigationState) -> list[str]:
+    results, dealer = state["results"], state["subjects"][0]
+    perf = results["get_dealer_performance"].rows[0]
+    build = results["get_dealer_performance"].data_build_id
+    out = [f"Dealer {dealer} ({perf['territory_id']}). SYNTHETIC data, build {build}."]
+    att = perf.get("retail_attainment")
+    inv = results["get_inventory_health"].rows
+    out.append(f"Observed, {perf['period_start']} to {perf['period_end']}: retail {_usd(perf['retail_revenue_usd'])} vs "
+               f"target {_usd(perf['target_retail_usd'])}, attainment "
+               f"{'undefined' if att is None else format(att, '.1%')}; {sum(r['units_on_hand'] for r in inv)} units in "
+               f"stock, {sum(r['aged_units'] for r in inv)} aged.")
+    pred = results.get("predict_dealer_risk")
+    if pred and pred.rows:
+        r = pred.rows[0]
+        p = r["risk_probability"]
+        interval = "" if r["forecast_low_80_usd"] is None else \
+            f" (nominal 80% interval {_usd(r['forecast_low_80_usd'])} to {_usd(r['forecast_high_80_usd'])})"
+        out.append(f"Forecast, provisional, {r['window_start']} to {r['window_end']}: miss-risk probability "
+                   f"{'withheld' if p is None else format(p, '.0%')}; revenue {_usd(r['forecast_revenue_usd'])}"
+                   f"{interval} vs target {_usd(r['target_usd'])}; projected shortfall "
+                   f"{_usd(r['projected_shortfall_usd'])}.")
+    if state.get("unavailable"):
+        out.append(state["unavailable"])
+    out.append(f"Signal check: {state['signal']}")
+    why = results.get("explain_prediction")
+    if why:
+        out.append("Model attribution (log-odds; describes the model, not causes): " + "; ".join(
+            f"{r['feature']} {r['direction']} ({r['contribution_logodds']:+.2f})" for r in why.rows if r["rank"]))
+        out.append("Hypothesis to check with the dealer, not established: the top attributed features point to where "
+                   "the gap may arise.")
+    return out
+
+
 def _to_result(state: InvestigationState) -> InvestigationResult:
     scope: Scope = state["scope"]
     trace = state.get("trace", [])
@@ -213,6 +335,7 @@ def _to_result(state: InvestigationState) -> InvestigationResult:
     passages = state.get("passages", [])
     evidence = list(state.get("evidence", []))
     results = state.get("results", {})
+    charts = state.get("charts", [])
     abstain = lambda msg, mode="deterministic_fallback": InvestigationResult(
         answer=msg, route="abstain", mode=mode, validation=ValidationResult(passed=True), trace=trace)
     if route != "knowledge" and not state.get("sufficient"):
@@ -220,9 +343,9 @@ def _to_result(state: InvestigationState) -> InvestigationResult:
     if route == "knowledge" and not passages:
         return abstain("No document passage matched the question as of the knowledge date.")
     mode = state.get("mode", "deterministic_fallback")
-    why = ""
-    if mode == "llm" and not state.get("passed"):
-        mode, why = "deterministic_fallback", "The generated answer failed evidence validation after retries; "
+    failures = state.get("failures", []) if state.get("passed") is False else []
+    if failures:
+        mode = "deterministic_fallback"
     if mode == "llm" and not state["answerable"]:
         return abstain("The available evidence does not answer this question.", "llm")
     cited_ids = set(state.get("citations", [])) if mode == "llm" else None
@@ -232,20 +355,26 @@ def _to_result(state: InvestigationState) -> InvestigationResult:
     obs = [e for e in evidence if cited_ids is None or e.evidence_id in cited_ids]
     if mode == "llm":
         text = state["answer"]
+        if any(e.source_kind == "synthetic" for e in obs):  # fixed labels are not left to the model
+            text += "\n\nSales, stock and dealer figures are SYNTHETIC; forecasts are provisional."
+            if state.get("chosen") and any(c.startswith("playbook:") for c in state.get("citations", [])):
+                text += f" Actions: {state['chosen']['policy_label']} Nothing is executed without a person's approval."
     else:
-        parts = [f"{why}No generated answer (deterministic_fallback: no language model wrote this)."]
+        parts = ["No generated answer (deterministic_fallback: no language model wrote this)."]
         res = results.get(state.get("tool_name", ""))
-        if res is not None and state.get("tool_name") == "rank_risks":
-            parts.append(f"Dealers ranked by MODEL-PROJECTED 3-month shortfall (not observed results; {res.data_build_id}, "
-                         "synthetic; risk_probability shown beside it, not multiplied in):\n" + "\n".join(
-                f"- {r['rank']}. {r['dealer_id']} ({r['territory_id']}): projected shortfall ${r['projected_shortfall_usd']:,.0f}, "
-                f"risk probability {r['risk_probability']:.0%}, forecast ${r['forecast_revenue_usd']:,.0f} vs target "
-                f"${r['target_usd']:,.0f}" for r in res.rows))
+        if state.get("tool_name") == "investigation":
+            if "rank_risks" in results:
+                parts.append(_ranking_block(results["rank_risks"]))
+            parts.extend(_investigation_report(state))
+        elif res is not None and state.get("tool_name") == "rank_risks":
+            parts.append(_ranking_block(res))
             parts.extend(f"Note: {w}" for w in res.warnings[:2])
         elif res is not None and state.get("tool_name") == "predict_dealer_risk":
             parts.append("Model prediction for the next 3 months (not an observed result):\n" + "\n".join(
-                f"- {r['dealer_id']}: risk probability {r['risk_probability']:.0%}, forecast ${r['forecast_revenue_usd']:,.0f} "
-                f"vs target ${r['target_usd'] or 0:,.0f}, projected shortfall ${r['projected_shortfall_usd'] or 0:,.0f}"
+                f"- {r['dealer_id']}: risk probability "
+                f"{'withheld' if r['risk_probability'] is None else format(r['risk_probability'], '.0%')}, forecast "
+                f"{_usd(r['forecast_revenue_usd'])} vs target {_usd(r['target_usd'])}, projected shortfall "
+                f"{_usd(r['projected_shortfall_usd'])}"
                 for r in res.rows))
             parts.extend(f"Note: {w}" for w in res.warnings[:2])
         elif res is not None and state.get("tool_name") == "get_dealer_performance":
@@ -255,9 +384,11 @@ def _to_result(state: InvestigationState) -> InvestigationResult:
         elif res is not None:
             parts.append(f"{len(res.rows)} inventory rows returned from {res.data_build_id} (synthetic).")
         if passages:
-            parts.append("Public-document context:\n" + "\n".join(
+            parts.append("Public-document context (market background, not evidence of why this dealer is behind):\n" + "\n".join(
                 f"[{p.chunk_id}] {p.title} ({p.published_on or 'date not stated'}): {' '.join(p.text.split())[:240]}..."
-                for p in passages[:3 if route != "knowledge" else 3]))
+                for p in passages[:3]))
+        parts.extend(f"Action option (SYNTHETIC SAMPLE POLICY, nothing is executed): {_decision_line(d)}"
+                     for d in state.get("decisions", []))
         text = "\n".join(parts)
     recommendation = None
     chosen = state.get("chosen")
@@ -272,9 +403,18 @@ def _to_result(state: InvestigationState) -> InvestigationResult:
             outcome_horizon_days=chosen["outcome_horizon_days"]) if chosen["evidence_ids"] else None
     if chosen and chosen["feasibility"] == "infeasible":
         text += "\nNo playbook action applies: " + " ".join(chosen["reasons"])
+    broken = check_structure(charts, results, obs + pub, passages, scope.as_of_date)
+    if failures or broken:  # never presented as a success: abstain, keep the evidence for inspection
+        head = ("The generated answer failed evidence validation after retries, so it is withheld." if failures else
+                "The result failed its consistency checks.")
+        return InvestigationResult(
+            answer=f"NOT ANSWERED. {head}" + ("" if broken else f" Verified tool output only:\n{text}"),
+            route="abstain", mode="deterministic_fallback",
+            validation=ValidationResult(passed=False, failures=failures + broken), evidence=[] if broken else obs + pub,
+            passages=[] if broken else passages, results={} if broken else results, trace=trace)
     return InvestigationResult(answer=text, route=route, mode=mode, validation=ValidationResult(passed=True),
                                evidence=obs + pub, passages=passages, results=results,
-                               chart_specs=state.get("charts", []), recommendation=recommendation, trace=trace)
+                               chart_specs=charts, recommendation=recommendation, trace=trace)
 
 
 async def _investigate(connection, question: str, scope: Scope, incident_id: str | None,

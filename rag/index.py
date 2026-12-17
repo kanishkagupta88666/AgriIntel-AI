@@ -15,7 +15,7 @@ from typing import Protocol
 import numpy as np
 import pandas as pd
 
-from rag.chunking import chunk_document
+from rag.chunking import section_chunks
 from rag.corpus import ROOT, Document
 
 BGE_MODEL = "BAAI/bge-small-en-v1.5"
@@ -73,11 +73,12 @@ def publish_current(index_dir: Path) -> None:
     os.replace(tmp, pointer)
 
 
-def build_index(docs: list[Document], embedder: Embedder, root: Path | None = None) -> Path:
+def build_index(docs: list[Document], embedder: Embedder, root: Path | None = None,
+                chunker=section_chunks) -> Path:
     root = root or index_root()
     rows = []
     for d in docs:
-        for c in chunk_document(d):
+        for c in chunker(d):
             rows.append({"chunk_id": c.chunk_id, "doc_id": d.doc_id, "seq": c.seq, "page": c.page,
                          "title": d.title, "publisher": d.publisher, "url": d.url, "category": d.category,
                          "published_on": d.published_on.isoformat() if d.published_on else None,

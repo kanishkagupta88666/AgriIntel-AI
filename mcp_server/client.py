@@ -23,7 +23,17 @@ from contracts.models import RetrievedPassage, Scope, ToolResult, TraceEvent
 
 SERVER = Path(__file__).with_name("server.py")
 ROOT = SERVER.parents[1]
-_PASS_THROUGH = ("PATH", "HOME", "AGRIINTEL_DATA_ROOT", "AGRIINTEL_INDEX_ID")  # no API keys reach the server
+# no API keys reach the server
+_PASS_THROUGH = ("PATH", "HOME", "AGRIINTEL_DATA_ROOT", "AGRIINTEL_INDEX_ID", "AGRIINTEL_RUNTIME")
+CALL_TIMEOUT_S = 30.0
+
+
+class ToolTimeout(RuntimeError):
+    """A tool call exceeded its time limit. It is not retried."""
+
+
+class TransportError(RuntimeError):
+    """The server connection failed again after one restart."""
 
 
 def _server_env() -> dict[str, str]:
@@ -39,7 +49,8 @@ def _sanitize(args: dict[str, Any]) -> dict[str, Any]:
 class Connection:
     """One server process. Safe for concurrent calls from the loop that created it."""
 
-    def __init__(self):
+    def __init__(self, timeout_s: float = CALL_TIMEOUT_S):
+        self.timeout_s = timeout_s
         self._client: Client | None = None
         self._lock = asyncio.Lock()
         self.startup_ms = 0.0
@@ -57,11 +68,19 @@ class Connection:
         self.startup_ms = (time.perf_counter() - t) * 1000
         self._client, self.starts = client, self.starts + 1
 
-    async def ensure(self) -> None:
+    async def ensure(self) -> Client:
         async with self._lock:
             if not self.connected:
                 await self._drop()
                 await self._start()
+            return self._client
+
+    async def _replace(self, failed: Client) -> None:
+        """Drop `failed` if it is still the current client. Callers that saw the same failure then share one
+        restart, and nobody closes a replacement that another caller is already using."""
+        async with self._lock:
+            if self._client is failed:
+                await self._drop()
 
     async def _drop(self) -> None:
         client, self._client = self._client, None
@@ -76,18 +95,24 @@ class Connection:
             await self._drop()
 
     async def call_tool(self, tool: str, arguments: dict) -> tuple[dict, bool]:
-        """Returns (structured result, reconnected). A tool-level error is raised as is and never retried;
-        a transport failure restarts the server once and repeats the call (tools are read-only)."""
-        await self.ensure()
-        try:
-            return (await self._client.call_tool(tool, arguments)).structured_content or {}, False
-        except ToolError:
-            raise
-        except Exception:
-            async with self._lock:
-                await self._drop()
-                await self._start()
-            return (await self._client.call_tool(tool, arguments)).structured_content or {}, True
+        """Returns (structured result, reconnected). A tool-level error is raised as is and never retried.
+        A timeout raises ToolTimeout and replaces the server. Any other transport failure is retried once on a
+        fresh server (tools are read-only), then raises TransportError."""
+        for attempt in (1, 2):
+            client = await self.ensure()
+            try:
+                result = await asyncio.wait_for(client.call_tool(tool, arguments), self.timeout_s)
+                return result.structured_content or {}, attempt > 1
+            except ToolError:
+                raise
+            except TimeoutError:
+                await self._replace(client)
+                raise ToolTimeout(f"{tool} did not answer within {self.timeout_s:g} s") from None
+            except Exception as e:  # the process died or the stream broke; is_connected() does not notice
+                await self._replace(client)
+                if attempt == 2:
+                    raise TransportError(f"{tool} failed after a server restart: {type(e).__name__}") from e
+        raise AssertionError("unreachable")
 
     async def list_tools(self) -> list[str]:
         await self.ensure()

@@ -2,10 +2,14 @@
 | File | Responsibility |
 |---|---|
 | `server.py` | FastMCP server `agriintel`. Tools: `search_knowledge`, `get_sales_metrics`, `get_dealer_performance`, `get_inventory_health`, `predict_dealer_risk`, `rank_risks`, `explain_prediction`, `evaluate_action`. Metric and model tools wrap `services/metrics.py`; `evaluate_action` wraps `agents/playbook.py`. Snapshot tools fail with `snapshot_changed` if the published build differs from `expected_build_id` |
-| `client.py` | `Connection` (one server process, lazy start, restart on death, tool errors never retried), `ToolSession` (per-investigation trace and build pinning), `ToolService` (shared connection on a background loop for synchronous callers), `get_service()` / `shutdown_service()` |
+| `client.py` | `Connection` (one server process, lazy start; a 30 s timeout per call, not retried; a broken connection is replaced once however many callers saw it, then retried once, then `TransportError`; tool errors never retried), `ToolSession` (trace and build pinning), `ToolService` for synchronous callers |
+| `runtime.py` | With `AGRIINTEL_RUNTIME`, verifies the reviewed v2 checkout and sealed artifacts (the product's `frontend.preview.validate`) and imports services from it |
+| `v2_root.py` | Builds the isolated, git-ignored v2 data root under `logs/` |
 
-**Not registered:** `forecast_demand`, `compare_dealers`, `find_trade_candidates`, `simulate_scenario` (their services are on an unmerged, unapproved branch) and the ADR 0004 tools `query_metrics`, `find_growth_opportunities`, `get_action_outcomes`. A test pins the registered list.
+**Limits:** `k` 1 to 20, `limit` 1 to 50, `top` 1 to 20, query up to 2,000 characters, 2,000 result rows. Out-of-range requests are refused, never truncated.
 
-**Known gaps:** no client call timeout; `k` and `limit` are not capped; one concurrency test failed once (`Connection closed`), cause not established.
+**Not registered:** `forecast_demand`, `compare_dealers`, `find_trade_candidates`, `simulate_scenario` (their services exist in the approved v2 runtime and are not wrapped yet) and the ADR 0004 tools `query_metrics`, `find_growth_opportunities`, `get_action_outcomes`. A test pins the registered list.
 
-**Verify:** `.venv/bin/python -m pytest tests/mcp_server -q` (29 tests; starts real server processes). Latency: `python -m evaluation.mcp_latency`, `python -m evaluation.workflow_perf`. Full state: [handover](../docs/handover/RAG_MCP_AGENTS_HANDOVER.md).
+**Known gaps:** the event that first broke the connection in the one historical concurrency failure was never observed; external client interoperability is untested; no authentication (local stdio only).
+
+**Verify:** `.venv/bin/python -m pytest tests/mcp_server -q` (starts real server processes; `test_v2_runtime.py` needs `AGRIINTEL_V2_RUNTIME` and `AGRIINTEL_V2_ROOT`). Latency: `python -m evaluation.mcp_latency`, `python -m evaluation.workflow_perf`. Full state: [handover](../docs/handover/RAG_MCP_AGENTS_HANDOVER.md).

@@ -1,0 +1,2143 @@
+{
+ "run_at": "2026-12-17T03:29:02+00:00",
+ "question": "Which dealer has the highest financial risk of missing target, why, and what should management do?",
+ "model": "no_llm",
+ "runs": [
+  {
+   "wall_ms": 3347,
+   "route": "investigation",
+   "mode": "deterministic_fallback",
+   "validation": {
+    "passed": true,
+    "failures": []
+   },
+   "cost_usd": null,
+   "independent_sql": {
+    "dealer_id": "D0015",
+    "sql_retail_usd": 8184970.99,
+    "tool_retail_usd": 8184970.99,
+    "sql_target_usd": 11754562.61,
+    "tool_target_usd": 11754562.61,
+    "match": true
+   },
+   "result": {
+    "answer": "No generated answer (deterministic_fallback: no language model wrote this).\nDealers in the service's risk ranking order, MODEL-PROJECTED and provisional, not observed results (syn-interview-s42-v2.0-3a0ed2a85d, synthetic):\n- 1. D0015 (T01): projected shortfall $3,899,109, risk probability 99%, forecast $8,834,251 vs target $12,733,360\n- 2. D0116 (T03): projected shortfall $2,597,606, risk probability 94%, forecast $13,442,103 vs target $16,039,710\n- 3. D0088 (T02): projected shortfall $3,034,386, risk probability 93%, forecast $6,639,620 vs target $9,674,006\n- 4. D0004 (T05): projected shortfall $2,656,088, risk probability 94%, forecast $6,128,552 vs target $8,784,639\n- 5. D0002 (T05): projected shortfall $2,571,275, risk probability 92%, forecast $6,012,139 vs target $8,583,414\nDealer D0015 (T01). SYNTHETIC data, build syn-interview-s42-v2.0-3a0ed2a85d.\nObserved, 2026-08-01 to 2026-10-31: retail $8,184,971 vs target $11,754,563, attainment 69.6%; 21 units in stock, 3 aged.\nForecast, provisional, 2026-11-01 to 2027-01-31: miss-risk probability 99%; revenue $8,834,251 (nominal 80% interval $5,618,158 to $13,586,088) vs target $12,733,360; projected shortfall $3,899,109.\nSignal check: corroborated: observed attainment 69.6% (threshold 90%) agrees with the forecast direction (a shortfall).\nModel attribution (log-odds; describes the model, not causes): target_next3m raises miss risk (+7.91); pipe_value_usd lowers miss risk (-2.66); pipe_due_value_usd lowers miss risk (-1.79); size_band raises miss risk (+1.52); rev_6m raises miss risk (+1.35)\nHypothesis to check with the dealer, not established: the top attributed features point to where the gap may arise.\nPublic-document context (market background, not evidence of why this dealer is behind):\n[agco_10k_fy2024#0099] AGCO Corporation Form 10-K for fiscal year ended December 31, 2024 (2025-02-24): Item 6. [Reserved] 26 Item 7. Management\u2019s Discussion and Analysis of Financial Condition and Results of Operations We are a global leader in the design, manufacture and distribution of agricultural machinery and precision agriculture techn...\n[deere_10k_fy2025#0018] Deere & Company Form 10-K for fiscal year ended November 2, 2025 (2025-12-18): Equipment Attachments Frontier, Kemper, GreenSystem, Smart Apply Sprayers GUSS Aftermarket and Precision Updates A&I, Sunbelt Outdoor Products, Alternatives by John Deere, Frontier Agriculture and Turf Operations Business Environment. Sales...\n[cnh_10k_fy2025#0019] CNH Industrial N.V. Form 10-K for fiscal year ended December 31, 2025 (2026-02-26): Industry Overview: of agricultural equipment include the level of net farm income, the impact of government subsidy programs, and weather and climate conditions. Net farm income is primarily affected by commodity and/or livestock prices, ch...\nAction option (SYNTHETIC SAMPLE POLICY, nothing is executed): ACT-03 for D0015 is verified; trigger met by observed_attainment and model_forecast: attainment 0.696 vs 0.9; model risk 0.99, projected shortfall $3,899,109; owner territory_manager; unresolved approvals: none.\nAction option (SYNTHETIC SAMPLE POLICY, nothing is executed): ACT-10 for D0015 is conditional; attainment 0.696 vs 0.9, model forecast trigger: review the target approval required before a target can change: sales_finance_target_approval; owner regional_sales_manager; unresolved approvals: sales_finance_target_approval.",
+    "route": "investigation",
+    "mode": "deterministic_fallback",
+    "validation": {
+     "passed": true,
+     "failures": []
+    },
+    "evidence": [
+     {
+      "evidence_id": "ev_1a3e746988213a0f",
+      "evidence_class": "prediction",
+      "metric": "risk_probability",
+      "value": 0.9923,
+      "unit": "probability",
+      "scope": {
+       "as_of_date": "2026-10-31",
+       "territory_id": null,
+       "dealer_id": "D0015",
+       "product_family": null,
+       "hp_band": null,
+       "period_start": "2026-11-01",
+       "period_end": "2027-01-31"
+      },
+      "source_kind": "synthetic",
+      "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+      "model_id": "risk-logistic-3a0ed2a85d-016b4891",
+      "doc_id": null,
+      "chunk_id": null,
+      "availability": "available",
+      "assumption_ids": [],
+      "source_version": null,
+      "index_id": null
+     },
+     {
+      "evidence_id": "ev_1e0ad07bf2395e70",
+      "evidence_class": "prediction",
+      "metric": "forecast_revenue_usd",
+      "value": 8834250.54,
+      "unit": "USD",
+      "scope": {
+       "as_of_date": "2026-10-31",
+       "territory_id": null,
+       "dealer_id": "D0015",
+       "product_family": null,
+       "hp_band": null,
+       "period_start": "2026-11-01",
+       "period_end": "2027-01-31"
+      },
+      "source_kind": "synthetic",
+      "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+      "model_id": "forecast-xgboost-3a0ed2a85d-b93e9b6e",
+      "doc_id": null,
+      "chunk_id": null,
+      "availability": "available",
+      "assumption_ids": [],
+      "source_version": null,
+      "index_id": null
+     },
+     {
+      "evidence_id": "ev_dd2ca046cfe4ce83",
+      "evidence_class": "prediction",
+      "metric": "projected_shortfall_usd",
+      "value": 3899109.48,
+      "unit": "USD",
+      "scope": {
+       "as_of_date": "2026-10-31",
+       "territory_id": null,
+       "dealer_id": "D0015",
+       "product_family": null,
+       "hp_band": null,
+       "period_start": "2026-11-01",
+       "period_end": "2027-01-31"
+      },
+      "source_kind": "synthetic",
+      "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+      "model_id": "forecast-xgboost-3a0ed2a85d-b93e9b6e",
+      "doc_id": null,
+      "chunk_id": null,
+      "availability": "available",
+      "assumption_ids": [],
+      "source_version": null,
+      "index_id": null
+     },
+     {
+      "evidence_id": "ev_eae0c790a46f6ef9",
+      "evidence_class": "prediction",
+      "metric": "projected_shortfall_usd",
+      "value": 2597606.15,
+      "unit": "USD",
+      "scope": {
+       "as_of_date": "2026-10-31",
+       "territory_id": null,
+       "dealer_id": "D0116",
+       "product_family": null,
+       "hp_band": null,
+       "period_start": "2026-11-01",
+       "period_end": "2027-01-31"
+      },
+      "source_kind": "synthetic",
+      "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+      "model_id": "forecast-xgboost-3a0ed2a85d-b93e9b6e",
+      "doc_id": null,
+      "chunk_id": null,
+      "availability": "available",
+      "assumption_ids": [],
+      "source_version": null,
+      "index_id": null
+     },
+     {
+      "evidence_id": "ev_28fe9dc284b28e22",
+      "evidence_class": "prediction",
+      "metric": "projected_shortfall_usd",
+      "value": 3034385.93,
+      "unit": "USD",
+      "scope": {
+       "as_of_date": "2026-10-31",
+       "territory_id": null,
+       "dealer_id": "D0088",
+       "product_family": null,
+       "hp_band": null,
+       "period_start": "2026-11-01",
+       "period_end": "2027-01-31"
+      },
+      "source_kind": "synthetic",
+      "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+      "model_id": "forecast-xgboost-3a0ed2a85d-b93e9b6e",
+      "doc_id": null,
+      "chunk_id": null,
+      "availability": "available",
+      "assumption_ids": [],
+      "source_version": null,
+      "index_id": null
+     },
+     {
+      "evidence_id": "ev_22eeb4bf29879cea",
+      "evidence_class": "prediction",
+      "metric": "projected_shortfall_usd",
+      "value": 2656087.58,
+      "unit": "USD",
+      "scope": {
+       "as_of_date": "2026-10-31",
+       "territory_id": null,
+       "dealer_id": "D0004",
+       "product_family": null,
+       "hp_band": null,
+       "period_start": "2026-11-01",
+       "period_end": "2027-01-31"
+      },
+      "source_kind": "synthetic",
+      "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+      "model_id": "forecast-xgboost-3a0ed2a85d-b93e9b6e",
+      "doc_id": null,
+      "chunk_id": null,
+      "availability": "available",
+      "assumption_ids": [],
+      "source_version": null,
+      "index_id": null
+     },
+     {
+      "evidence_id": "ev_92e05b4f4d4523e3",
+      "evidence_class": "prediction",
+      "metric": "projected_shortfall_usd",
+      "value": 2571275.08,
+      "unit": "USD",
+      "scope": {
+       "as_of_date": "2026-10-31",
+       "territory_id": null,
+       "dealer_id": "D0002",
+       "product_family": null,
+       "hp_band": null,
+       "period_start": "2026-11-01",
+       "period_end": "2027-01-31"
+      },
+      "source_kind": "synthetic",
+      "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+      "model_id": "forecast-xgboost-3a0ed2a85d-b93e9b6e",
+      "doc_id": null,
+      "chunk_id": null,
+      "availability": "available",
+      "assumption_ids": [],
+      "source_version": null,
+      "index_id": null
+     },
+     {
+      "evidence_id": "ev_144740a56b7ee173",
+      "evidence_class": "observation",
+      "metric": "retail_revenue_usd",
+      "value": 8184970.99,
+      "unit": "USD",
+      "scope": {
+       "as_of_date": "2026-10-31",
+       "territory_id": null,
+       "dealer_id": "D0015",
+       "product_family": null,
+       "hp_band": null,
+       "period_start": "2026-08-01",
+       "period_end": "2026-10-31"
+      },
+      "source_kind": "synthetic",
+      "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+      "model_id": null,
+      "doc_id": null,
+      "chunk_id": null,
+      "availability": "available",
+      "assumption_ids": [],
+      "source_version": null,
+      "index_id": null
+     },
+     {
+      "evidence_id": "ev_ff4583fcc004de60",
+      "evidence_class": "synthetic_policy",
+      "metric": "target_retail_usd",
+      "value": 11754562.61,
+      "unit": "USD",
+      "scope": {
+       "as_of_date": "2026-10-31",
+       "territory_id": null,
+       "dealer_id": "D0015",
+       "product_family": null,
+       "hp_band": null,
+       "period_start": "2026-08-01",
+       "period_end": "2026-10-31"
+      },
+      "source_kind": "synthetic",
+      "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+      "model_id": null,
+      "doc_id": null,
+      "chunk_id": null,
+      "availability": "available",
+      "assumption_ids": [],
+      "source_version": null,
+      "index_id": null
+     },
+     {
+      "evidence_id": "ev_b6011d014e818376",
+      "evidence_class": "observation",
+      "metric": "retail_attainment",
+      "value": 0.6963228885298354,
+      "unit": "ratio",
+      "scope": {
+       "as_of_date": "2026-10-31",
+       "territory_id": null,
+       "dealer_id": "D0015",
+       "product_family": null,
+       "hp_band": null,
+       "period_start": "2026-08-01",
+       "period_end": "2026-10-31"
+      },
+      "source_kind": "synthetic",
+      "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+      "model_id": null,
+      "doc_id": null,
+      "chunk_id": null,
+      "availability": "available",
+      "assumption_ids": [],
+      "source_version": null,
+      "index_id": null
+     },
+     {
+      "evidence_id": "ev_cad590e27ba3c0ea",
+      "evidence_class": "observation",
+      "metric": "units_on_hand",
+      "value": 21,
+      "unit": "units",
+      "scope": {
+       "as_of_date": "2026-10-31",
+       "territory_id": null,
+       "dealer_id": "D0015",
+       "product_family": null,
+       "hp_band": null,
+       "period_start": "2026-08-01",
+       "period_end": "2026-10-31"
+      },
+      "source_kind": "synthetic",
+      "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+      "model_id": null,
+      "doc_id": null,
+      "chunk_id": null,
+      "availability": "available",
+      "assumption_ids": [],
+      "source_version": null,
+      "index_id": null
+     },
+     {
+      "evidence_id": "ev_a677ca84d1462da8",
+      "evidence_class": "observation",
+      "metric": "aged_units_over_180d",
+      "value": 3,
+      "unit": "units",
+      "scope": {
+       "as_of_date": "2026-10-31",
+       "territory_id": null,
+       "dealer_id": "D0015",
+       "product_family": null,
+       "hp_band": null,
+       "period_start": "2026-08-01",
+       "period_end": "2026-10-31"
+      },
+      "source_kind": "synthetic",
+      "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+      "model_id": null,
+      "doc_id": null,
+      "chunk_id": null,
+      "availability": "available",
+      "assumption_ids": [],
+      "source_version": null,
+      "index_id": null
+     },
+     {
+      "evidence_id": "ev_1839bf252710da2d",
+      "evidence_class": "attribution",
+      "metric": "logodds_contribution:target_next3m",
+      "value": 7.911708,
+      "unit": "log-odds",
+      "scope": {
+       "as_of_date": "2026-10-31",
+       "territory_id": null,
+       "dealer_id": "D0015",
+       "product_family": null,
+       "hp_band": null,
+       "period_start": "2026-11-01",
+       "period_end": "2027-01-31"
+      },
+      "source_kind": "synthetic",
+      "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+      "model_id": "risk-logistic-3a0ed2a85d-016b4891",
+      "doc_id": null,
+      "chunk_id": null,
+      "availability": "available",
+      "assumption_ids": [],
+      "source_version": null,
+      "index_id": null
+     },
+     {
+      "evidence_id": "ev_93a3ffacbf2f90ab",
+      "evidence_class": "attribution",
+      "metric": "logodds_contribution:pipe_value_usd",
+      "value": -2.659814,
+      "unit": "log-odds",
+      "scope": {
+       "as_of_date": "2026-10-31",
+       "territory_id": null,
+       "dealer_id": "D0015",
+       "product_family": null,
+       "hp_band": null,
+       "period_start": "2026-11-01",
+       "period_end": "2027-01-31"
+      },
+      "source_kind": "synthetic",
+      "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+      "model_id": "risk-logistic-3a0ed2a85d-016b4891",
+      "doc_id": null,
+      "chunk_id": null,
+      "availability": "available",
+      "assumption_ids": [],
+      "source_version": null,
+      "index_id": null
+     },
+     {
+      "evidence_id": "ev_7cd6435e9633dcb6",
+      "evidence_class": "attribution",
+      "metric": "logodds_contribution:pipe_due_value_usd",
+      "value": -1.793349,
+      "unit": "log-odds",
+      "scope": {
+       "as_of_date": "2026-10-31",
+       "territory_id": null,
+       "dealer_id": "D0015",
+       "product_family": null,
+       "hp_band": null,
+       "period_start": "2026-11-01",
+       "period_end": "2027-01-31"
+      },
+      "source_kind": "synthetic",
+      "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+      "model_id": "risk-logistic-3a0ed2a85d-016b4891",
+      "doc_id": null,
+      "chunk_id": null,
+      "availability": "available",
+      "assumption_ids": [],
+      "source_version": null,
+      "index_id": null
+     },
+     {
+      "evidence_id": "ev_fa846c37377e214c",
+      "evidence_class": "attribution",
+      "metric": "logodds_contribution:size_band",
+      "value": 1.52173,
+      "unit": "log-odds",
+      "scope": {
+       "as_of_date": "2026-10-31",
+       "territory_id": null,
+       "dealer_id": "D0015",
+       "product_family": null,
+       "hp_band": null,
+       "period_start": "2026-11-01",
+       "period_end": "2027-01-31"
+      },
+      "source_kind": "synthetic",
+      "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+      "model_id": "risk-logistic-3a0ed2a85d-016b4891",
+      "doc_id": null,
+      "chunk_id": null,
+      "availability": "available",
+      "assumption_ids": [],
+      "source_version": null,
+      "index_id": null
+     },
+     {
+      "evidence_id": "ev_e05b07ed3c1c1a21",
+      "evidence_class": "attribution",
+      "metric": "logodds_contribution:rev_6m",
+      "value": 1.346845,
+      "unit": "log-odds",
+      "scope": {
+       "as_of_date": "2026-10-31",
+       "territory_id": null,
+       "dealer_id": "D0015",
+       "product_family": null,
+       "hp_band": null,
+       "period_start": "2026-11-01",
+       "period_end": "2027-01-31"
+      },
+      "source_kind": "synthetic",
+      "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+      "model_id": "risk-logistic-3a0ed2a85d-016b4891",
+      "doc_id": null,
+      "chunk_id": null,
+      "availability": "available",
+      "assumption_ids": [],
+      "source_version": null,
+      "index_id": null
+     },
+     {
+      "evidence_id": "ev_f468e0ce1ccf5dfc",
+      "evidence_class": "public_context",
+      "metric": null,
+      "value": null,
+      "unit": null,
+      "scope": {
+       "as_of_date": "2026-10-31",
+       "territory_id": null,
+       "dealer_id": null,
+       "product_family": null,
+       "hp_band": null,
+       "period_start": null,
+       "period_end": null
+      },
+      "source_kind": "public",
+      "data_build_id": "index:idx_d09a91205477",
+      "model_id": null,
+      "doc_id": "agco_10k_fy2024",
+      "chunk_id": "agco_10k_fy2024#0099",
+      "availability": "available",
+      "assumption_ids": [],
+      "source_version": null,
+      "index_id": null
+     },
+     {
+      "evidence_id": "ev_97a530e8d21c0368",
+      "evidence_class": "public_context",
+      "metric": null,
+      "value": null,
+      "unit": null,
+      "scope": {
+       "as_of_date": "2026-10-31",
+       "territory_id": null,
+       "dealer_id": null,
+       "product_family": null,
+       "hp_band": null,
+       "period_start": null,
+       "period_end": null
+      },
+      "source_kind": "public",
+      "data_build_id": "index:idx_d09a91205477",
+      "model_id": null,
+      "doc_id": "deere_10k_fy2025",
+      "chunk_id": "deere_10k_fy2025#0018",
+      "availability": "available",
+      "assumption_ids": [],
+      "source_version": null,
+      "index_id": null
+     },
+     {
+      "evidence_id": "ev_79c194cac1fc7fad",
+      "evidence_class": "public_context",
+      "metric": null,
+      "value": null,
+      "unit": null,
+      "scope": {
+       "as_of_date": "2026-10-31",
+       "territory_id": null,
+       "dealer_id": null,
+       "product_family": null,
+       "hp_band": null,
+       "period_start": null,
+       "period_end": null
+      },
+      "source_kind": "public",
+      "data_build_id": "index:idx_d09a91205477",
+      "model_id": null,
+      "doc_id": "cnh_10k_fy2025",
+      "chunk_id": "cnh_10k_fy2025#0019",
+      "availability": "available",
+      "assumption_ids": [],
+      "source_version": null,
+      "index_id": null
+     }
+    ],
+    "passages": [
+     {
+      "doc_id": "agco_10k_fy2024",
+      "chunk_id": "agco_10k_fy2024#0099",
+      "title": "AGCO Corporation Form 10-K for fiscal year ended December 31, 2024",
+      "publisher": "AGCO Corporation (SEC EDGAR)",
+      "url": "https://www.sec.gov/Archives/edgar/data/880266/000088026625000011/agco-20241231.htm",
+      "published_on": "2025-02-24",
+      "score": 0.028177225029148854,
+      "index_id": null,
+      "source_version": null
+     },
+     {
+      "doc_id": "deere_10k_fy2025",
+      "chunk_id": "deere_10k_fy2025#0018",
+      "title": "Deere & Company Form 10-K for fiscal year ended November 2, 2025",
+      "publisher": "Deere & Company (SEC EDGAR)",
+      "url": "https://www.sec.gov/Archives/edgar/data/315189/000110465925122321/de-20251102x10k.htm",
+      "published_on": "2025-12-18",
+      "score": 0.02817460317460317,
+      "index_id": null,
+      "source_version": null
+     },
+     {
+      "doc_id": "cnh_10k_fy2025",
+      "chunk_id": "cnh_10k_fy2025#0019",
+      "title": "CNH Industrial N.V. Form 10-K for fiscal year ended December 31, 2025",
+      "publisher": "CNH Industrial N.V. (SEC EDGAR)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1567094/000156709426000006/cnhi-20251231.htm",
+      "published_on": "2026-02-26",
+      "score": 0.02728937728937729,
+      "index_id": null,
+      "source_version": null
+     },
+     {
+      "doc_id": "agco_10k_fy2023",
+      "chunk_id": "agco_10k_fy2023#0013",
+      "title": "AGCO Corporation Form 10-K for fiscal year ended December 31, 2023",
+      "publisher": "AGCO Corporation (SEC EDGAR)",
+      "url": "https://www.sec.gov/Archives/edgar/data/880266/000088026624000013/agco-20231231.htm",
+      "published_on": "2024-02-27",
+      "score": 0.027212143650499815,
+      "index_id": null,
+      "source_version": null
+     },
+     {
+      "doc_id": "agco_er_2026q2",
+      "chunk_id": "agco_er_2026q2#0005",
+      "title": "AGCO second quarter 2026 earnings release (Form 8-K Exhibit 99.1)",
+      "publisher": "AGCO Corporation (SEC EDGAR)",
+      "url": "https://www.sec.gov/Archives/edgar/data/880266/000088026626000066/a2026earningsreleaseq2.htm",
+      "published_on": "2026-07-30",
+      "score": 0.025657894736842105,
+      "index_id": null,
+      "source_version": null
+     }
+    ],
+    "results": {
+     "rank_risks": {
+      "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+      "columns": [
+       {
+        "name": "rank",
+        "type": "integer",
+        "unit": null
+       },
+       {
+        "name": "dealer_id",
+        "type": "string",
+        "unit": null
+       },
+       {
+        "name": "territory_id",
+        "type": "string",
+        "unit": null
+       },
+       {
+        "name": "as_of",
+        "type": "date",
+        "unit": null
+       },
+       {
+        "name": "window_start",
+        "type": "date",
+        "unit": null
+       },
+       {
+        "name": "window_end",
+        "type": "date",
+        "unit": null
+       },
+       {
+        "name": "risk_probability",
+        "type": "number",
+        "unit": "probability"
+       },
+       {
+        "name": "forecast_revenue_usd",
+        "type": "number",
+        "unit": "USD"
+       },
+       {
+        "name": "forecast_low_80_usd",
+        "type": "number",
+        "unit": "USD"
+       },
+       {
+        "name": "forecast_high_80_usd",
+        "type": "number",
+        "unit": "USD"
+       },
+       {
+        "name": "target_usd",
+        "type": "number",
+        "unit": "USD"
+       },
+       {
+        "name": "projected_shortfall_usd",
+        "type": "number",
+        "unit": "USD"
+       },
+       {
+        "name": "expected_shortfall_usd",
+        "type": "number",
+        "unit": "provisional score"
+       },
+       {
+        "name": "realized_revenue_usd",
+        "type": "number",
+        "unit": "USD"
+       },
+       {
+        "name": "realized_shortfall_usd",
+        "type": "number",
+        "unit": "USD"
+       },
+       {
+        "name": "evaluation_role",
+        "type": "string",
+        "unit": null
+       },
+       {
+        "name": "prediction_id",
+        "type": "string",
+        "unit": null
+       }
+      ],
+      "rows": [
+       {
+        "rank": 1,
+        "dealer_id": "D0015",
+        "territory_id": "T01",
+        "as_of": "2026-10-31",
+        "window_start": "2026-11-01",
+        "window_end": "2027-01-31",
+        "risk_probability": 0.9923,
+        "forecast_revenue_usd": 8834250.54,
+        "forecast_low_80_usd": 5618157.59,
+        "forecast_high_80_usd": 13586087.77,
+        "target_usd": 12733360.02,
+        "projected_shortfall_usd": 3899109.48,
+        "expected_shortfall_usd": 3523268.88,
+        "realized_revenue_usd": null,
+        "realized_shortfall_usd": null,
+        "evaluation_role": "inference (outcome not yet observed)",
+        "prediction_id": "pred_583adfe03dcf1b14"
+       },
+       {
+        "rank": 2,
+        "dealer_id": "D0116",
+        "territory_id": "T03",
+        "as_of": "2026-10-31",
+        "window_start": "2026-11-01",
+        "window_end": "2027-01-31",
+        "risk_probability": 0.9393,
+        "forecast_revenue_usd": 13442103.36,
+        "forecast_low_80_usd": 7988069.77,
+        "forecast_high_80_usd": 21500539.55,
+        "target_usd": 16039709.51,
+        "projected_shortfall_usd": 2597606.15,
+        "expected_shortfall_usd": 2911019.43,
+        "realized_revenue_usd": null,
+        "realized_shortfall_usd": null,
+        "evaluation_role": "inference (outcome not yet observed)",
+        "prediction_id": "pred_bd0de8db119448d8"
+       },
+       {
+        "rank": 3,
+        "dealer_id": "D0088",
+        "territory_id": "T02",
+        "as_of": "2026-10-31",
+        "window_start": "2026-11-01",
+        "window_end": "2027-01-31",
+        "risk_probability": 0.9281,
+        "forecast_revenue_usd": 6639619.64,
+        "forecast_low_80_usd": 3732855.02,
+        "forecast_high_80_usd": 10934418.51,
+        "target_usd": 9674005.57,
+        "projected_shortfall_usd": 3034385.93,
+        "expected_shortfall_usd": 2768880.08,
+        "realized_revenue_usd": null,
+        "realized_shortfall_usd": null,
+        "evaluation_role": "inference (outcome not yet observed)",
+        "prediction_id": "pred_a9888d10a8134a6c"
+       },
+       {
+        "rank": 4,
+        "dealer_id": "D0004",
+        "territory_id": "T05",
+        "as_of": "2026-10-31",
+        "window_start": "2026-11-01",
+        "window_end": "2027-01-31",
+        "risk_probability": 0.938,
+        "forecast_revenue_usd": 6128551.85,
+        "forecast_low_80_usd": 3424472.4,
+        "forecast_high_80_usd": 10123879.58,
+        "target_usd": 8784639.43,
+        "projected_shortfall_usd": 2656087.58,
+        "expected_shortfall_usd": 2438989.48,
+        "realized_revenue_usd": null,
+        "realized_shortfall_usd": null,
+        "evaluation_role": "inference (outcome not yet observed)",
+        "prediction_id": "pred_20d1dcf357a16a3c"
+       },
+       {
+        "rank": 5,
+        "dealer_id": "D0002",
+        "territory_id": "T05",
+        "as_of": "2026-10-31",
+        "window_start": "2026-11-01",
+        "window_end": "2027-01-31",
+        "risk_probability": 0.9158,
+        "forecast_revenue_usd": 6012139.28,
+        "forecast_low_80_usd": 3542479.13,
+        "forecast_high_80_usd": 9661108.14,
+        "target_usd": 8583414.36,
+        "projected_shortfall_usd": 2571275.08,
+        "expected_shortfall_usd": 2347571.61,
+        "realized_revenue_usd": null,
+        "realized_shortfall_usd": null,
+        "evaluation_role": "inference (outcome not yet observed)",
+        "prediction_id": "pred_17e9200a49956bea"
+       }
+      ],
+      "evidence": [
+       {
+        "evidence_id": "ev_1a3e746988213a0f",
+        "evidence_class": "prediction",
+        "metric": "risk_probability",
+        "value": 0.9923,
+        "unit": "probability",
+        "scope": {
+         "as_of_date": "2026-10-31",
+         "territory_id": null,
+         "dealer_id": "D0015",
+         "product_family": null,
+         "hp_band": null,
+         "period_start": "2026-11-01",
+         "period_end": "2027-01-31"
+        },
+        "source_kind": "synthetic",
+        "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+        "model_id": "risk-logistic-3a0ed2a85d-016b4891",
+        "doc_id": null,
+        "chunk_id": null,
+        "availability": "available",
+        "assumption_ids": [],
+        "source_version": null,
+        "index_id": null
+       },
+       {
+        "evidence_id": "ev_1e0ad07bf2395e70",
+        "evidence_class": "prediction",
+        "metric": "forecast_revenue_usd",
+        "value": 8834250.54,
+        "unit": "USD",
+        "scope": {
+         "as_of_date": "2026-10-31",
+         "territory_id": null,
+         "dealer_id": "D0015",
+         "product_family": null,
+         "hp_band": null,
+         "period_start": "2026-11-01",
+         "period_end": "2027-01-31"
+        },
+        "source_kind": "synthetic",
+        "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+        "model_id": "forecast-xgboost-3a0ed2a85d-b93e9b6e",
+        "doc_id": null,
+        "chunk_id": null,
+        "availability": "available",
+        "assumption_ids": [],
+        "source_version": null,
+        "index_id": null
+       },
+       {
+        "evidence_id": "ev_dd2ca046cfe4ce83",
+        "evidence_class": "prediction",
+        "metric": "projected_shortfall_usd",
+        "value": 3899109.48,
+        "unit": "USD",
+        "scope": {
+         "as_of_date": "2026-10-31",
+         "territory_id": null,
+         "dealer_id": "D0015",
+         "product_family": null,
+         "hp_band": null,
+         "period_start": "2026-11-01",
+         "period_end": "2027-01-31"
+        },
+        "source_kind": "synthetic",
+        "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+        "model_id": "forecast-xgboost-3a0ed2a85d-b93e9b6e",
+        "doc_id": null,
+        "chunk_id": null,
+        "availability": "available",
+        "assumption_ids": [],
+        "source_version": null,
+        "index_id": null
+       },
+       {
+        "evidence_id": "ev_e266788bbcd55eed",
+        "evidence_class": "prediction",
+        "metric": "risk_probability",
+        "value": 0.9393,
+        "unit": "probability",
+        "scope": {
+         "as_of_date": "2026-10-31",
+         "territory_id": null,
+         "dealer_id": "D0116",
+         "product_family": null,
+         "hp_band": null,
+         "period_start": "2026-11-01",
+         "period_end": "2027-01-31"
+        },
+        "source_kind": "synthetic",
+        "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+        "model_id": "risk-logistic-3a0ed2a85d-016b4891",
+        "doc_id": null,
+        "chunk_id": null,
+        "availability": "available",
+        "assumption_ids": [],
+        "source_version": null,
+        "index_id": null
+       },
+       {
+        "evidence_id": "ev_b637cb09b7b06fde",
+        "evidence_class": "prediction",
+        "metric": "forecast_revenue_usd",
+        "value": 13442103.36,
+        "unit": "USD",
+        "scope": {
+         "as_of_date": "2026-10-31",
+         "territory_id": null,
+         "dealer_id": "D0116",
+         "product_family": null,
+         "hp_band": null,
+         "period_start": "2026-11-01",
+         "period_end": "2027-01-31"
+        },
+        "source_kind": "synthetic",
+        "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+        "model_id": "forecast-xgboost-3a0ed2a85d-b93e9b6e",
+        "doc_id": null,
+        "chunk_id": null,
+        "availability": "available",
+        "assumption_ids": [],
+        "source_version": null,
+        "index_id": null
+       },
+       {
+        "evidence_id": "ev_eae0c790a46f6ef9",
+        "evidence_class": "prediction",
+        "metric": "projected_shortfall_usd",
+        "value": 2597606.15,
+        "unit": "USD",
+        "scope": {
+         "as_of_date": "2026-10-31",
+         "territory_id": null,
+         "dealer_id": "D0116",
+         "product_family": null,
+         "hp_band": null,
+         "period_start": "2026-11-01",
+         "period_end": "2027-01-31"
+        },
+        "source_kind": "synthetic",
+        "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+        "model_id": "forecast-xgboost-3a0ed2a85d-b93e9b6e",
+        "doc_id": null,
+        "chunk_id": null,
+        "availability": "available",
+        "assumption_ids": [],
+        "source_version": null,
+        "index_id": null
+       },
+       {
+        "evidence_id": "ev_a96b8dc30461be8b",
+        "evidence_class": "prediction",
+        "metric": "risk_probability",
+        "value": 0.9281,
+        "unit": "probability",
+        "scope": {
+         "as_of_date": "2026-10-31",
+         "territory_id": null,
+         "dealer_id": "D0088",
+         "product_family": null,
+         "hp_band": null,
+         "period_start": "2026-11-01",
+         "period_end": "2027-01-31"
+        },
+        "source_kind": "synthetic",
+        "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+        "model_id": "risk-logistic-3a0ed2a85d-016b4891",
+        "doc_id": null,
+        "chunk_id": null,
+        "availability": "available",
+        "assumption_ids": [],
+        "source_version": null,
+        "index_id": null
+       },
+       {
+        "evidence_id": "ev_3826c610ced331c5",
+        "evidence_class": "prediction",
+        "metric": "forecast_revenue_usd",
+        "value": 6639619.64,
+        "unit": "USD",
+        "scope": {
+         "as_of_date": "2026-10-31",
+         "territory_id": null,
+         "dealer_id": "D0088",
+         "product_family": null,
+         "hp_band": null,
+         "period_start": "2026-11-01",
+         "period_end": "2027-01-31"
+        },
+        "source_kind": "synthetic",
+        "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+        "model_id": "forecast-xgboost-3a0ed2a85d-b93e9b6e",
+        "doc_id": null,
+        "chunk_id": null,
+        "availability": "available",
+        "assumption_ids": [],
+        "source_version": null,
+        "index_id": null
+       },
+       {
+        "evidence_id": "ev_28fe9dc284b28e22",
+        "evidence_class": "prediction",
+        "metric": "projected_shortfall_usd",
+        "value": 3034385.93,
+        "unit": "USD",
+        "scope": {
+         "as_of_date": "2026-10-31",
+         "territory_id": null,
+         "dealer_id": "D0088",
+         "product_family": null,
+         "hp_band": null,
+         "period_start": "2026-11-01",
+         "period_end": "2027-01-31"
+        },
+        "source_kind": "synthetic",
+        "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+        "model_id": "forecast-xgboost-3a0ed2a85d-b93e9b6e",
+        "doc_id": null,
+        "chunk_id": null,
+        "availability": "available",
+        "assumption_ids": [],
+        "source_version": null,
+        "index_id": null
+       },
+       {
+        "evidence_id": "ev_ed17263d159e47bc",
+        "evidence_class": "prediction",
+        "metric": "risk_probability",
+        "value": 0.938,
+        "unit": "probability",
+        "scope": {
+         "as_of_date": "2026-10-31",
+         "territory_id": null,
+         "dealer_id": "D0004",
+         "product_family": null,
+         "hp_band": null,
+         "period_start": "2026-11-01",
+         "period_end": "2027-01-31"
+        },
+        "source_kind": "synthetic",
+        "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+        "model_id": "risk-logistic-3a0ed2a85d-016b4891",
+        "doc_id": null,
+        "chunk_id": null,
+        "availability": "available",
+        "assumption_ids": [],
+        "source_version": null,
+        "index_id": null
+       },
+       {
+        "evidence_id": "ev_cd12f1d6353d28a9",
+        "evidence_class": "prediction",
+        "metric": "forecast_revenue_usd",
+        "value": 6128551.85,
+        "unit": "USD",
+        "scope": {
+         "as_of_date": "2026-10-31",
+         "territory_id": null,
+         "dealer_id": "D0004",
+         "product_family": null,
+         "hp_band": null,
+         "period_start": "2026-11-01",
+         "period_end": "2027-01-31"
+        },
+        "source_kind": "synthetic",
+        "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+        "model_id": "forecast-xgboost-3a0ed2a85d-b93e9b6e",
+        "doc_id": null,
+        "chunk_id": null,
+        "availability": "available",
+        "assumption_ids": [],
+        "source_version": null,
+        "index_id": null
+       },
+       {
+        "evidence_id": "ev_22eeb4bf29879cea",
+        "evidence_class": "prediction",
+        "metric": "projected_shortfall_usd",
+        "value": 2656087.58,
+        "unit": "USD",
+        "scope": {
+         "as_of_date": "2026-10-31",
+         "territory_id": null,
+         "dealer_id": "D0004",
+         "product_family": null,
+         "hp_band": null,
+         "period_start": "2026-11-01",
+         "period_end": "2027-01-31"
+        },
+        "source_kind": "synthetic",
+        "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+        "model_id": "forecast-xgboost-3a0ed2a85d-b93e9b6e",
+        "doc_id": null,
+        "chunk_id": null,
+        "availability": "available",
+        "assumption_ids": [],
+        "source_version": null,
+        "index_id": null
+       },
+       {
+        "evidence_id": "ev_8d166552af2caa1a",
+        "evidence_class": "prediction",
+        "metric": "risk_probability",
+        "value": 0.9158,
+        "unit": "probability",
+        "scope": {
+         "as_of_date": "2026-10-31",
+         "territory_id": null,
+         "dealer_id": "D0002",
+         "product_family": null,
+         "hp_band": null,
+         "period_start": "2026-11-01",
+         "period_end": "2027-01-31"
+        },
+        "source_kind": "synthetic",
+        "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+        "model_id": "risk-logistic-3a0ed2a85d-016b4891",
+        "doc_id": null,
+        "chunk_id": null,
+        "availability": "available",
+        "assumption_ids": [],
+        "source_version": null,
+        "index_id": null
+       },
+       {
+        "evidence_id": "ev_11437905c33023b0",
+        "evidence_class": "prediction",
+        "metric": "forecast_revenue_usd",
+        "value": 6012139.28,
+        "unit": "USD",
+        "scope": {
+         "as_of_date": "2026-10-31",
+         "territory_id": null,
+         "dealer_id": "D0002",
+         "product_family": null,
+         "hp_band": null,
+         "period_start": "2026-11-01",
+         "period_end": "2027-01-31"
+        },
+        "source_kind": "synthetic",
+        "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+        "model_id": "forecast-xgboost-3a0ed2a85d-b93e9b6e",
+        "doc_id": null,
+        "chunk_id": null,
+        "availability": "available",
+        "assumption_ids": [],
+        "source_version": null,
+        "index_id": null
+       },
+       {
+        "evidence_id": "ev_92e05b4f4d4523e3",
+        "evidence_class": "prediction",
+        "metric": "projected_shortfall_usd",
+        "value": 2571275.08,
+        "unit": "USD",
+        "scope": {
+         "as_of_date": "2026-10-31",
+         "territory_id": null,
+         "dealer_id": "D0002",
+         "product_family": null,
+         "hp_band": null,
+         "period_start": "2026-11-01",
+         "period_end": "2027-01-31"
+        },
+        "source_kind": "synthetic",
+        "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+        "model_id": "forecast-xgboost-3a0ed2a85d-b93e9b6e",
+        "doc_id": null,
+        "chunk_id": null,
+        "availability": "available",
+        "assumption_ids": [],
+        "source_version": null,
+        "index_id": null
+       }
+      ],
+      "warnings": [
+       "projected_shortfall_usd = max(target - point forecast, 0) is the monetary estimate; expected_shortfall_usd is a provisional ordering score over validation residuals, not validated money, and is not multiplied by risk_probability; realized values appear only after the 3 months are observed",
+       "risk probability: 13 of 120 rows have inputs unlike the training data, review before use: D0004 material_ood (aged_180, parts_net_12m, fin_offer_rate_90d); D0008 material_ood (floorplan_60d, fin_offer_rate_90d, mos_proxy); D0013 material_ood (fin_offer_rate_90d, gross_margin_12m, alloc_next3m_units); D0014 material_ood (attain_12m, fin_offer_rate_90d, alloc_next3m_units); D0024 material_ood (attain_12m, attain_6m, attain_3m)",
+       "revenue forecast: 4 of 120 rows have inputs unlike the training data, review before use: D0024 material_ood (attain_12m, attain_6m, attain_3m); D0062 material_ood (attain_12m, attain_6m); D0063 material_ood (attain_6m, attain_12m, attain_3m); D0070 material_ood (attain_12m, attain_6m)",
+       "ranked by the provisional expected-shortfall score; read the money from projected_shortfall_usd; risk_probability is shown beside it and is not multiplied into the ranking"
+      ],
+      "error": null,
+      "freshness": "unknown",
+      "snapshot_published_at": null
+     },
+     "get_dealer_performance": {
+      "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+      "columns": [
+       {
+        "name": "dealer_id",
+        "type": "string",
+        "unit": null
+       },
+       {
+        "name": "territory_id",
+        "type": "string",
+        "unit": null
+       },
+       {
+        "name": "size_band",
+        "type": "string",
+        "unit": null
+       },
+       {
+        "name": "period_start",
+        "type": "date",
+        "unit": null
+       },
+       {
+        "name": "period_end",
+        "type": "date",
+        "unit": null
+       },
+       {
+        "name": "retail_units",
+        "type": "integer",
+        "unit": "units"
+       },
+       {
+        "name": "retail_revenue_usd",
+        "type": "number",
+        "unit": "USD"
+       },
+       {
+        "name": "wholesale_revenue_usd",
+        "type": "number",
+        "unit": "USD"
+       },
+       {
+        "name": "target_retail_usd",
+        "type": "number",
+        "unit": "USD"
+       },
+       {
+        "name": "retail_attainment",
+        "type": "number",
+        "unit": "ratio"
+       },
+       {
+        "name": "realized_gap_usd",
+        "type": "number",
+        "unit": "USD"
+       }
+      ],
+      "rows": [
+       {
+        "dealer_id": "D0015",
+        "territory_id": "T01",
+        "size_band": "large",
+        "period_start": "2026-08-01",
+        "period_end": "2026-10-31",
+        "retail_units": 25,
+        "retail_revenue_usd": 8184970.99,
+        "wholesale_revenue_usd": 5348649.63,
+        "target_retail_usd": 11754562.61,
+        "retail_attainment": 0.6963228885298354,
+        "realized_gap_usd": 3569591.62
+       }
+      ],
+      "evidence": [
+       {
+        "evidence_id": "ev_144740a56b7ee173",
+        "evidence_class": "observation",
+        "metric": "retail_revenue_usd",
+        "value": 8184970.99,
+        "unit": "USD",
+        "scope": {
+         "as_of_date": "2026-10-31",
+         "territory_id": null,
+         "dealer_id": "D0015",
+         "product_family": null,
+         "hp_band": null,
+         "period_start": "2026-08-01",
+         "period_end": "2026-10-31"
+        },
+        "source_kind": "synthetic",
+        "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+        "model_id": null,
+        "doc_id": null,
+        "chunk_id": null,
+        "availability": "available",
+        "assumption_ids": [],
+        "source_version": null,
+        "index_id": null
+       },
+       {
+        "evidence_id": "ev_ff4583fcc004de60",
+        "evidence_class": "synthetic_policy",
+        "metric": "target_retail_usd",
+        "value": 11754562.61,
+        "unit": "USD",
+        "scope": {
+         "as_of_date": "2026-10-31",
+         "territory_id": null,
+         "dealer_id": "D0015",
+         "product_family": null,
+         "hp_band": null,
+         "period_start": "2026-08-01",
+         "period_end": "2026-10-31"
+        },
+        "source_kind": "synthetic",
+        "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+        "model_id": null,
+        "doc_id": null,
+        "chunk_id": null,
+        "availability": "available",
+        "assumption_ids": [],
+        "source_version": null,
+        "index_id": null
+       },
+       {
+        "evidence_id": "ev_b6011d014e818376",
+        "evidence_class": "observation",
+        "metric": "retail_attainment",
+        "value": 0.6963228885298354,
+        "unit": "ratio",
+        "scope": {
+         "as_of_date": "2026-10-31",
+         "territory_id": null,
+         "dealer_id": "D0015",
+         "product_family": null,
+         "hp_band": null,
+         "period_start": "2026-08-01",
+         "period_end": "2026-10-31"
+        },
+        "source_kind": "synthetic",
+        "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+        "model_id": null,
+        "doc_id": null,
+        "chunk_id": null,
+        "availability": "available",
+        "assumption_ids": [],
+        "source_version": null,
+        "index_id": null
+       }
+      ],
+      "warnings": [],
+      "error": null,
+      "freshness": "unknown",
+      "snapshot_published_at": null
+     },
+     "get_inventory_health": {
+      "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+      "columns": [
+       {
+        "name": "dealer_id",
+        "type": "string",
+        "unit": null
+       },
+       {
+        "name": "product_family",
+        "type": "string",
+        "unit": null
+       },
+       {
+        "name": "snapshot_date",
+        "type": "date",
+        "unit": null
+       },
+       {
+        "name": "units_on_hand",
+        "type": "integer",
+        "unit": "units"
+       },
+       {
+        "name": "avg_days_in_stock",
+        "type": "number",
+        "unit": "days"
+       },
+       {
+        "name": "avg_days_at_dealer",
+        "type": "number",
+        "unit": "days"
+       },
+       {
+        "name": "aged_units",
+        "type": "integer",
+        "unit": "units"
+       },
+       {
+        "name": "floorplan_expiring_units",
+        "type": "integer",
+        "unit": "units"
+       },
+       {
+        "name": "units_sold_trailing_3m",
+        "type": "integer",
+        "unit": "units"
+       },
+       {
+        "name": "months_of_supply",
+        "type": "number",
+        "unit": "months"
+       }
+      ],
+      "rows": [
+       {
+        "dealer_id": "D0015",
+        "product_family": "combine",
+        "snapshot_date": "2026-10-25",
+        "units_on_hand": 2,
+        "avg_days_in_stock": 71.0,
+        "avg_days_at_dealer": 71.0,
+        "aged_units": 0,
+        "floorplan_expiring_units": 0,
+        "units_sold_trailing_3m": 1,
+        "months_of_supply": 6.0
+       },
+       {
+        "dealer_id": "D0015",
+        "product_family": "hay_forage",
+        "snapshot_date": "2026-10-25",
+        "units_on_hand": 3,
+        "avg_days_in_stock": 56.33,
+        "avg_days_at_dealer": 56.33,
+        "aged_units": 0,
+        "floorplan_expiring_units": 0,
+        "units_sold_trailing_3m": 2,
+        "months_of_supply": 4.5
+       },
+       {
+        "dealer_id": "D0015",
+        "product_family": "high_hp_4wd_tractor",
+        "snapshot_date": "2026-10-25",
+        "units_on_hand": 2,
+        "avg_days_in_stock": 88.0,
+        "avg_days_at_dealer": 88.0,
+        "aged_units": 0,
+        "floorplan_expiring_units": 0,
+        "units_sold_trailing_3m": 2,
+        "months_of_supply": 3.0
+       },
+       {
+        "dealer_id": "D0015",
+        "product_family": "planter",
+        "snapshot_date": "2026-10-25",
+        "units_on_hand": 2,
+        "avg_days_in_stock": 109.0,
+        "avg_days_at_dealer": 109.0,
+        "aged_units": 1,
+        "floorplan_expiring_units": 0,
+        "units_sold_trailing_3m": 4,
+        "months_of_supply": 1.5
+       },
+       {
+        "dealer_id": "D0015",
+        "product_family": "row_crop_tractor",
+        "snapshot_date": "2026-10-25",
+        "units_on_hand": 6,
+        "avg_days_in_stock": 101.33,
+        "avg_days_at_dealer": 101.33,
+        "aged_units": 0,
+        "floorplan_expiring_units": 0,
+        "units_sold_trailing_3m": 4,
+        "months_of_supply": 4.5
+       },
+       {
+        "dealer_id": "D0015",
+        "product_family": "sprayer",
+        "snapshot_date": "2026-10-25",
+        "units_on_hand": 1,
+        "avg_days_in_stock": 7.0,
+        "avg_days_at_dealer": 7.0,
+        "aged_units": 0,
+        "floorplan_expiring_units": 0,
+        "units_sold_trailing_3m": 5,
+        "months_of_supply": 0.6
+       },
+       {
+        "dealer_id": "D0015",
+        "product_family": "utility_compact_tractor",
+        "snapshot_date": "2026-10-25",
+        "units_on_hand": 5,
+        "avg_days_in_stock": 120.2,
+        "avg_days_at_dealer": 120.2,
+        "aged_units": 2,
+        "floorplan_expiring_units": 0,
+        "units_sold_trailing_3m": 7,
+        "months_of_supply": 2.1429
+       }
+      ],
+      "evidence": [
+       {
+        "evidence_id": "ev_cad590e27ba3c0ea",
+        "evidence_class": "observation",
+        "metric": "units_on_hand",
+        "value": 21,
+        "unit": "units",
+        "scope": {
+         "as_of_date": "2026-10-31",
+         "territory_id": null,
+         "dealer_id": "D0015",
+         "product_family": null,
+         "hp_band": null,
+         "period_start": "2026-08-01",
+         "period_end": "2026-10-31"
+        },
+        "source_kind": "synthetic",
+        "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+        "model_id": null,
+        "doc_id": null,
+        "chunk_id": null,
+        "availability": "available",
+        "assumption_ids": [],
+        "source_version": null,
+        "index_id": null
+       },
+       {
+        "evidence_id": "ev_a677ca84d1462da8",
+        "evidence_class": "observation",
+        "metric": "aged_units_over_180d",
+        "value": 3,
+        "unit": "units",
+        "scope": {
+         "as_of_date": "2026-10-31",
+         "territory_id": null,
+         "dealer_id": "D0015",
+         "product_family": null,
+         "hp_band": null,
+         "period_start": "2026-08-01",
+         "period_end": "2026-10-31"
+        },
+        "source_kind": "synthetic",
+        "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+        "model_id": null,
+        "doc_id": null,
+        "chunk_id": null,
+        "availability": "available",
+        "assumption_ids": [],
+        "source_version": null,
+        "index_id": null
+       }
+      ],
+      "warnings": [
+       "months_of_supply is a proxy: on-hand units / (retail units of 2026-08-01 to 2026-10-31 / 3), not a demand forecast"
+      ],
+      "error": null,
+      "freshness": "unknown",
+      "snapshot_published_at": null
+     },
+     "predict_dealer_risk": {
+      "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+      "columns": [
+       {
+        "name": "dealer_id",
+        "type": "string",
+        "unit": null
+       },
+       {
+        "name": "territory_id",
+        "type": "string",
+        "unit": null
+       },
+       {
+        "name": "as_of",
+        "type": "date",
+        "unit": null
+       },
+       {
+        "name": "window_start",
+        "type": "date",
+        "unit": null
+       },
+       {
+        "name": "window_end",
+        "type": "date",
+        "unit": null
+       },
+       {
+        "name": "risk_probability",
+        "type": "number",
+        "unit": "probability"
+       },
+       {
+        "name": "forecast_revenue_usd",
+        "type": "number",
+        "unit": "USD"
+       },
+       {
+        "name": "forecast_low_80_usd",
+        "type": "number",
+        "unit": "USD"
+       },
+       {
+        "name": "forecast_high_80_usd",
+        "type": "number",
+        "unit": "USD"
+       },
+       {
+        "name": "target_usd",
+        "type": "number",
+        "unit": "USD"
+       },
+       {
+        "name": "projected_shortfall_usd",
+        "type": "number",
+        "unit": "USD"
+       },
+       {
+        "name": "expected_shortfall_usd",
+        "type": "number",
+        "unit": "provisional score"
+       },
+       {
+        "name": "realized_revenue_usd",
+        "type": "number",
+        "unit": "USD"
+       },
+       {
+        "name": "realized_shortfall_usd",
+        "type": "number",
+        "unit": "USD"
+       },
+       {
+        "name": "evaluation_role",
+        "type": "string",
+        "unit": null
+       },
+       {
+        "name": "prediction_id",
+        "type": "string",
+        "unit": null
+       }
+      ],
+      "rows": [
+       {
+        "dealer_id": "D0015",
+        "territory_id": "T01",
+        "as_of": "2026-10-31",
+        "window_start": "2026-11-01",
+        "window_end": "2027-01-31",
+        "risk_probability": 0.9923,
+        "forecast_revenue_usd": 8834250.54,
+        "forecast_low_80_usd": 5618157.59,
+        "forecast_high_80_usd": 13586087.77,
+        "target_usd": 12733360.02,
+        "projected_shortfall_usd": 3899109.48,
+        "expected_shortfall_usd": 3523268.88,
+        "realized_revenue_usd": null,
+        "realized_shortfall_usd": null,
+        "evaluation_role": "inference (outcome not yet observed)",
+        "prediction_id": "pred_583adfe03dcf1b14"
+       }
+      ],
+      "evidence": [
+       {
+        "evidence_id": "ev_1a3e746988213a0f",
+        "evidence_class": "prediction",
+        "metric": "risk_probability",
+        "value": 0.9923,
+        "unit": "probability",
+        "scope": {
+         "as_of_date": "2026-10-31",
+         "territory_id": null,
+         "dealer_id": "D0015",
+         "product_family": null,
+         "hp_band": null,
+         "period_start": "2026-11-01",
+         "period_end": "2027-01-31"
+        },
+        "source_kind": "synthetic",
+        "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+        "model_id": "risk-logistic-3a0ed2a85d-016b4891",
+        "doc_id": null,
+        "chunk_id": null,
+        "availability": "available",
+        "assumption_ids": [],
+        "source_version": null,
+        "index_id": null
+       },
+       {
+        "evidence_id": "ev_1e0ad07bf2395e70",
+        "evidence_class": "prediction",
+        "metric": "forecast_revenue_usd",
+        "value": 8834250.54,
+        "unit": "USD",
+        "scope": {
+         "as_of_date": "2026-10-31",
+         "territory_id": null,
+         "dealer_id": "D0015",
+         "product_family": null,
+         "hp_band": null,
+         "period_start": "2026-11-01",
+         "period_end": "2027-01-31"
+        },
+        "source_kind": "synthetic",
+        "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+        "model_id": "forecast-xgboost-3a0ed2a85d-b93e9b6e",
+        "doc_id": null,
+        "chunk_id": null,
+        "availability": "available",
+        "assumption_ids": [],
+        "source_version": null,
+        "index_id": null
+       },
+       {
+        "evidence_id": "ev_dd2ca046cfe4ce83",
+        "evidence_class": "prediction",
+        "metric": "projected_shortfall_usd",
+        "value": 3899109.48,
+        "unit": "USD",
+        "scope": {
+         "as_of_date": "2026-10-31",
+         "territory_id": null,
+         "dealer_id": "D0015",
+         "product_family": null,
+         "hp_band": null,
+         "period_start": "2026-11-01",
+         "period_end": "2027-01-31"
+        },
+        "source_kind": "synthetic",
+        "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+        "model_id": "forecast-xgboost-3a0ed2a85d-b93e9b6e",
+        "doc_id": null,
+        "chunk_id": null,
+        "availability": "available",
+        "assumption_ids": [],
+        "source_version": null,
+        "index_id": null
+       }
+      ],
+      "warnings": [
+       "projected_shortfall_usd = max(target - point forecast, 0) is the monetary estimate; expected_shortfall_usd is a provisional ordering score over validation residuals, not validated money, and is not multiplied by risk_probability; realized values appear only after the 3 months are observed"
+      ],
+      "error": null,
+      "freshness": "unknown",
+      "snapshot_published_at": null
+     },
+     "explain_prediction": {
+      "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+      "columns": [
+       {
+        "name": "rank",
+        "type": "integer",
+        "unit": null
+       },
+       {
+        "name": "feature",
+        "type": "string",
+        "unit": null
+       },
+       {
+        "name": "feature_value",
+        "type": "string",
+        "unit": null
+       },
+       {
+        "name": "contribution_logodds",
+        "type": "number",
+        "unit": "log-odds"
+       },
+       {
+        "name": "direction",
+        "type": "string",
+        "unit": null
+       }
+      ],
+      "rows": [
+       {
+        "rank": 1,
+        "feature": "target_next3m",
+        "feature_value": "12733360.02",
+        "contribution_logodds": 7.911708,
+        "direction": "raises miss risk"
+       },
+       {
+        "rank": 2,
+        "feature": "pipe_value_usd",
+        "feature_value": "50800973.15",
+        "contribution_logodds": -2.659814,
+        "direction": "lowers miss risk"
+       },
+       {
+        "rank": 3,
+        "feature": "pipe_due_value_usd",
+        "feature_value": "32431630.05",
+        "contribution_logodds": -1.793349,
+        "direction": "lowers miss risk"
+       },
+       {
+        "rank": 4,
+        "feature": "size_band",
+        "feature_value": "large",
+        "contribution_logodds": 1.52173,
+        "direction": "raises miss risk"
+       },
+       {
+        "rank": 5,
+        "feature": "rev_6m",
+        "feature_value": "17414212.76",
+        "contribution_logodds": 1.346845,
+        "direction": "raises miss risk"
+       },
+       {
+        "rank": null,
+        "feature": "(all other features)",
+        "feature_value": null,
+        "contribution_logodds": -0.841006,
+        "direction": null
+       },
+       {
+        "rank": null,
+        "feature": "(base value)",
+        "feature_value": null,
+        "contribution_logodds": 1.463849,
+        "direction": null
+       },
+       {
+        "rank": null,
+        "feature": "(margin)",
+        "feature_value": null,
+        "contribution_logodds": 6.949963,
+        "direction": null
+       }
+      ],
+      "evidence": [
+       {
+        "evidence_id": "ev_1839bf252710da2d",
+        "evidence_class": "attribution",
+        "metric": "logodds_contribution:target_next3m",
+        "value": 7.911708,
+        "unit": "log-odds",
+        "scope": {
+         "as_of_date": "2026-10-31",
+         "territory_id": null,
+         "dealer_id": "D0015",
+         "product_family": null,
+         "hp_band": null,
+         "period_start": "2026-11-01",
+         "period_end": "2027-01-31"
+        },
+        "source_kind": "synthetic",
+        "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+        "model_id": "risk-logistic-3a0ed2a85d-016b4891",
+        "doc_id": null,
+        "chunk_id": null,
+        "availability": "available",
+        "assumption_ids": [],
+        "source_version": null,
+        "index_id": null
+       },
+       {
+        "evidence_id": "ev_93a3ffacbf2f90ab",
+        "evidence_class": "attribution",
+        "metric": "logodds_contribution:pipe_value_usd",
+        "value": -2.659814,
+        "unit": "log-odds",
+        "scope": {
+         "as_of_date": "2026-10-31",
+         "territory_id": null,
+         "dealer_id": "D0015",
+         "product_family": null,
+         "hp_band": null,
+         "period_start": "2026-11-01",
+         "period_end": "2027-01-31"
+        },
+        "source_kind": "synthetic",
+        "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+        "model_id": "risk-logistic-3a0ed2a85d-016b4891",
+        "doc_id": null,
+        "chunk_id": null,
+        "availability": "available",
+        "assumption_ids": [],
+        "source_version": null,
+        "index_id": null
+       },
+       {
+        "evidence_id": "ev_7cd6435e9633dcb6",
+        "evidence_class": "attribution",
+        "metric": "logodds_contribution:pipe_due_value_usd",
+        "value": -1.793349,
+        "unit": "log-odds",
+        "scope": {
+         "as_of_date": "2026-10-31",
+         "territory_id": null,
+         "dealer_id": "D0015",
+         "product_family": null,
+         "hp_band": null,
+         "period_start": "2026-11-01",
+         "period_end": "2027-01-31"
+        },
+        "source_kind": "synthetic",
+        "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+        "model_id": "risk-logistic-3a0ed2a85d-016b4891",
+        "doc_id": null,
+        "chunk_id": null,
+        "availability": "available",
+        "assumption_ids": [],
+        "source_version": null,
+        "index_id": null
+       },
+       {
+        "evidence_id": "ev_fa846c37377e214c",
+        "evidence_class": "attribution",
+        "metric": "logodds_contribution:size_band",
+        "value": 1.52173,
+        "unit": "log-odds",
+        "scope": {
+         "as_of_date": "2026-10-31",
+         "territory_id": null,
+         "dealer_id": "D0015",
+         "product_family": null,
+         "hp_band": null,
+         "period_start": "2026-11-01",
+         "period_end": "2027-01-31"
+        },
+        "source_kind": "synthetic",
+        "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+        "model_id": "risk-logistic-3a0ed2a85d-016b4891",
+        "doc_id": null,
+        "chunk_id": null,
+        "availability": "available",
+        "assumption_ids": [],
+        "source_version": null,
+        "index_id": null
+       },
+       {
+        "evidence_id": "ev_e05b07ed3c1c1a21",
+        "evidence_class": "attribution",
+        "metric": "logodds_contribution:rev_6m",
+        "value": 1.346845,
+        "unit": "log-odds",
+        "scope": {
+         "as_of_date": "2026-10-31",
+         "territory_id": null,
+         "dealer_id": "D0015",
+         "product_family": null,
+         "hp_band": null,
+         "period_start": "2026-11-01",
+         "period_end": "2027-01-31"
+        },
+        "source_kind": "synthetic",
+        "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+        "model_id": "risk-logistic-3a0ed2a85d-016b4891",
+        "doc_id": null,
+        "chunk_id": null,
+        "availability": "available",
+        "assumption_ids": [],
+        "source_version": null,
+        "index_id": null
+       }
+      ],
+      "warnings": [
+       "attributions describe the model on synthetic data and are not causal explanations",
+       "contributions explain the model's ranking margin (log-odds); the probability is a monotone calibration of that margin",
+       "base + sum of contributions = margin (additivity checked to 1e-4 when the model was published)"
+      ],
+      "error": null,
+      "freshness": "unknown",
+      "snapshot_published_at": null
+     }
+    },
+    "chart_specs": [
+     {
+      "chart_type": "bar",
+      "title": "Projected 3-month shortfall in USD (provisional model forecast, synthetic data)",
+      "result_ref": "rank_risks",
+      "x": "dealer_id",
+      "y": [
+       "projected_shortfall_usd"
+      ],
+      "series": null,
+      "forecast_columns": [
+       "projected_shortfall_usd"
+      ]
+     },
+     {
+      "chart_type": "shap",
+      "title": "Model attribution for D0015 (log-odds, not causes)",
+      "result_ref": "explain_prediction",
+      "x": "feature",
+      "y": [
+       "contribution_logodds"
+      ],
+      "series": null,
+      "forecast_columns": []
+     }
+    ],
+    "recommendation": {
+     "action_id": "ACT-03",
+     "playbook_version": "0.1.0",
+     "subject_ids": [
+      "D0015"
+     ],
+     "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+     "rationale": "trigger met by observed_attainment and model_forecast: attainment 0.696 vs 0.9; model risk 0.99, projected shortfall $3,899,109 SYNTHETIC SAMPLE POLICY - NOT AN OFFICIAL AGCO POLICY. Thresholds are assumptions for the prototype.",
+     "evidence_ids": [
+      "ev_144740a56b7ee173",
+      "ev_ff4583fcc004de60",
+      "ev_b6011d014e818376",
+      "ev_1a3e746988213a0f",
+      "ev_1e0ad07bf2395e70",
+      "ev_dd2ca046cfe4ce83"
+     ],
+     "feasibility": "verified",
+     "unresolved_approvals": [],
+     "owner_role": "territory_manager",
+     "outcome_metric": "retail_attainment",
+     "outcome_horizon_days": 90
+    },
+    "trace": [
+     {
+      "tool": "mcp.start_server",
+      "arguments": {},
+      "duration_ms": 3032.1,
+      "error": null
+     },
+     {
+      "tool": "router.classify",
+      "arguments": {
+       "route": "investigation",
+       "dealer": null,
+       "request_id": "b1fa9ea6c18b498ab0719247860491bb"
+      },
+      "duration_ms": 0.0,
+      "error": null
+     },
+     {
+      "tool": "rank_risks",
+      "arguments": {
+       "scope": {
+        "as_of_date": "2026-10-31",
+        "territory_id": null,
+        "dealer_id": null,
+        "product_family": null,
+        "hp_band": null,
+        "period_start": null,
+        "period_end": null
+       },
+       "expected_build_id": null,
+       "limit": 5
+      },
+      "duration_ms": 71.5,
+      "error": null
+     },
+     {
+      "tool": "get_dealer_performance",
+      "arguments": {
+       "scope": {
+        "as_of_date": "2026-10-31",
+        "territory_id": null,
+        "dealer_id": "D0015",
+        "product_family": null,
+        "hp_band": null,
+        "period_start": null,
+        "period_end": null
+       },
+       "expected_build_id": "syn-interview-s42-v2.0-3a0ed2a85d"
+      },
+      "duration_ms": 15.5,
+      "error": null
+     },
+     {
+      "tool": "get_inventory_health",
+      "arguments": {
+       "scope": {
+        "as_of_date": "2026-10-31",
+        "territory_id": null,
+        "dealer_id": "D0015",
+        "product_family": null,
+        "hp_band": null,
+        "period_start": null,
+        "period_end": null
+       },
+       "expected_build_id": "syn-interview-s42-v2.0-3a0ed2a85d"
+      },
+      "duration_ms": 12.6,
+      "error": null
+     },
+     {
+      "tool": "predict_dealer_risk",
+      "arguments": {
+       "scope": {
+        "as_of_date": "2026-10-31",
+        "territory_id": null,
+        "dealer_id": "D0015",
+        "product_family": null,
+        "hp_band": null,
+        "period_start": null,
+        "period_end": null
+       },
+       "expected_build_id": "syn-interview-s42-v2.0-3a0ed2a85d"
+      },
+      "duration_ms": 16.4,
+      "error": null
+     },
+     {
+      "tool": "explain_prediction",
+      "arguments": {
+       "prediction_id": "pred_583adfe03dcf1b14",
+       "top": 5,
+       "expected_build_id": "syn-interview-s42-v2.0-3a0ed2a85d"
+      },
+      "duration_ms": 11.0,
+      "error": null
+     },
+     {
+      "tool": "agent.verify_signal",
+      "arguments": {
+       "dealer": "D0015",
+       "outcome": "corroborated",
+       "observed_attainment": 0.6963
+      },
+      "duration_ms": 0.0,
+      "error": null
+     },
+     {
+      "tool": "search_knowledge",
+      "arguments": {
+       "query": "farm economy demand input costs machinery purchases Which dealer has the highest financial risk of missing target, why, and what should management do?",
+       "knowledge_as_of": "2026-10-31",
+       "categories": null,
+       "k": 5,
+       "undated": "strict"
+      },
+      "duration_ms": 126.8,
+      "error": null
+     },
+     {
+      "tool": "evaluate_action",
+      "arguments": {
+       "action_id": "ACT-03",
+       "scope": {
+        "as_of_date": "2026-10-31",
+        "territory_id": null,
+        "dealer_id": "D0015",
+        "product_family": null,
+        "hp_band": null,
+        "period_start": null,
+        "period_end": null
+       },
+       "expected_build_id": "syn-interview-s42-v2.0-3a0ed2a85d"
+      },
+      "duration_ms": 27.2,
+      "error": null
+     },
+     {
+      "tool": "evaluate_action",
+      "arguments": {
+       "action_id": "ACT-10",
+       "scope": {
+        "as_of_date": "2026-10-31",
+        "territory_id": null,
+        "dealer_id": "D0015",
+        "product_family": null,
+        "hp_band": null,
+        "period_start": null,
+        "period_end": null
+       },
+       "expected_build_id": "syn-interview-s42-v2.0-3a0ed2a85d"
+      },
+      "duration_ms": 25.2,
+      "error": null
+     },
+     {
+      "tool": "gemini.generate",
+      "arguments": {},
+      "duration_ms": 0.0,
+      "error": "live model disabled for this run"
+     }
+    ]
+   }
+  }
+ ]
+}

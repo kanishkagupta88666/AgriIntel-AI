@@ -22,6 +22,8 @@ class InvestigationState(TypedDict, total=False):
     tool_name: str
     decisions: list[dict]
     chosen: dict
+    signal: str                                    # deterministic check of the forecast against observed results
+    unavailable: str                               # why a model forecast could not be served
     index_id: str
     passages: list[RetrievedPassage]
     answerable: bool
