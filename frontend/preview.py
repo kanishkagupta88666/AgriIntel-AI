@@ -115,6 +115,17 @@ def collect():
 
     add("sales", metrics.get_sales_metrics, scope, "month")
     add("kpis", data.kpis, scope)
+    # Trailing twelve complete months in the current territory and dealer scope, for the revenue outlook.
+    last = data.last_complete_month_end(scope.as_of_date)
+    history = scope.model_copy(
+        update={
+            "period_start": data.add_months(last.replace(day=1), -11),
+            "period_end": last,
+            "product_family": None,
+            "hp_band": None,
+        }
+    )
+    add("history", metrics.get_sales_metrics, history, "month")
     add("dealers", data.dealers, scope)
     add("inventory", data.inventory, point)
     add("risks", predictions.rank_risks, point, 120)
