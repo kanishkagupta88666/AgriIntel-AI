@@ -65,3 +65,14 @@ All commercial rows come from the **synthetic** dev build `syn-dev-s42-v1a.1-340
 ## P0.3 re-verification · 16 December 2026
 
 [Independent measurements](ML_READINESS_INDEPENDENT.md) on synthetic S42. Inspected replacement Precision@100 dropped from 84% overall to 14.5% without open CRM opportunities. Keep prospecting review-only. Nominal 80% demand coverage reached 67.41% for row-crop tractors across 135 inspected rows. Preserve planning uncertainty. The 2026-10-31 scenario and mart negative controls failed, so downstream estimates remain blocked. No public or causal inference.
+
+## P0.4 agentic slice · 17 December 2026
+
+| ID | Type | Finding | Evidence | Consequence |
+|---|---|---|---|---|
+| RAG-01 | Verified observation (synthetic) | At 2026-10-31, D0015 ranks first: forecast miss-risk 0.9923, projected shortfall USD 3,899,109 for Nov 2026 to Jan 2027; observed Aug to Oct attainment 69.6% agrees | `evaluation/results/v2_investigation_gemini-3.1-flash-lite.json`; observed retail and target equal direct SQL | A review candidate for the territory manager, not proof of a cause. Forecast is provisional and overpredicts in calibration |
+| RAG-02 | Technical finding | One transport failure spread to other calls: each caller restarted the shared MCP server, and a dead process still reported as connected | Killing the server under 6 concurrent calls: 5 failed, 6 restarts; after the fix 0 and 1 | Fixed; regression tests |
+| RAG-03 | Technical finding | A failed validation could read as passed, including when the retry itself hit an API error | `tests/agents/test_validation.py` | Fixed; failed validation abstains |
+| RAG-04 | Experiment | Section-aware hybrid 34/40 top-5 on development questions against 32/40 for window hybrid and BM25; a reranker was no better and about 50 times slower | `evaluation/results/retrieval_compare.json` | Adopted section-aware; not proven on independent questions |
+| RAG-05 | Limitation observed | A validated live answer called a forecast gap "an observed shortfall" | Live run before a prompt change; numbers and IDs all passed | Deterministic validation does not check meaning; reviewed evaluation is still needed |
+| RAG-06 | Operational | 11 of 80 Gemini calls in one run returned 429 after one retry | `evaluation/results/citation_support.json` | Quota limits benchmark runs and demos; fallback must stay labelled |

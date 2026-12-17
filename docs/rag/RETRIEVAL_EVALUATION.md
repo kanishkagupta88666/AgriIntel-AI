@@ -11,6 +11,43 @@ Run: 2026-12-15, index `idx_d0a3b968a3e3` (1,190 chunks, 21 real public document
 
 Latency is one `search()` call including query embedding: 125 calls per method (25 questions x 5 repeats) after a warm-up. The first search after loading the index took 379 ms (model warm-up). Index load: 0.2 s.
 
+## P0.4: chunking, retrieval, filtering and reranking compared (2026-12-17)
+
+`python -m evaluation.retrieval_compare` (results: `evaluation/results/retrieval_compare.json`). Strict historical eligibility, CPU, warm index, same 27-document corpus. Dev set 1 has 25 answerable questions, dev set 2 has 15. **Both were written by the implementer and both have been used for design, so they choose between options and are not acceptance evidence.** The independent 50 and 136 questions were not opened or tuned against.
+
+| Chunking | Method | Entity filter | Extra | Recall@5 (dev1 / dev2) | MRR (dev1 / dev2) | Median ms |
+|---|---|---|---|---|---|---:|
+| window | BM25 | on | | 0.80 / 0.80 | 0.760 / 0.597 | 3 |
+| window | BM25 | off | | 0.80 / 0.667 | 0.760 / 0.483 | 3 |
+| window | dense | on | | 0.84 / 0.533 | 0.616 / 0.380 | 7 |
+| window | hybrid | on | | 0.84 / 0.733 | 0.760 / 0.546 | 9 |
+| window | hybrid | off | | 0.84 / 0.600 | 0.733 / 0.469 | 9 |
+| window | hybrid | on | period | 0.84 / 0.733 | 0.760 / 0.546 | 9 |
+| window | hybrid | on | rerank | 0.80 / 0.733 | 0.625 / 0.552 | 512 |
+| section | BM25 | on | | 0.76 / 0.667 | 0.679 / 0.517 | 3 |
+| section | dense | on | | 0.80 / 0.600 | 0.624 / 0.394 | 7 |
+| **section** | **hybrid** | **on** | | **0.84 / 0.867** | **0.727 / 0.682** | 9 |
+| section | hybrid | off | | 0.80 / 0.600 | 0.707 / 0.481 | 9 |
+| section | hybrid | on | period | 0.84 / 0.867 | 0.747 / 0.691 | 10 |
+| section | hybrid | on | rerank | 0.72 / 0.800 | 0.646 / 0.622 | 431 |
+
+No variant returned a document dated (or, if undated, retrieved) after the question's knowledge date.
+
+**Citation support, live** (`python -m evaluation.citation_support`, `gemini-3.1-flash-lite`, top 5 passages, both dev sets, 40 answerable). 4 (window) and 7 (section) calls failed with 429 quota errors, so the comparison uses the 32 questions that succeeded under both:
+
+| Chunking | Answer text in top 5 | Model answered | A cited chunk holds the answer | Passed validation |
+|---|---:|---:|---:|---:|
+| window | 25/32 | 26/32 | 23/32 | 24/32 |
+| section | 28/32 | 31/32 | 28/32 | 30/32 |
+
+"Holds the answer" is a regex match on the cited chunk; it is not a human judgement that the passage supports the sentence. One run each; paid calls cost $0.029 and $0.025.
+
+**Adopted: section-aware chunking, BM25 + dense hybrid, entity filter.** Over both sets it finds 34 of 40 against 32 for window hybrid and window BM25. Two questions is within noise; the README also asks for section-aware chunking. Section chunking makes BM25 and, on set 1, MRR slightly worse.
+
+**Rejected:** the cross-encoder `ms-marco-MiniLM-L-6-v2` over 30 candidates (worse or equal recall, about 50 times slower); a period filter that moves the named quarter or year first (MRR +0.02 at most, on two sets).
+
+**Not tried:** other embedding models, other window sizes, table-aware parsing.
+
 ## Findings
 - **Hybrid won on both metrics.** It recovers 2 questions BM25 missed (q10, q14) and 4 that vector missed (q01, q03, q04, q14). The gap to BM25 is 2 questions out of 25, so with this sample it is suggestive, not significant.
 - **Vector-only is the weakest** on exact figures and quarter-specific questions (q01 to q04): five earnings releases share vocabulary, and the embedding blurs the quarter.

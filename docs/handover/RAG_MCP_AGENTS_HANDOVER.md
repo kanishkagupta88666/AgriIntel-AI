@@ -1,5 +1,32 @@
 # RAG, MCP and LangGraph handover
 
+## P0.4 checkpoint · 2026-12-17 (supersedes the older state below where they differ)
+
+**In plain English:** a manager's question about the riskiest dealer is now answered on the approved v2 data through real MCP calls, with the figures checked, or the system says it could not answer. It has not been independently verified.
+
+| Item | Value |
+|---|---|
+| Branch | `integrate/p04-agentic-slice` (merge of `feat/agentic-rag` and product `2fd1a3e`) |
+| Pairing | runtime `5972952`, build `syn-interview-s42-v2.0-3a0ed2a85d`, models `s42-v2-a3ef88e10f7e`, mart `marts-3a0ed2a85d-3dbd6594` |
+| Index | `idx_d09a91205477` (27 documents, 2,635 chunks), in `logs/p04-v2-root/`, git-ignored and rebuildable |
+| Model | `gemini-3.1-flash-lite`, default |
+| Tests | 473 passed, 15 skipped; the 2 v2 tests pass with `AGRIINTEL_V2_RUNTIME` and `AGRIINTEL_V2_ROOT` |
+
+**Run:**
+```bash
+RT=~/Projects/AgriIntel-Approved-Runtime
+WH=~/Projects/AgriIntel-AI/data/candidates/schema-v2/syn-interview-s42-v2.0-3a0ed2a85d/warehouse.duckdb
+.venv/bin/python -m mcp_server.v2_root $RT $WH
+export AGRIINTEL_DATA_ROOT=$PWD/logs/p04-v2-root
+.venv/bin/python -m rag.build
+AGRIINTEL_RUNTIME=$RT .venv/bin/python -m evaluation.v2_investigation
+```
+Repository tests need `AGRIINTEL_DATA_ROOT=~/Projects/AgriIntel-AI/data` and no `AGRIINTEL_RUNTIME`.
+
+**Next, in order:** independent verification of this slice; wrap the four approved services, then the ADR 0004 tools; external MCP client; benchmarks with independent ground truth; remaining playbook actions.
+
+---
+
 **In plain English:** the Copilot backend works end to end on synthetic sales data and 27 real public documents: it retrieves passages, calls eight tools through a real MCP server, runs three agents, and checks every number and citation before answering. It is not finished (4 of the 11 required tools and 8 of the 10 playbook actions are missing, and neither newer benchmark has been run), and none of it has been independently verified. RAG and agent implementation is paused; this document is a review, not new work.
 
 ## 0. Snapshot of the state

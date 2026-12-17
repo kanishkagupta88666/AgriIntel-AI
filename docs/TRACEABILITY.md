@@ -17,6 +17,23 @@ Last updated: 2026-12-17. The approved React and v2 preview evidence below appli
 | P-03–P-06 | React decision and outcome controls use isolated SQLite. Automated fixture tests exercise state changes and persistence. | Live evidence-backed proposals, authenticated policy and mature outcome review |
 
 
+## P0.4 agentic vertical slice · 2026-12-17 · not independently verified
+
+Reported by the RAG workstream on `integrate/p04-agentic-slice`; the lead updates the rows below at integration. [Session report](sessions/2026-12-17_agent2_integrate-p04-agentic-slice_vertical-slice.md).
+
+| Requirement | State | Remaining |
+|---|---|---|
+| R-19 tool reliability | Fixed and tested: one restart however many callers fail, one retry, 30 s timeout, result caps | Trigger of the single historical failure never observed |
+| R-17 numeric and citation validation | Fixed and tested: failure abstains with `passed=False`; units, dates, labels, charts checked | No entailment check; month names unchecked |
+| Three-agent investigation on v2 through MCP (README 6, 12) | Implemented; 5/5 live runs, figures matched direct SQL | Independent verification; other question types on v2 |
+| Retrieval (R-02 to R-06) | Section-aware chunking, alternatives measured on development sets | Independent questions; citation support judged by a person |
+| Full tool set (R-12) | 8 registered. Missing `forecast_demand`, `compare_dealers`, `find_trade_candidates`, `simulate_scenario` (services approved, unwrapped), `query_metrics`, `find_growth_opportunities`, `get_action_outcomes` | ADR 0004 acceptance on its 21 questions |
+| Playbook (R-20) | ACT-03 and ACT-10 only | ACT-01, ACT-02, ACT-04 to ACT-09; impact comparison; trade consent |
+| Benchmarks (R-24, R-25, R-26) | Not run | 50-question, 136-question, single-agent comparison |
+| External MCP client (R-13); injection tests (R-08) | Missing | Both |
+| Trace persistence, request ID in contract (R-15) | Request ID in trace only | Persistence with the product workstream |
+| Market, competitor and geographic evidence (R-09, R-10) | Unchanged: passages only | Comparability checks, vintages, regional data |
+
 ## Data platform
 | ID | Requirement (README section) | Gate | Owner | Source | Status and evidence | Blocker |
 |---|---|---|---|---|---|---|
