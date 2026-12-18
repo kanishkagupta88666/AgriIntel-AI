@@ -38,12 +38,12 @@ class FailedValidationTests(unittest.TestCase):
     def test_answer_that_never_validates_is_reported_as_failed_and_abstained(self):
         gen = scripted(BAD)
         self.assert_refused(investigate(Q, SCOPE, generate=gen))
-        self.assertEqual(len(gen.calls), 3)
+        self.assertEqual(len(gen.calls), 2)
 
     def test_api_error_on_a_retry_does_not_turn_a_failed_validation_into_a_pass(self):
         gen = scripted(BAD, RuntimeError("Gemini call failed: code=503"))
         self.assert_refused(investigate(Q, SCOPE, generate=gen))
-        self.assertLessEqual(len(gen.calls), 3)
+        self.assertLessEqual(len(gen.calls), 2)
 
 
 def evidence(metric, value, unit, cls="observation"):

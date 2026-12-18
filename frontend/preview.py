@@ -103,10 +103,12 @@ class Reader:
                         env={**{k: os.environ[k] for k in ("HOME", "PATH", "TMPDIR", "LANG") if k in os.environ},
                              "AGRIINTEL_DATA_ROOT": str(root), "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"},
                     )
-                self.socket.settimeout(15)
+                self.socket.settimeout(90 if repo == Path("/opt/runtime") else 15)
                 self.stream = self.socket.makefile("rb")
             self.socket.sendall(json.dumps(request).encode() + b"\n")
-            return json.loads(self.stream.readline())
+            data = json.loads(self.stream.readline())
+            self.socket.settimeout(15)
+            return data
         except Exception:
             self.close()
             raise

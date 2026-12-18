@@ -1734,8 +1734,18 @@ def main(*, integrated=None):
             args.agent_repo.resolve(), product.root, product.repo
         )
     if integrated:
+        from concurrent.futures import ThreadPoolExecutor
         from frontend.sealed import warm
-        warm(product.cutoff)
+
+        def warm_dashboard():
+            started = time.monotonic()
+            product.dashboard(Filters())
+            print(f"Dashboard ready in {time.monotonic()-started:.2f}s", flush=True)
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            dashboard_ready = pool.submit(warm_dashboard)
+            warm(product.cutoff)
+            dashboard_ready.result()
     bind = (
         "0.0.0.0"
         if integrated or (args.demo_domain and os.getenv("AGRI_CONTAINER") == "1")

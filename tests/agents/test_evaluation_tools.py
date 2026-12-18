@@ -32,8 +32,6 @@ class JudgeTests(unittest.TestCase):
         self.assertAlmostEqual(out["kappa"], 0.4)
 
 
-@pytest.mark.xfail(strict=True, reason="Product-owned: services/ops_store.py ignores unresolved_approvals "
-                                       "(docs/handover/P04_PRODUCT_HANDOFF.md)")
 def test_a_conditional_proposal_with_open_approvals_cannot_be_approved():
     proposal = Recommendation(action_id="ACT-10", playbook_version="0.2.0", subject_ids=["D0420"],
                               data_build_id="dev_build", rationale="SYNTHETIC test", evidence_ids=["dev"],
