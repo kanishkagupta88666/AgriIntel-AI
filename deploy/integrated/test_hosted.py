@@ -46,7 +46,7 @@ def replica(blob, ops, monkeypatch):
     ledger._call = blob.call
     ledger.restore(ops)
     store = type("Store", (OpsStore,), {})
-    ledger.attach(store)
+    ledger.attach(store, ops / "ops.sqlite")
     return ledger, store(ops / "ops.sqlite")
 
 
@@ -479,3 +479,94 @@ def test_hosted_briefing_is_off_unless_flagged_and_needs_a_webhook():
         assert hosted.enable_briefing("hook", "https://x", "1") and schedule.BRIEFING.url == "https://x"
     finally:
         schedule.BRIEFING = None
+
+
+def test_visitor_sandbox_is_never_uploaded_even_while_the_owner_save_is_pending(blob, tmp_path, monkeypatch):
+    """Regression: the durable wrapper once covered every store, so a visitor's practice ledger was uploaded in place of
+    the owner ledger, or failed on its missing trace files and blocked that visitor's dashboard and submissions."""
+    ledger, owner = replica(blob, tmp_path / "a", monkeypatch)
+    note(owner, "owner-only")
+    version, body = blob.version, blob.body
+    sandbox = type(owner)(tmp_path / "visitor" / "ops.sqlite")
+    with sandbox._tx() as con:  # a receipt whose trace file does not exist, as in a visitor's sandbox
+        con.execute("INSERT INTO investigation_receipts VALUES ('p', ?, '{}')", ("c" * 32,))
+    ledger.dirty = True  # an owner save is pending
+    note(sandbox, "visitor")
+    assert len(sandbox.notifications()) == 1
+    assert (blob.version, blob.body) == (version, body)
+    note(owner, "owner-two")  # the owner ledger still saves, and only the owner ledger
+    assert not ledger.dirty
+    assert {n["idempotency_key"] for n in replica(blob, tmp_path / "b", monkeypatch)[1].notifications()} == {"owner-only", "owner-two"}
+
+
+
+
+def counts(blob, day="2026-12-18"):
+    store = hosted.DailyCounts(SimpleNamespace(_call=blob.call),
+                               clock=lambda: hosted.datetime.fromisoformat(day + "T12:00:00+00:00"))
+    return store
+
+
+def test_daily_counts_survive_a_restart_and_reset_each_day(blob):
+    first = counts(blob)
+    assert first.ok and first.add("asks") and first.add("llm") and first.add("llm")
+    restarted = counts(blob)
+    assert restarted.count("asks") == 1 and restarted.count("llm") == 2
+    assert counts(blob, "2026-12-19").count("llm") == 0
+
+
+def test_model_calls_fail_closed_at_the_cap_and_when_counts_cannot_be_stored(blob):
+    from frontend.public_access import Usage
+
+    usage = Usage(daily_llm=2, daily_asks=5)
+    usage.durable = counts(blob)
+    assert usage.reserve_llm_call() and usage.reserve_llm_call()
+    assert not usage.reserve_llm_call() and not usage.llm_budget_ok()
+    usage.durable = counts(blob)  # a restart keeps the cap closed
+    assert not usage.reserve_llm_call()
+    blob.down = True
+    fresh = Usage(daily_llm=50)
+    fresh.durable = counts(blob)
+    assert not fresh.durable.ok and not fresh.reserve_llm_call() and not fresh.llm_budget_ok()
+
+
+def test_daily_question_cap_holds_across_a_restart(blob):
+    from frontend.public_access import Usage
+
+    usage = Usage(daily_asks=2, per_min=50, per_hour=50)
+    usage.durable = counts(blob)
+    assert usage.check("ask", "s1", "c1")[0] and usage.check("ask", "s2", "c2")[0]
+    restarted = Usage(daily_asks=2, per_min=50, per_hour=50)
+    restarted.durable = counts(blob)
+    allowed, _, message = restarted.check("ask", "s3", "c3")
+    assert not allowed and "daily question limit" in message
+
+
+def test_every_gemini_generation_is_counted_first_and_refused_when_closed(blob, monkeypatch):
+    import asyncio
+
+    from google.genai import models
+
+    calls = []
+
+    async def fake_async(self, *args, **kwargs):
+        calls.append("async")
+        return "reply"
+
+    def fake_sync(self, *args, **kwargs):
+        calls.append("sync")
+        return "reply"
+
+    for name in ("generate_content", "generate_content_stream"):
+        monkeypatch.setattr(models.AsyncModels, name, fake_async)
+        monkeypatch.setattr(models.Models, name, fake_sync)
+    from frontend.public_access import Usage
+
+    usage = Usage(daily_llm=2)
+    usage.durable = counts(blob)
+    hosted.guard_gemini(usage)
+    assert asyncio.run(models.AsyncModels.generate_content(None, model="m")) == "reply"
+    assert models.Models.generate_content(None, model="m") == "reply"
+    with pytest.raises(hosted.ModelAllowanceClosed):
+        asyncio.run(models.AsyncModels.generate_content_stream(None, model="m"))
+    assert calls == ["async", "sync"] and counts(blob).count("llm") == 2

@@ -10,6 +10,60 @@ export const approvalText = (a: Approval) =>
     ? a.replaceAll("_", " ")
     : a.name.replaceAll("_", " ") + (a.status ? " · " + title(a.status) : "");
 
+type Item = Record<string, unknown> | string | null | undefined;
+const text = (x: unknown) =>
+  x == null
+    ? ""
+    : typeof x === "number"
+      ? x.toLocaleString("en-US", { maximumFractionDigits: 2 })
+      : typeof x === "string"
+        ? x.trim()
+        : "";
+/** One evidence entry as label, value, period and source, for any server version or stored chat.
+ * Entries with nothing to show are dropped, so no empty bullets appear. */
+export function evidenceRows(list: unknown) {
+  return (Array.isArray(list) ? (list as Item[]) : [])
+    .map((e) => {
+      if (typeof e === "string")
+        return { label: e.trim(), value: "", period: "", source: "" };
+      const o = (e ?? {}) as Record<string, unknown>;
+      const label =
+        text(o.label) ||
+        text(o.metric).replaceAll("_", " ") ||
+        text(o.statement) ||
+        text(o.text) ||
+        text(o.evidence_id);
+      const value =
+        text(o.value) || (label === text(o.statement) ? "" : text(o.statement));
+      const span = [text(o.period_start), text(o.period_end)]
+        .filter(Boolean)
+        .join(" – ");
+      const period = text(o.period) || span || text(o.as_of);
+      const source =
+        text(o.source) ||
+        [text(o.evidence_class), text(o.source_kind)]
+          .filter(Boolean)
+          .join(" · ");
+      return {
+        label,
+        value,
+        period: label.includes(period) ? "" : period,
+        source,
+      };
+    })
+    .filter((e) => e.label || e.value);
+}
+/** Limitations as text, whatever shape they were stored in. Empty ones are dropped. */
+export function limitationRows(list: unknown) {
+  return (Array.isArray(list) ? (list as Item[]) : [])
+    .map((l) => {
+      if (typeof l === "string") return l.trim();
+      const o = (l ?? {}) as Record<string, unknown>;
+      return text(o.text) || text(o.statement);
+    })
+    .filter(Boolean);
+}
+
 /** What a recommendation can show and whether it can go to review, for any server version. */
 export function reviewState(r: Answer) {
   const rec = r.recommendation;
@@ -97,6 +151,8 @@ export function RecommendationCard({
   const name =
     rec.action_name || names?.[rec.action_id] || title(rec.action_id);
   const why = context || reason;
+  const evidence = evidenceRows(ex?.evidence);
+  const limits = limitationRows(ex?.limitations);
   return (
     <div className="recommendation rec-card">
       <div className="between">
@@ -119,23 +175,15 @@ export function RecommendationCard({
         <summary>Why this was suggested</summary>
         <p>{compactText(ex?.why || rec.rationale || "")}</p>
       </details>
-      {!!ex?.evidence?.length && (
+      {evidence.length > 0 && (
         <details>
-          <summary>Evidence ({ex.evidence.length})</summary>
+          <summary>Evidence ({evidence.length})</summary>
           <ul>
-            {ex.evidence.map((e, i) => (
+            {evidence.map((e, i) => (
               <li key={i}>
                 <strong>{e.label}</strong>
-                {e.value != null && e.value !== "" && (
-                  <>
-                    {": "}
-                    {typeof e.value === "number"
-                      ? e.value.toLocaleString("en-US", {
-                          maximumFractionDigits: 2,
-                        })
-                      : e.value}
-                  </>
-                )}
+                {e.value && <>{(e.label ? ": " : "") + e.value}</>}
+                {e.period && <> ({e.period})</>}
                 {e.source && <small> · {e.source}</small>}
               </li>
             ))}
@@ -166,10 +214,10 @@ export function RecommendationCard({
           {ex.approvals.map(approvalText).join(", ")}
         </p>
       )}
-      {!!ex?.limitations?.length && (
+      {limits.length > 0 && (
         <details>
-          <summary>Limitations ({ex.limitations.length})</summary>
-          {ex.limitations.map((l, i) => (
+          <summary>Limitations ({limits.length})</summary>
+          {limits.map((l, i) => (
             <p key={i}>{l}</p>
           ))}
         </details>

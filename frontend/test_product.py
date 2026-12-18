@@ -478,6 +478,31 @@ def test_recommendation_card_with_review_fields(sample):
         page.get_by_text("Evidence and explanation").first.wait_for()
 
 
+def test_evidence_and_limitations_never_render_as_empty_bullets(sample):
+    # A chat saved by an older build, or another server version, can hold evidence in other shapes.
+    def older(body):
+        _recommendation(body)
+        ex = body["recommendation"]["explanation"]
+        ex["evidence"] = [
+            "Retail attainment 50.4% of target",
+            {"metric": "risk_probability", "value": 0.928, "period_start": "2026-11-01", "period_end": "2027-01-31",
+             "evidence_class": "provisional model forecast", "source_kind": "synthetic data"},
+            {"label": "", "value": None, "source": ""},
+        ]
+        ex["limitations"] = ["Synthetic data.", {"text": "Exposure is not a benefit."}, ""]
+
+    with _app(sample, edit_ask=older) as (page, calls):
+        _button(page, "Chat").click()
+        _ask(page, "Why is D0000 at risk?")
+        page.get_by_text("Evidence (2)").click()
+        page.get_by_text("Retail attainment 50.4% of target").wait_for()
+        page.get_by_text("risk probability: 0.93 (2026-11-01 – 2027-01-31)", exact=False).wait_for()
+        page.get_by_text("Limitations (2)").first.click()
+        page.get_by_text("Exposure is not a benefit.").wait_for()
+        items = page.locator(".rec-card li").all_inner_texts()
+        assert len(items) == 2 and all(t.strip() for t in items)
+
+
 def test_recommendation_blocked_states(sample):
     def blocked(body):
         _recommendation(

@@ -6,7 +6,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "./ui/tabs";
 import { BadgeWithDot as Badge } from "./ui/badge";
 import { Modal, Panel, Figure, Empty, Grid } from "./shared";
 import { api, review, title, type Rec, type Proposal } from "./types";
-import { approvalText } from "./recommendation";
+import { approvalText, evidenceRows, limitationRows } from "./recommendation";
 import type { Workspace } from "./main";
 
 export function Recommendation({
@@ -113,10 +113,11 @@ export function describe(p: Proposal, names?: Record<string, string>) {
     issue: p.issue ?? "",
     action: p.action_name ?? names?.[action_id] ?? title(action_id),
     why: p.explanation?.why ?? rec?.rationale ?? "",
-    evidence:
+    evidence: evidenceRows(
       p.explanation?.evidence ??
-      (rec?.evidence_ids || []).map((label) => ({ label })),
-    limitations: p.explanation?.limitations ?? [],
+        (rec?.evidence_ids || []).map((label) => ({ label })),
+    ),
+    limitations: limitationRows(p.explanation?.limitations),
     priority: p.priority,
     impact: p.estimated_impact,
     status,
@@ -199,8 +200,9 @@ function Item({
             {v.evidence.map((e, i) => (
               <li key={i}>
                 {e.label}
-                {"value" in e && e.value != null ? ": " + String(e.value) : ""}
-                {"source" in e && e.source ? " · " + e.source : ""}
+                {e.value ? (e.label ? ": " : "") + e.value : ""}
+                {e.period ? " (" + e.period + ")" : ""}
+                {e.source ? " · " + e.source : ""}
               </li>
             ))}
           </ul>

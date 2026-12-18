@@ -16,6 +16,7 @@ import {
   RecommendationCard,
   ReviewAction,
   reviewState,
+  limitationRows,
 } from "./recommendation";
 import { compactText, dateRange } from "./finance";
 import { createAsker, browserSend, AskError } from "./ask";
@@ -375,10 +376,12 @@ function Details({ r, build }: { r: Answer; build: string }) {
           <p className="answer">{r.answer}</p>
         </details>
       )}
-      {!!r.limitations?.length && (
+      {limitationRows(r.limitations).length > 0 && (
         <details>
-          <summary>Limitations ({r.limitations.length})</summary>
-          {r.limitations.map((w, i) => (
+          <summary>
+            Limitations ({limitationRows(r.limitations).length})
+          </summary>
+          {limitationRows(r.limitations).map((w, i) => (
             <p key={i}>{w}</p>
           ))}
         </details>

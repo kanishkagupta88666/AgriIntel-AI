@@ -82,6 +82,9 @@ class Usage:
         self.daily_llm = daily_llm or _env("AGRI_DAILY_LLM_CALLS", 250)
         self.actions_per_min, self.dashboard_per_min, self.max_keys = actions_per_min, dashboard_per_min, max_keys
         self.events, self.day, self.asks, self.llm = OrderedDict(), None, 0, 0
+        # Optional durable daily counts (the hosted ledger container). With it, the daily caps hold across restarts,
+        # model calls are counted before they are made, and any storage failure closes the model allowance.
+        self.durable = None
 
     def _roll(self):
         today = datetime.fromtimestamp(self.clock(), UTC).date()
@@ -111,7 +114,7 @@ class Usage:
         """Return (allowed, retry_after_seconds, plain message). Records the event only when allowed."""
         with self.lock:
             self._roll()
-            if kind == "ask" and self.asks >= self.daily_asks:
+            if kind == "ask" and max(self.asks, self._stored("asks")) >= self.daily_asks:
                 return False, 3600, "The demo has reached its daily question limit. Browse the dashboard, or ask again tomorrow."
             rules = {
                 "ask": [(("s", session), self.per_min, 60), (("s", session), self.per_hour, 3600),
@@ -129,22 +132,48 @@ class Usage:
                 self._record((kind,) + key)
             if kind == "ask":
                 self.asks += 1
+                if self.durable:
+                    self.durable.add("asks")  # a failed write keeps the in-memory count; answers stay deterministic
             return True, 0, ""
 
+    def _stored(self, kind):
+        return self.durable.count(kind) if self.durable else 0
+
     def note_llm_call(self, n=1):
+        """Answers report their model use after the fact. With durable counting each call is already counted."""
+        if self.durable:
+            return
         with self.lock:
             self._roll()
             self.llm += n
 
     def llm_budget_ok(self):
+        if self.durable:
+            return self.durable.healthy() and self.durable.count("llm") < self.daily_llm
         with self.lock:
             self._roll()
             return self.llm < self.daily_llm
 
+    def reserve_llm_call(self):
+        """Count one model call before it is made. False (refuse the call) when the daily allowance is used or the count
+        cannot be stored durably: the answer then falls back to the deterministic path."""
+        if not self.durable:
+            with self.lock:
+                self._roll()
+                if self.llm >= self.daily_llm:
+                    return False
+                self.llm += 1
+                return True
+        with self.lock:
+            if not self.durable.healthy() or self.durable.count("llm") >= self.daily_llm:
+                return False
+            return self.durable.add("llm")
+
     def snapshot(self):
         with self.lock:
             self._roll()
-            return {"asks": self.asks, "daily_asks": self.daily_asks, "llm_calls": self.llm, "daily_llm_calls": self.daily_llm}
+            return {"asks": max(self.asks, self._stored("asks")), "daily_asks": self.daily_asks,
+                    "llm_calls": self._stored("llm") if self.durable else self.llm, "daily_llm_calls": self.daily_llm}
 
 
 USAGE = Usage()

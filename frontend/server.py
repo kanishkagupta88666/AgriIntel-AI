@@ -1335,6 +1335,48 @@ class Product:
         return response
 
 
+KNOWN_FAILURES = {
+    "Stale proposal": (409, "This recommendation is out of date: the filters changed or it is more than 30 minutes old. "
+                            "Ask the question again to get a fresh recommendation, then send that one."),
+    "Stale request": (409, "The data snapshot changed since this page loaded. Reload the page."),
+    "Approval locked": (409, "Approval stays locked until feasibility is verified, every required approval is resolved "
+                             "and the simulation consent box is ticked."),
+    "Reason and request ID required": (400, "Add a reason before confirming."),
+    "Incomplete measurement": (400, "Complete every outcome field. The observed date cannot be in the future."),
+}
+GENERIC_FAILURES = {
+    "dashboard": "The dashboard could not be loaded for these filters. Try again, or press Reset.",
+    "ask": "The question could not be answered right now. Try again or rephrase it.",
+    "submit": "The recommendation could not be sent for review. Try again.",
+    "decision": "The decision could not be recorded. Nothing was changed. Try again.",
+}
+
+
+def failure_message(exc, action):
+    """(HTTP status, plain message) for a failed request. Specific where the cause is known; never internal detail."""
+    from pydantic import ValidationError
+
+    from frontend.sandbox import SandboxFull
+    from services.ops_store import IllegalTransition
+
+    if isinstance(exc, SandboxFull):
+        return 409, "Your practice workspace is full. Close the browser session to start a new one."
+    if isinstance(exc, IllegalTransition):
+        return 409, "That step is not allowed for this recommendation at its current stage."
+    if isinstance(exc, ValidationError):
+        return 400, "The request was not understood. Reload the page and try again."
+    if isinstance(exc, KeyError) and action == "submit":
+        return 409, ("This recommendation is no longer held by the server, which restarted. Ask the question again, "
+                     "then send the new recommendation for review.")
+    if isinstance(exc, StopIteration) and action == "decision":
+        return 409, "That recommendation is not in your Decision Center any more. Refresh the page."
+    if type(exc) is ValueError and str(exc) in KNOWN_FAILURES:
+        return KNOWN_FAILURES[str(exc)]
+    if isinstance(exc, (OSError, RuntimeError)) and action in ("submit", "decision"):
+        return 503, "The decision store is temporarily unavailable. Nothing was changed. Try again in a minute."
+    return 409, GENERIC_FAILURES.get(action, "The request could not be completed. Try again.")
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(DIST), **kwargs)
@@ -1483,12 +1525,8 @@ class Handler(SimpleHTTPRequestHandler):
             return
         except Exception as exc:  # noqa: BLE001 - sanitize failures at the HTTP boundary
             self.log_error("Adapter request failed (%s)", type(exc).__name__)
-            self.respond(
-                409,
-                {
-                    "error": "Request unavailable. Check filters, snapshot, evidence or decision state and retry."
-                },
-            )
+            status, message = failure_message(exc, self.path[5:])
+            self.respond(status, {"error": message})
             return
         self.respond(200, payload)
 

@@ -9,6 +9,7 @@ Every acknowledged ledger write has been saved to private Blob Storage first.
 import io
 import ipaddress
 import json
+from datetime import datetime, timezone
 import os
 import re
 import sqlite3
@@ -112,8 +113,9 @@ class Ledger:
         with closing(sqlite3.connect(ops / "ops.sqlite")) as con:
             if con.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
                 raise ValueError("Damaged ledger")
+            counts = [con.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in ("decisions", "notification_log")]
         self.etag = r.headers["ETag"]
-        print("Decision ledger: restored", flush=True)
+        print(f"Decision ledger: restored ({counts[0]} decision events, {counts[1]} notifications)", flush=True)
 
     def save(self, path):
         with self.lock:
@@ -151,12 +153,19 @@ class Ledger:
                 raise RuntimeError("Decision not saved. Retry.")
             self.etag, self.dirty = r.headers["ETag"], False
 
-    def attach(self, store):
-        """Return from a ledger transaction only once its changes are stored outside the container."""
-        original, ledger = store._tx, self
+    def attach(self, store, owner):
+        """Return from a transaction on the owner ledger at `owner` only once its changes are stored outside the container.
+
+        Only that one ledger is durable. Any other store, such as a public visitor's disposable practice ledger, is
+        never uploaded and never waits on the owner ledger's save state."""
+        original, ledger, owner = store._tx, self, Path(owner).resolve()
 
         @contextmanager
         def durable(this):
+            if Path(this.path).resolve() != owner:
+                with original(this) as con:
+                    yield con
+                return
             with original(this) as con:
                 before = con.total_changes
                 yield con
@@ -165,6 +174,103 @@ class Ledger:
                 ledger.save(this.path)
 
         store._tx = durable
+
+
+class DailyCounts:
+    """Questions and model calls per UTC day, in one small blob beside the ledger, so the public caps hold across
+    restarts. ETag-conditional writes. Any read or write failure marks the store unhealthy until a reload succeeds."""
+
+    def __init__(self, blob, clock=lambda: datetime.now(timezone.utc)):
+        self.blob, self.clock, self.lock = blob, clock, threading.Lock()
+        self.etag, self.state, self.ok = None, {"day": "", "asks": 0, "llm": 0}, False
+        self._load()
+
+    def _today(self):
+        return self.clock().date().isoformat()
+
+    def _load(self):
+        try:
+            r = self.blob._call("GET")
+            if r.status_code == 404:
+                data, self.etag = {}, None
+            elif r.status_code == 200 and len(r.content) <= 4096:
+                data, self.etag = json.loads(r.content), r.headers["ETag"]
+            else:
+                raise RuntimeError("Daily counts unavailable")
+            self.state = {"day": str(data.get("day", "")), "asks": int(data.get("asks", 0)), "llm": int(data.get("llm", 0))}
+            self.ok = True
+        except Exception:  # noqa: BLE001 - never echo storage errors
+            self.ok = False
+
+    def healthy(self):
+        with self.lock:
+            if not self.ok:
+                self._load()
+            return self.ok
+
+    def count(self, kind):
+        with self.lock:
+            return self.state[kind] if self.state["day"] == self._today() else 0
+
+    def add(self, kind, n=1):
+        """Store n more of `kind` ("asks" or "llm"). True only once the new total is saved."""
+        with self.lock:
+            for _ in range(2):  # one reload after a concurrent change, then give up
+                if not self.ok:
+                    self._load()
+                    if not self.ok:
+                        return False
+                today = self._today()
+                state = dict(self.state) if self.state["day"] == today else {"day": today, "asks": 0, "llm": 0}
+                state[kind] += n
+                match = {"If-Match": self.etag} if self.etag else {"If-None-Match": "*"}
+                try:
+                    r = self.blob._call("PUT", json.dumps(state).encode(), **match, **{"x-ms-blob-type": "BlockBlob"})
+                except Exception:  # noqa: BLE001
+                    r = None
+                if r is not None and r.status_code == 201:
+                    self.state, self.etag = state, r.headers["ETag"]
+                    return True
+                self.ok = False
+                if r is None or r.status_code not in (409, 412):
+                    return False
+            return False
+
+
+def counts_url():
+    return ledger_url().rsplit("/", 1)[0] + "/usage.json"
+
+
+class ModelAllowanceClosed(Exception):
+    """The daily model allowance is used, or its count could not be stored. The caller answers deterministically."""
+
+
+def guard_gemini(usage):
+    """Every Gemini generation is counted durably before it is made, and refused when the daily allowance is used or
+    cannot be recorded. The agents treat the refusal like any provider failure and fall back to deterministic text."""
+    from google.genai import models
+
+    def allow():
+        if not usage.reserve_llm_call():
+            raise ModelAllowanceClosed("daily model allowance closed")
+
+    for cls in (models.AsyncModels,):
+        for name in ("generate_content", "generate_content_stream"):
+            original = getattr(cls, name)
+
+            async def guarded(self, *args, _original=original, **kwargs):
+                allow()
+                return await _original(self, *args, **kwargs)
+
+            setattr(cls, name, guarded)
+    for name in ("generate_content", "generate_content_stream"):
+        original = getattr(models.Models, name)
+
+        def guarded_sync(self, *args, _original=original, **kwargs):
+            allow()
+            return _original(self, *args, **kwargs)
+
+        setattr(models.Models, name, guarded_sync)
 
 
 def enable_gemini(key):
@@ -431,9 +537,15 @@ def main():
     def hosted(**kwargs):
         server.Handler = harden(server.Handler, Guard())
         ledger.restore(integrated_start.ROOT / "ops")
-        ledger.attach(OpsStore)
+        ledger.attach(OpsStore, integrated_start.ROOT / "ops" / "ops.sqlite")
+        from frontend import public_access
+
+        public_access.USAGE.durable = DailyCounts(Ledger(counts_url(), identity()))
+        print("Daily limits: " + ("stored durably" if public_access.USAGE.durable.ok else
+                                  "store unavailable, model calls closed until it recovers"), flush=True)
         if gemini and os.environ.get("AGRIINTEL_FREE_PROJECT_CONFIRMED") == "1":
             enable_gemini(gemini)
+            guard_gemini(public_access.USAGE)
         if hook and allowed:
             authorize_slack(hook, allowed)
         public_url = os.environ.get("AGRI_PUBLIC_URL") or "https://" + os.environ["AGRI_HTTPS_HOST"]
