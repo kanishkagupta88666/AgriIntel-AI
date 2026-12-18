@@ -38,11 +38,11 @@ from agents.validator import check_claims, statement, validate_answer
 from contracts.models import EvidenceRecord, InvestigationResult, Scope, TraceEvent, ValidationResult
 from mcp_server.client import ToolSession, ToolTimeout, TransportError, get_service
 
-MAX_RETRIES = 2
+MAX_RETRIES = 1
 DEADLINE_S = 75.0          # below the product adapter's 90 s, which abandons the thread without cancelling it
-GENERATE_TIMEOUT_S = 45.0
-CLASSIFY_TIMEOUT_S = 8.0
-SCREEN_TIMEOUT_S = 10.0
+GENERATE_TIMEOUT_S = 6.0
+CLASSIFY_TIMEOUT_S = 2.5
+SCREEN_TIMEOUT_S = 3.0
 MAX_STEPS = 25             # graph steps; the longest path (two follow-ups, three attempts) is 15
 MIN_ATTEMPT_S = 1.0        # do not start a model call with less time than this left
 Generate = Callable[..., Awaitable[tuple[Answer, LlmMeta]]]
@@ -142,13 +142,19 @@ def build_graph(session: ToolSession, generate: Generate | None, progress: Progr
     async def query(state: InvestigationState):
         progress("query_agent", "calling metric and prediction tools")
         view = session.fork()
-        out = await query_agent(view, state)
+        out = await query_agent(view, state, progress)
         return {**out, "trace": view.trace}
 
     async def context(state: InvestigationState):
         progress("context_agent", "retrieving dated public passages")
         view = session.fork()
-        out = await context_agent(view, state, advisor, max(MIN_ATTEMPT_S, min(SCREEN_TIMEOUT_S, remaining())))
+        # When a second search is required by the playbook, screen the combined passages once.
+        from agents.context_agent import TOPICS
+        from agents.recommendation_agent import signals
+        intent = state["intent"]
+        defer = (state["route"] == "investigation" and intent.wants_action and not intent.actions
+                 and not state.get("decisions") and state.get("subjects") and TOPICS.keys() & signals(state).keys())
+        out = await context_agent(view, state, None if defer else advisor, max(MIN_ATTEMPT_S, min(SCREEN_TIMEOUT_S, remaining())))
         return {**out, "trace": view.trace}
 
     async def recommend(state: InvestigationState):
@@ -194,7 +200,7 @@ def build_graph(session: ToolSession, generate: Generate | None, progress: Progr
                     on_text=lambda _: progress("answer", "streaming"), timeout_s=seconds, model=model),
                 min(GENERATE_TIMEOUT_S, left),
                 lambda model, started, error: refused.append(
-                    _event("gemini.generate", started, agent=agent, model=model, error=error))), left)
+                    _event("gemini.generate", started, agent=agent, model=model, error=error))), min(GENERATE_TIMEOUT_S, left))
         except (RuntimeError, TimeoutError) as e:
             return {"mode": "deterministic_fallback", "attempt": state["attempt"] + 1, "outage": True,
                     "trace": [fitted, *refused,

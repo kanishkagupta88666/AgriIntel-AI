@@ -71,7 +71,7 @@ def client(model: str) -> genai.Client:
         raise RuntimeError("The configured model is not on the free-model list")
     if any(os.getenv(name) for name in _OTHER_ENDPOINTS):
         raise RuntimeError("Another endpoint is configured: only the Gemini Developer API may be used")
-    return genai.Client(vertexai=False)
+    return genai.Client(vertexai=False, http_options={"retry_options": {"attempts": 1}})
 
 
 def check_prompt(prompt: str) -> None:

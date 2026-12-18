@@ -9,7 +9,7 @@ export type Reply = {
   retryAfter?: number;
   json: Record<string, unknown>;
 };
-export type Send = (body: object) => Promise<Reply>;
+export type Send = (body: object, signal?: AbortSignal) => Promise<Reply>;
 export class AskError extends Error {
   status: number;
   constructor(message: string, status = 0) {
@@ -54,11 +54,19 @@ export function createAsker(
     get contract() {
       return mode;
     },
-    async ask(base: object, extra: Extra) {
+    async ask(base: object, extra: Extra, signal?: AbortSignal) {
       const wants = CONTRACT_FIELDS.some((k) => extra[k]);
-      let reply = await send(requestBody(base, extra, mode !== "off"));
-      if (!reply.ok && reply.status === 409 && mode === "unknown" && wants) {
-        const retry = await send(requestBody(base, extra, false));
+      let reply = await send(requestBody(base, extra, mode !== "off"), signal);
+      if (
+        !reply.ok &&
+        reply.status === 409 &&
+        (reply.json.error === "Request unavailable." ||
+          reply.json.error ===
+            "Request unavailable. Check filters, snapshot, evidence or decision state and retry.") &&
+        mode === "unknown" &&
+        wants
+      ) {
+        const retry = await send(requestBody(base, extra, false), signal);
         if (retry.ok) {
           mode = "off";
           memory?.set(mode);
@@ -73,21 +81,22 @@ export function createAsker(
     },
   };
 }
-export function browserSend(signal?: AbortSignal): Send {
-  return async (body) => {
-    const res = await fetch("/api/ask", {
-      method: "POST",
-      signal,
-      headers: { "Content-Type": "application/json", "X-AgriIntel": "product" },
-      body: JSON.stringify(body),
-    });
-    const json = await res.json().catch(() => ({}));
-    const wait = Number(res.headers.get("Retry-After"));
-    return {
-      ok: res.ok,
-      status: res.status,
-      retryAfter: Number.isFinite(wait) && wait > 0 ? wait : undefined,
-      json,
-    };
+export const browserSend: Send = async (body, signal) => {
+  const res = await fetch("/api/ask", {
+    method: "POST",
+    signal,
+    headers: { "Content-Type": "application/json", "X-AgriIntel": "product" },
+    body: JSON.stringify(body),
+  });
+  const json = await res.json().catch(() => {
+    if (res.ok) throw new AskError("The answer was interrupted. Try again.");
+    return {};
+  });
+  const wait = Number(res.headers.get("Retry-After"));
+  return {
+    ok: res.ok,
+    status: res.status,
+    retryAfter: Number.isFinite(wait) && wait > 0 ? wait : undefined,
+    json,
   };
-}
+};

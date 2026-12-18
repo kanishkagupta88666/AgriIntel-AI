@@ -122,7 +122,12 @@ export type AnswerContext = Partial<
     string | null
   >
 >;
+export type Progress = {
+  status: "running" | "completed" | "cancelled" | "failed" | "pending";
+  stages: { label: string; elapsed_ms: number }[];
+};
 export type Answer = {
+  progress?: Progress;
   // Optional contract fields. Older responses and saved fixtures omit them.
   conversation?: string;
   context?: AnswerContext;

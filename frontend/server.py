@@ -2,7 +2,9 @@
 
 import argparse
 import base64
+import gzip
 import ipaddress
+import io
 import itertools
 import json
 import os
@@ -24,7 +26,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictFloat
 from automation.alerts import from_performance
 from contracts.models import Scope, ToolResult
 from database import paths
-from frontend import context, preview, public_access
+from frontend import activity, context, preview, public_access
 from frontend.authority import FINANCE, Review
 from frontend.sandbox import Sandboxes
 from frontend.figures import VIEWS, build_charts, outcome_chart, pack, stage_counts
@@ -79,7 +81,7 @@ class Input(BaseModel):
     ticket: str = ""
     proposal: str = ""
     event: str = ""
-    request: str = ""
+    request: str = Field(default="", max_length=128)
     reason: str = Field(default="", max_length=2000)
     review: date | None = None
     consent: str = ""
@@ -274,9 +276,11 @@ class Product:
         self.extra_charts = {}
         self.names = {}
         self.running = {}
+        self.activities = {}
         self.pending = {}
         self.lock = threading.Lock()
         self.conversations = context.Conversations()
+        self.options = data.options(self.root)
         self.dashboard = lru_cache(maxsize=48)(self._dashboard)
 
     def check(self):
@@ -290,6 +294,7 @@ class Product:
         if not status or status.build_id != build:
             raise ValueError("Missing health metadata")
         if self.repo:
+            activity.mark("Loading filtered commercial data")
             wire = preview.read(self.repo, self.root, scope)
             feeds = {k: checked_wire(v, build) for k, v in wire.items()}
         else:
@@ -403,7 +408,7 @@ class Product:
             "date": self.cutoff.isoformat(),
             "period": f"{scope.period_start} – {scope.period_end}",
             "sample": self.sample,
-            "options": data.options(self.root),
+            "options": self.options,
             "feeds": result,
             "charts": charts,
             "issues": issues,
@@ -678,8 +683,9 @@ class Product:
         changed = bool(last and last.scope != body.scope)
         plan = context.Plan("", body.scope, question=body.question)
         dashboard, fact, plan_trace = None, None, []
+        activity.mark("Reading dashboard data")
         response = context.check_scope(
-            body.scope, data.options(self.root), self.dashboard
+            body.scope, self.options, self.dashboard
         )
         if not response:
             dashboard = self.dashboard(body.scope)
@@ -700,10 +706,40 @@ class Product:
                     label=lambda q, meanings: self.label(plan_trace, q, meanings),
                 )
                 plan.trace = plan_trace
-                response, fact, dashboard = self.answer(body, plan, dashboard)
+                if not plan.reply:
+                    activity.mark("Question scoped to " + (plan.filters.dealer or plan.filters.territory or "dashboard filters"))
+                response = self.previous_explanation(last, plan, body)
+                if response is None:
+                    response, fact, dashboard = self.answer(body, plan, dashboard)
         return self.finish(
             body, plan, dashboard, response, fact, token, changed, started
         )
+
+    def previous_explanation(self, last, plan, body):
+        """Explain the same validated receipt without running a second investigation."""
+        if (not last or plan.reply or plan.intent != "action_why" or not last.ticket
+                or last.scope != body.scope or last.used != plan.filters or last.action != plan.action):
+            return None
+        session, _, store = self.space.get()
+        with self.lock:
+            saved = self.pending.get(last.ticket)
+        if not saved:
+            return None
+        issued, filters, rec, trace_id, notes, owner = saved
+        if (session != owner or filters != body.scope or time.monotonic() - issued > 1800
+                or rec.data_build_id != self.build or rec.action_id != plan.action
+                or not trace_id or not (self.root / "ops/traces" / (trace_id + ".json")).is_file()
+                or (store and store.state_of(proposal_id_for(rec)))):
+            return None
+        activity.mark("Reading the saved recommendation and evidence")
+        explanation = notes["explanation"]
+        text = context.explain_brief(explanation)
+        return dict(answer=text, brief=text, route="investigation", mode="deterministic_fallback",
+                    recommendation={**rec.model_dump(mode="json"), "explanation": explanation, "reviewable": True},
+                    validation={"passed": True, "failures": []}, ticket=last.ticket, charts=[], passages=[],
+                    evidence=[{"evidence_id": eid} for eid in rec.evidence_ids], limitations=explanation["limitations"],
+                    trace=[{"tool": "review.saved_evidence", "arguments": {"action": plan.action}, "error": None}],
+                    _about={"metric": "Recommendation explanation", "entity": last.entity})
 
     def label(self, trace, question, meanings):
         """With Gemini on, a model names the intent of a question the rules cannot place. Otherwise "" and the rules ask."""
@@ -713,7 +749,7 @@ class Product:
             from agents.models import choose_label
         except ImportError:
             return ""
-        name, event = choose_label(question, meanings)
+        name, event = choose_label(question, meanings, timeout_s=2.5)
         trace.append(event)
         return name
 
@@ -730,12 +766,9 @@ class Product:
                 return blocked, None, dashboard
         if plan.filters != body.scope:
             dashboard = self.dashboard(plan.filters)
-        # A question that stands alone gets the agents' charts and trace. A chart question gets the chart's own rows.
-        shared = plan.intent in context.SHARED and not (
-            body.chart or body.focus or plan.remembered or plan.filters.dealer
-        )
+        # Read simple questions from the same scoped feeds as their charts.
         agents = self.provider and not self.sample
-        if not (shared and agents):
+        if plan.intent in context.LOCAL:
             found = context.local(plan, dashboard, self.dashboard)
             if isinstance(found, context.Fact):
                 return self.fact_response(plan, dashboard, found), found, dashboard
@@ -927,6 +960,7 @@ class Product:
                     )[:12],
                     question=self.kept(body.question),
                     action=recommended,
+                    ticket=response.get("ticket", ""),
                 ),
             )
         return response
@@ -945,14 +979,18 @@ class Product:
         scope = plan.filters.resolve(self.cutoff)
         where = context.place(plan.filters, dashboard)
         request = body.request or secrets.token_hex(16)
-        stop = threading.Event()
+        job = activity.current.get() or activity.Activity()
+        stop = job.stop
+        if stop.is_set() or job.elapsed() >= 23:
+            return context.reply("Investigation cancelled." if stop.is_set() else "Data retrieval exceeded the time limit. Try narrower filters.")
         with self.lock:
             if self.running:
                 raise Busy("An investigation is already running")
             self.running[request] = stop
         try:
             outcome = copilot.run(
-                question, scope, investigate=self.provider, cancel=stop
+                question, scope, investigate=self.provider, cancel=stop,
+                on_progress=job.event, timeout_s=max(0.1, 24 - job.elapsed())
             )
         finally:
             with self.lock:
@@ -965,15 +1003,18 @@ class Product:
             failed["validation"] = {"passed": False, "failures": ["No current result"]}
             return failed
         if stop.is_set() or not res.validation.passed or res.validation.failures:
+            reason = "The investigation failed validation or a service was unavailable."
+            if any("deadline" in f for f in res.validation.failures):
+                reason = "The investigation reached its time limit. Try asking for one dealer or one metric."
             return {
                 "answer": "NOT ANSWERED. Investigation cancelled."
                 if stop.is_set()
-                else "NOT ANSWERED. The investigation failed validation or a service was unavailable.",
+                else "NOT ANSWERED. " + reason,
                 "validation": {
                     "passed": False,
                     "failures": ["Cancelled"]
                     if stop.is_set()
-                    else res.validation.failures or ["Service failure"],
+                    else [reason],
                 },
                 "route": "abstain",
                 "mode": res.mode,
@@ -1081,9 +1122,11 @@ class Product:
                 response["answer"] = (
                     "NOT ANSWERED. A service failed. Recommendations withheld."
                 )
-                response["brief"] = (
-                    "A service did not respond, so no answer or recommendation is given. Please ask again."
-                )
+                if any(t.error and t.tool in {"gemini.generate", "agent.screen_relevance", "router.model_classify"} for t in res.trace):
+                    response["brief"] = ("Gemini could not complete the investigation. Ask for a dashboard metric "
+                                         "or retry the recommendation shortly.")
+                else:
+                    response["brief"] = "A data service did not respond. Please retry the investigation."
                 response["route"] = "abstain"
                 response["validation"] = {
                     "passed": False,
@@ -1095,6 +1138,7 @@ class Product:
         if rec:
             shown = context.with_names(where, dashboard) if dashboard else where
             told = context.explain(res, self.action_names(), shown)
+            activity.mark("Checking review eligibility")
             blockers = self.review_blockers(rec, res, trace_id)
             if self.repo and not blockers and not save_review_evidence(
                 self.root / "ops/traces" / (trace_id + ".json"), res
@@ -1313,15 +1357,34 @@ class Product:
                     self.attach_chart(item["chart"], b.scope, "outcome")
         elif b.build != self.build:
             raise ValueError("Stale request")
-        elif action == "cancel":
+        elif action in ("progress", "cancel"):
             with self.lock:
-                stop = self.running.get(b.request)
-                if stop:
-                    stop.set()
-            return {"cancelled": bool(stop)}
+                job = self.activities.get((session, b.request))
+                if action == "cancel":
+                    if job:
+                        job.stop.set()
+                    return {"cancelled": job is not None}
+                return job.snapshot() if job else {"status": "pending", "stages": []}
         elif action == "ask":
-            response = self.investigate(b)
-            response.pop("place", None)
+            job = activity.Activity()
+            key = (session, b.request or secrets.token_hex(16))
+            with self.lock:
+                if key in self.activities:
+                    raise Busy("Duplicate request")
+                self.activities[key] = job
+            marker = activity.current.set(job)
+            try:
+                response = self.investigate(b)
+                response.pop("place", None)
+                status = "completed" if response["validation"]["passed"] else "failed"
+                if job.stop.is_set() and job.elapsed() < 23:
+                    status = "cancelled"
+                job.add(status.capitalize())
+                response["progress"] = job.snapshot(status)
+            finally:
+                activity.current.reset(marker)
+                with self.lock:
+                    self.activities.pop(key, None)
         elif action == "scenario":
             if not self.repo or b.price_change is None or b.rate_change is None:
                 raise ValueError(
@@ -1415,7 +1478,7 @@ class Handler(SimpleHTTPRequestHandler):
         super().setup()
         self.connection.settimeout(100)
 
-    PUBLIC_API = {"dashboard": "dashboard", "ask": "ask", "cancel": "action", "submit": "action",
+    PUBLIC_API = {"progress": "progress", "dashboard": "dashboard", "ask": "ask", "cancel": "action", "submit": "action",
                   "decision": "action", "scenario": "action"}
 
     def authorized(self):
@@ -1460,6 +1523,26 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header("Set-Cookie", cookie)
             self.new_cookie = None
         super().end_headers()
+
+    def send_head(self):
+        # Plotly accounts for several MB on a fresh visit. Reuse compressed static assets.
+        path = Path(self.translate_path(self.path)).resolve()
+        if (path.suffix in {".js", ".css"} and path.is_relative_to(DIST.resolve())
+                and path.is_file() and "gzip" in self.headers.get("Accept-Encoding", "")):
+            payload = self.compressed(path, path.stat().st_mtime_ns)
+            self.send_response(200)
+            self.send_header("Content-Type", self.guess_type(str(path)))
+            self.send_header("Vary", "Accept-Encoding")
+            self.send_header("Content-Encoding", "gzip")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            return io.BytesIO(payload)
+        return super().send_head()
+
+    @staticmethod
+    @lru_cache(maxsize=12)
+    def compressed(path, modified):
+        return gzip.compress(path.read_bytes(), compresslevel=4)
 
     def do_HEAD(self):
         if self.authorized():
@@ -1574,6 +1657,9 @@ class Handler(SimpleHTTPRequestHandler):
     def respond(self, status, payload, headers=None):
         if not isinstance(payload, bytes):
             payload = json.dumps(payload).encode()
+        if len(payload) > 2048 and "gzip" in self.headers.get("Accept-Encoding", ""):
+            payload = gzip.compress(payload, compresslevel=3)
+            headers = {**(headers or {}), "Content-Encoding": "gzip", "Vary": "Accept-Encoding"}
         self.send_response(status)
         for name, value in {
             "Content-Type": "application/json",

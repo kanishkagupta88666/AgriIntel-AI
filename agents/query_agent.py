@@ -107,7 +107,7 @@ async def _follow_up(session: ToolSession, state: InvestigationState) -> dict:
             "requests": {**state["requests"], "analytics": []}}
 
 
-async def query_agent(session: ToolSession, state: InvestigationState) -> dict:
+async def query_agent(session: ToolSession, state: InvestigationState, progress=None) -> dict:
     if state.get("requests", {}).get("analytics"):
         return await _follow_up(session, state)
     intent, scope = state["intent"], state["scope"]
@@ -174,6 +174,8 @@ async def query_agent(session: ToolSession, state: InvestigationState) -> dict:
         # observed first: an unknown dealer or unsupported scope fails here, visibly
         results["get_dealer_performance"] = await session.metric("get_dealer_performance", one)
         results["get_inventory_health"] = await session.metric("get_inventory_health", one)
+        if progress:
+            progress("forecast", "")
         try:  # a refusal (no model for this date) leaves an observed-only investigation that says so
             pred = results["predict_dealer_risk"] = await session.metric("predict_dealer_risk", one)
             if pred.rows and pred.rows[0]["risk_probability"] is not None:

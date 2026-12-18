@@ -10,6 +10,7 @@ import {
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { LoadingIndicator } from "./ui/loading";
+import { ActivityPanel } from "./activity";
 import { Figure, Grid } from "./shared";
 import { Recommendation } from "./workspaces";
 import {
@@ -48,6 +49,8 @@ export type Msg =
       status: "pending" | "done" | "error" | "cancelled";
       question: string;
       request: string;
+      startedAt?: number;
+      elapsedMs?: number;
       key: string;
       result?: Answer;
       error?: string;
@@ -55,18 +58,12 @@ export type Msg =
     }
   | { id: string; role: "notice"; text: string };
 
-const abort: { controller: AbortController } = {
-  controller: new AbortController(),
-};
 // A backend without the new request fields is learned once per tab, so the console shows one 409 at most.
-const asker = createAsker(
-  (body) => browserSend(abort.controller.signal)(body),
-  {
-    get: () =>
-      sessionStorage.getItem("agri-contract") === "off" ? "off" : "unknown",
-    set: (m) => m === "off" && sessionStorage.setItem("agri-contract", m),
-  },
-);
+const asker = createAsker(browserSend, {
+  get: () =>
+    sessionStorage.getItem("agri-contract") === "off" ? "off" : "unknown",
+  set: (m) => m === "off" && sessionStorage.setItem("agri-contract", m),
+});
 const id = () => crypto.randomUUID();
 
 export function scopeLine(scope: Scope, period?: string) {
@@ -115,7 +112,7 @@ export function useChat(seed: Msg[] = []) {
     };
   });
   const [draft, setDraft] = useState(""),
-    cancelled = useRef(new Set<string>());
+    inFlight = useRef<AbortController | null>(null);
   const { convs } = state;
   const activeId = convs.some((c) => c.id === state.active)
     ? state.active
@@ -153,6 +150,7 @@ export function useChat(seed: Msg[] = []) {
     const cid = activeId,
       sent = conversation,
       request = id(),
+      startedAt = Date.now(),
       assistant = id(),
       key = JSON.stringify(ws.scope);
     const users = messages.filter((m) => m.role === "user");
@@ -182,13 +180,18 @@ export function useChat(seed: Msg[] = []) {
           status: "pending" as const,
           question,
           request,
+          startedAt,
           key,
         },
       ],
     }));
     setDraft("");
-    abort.controller = new AbortController();
-    const timer = setTimeout(() => abort.controller.abort(), 100000);
+    const controller = new AbortController();
+    inFlight.current = controller;
+    const timer = setTimeout(() => {
+      controller.abort("timeout");
+      api("cancel", { build: ws.d.build, request }).catch(() => {});
+    }, 35000);
     try {
       const result = (await asker.ask(
         {
@@ -204,8 +207,10 @@ export function useChat(seed: Msg[] = []) {
           page: opts.page,
           focus: opts.focus?.id,
         },
+        controller.signal,
       )) as unknown as Answer;
-      if (cancelled.current.has(request)) return;
+      controller.signal.throwIfAborted();
+      const elapsedMs = Date.now() - startedAt;
       const token =
         typeof result.conversation === "string" ? result.conversation : sent;
       // A different token for a token we sent means the server no longer knew it (it restarted).
@@ -216,7 +221,9 @@ export function useChat(seed: Msg[] = []) {
         updated: Date.now(),
         messages: [
           ...c.messages.map((m) =>
-            m.id === assistant ? ({ ...m, status: "done", result } as Msg) : m,
+            m.id === assistant
+              ? ({ ...m, status: "done", result, elapsedMs } as Msg)
+              : m,
           ),
           ...(restarted
             ? [
@@ -230,25 +237,28 @@ export function useChat(seed: Msg[] = []) {
         ],
       }));
     } catch (e) {
-      if (cancelled.current.has(request)) return;
+      if (controller.signal.reason === "cancelled") return;
       patch(cid, assistant, {
         status: "error",
-        error:
-          abort.controller.signal.aborted && !(e instanceof AskError)
-            ? "The answer took too long. Try again."
-            : e instanceof AskError
-              ? e.message
-              : "The question could not be sent. Check the connection and retry.",
+        elapsedMs: Date.now() - startedAt,
+        error: controller.signal.aborted
+          ? "The answer took too long. Try again."
+          : e instanceof AskError
+            ? e.message
+            : "The question could not be sent. Check the connection and retry.",
       });
     } finally {
       clearTimeout(timer);
+      if (inFlight.current === controller) inFlight.current = null;
     }
   }
   function cancel(msg: Extract<Msg, { role: "assistant" }>, build: string) {
-    cancelled.current.add(msg.request);
-    abort.controller.abort();
+    inFlight.current?.abort("cancelled");
     api("cancel", { build, request: msg.request }).catch(() => {});
-    patch(activeId, msg.id, { status: "cancelled" });
+    patch(activeId, msg.id, {
+      status: "cancelled",
+      elapsedMs: msg.startedAt == null ? undefined : Date.now() - msg.startedAt,
+    });
   }
   return {
     messages,
@@ -304,16 +314,21 @@ export function useChat(seed: Msg[] = []) {
 }
 
 function provenance(r: Answer, sample: boolean) {
-  if (r.route === "abstain") return "No answer available from the data";
   if (sample) return "Fixed test answer";
-  if (r.mode === "llm")
-    return r.validation?.passed === false
-      ? "AI-assisted answer"
-      : "AI-assisted answer · checked against dashboard data";
-  return "Rule-based answer from dashboard data";
+  if (r.mode === "llm") return "Gemini-assisted";
+  if (r.mode?.startsWith("deterministic")) return "Deterministic";
+  return "Method unavailable";
 }
 
-function Details({ r, build }: { r: Answer; build: string }) {
+function Details({
+  r,
+  build,
+  sample,
+}: {
+  r: Answer;
+  build: string;
+  sample: boolean;
+}) {
   const evidence = r.evidence ?? [];
   return (
     <details className="more">
@@ -324,13 +339,15 @@ function Details({ r, build }: { r: Answer; build: string }) {
           <dd>
             {r.validation?.passed === false
               ? "Failed · " + r.validation.failures.join(", ")
-              : "Passed"}
+              : r.validation?.passed
+                ? "Passed"
+                : "Not reported"}
           </dd>
         </div>
         <div>
           <dt>Method</dt>
           <dd>
-            {r.route} · {r.mode === "llm" ? "language model" : "deterministic"}
+            {provenance(r, sample)} · {title(r.route)}
             {r.summary
               ? " · " +
                 r.summary.agents_invoked.join(" → ") +
@@ -572,8 +589,7 @@ function Reply({
           ))}
         </details>
       )}
-      <small className="caption">{provenance(r, ws.d.sample)}</small>
-      <Details r={r} build={ws.d.build} />
+      <Details r={r} build={ws.d.build} sample={ws.d.sample} />
     </div>
   );
 }
@@ -680,54 +696,65 @@ export function ChatView({
           </div>
         )}
       </div>
-      <div
-        className="thread"
-        ref={list}
-        role="log"
-        aria-label="Conversation"
-        tabIndex={0}
-      >
-        {!chat.messages.length && (
-          <div className="starter">
-            <MessageCircleQuestion aria-hidden />
-            <h3>Hi! How can I help you today?</h3>
-            <p>
-              {unavailable
-                ? "Chat is unavailable for this snapshot. Dashboard figures remain available."
-                : "Ask me anything about sales performance, dealer risks, inventory or business opportunities."}
-            </p>
-          </div>
-        )}
-        {chat.messages.map((m) =>
-          m.role === "notice" ? (
-            <p key={m.id} className="divider">
-              <span>{m.text}</span>
-            </p>
-          ) : m.role === "user" ? (
-            <div key={m.id} className="mine">
-              <p>{m.text}</p>
-              {(m.about || m.focus) && (
-                <small>{[m.about, m.focus].filter(Boolean).join(" · ")}</small>
-              )}
+      <div className="chat-body">
+        <div
+          className="thread"
+          ref={list}
+          role="log"
+          aria-label="Conversation"
+          tabIndex={0}
+        >
+          {!chat.messages.length && (
+            <div className="starter">
+              <MessageCircleQuestion aria-hidden />
+              <h3>Hi! How can I help you today?</h3>
+              <p>
+                {unavailable
+                  ? "Chat is unavailable for this snapshot. Dashboard figures remain available."
+                  : "Ask me anything about sales performance, dealer risks, inventory or business opportunities."}
+              </p>
             </div>
-          ) : (
-            <Reply
-              key={m.id}
-              m={m}
-              chat={chat}
-              ws={ws}
-              last={m === lastAssistant}
-              ask={(q) =>
-                chat.send(q, ws, {
-                  chart: selected,
-                  focus,
-                  page,
-                  retry: m.status === "done" ? undefined : m.id,
-                })
-              }
-              review={toReview}
-            />
-          ),
+          )}
+          {chat.messages.map((m) =>
+            m.role === "notice" ? (
+              <p key={m.id} className="divider">
+                <span>{m.text}</span>
+              </p>
+            ) : m.role === "user" ? (
+              <div key={m.id} className="mine">
+                <p>{m.text}</p>
+                {(m.about || m.focus) && (
+                  <small>
+                    {[m.about, m.focus].filter(Boolean).join(" · ")}
+                  </small>
+                )}
+              </div>
+            ) : (
+              <Reply
+                key={m.id}
+                m={m}
+                chat={chat}
+                ws={ws}
+                last={m === lastAssistant}
+                ask={(q) =>
+                  chat.send(q, ws, {
+                    chart: selected,
+                    focus,
+                    page,
+                    retry: m.status === "done" ? undefined : m.id,
+                  })
+                }
+                review={toReview}
+              />
+            ),
+          )}
+        </div>
+        {lastAssistant && (
+          <ActivityPanel
+            key={lastAssistant.request}
+            turn={lastAssistant}
+            build={d.build}
+          />
         )}
       </div>
       <form

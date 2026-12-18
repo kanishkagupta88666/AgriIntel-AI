@@ -13,8 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from frontend import preview as p, agent_runtime as a  # noqa: E402
 
-# Set AGRI_AGENT_REPO to build from another agent checkout. The default is the original sibling.
-AGENT = Path(os.environ.get("AGRI_AGENT_REPO") or ROOT.parent / "AgriIntel-RAG").resolve()
+AGENT = ROOT
 DATA = ROOT.parent / "AgriIntel-Approved-Runtime"
 R = ROOT / "logs/demo"
 OUT = ROOT / "logs/amd"
@@ -110,8 +109,7 @@ def main():
     os.umask(0o077)
     OUT.mkdir(exist_ok=True, parents=True)
     if (
-        git(AGENT, "rev-parse", "HEAD") != a.CHECKPOINT
-        or git(AGENT, "status", "--porcelain")
+        git(AGENT, "status", "--porcelain", "--", "agents", "mcp_server", "rag", "config/playbook.json")
         or git(DATA, "rev-parse", "HEAD") != p.RUNTIME
         or git(DATA, "status", "--porcelain", "--", "config", "validation")
     ):
@@ -127,7 +125,8 @@ def main():
         ROOT,
         product,
         ["automation", "contracts", "database", "services", "ui", "frontend"],
-        ["frontend/src/palette.json", "frontend/sealed.py"],
+        ["frontend/src/palette.json", "frontend/sealed.py", "pipelines/__init__.py",
+         "pipelines/gold/__init__.py", "pipelines/gold/package_candidate.py", "config/candidate_integrity.json"],
     )
     shutil.copytree(ROOT / "frontend/dist", product / "frontend/dist")
     shutil.copytree(ROOT / "frontend/licenses", product / "frontend/licenses")
@@ -146,7 +145,7 @@ def main():
     )
     for name, revision in (
         ("runtime", p.RUNTIME),
-        ("agent", a.CHECKPOINT),
+        ("agent", git(ROOT, "rev-parse", "HEAD")),
         ("product", git(ROOT, "rev-parse", "HEAD")),
     ):
         d = code / name

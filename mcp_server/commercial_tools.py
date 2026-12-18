@@ -4,6 +4,8 @@ The commercial and opportunity services exist only in the reviewed v2 runtime (A
 those tools fail with a clear message instead of returning a stand-in.
 """
 import json
+import os
+from pathlib import Path
 import sqlite3
 from datetime import date
 
@@ -11,9 +13,11 @@ from contracts.models import Column, EvidenceRecord, Scope, ToolResult
 from database import paths
 from services import metrics
 
-try:  # present only in the reviewed runtime
+# Consolidation puts v2 modules in the product tree too. Import them only after
+# runtime.activate() selected the independently validated analytical checkout.
+if os.environ.get("AGRIINTEL_RUNTIME") and paths.CHECKOUT_ROOT == Path(os.environ["AGRIINTEL_RUNTIME"]).resolve():
     from services import commercial, opportunities
-except ImportError:
+else:
     commercial = opportunities = None
 
 GROWTH_TYPES = ("replacement", "ptx", "winback", "aftermarket", "all")

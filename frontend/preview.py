@@ -3,7 +3,10 @@
 import hashlib
 import json
 import os
+import atexit
+import socket
 import subprocess
+import threading
 import sys
 from pathlib import Path
 
@@ -69,31 +72,62 @@ def validate(root: Path, repo: Path):
         raise ValueError("Use only the isolated candidate pointer.")
 
 
+class Reader:
+    """Serialize reads in one isolated runtime. Keep its imports and immutable model caches warm."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.process = None
+
+    def close(self):
+        if self.process is not None:
+            self.stream.close()
+            self.socket.close()
+            if self.process.poll() is None:
+                self.process.kill()
+            self.process.wait()
+            self.process = None
+
+    def read(self, repo, root, request):
+        if not self.lock.acquire(timeout=5):
+            raise TimeoutError("Analytics service busy")
+        try:
+            if self.process is None or self.process.poll() is not None or self.location != (repo, root):
+                self.close()
+                self.location = repo, root
+                self.socket, child = socket.socketpair()
+                with child:
+                    self.process = subprocess.Popen(
+                        [repo / ".venv/bin/python", "-I", Path(__file__).resolve()],
+                        cwd=repo, stdin=child, stdout=child, stderr=subprocess.DEVNULL,
+                        env={**{k: os.environ[k] for k in ("HOME", "PATH", "TMPDIR", "LANG") if k in os.environ},
+                             "AGRIINTEL_DATA_ROOT": str(root), "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"},
+                    )
+                self.socket.settimeout(15)
+                self.stream = self.socket.makefile("rb")
+            self.socket.sendall(json.dumps(request).encode() + b"\n")
+            return json.loads(self.stream.readline())
+        except Exception:
+            self.close()
+            raise
+        finally:
+            self.lock.release()
+
+
+_reader = Reader()
+atexit.register(_reader.close)
+
+
 def read(repo, root, scope, *, scenario=None, crm_only=False):
-    result = subprocess.run(
-        [repo / ".venv/bin/python", "-I", Path(__file__).resolve()],
-        cwd=repo,
-        env={
-            **{k: os.environ[k] for k in ("HOME", "PATH", "TMPDIR", "LANG") if k in os.environ},
-            "AGRIINTEL_DATA_ROOT": str(root),
-        },
-        input=json.dumps({"scope": scope.model_dump(mode="json"), "scenario": scenario, "crm_only": crm_only}),
-        text=True,
-        capture_output=True,
-        check=True,
-        timeout=8 if crm_only else 90,
-    )
-    return json.loads(result.stdout)
+    return _reader.read(repo, root, {"scope": scope.model_dump(mode="json"), "scenario": scenario, "crm_only": crm_only})
 
 
-def collect():
+def collect(request):
     # Import the reviewed runtime's own contracts and services before Product presentation helpers.
-    sys.path[:0] = [str(Path.cwd()), str(Path(__file__).resolve().parents[1])]
     from contracts.models import Scope
     from services import commercial, metrics, opportunities, predictions
     from ui import data
 
-    request = json.load(sys.stdin)
     scope = Scope.model_validate(request["scope"])
     point = scope.model_copy(update={"period_start": None, "period_end": None})
     if request.get("crm_only"):
@@ -157,4 +191,7 @@ def collect():
 
 
 if __name__ == "__main__":
-    collect()
+    sys.path[:0] = [str(Path.cwd()), str(Path(__file__).resolve().parents[1])]
+    for line in sys.stdin:
+        collect(json.loads(line))
+        sys.stdout.flush()

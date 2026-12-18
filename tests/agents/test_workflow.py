@@ -131,11 +131,11 @@ class FixtureLlmTests(unittest.TestCase):
         self.assertIsNone(gen.calls[0])
         self.assertTrue(any("9.9" in f for f in gen.calls[1]))
 
-    def test_persistent_failure_stops_after_two_retries_and_falls_back(self):
+    def test_persistent_failure_stops_after_one_retry_and_falls_back(self):
         bad = Answer(answerable=True, answer="Net sales were $9.9 billion.", citations=["agco_er_2026q3#0000"])
         gen = self.fixture_generator([bad])
         r = investigate(self.Q, SCOPE, generate=gen)
-        self.assertEqual(len(gen.calls), 3)  # first attempt + 2 retries
+        self.assertEqual(len(gen.calls), 2)  # first attempt + one bounded retry
         self.assertEqual(r.mode, "deterministic_fallback")
         self.assertIn("failed evidence validation", r.answer)
         self.assertNotIn("9.9", r.answer)

@@ -694,6 +694,92 @@ footer {
 .chip button:hover {
   background: #d9e0e8;
 }
+.chat-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-height: 0;
+}
+.investigation {
+  flex: none;
+  padding: 0 10px;
+  border: 1px solid #dfe4e9;
+  border-radius: 8px;
+  background: #fff;
+}
+.investigation summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  font-size: 12px;
+  list-style: none;
+}
+.investigation summary::-webkit-details-marker {
+  display: none;
+}
+.investigation summary span {
+  margin-left: auto;
+  color: #526379;
+  font-weight: 500;
+}
+.investigation[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.investigation time {
+  font-weight: 450;
+  color: #526379;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.investigation ol {
+  max-height: min(23dvh, 180px);
+  overflow-y: auto;
+  padding-bottom: 6px;
+}
+.investigation li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 2px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.investigation li::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #98abbd;
+  flex: none;
+}
+.investigation li:last-child::before {
+  background: var(--color-primary);
+}
+.investigation li time {
+  margin-left: auto;
+}
+.investigation p {
+  padding-bottom: 10px;
+  font-size: 12px;
+}
+.chat.page {
+  container-type: inline-size;
+}
+@container (min-width: 680px) {
+  .chat-body:has(.investigation[open]) {
+    flex-direction: row;
+    gap: 14px;
+  }
+  .investigation[open] {
+    align-self: start;
+    width: 254px;
+  }
+  .investigation ol {
+    max-height: min(54dvh, 480px);
+  }
+}
 .thread {
   flex: 1;
   min-height: 0;

@@ -9,7 +9,6 @@ from pathlib import Path
 
 from frontend.preview import digest
 
-CHECKPOINT = "41c4a0dc29ee5c6e37e679a8f2d3d88b15a80092"
 INDEX = "idx_43f1ae99b483"
 INDEX_HASHES = {
     "chunks.parquet": "5bcf22901d6fa097eeb974cfd85a6f7c3f1dcacdb932c10798793a5784ecacd0",
@@ -24,11 +23,11 @@ def connect(agent: Path, root: Path, runtime: Path):
 
     if agent == Path("/opt/agent") and Path(__file__).resolve().is_relative_to("/opt/product"):
         from frontend.sealed import verify
-        verify(agent, CHECKPOINT)
-    elif git("rev-parse", "HEAD") != CHECKPOINT or git(
-        "status", "--porcelain"
+        verify(agent, json.loads(Path("/opt/product.json").read_text())["revision"])
+    elif agent != Path(__file__).resolve().parents[1] or git(
+        "status", "--porcelain", "--", "agents", "rag", "mcp_server", "config/playbook.json"
     ):
-        raise ValueError("Expected a clean pinned P0.4 checkout")
+        raise ValueError("Expected the clean integrated agent sources")
     if json.loads((root / "index/current.json").read_text())[
         "index_id"
     ] != INDEX or any(

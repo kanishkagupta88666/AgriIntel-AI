@@ -3,7 +3,7 @@
 set -eu
 umask 077
 cd "$(dirname "$0")/.."
-A="$(cd "${AGRI_AGENT_REPO:-../AgriIntel-RAG-Final}" && pwd)"
+A="$PWD"
 SOURCE="$(cd ../AgriIntel-RAG && pwd)"  # holds the original preview root and the shared environment
 D="$(cd ../AgriIntel-Approved-Runtime && pwd)"
 R="$PWD/logs/demo"

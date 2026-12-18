@@ -746,3 +746,39 @@ def test_explanation_reads_only_the_results_it_is_given():
         "amount_usd": 400000.0, "label": "Projected", "basis": "Projected shortfall the action addresses, not money it recovers"}
     assert told["issue"] == "Projected shortfall of $400.0K in Nov 2026–Jan 2027; sold 133.3% of target in Aug–Oct 2026."
     assert context.explain(agent_result("investigation", None), {}, "x") is None
+
+
+def test_activity_and_cancel_are_private_and_bounded(sample):
+    import threading
+    from frontend.server import Input
+
+    started = threading.Event()
+    def provider(question, scope, incident_id, on_progress, cancel):
+        on_progress("context_agent", "private content")
+        started.set()
+        cancel.wait(4)
+        return None
+
+    sample.provider = provider
+    body = Input(build=sample.build, question="Why?", request="one")
+    replies = []
+    thread = threading.Thread(target=lambda: replies.append(sample.handle("ask", body, session="a"*24)))
+    thread.start()
+    assert started.wait(5)
+    assert sample.handle("progress", body, session="b"*24)["stages"] == []
+    assert not sample.handle("cancel", body, session="b"*24)["cancelled"]
+    assert sample.handle("cancel", body, session="a"*24)["cancelled"]
+    thread.join(5)
+    progress = replies[0]["progress"]
+    assert progress["status"] == "cancelled"
+    assert "Research agent" in str(progress) and "private content" not in str(progress)
+    assert not sample.activities
+
+
+def test_simple_ranking_does_not_start_agent_workflow(sample, monkeypatch):
+    from frontend.server import Input
+    sample.sample = False
+    monkeypatch.setattr(sample, "ask_agents", lambda *_: pytest.fail("unexpected agent workflow"))
+    answer = sample.handle("ask", Input(build=sample.build, question="Which territory performed best?"))
+    assert answer["mode"] == "deterministic_fallback"
+    assert answer["progress"]["status"] == "completed"

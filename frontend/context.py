@@ -59,6 +59,7 @@ class Turn:
     evidence_ids: tuple = ()
     question: str = ""
     area: str = ""  # the one territory the answer pointed at
+    ticket: str = ""  # short-lived handle for a validated explanation, scoped to this session
     action: str = ""  # the playbook action the answer recommended, so "why was this suggested?" means that one
 
 
@@ -1879,8 +1880,6 @@ LOCAL = {"place_gap": _place_gap, "gaps_why": _gaps_why, "top_dealers": _top_dea
          "attainment": _attainment, "wholesale": _wholesale, "contributors": _contributors, "gaps": _gaps, "regions": _regions,
          "compare_period": _change, "trend": lambda p, d, load: _change(p, d, load, True), "forecast": _forecast,
          "shortfall": _rank, "probability": _rank, "inventory": _inventory}
-# The agents answer these as well, with charts and a full trace, when the question stands on its own.
-SHARED = {"shortfall", "probability", "inventory"}
 
 
 def unsupported(plan, dashboard):

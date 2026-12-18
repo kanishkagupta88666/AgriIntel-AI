@@ -7,8 +7,8 @@ from tests.e2e.fixture_entry import fixture_gate
 
 
 class SampleStore(OpsStore):
-    def __init__(self, path):
-        super().__init__(path, gate=fixture_gate)
+    def __init__(self, path, *, gate=fixture_gate):
+        super().__init__(path, gate=gate)
 
 
 with patch("services.ops_store.OpsStore", SampleStore):

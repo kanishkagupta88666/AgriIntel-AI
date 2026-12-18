@@ -25,15 +25,18 @@ def verify(repo: Path, revision: str):
 def warm(cutoff):
     """Load the offline query model at startup, outside a caller's investigation deadline."""
     import asyncio
+    import time
     from frontend.agent_runtime import INDEX
     from mcp_server.client import get_service
 
     async def probe(connection):
         async with asyncio.timeout(240):
+            start = time.monotonic()
             client = await connection.ensure()
             if len(await connection.list_tools()) != 15:
                 raise ValueError("Unexpected MCP inventory")
-            print("Connected to 15 MCP tools. Checking offline retrieval.", flush=True)
+            print(f"Connected to 15 MCP tools in {time.monotonic()-start:.2f}s. Checking offline retrieval.", flush=True)
+            start = time.monotonic()
             result = await client.call_tool(
                 "search_knowledge",
                 {
@@ -47,5 +50,6 @@ def warm(cutoff):
                 or not result.structured_content["passages"]
             ):
                 raise ValueError("Retrieval readiness failed")
+            print(f"Retrieval ready in {time.monotonic()-start:.2f}s", flush=True)
 
     get_service().run(probe, timeout=250)

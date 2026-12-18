@@ -120,6 +120,7 @@ class Usage:
                 "ask": [(("s", session), self.per_min, 60), (("s", session), self.per_hour, 3600),
                         (("c", client), self.per_min * self.client_factor, 60),
                         (("c", client), self.per_hour * self.client_factor, 3600)],
+                "progress": [(("p", session or client), 60, 60)],
                 "dashboard": [(("d", session or client), self.dashboard_per_min, 60)],
                 "action": [(("a", session or client), self.actions_per_min, 60)],
             }[kind]
