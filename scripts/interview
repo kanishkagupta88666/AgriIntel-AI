@@ -1,0 +1,68 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")/.."
+mkdir -p logs
+mode="${AGRIINTEL_MODE:-local}"
+case "$mode" in
+  local) port=3010 ;;
+  temporary) port=3012 ;;
+  named) port=3013 ;;
+  *) exit 2 ;;
+esac
+file="logs/$mode.pid"
+log="logs/$mode.log"
+root="$PWD/logs/demo"
+runtime="${AGRIINTEL_RUNTIME:-$PWD/../AgriIntel-Approved-Runtime}"
+running() {
+  [[ -s "$file" ]] && ps -p "$(cat "$file")" -o command= | grep -Fq -- "-m frontend.server --port $port --mode $mode --root $root"
+}
+stop_server() {
+  if running; then
+    kill -TERM "$(cat "$file")"
+    for i in {1..50}; do running || break; sleep .1; done
+    if running; then echo "Still stopping"; exit 1; fi
+  fi
+}
+case "${1:-start}" in
+  setup)
+    if [[ ! -d .venv ]]; then uv venv --python 3.11; fi
+    uv pip install --python .venv/bin/python --require-hashes -r requirements.lock
+    npm --prefix frontend ci
+    npm --prefix frontend run build
+    if [[ ! -e "$root" ]]; then
+      src="${AGRIINTEL_PREVIEW_SOURCE:-$PWD/../AgriIntel-RAG/logs/p04-v2-root}"
+      test -f "$src/index/idx_43f1ae99b483/meta.json"
+      stage="$(mktemp -d "$PWD/logs/stage.XXXXXX")"
+      cp -RP "$src/gold" "$src/marts" "$src/models" "$src/index" "$stage/"
+      mv "$stage" "$root"
+    fi
+    exit ;;
+  stop) stop_server; exit ;;
+  restart) stop_server ;;
+  status) running && echo "Running $mode on loopback $port" && exit 0; exit 1 ;;
+  start) ;;
+  *) echo "setup | start | stop | restart | status"; exit 2 ;;
+esac
+if running; then echo "Already running"; exit; fi
+export HF_HUB_OFFLINE=1 PYTHON_DOTENV_DISABLED=1
+if [[ "${AGRIINTEL_USE_MODEL:-no}" != yes ]]; then unset GEMINI_API_KEY GOOGLE_API_KEY; fi
+if [[ "$mode" == temporary ]]; then unset GEMINI_API_KEY GOOGLE_API_KEY SLACK_WEBHOOK_URL; fi
+if [[ "$mode" == local ]]; then unset AGRIINTEL_PUBLIC_URL; fi
+nohup .venv/bin/python -m frontend.server --port "$port" --mode "$mode" --root "$root" --data-repo "$runtime" >> "$log" 2>&1 </dev/null &
+echo $! > "$file"
+for i in {1..80}; do
+  if ! running; then echo "Launch failed. See $log"; exit 1; fi
+  if [[ "$mode" == named ]]; then
+    if [[ "$(curl -s --max-time 2 -o /dev/null -w '%{http_code}' http://127.0.0.1:$port/ || true)" == 403 ]]; then
+      echo "Protected origin ready. Verify Access at the configured HTTPS hostname."
+      exit
+    fi
+  elif curl -fs --max-time 2 "http://127.0.0.1:$port/" >/dev/null; then
+    echo "$mode · http://127.0.0.1:$port/"
+    exit
+  fi
+  sleep .25
+done
+echo "Health probe failed. Check $log"
+exit 1

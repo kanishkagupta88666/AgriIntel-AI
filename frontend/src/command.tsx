@@ -186,7 +186,12 @@ export function Command({
             <Figure chart={d.charts.aging} build={d.build} />
           </Panel>
         </div>
-        {d.feeds.trades && feed("trades","Trade candidates","Assumed transport cost · Both dealers must consent before any transfer")}
+        {d.feeds.trades &&
+          feed(
+            "trades",
+            "Trade candidates",
+            "Assumed transport cost · Both dealers must consent before any transfer",
+          )}
         {feed(
           "inventory",
           "Stock ledger",
@@ -208,12 +213,52 @@ export function Command({
           "Financial risk ranking",
           "Next three complete months · Select a dealer to scope its forecast",
         )}
-        {d.feeds.risks && <Panel name="Miss probability" note="Provisional · Highest modeled probability first">
-          <Grid build={d.build} open={dealer} rows={[...(d.feeds.priorities?.rows||[])].filter(r=>r.risk_probability!=null).sort((a,b)=>Number(b.risk_probability)-Number(a.risk_probability)).map((r,i)=>({rank:i+1,dealer_id:r.dealer_id,risk_probability:r.risk_probability,projected_shortfall_usd:r.projected_shortfall_usd}))}/>
-        </Panel>}
-        {d.feeds.risks && <Panel name="Projected dollar exposure" note="Positive gap between plan and point forecast · USD">
-          <Grid build={d.build} open={dealer} rows={[...d.feeds.risks.rows].sort((a,b)=>Number(b.projected_shortfall_usd)-Number(a.projected_shortfall_usd)).map((r,i)=>({rank:i+1,dealer_id:r.dealer_id,projected_shortfall_usd:r.projected_shortfall_usd,forecast_revenue_usd:r.forecast_revenue_usd}))}/>
-        </Panel>}
+        {d.feeds.risks && (
+          <Panel
+            name="Miss probability"
+            note="Provisional · Highest modeled probability first"
+          >
+            <Grid
+              build={d.build}
+              open={dealer}
+              rows={[...(d.feeds.priorities?.rows || [])]
+                .filter((r) => r.risk_probability != null)
+                .sort(
+                  (a, b) =>
+                    Number(b.risk_probability) - Number(a.risk_probability),
+                )
+                .map((r, i) => ({
+                  rank: i + 1,
+                  dealer_id: r.dealer_id,
+                  risk_probability: r.risk_probability,
+                  projected_shortfall_usd: r.projected_shortfall_usd,
+                }))}
+            />
+          </Panel>
+        )}
+        {d.feeds.risks && (
+          <Panel
+            name="Projected dollar exposure"
+            note="Positive gap between plan and point forecast · USD"
+          >
+            <Grid
+              build={d.build}
+              open={dealer}
+              rows={[...d.feeds.risks.rows]
+                .sort(
+                  (a, b) =>
+                    Number(b.projected_shortfall_usd) -
+                    Number(a.projected_shortfall_usd),
+                )
+                .map((r, i) => ({
+                  rank: i + 1,
+                  dealer_id: r.dealer_id,
+                  projected_shortfall_usd: r.projected_shortfall_usd,
+                  forecast_revenue_usd: r.forecast_revenue_usd,
+                }))}
+            />
+          </Panel>
+        )}
         {d.charts.forecast && (
           <Panel
             name="Dealer forecast"
@@ -222,11 +267,12 @@ export function Command({
             <Figure chart={d.charts.forecast} build={d.build} />
           </Panel>
         )}
-        {scope.dealer && feed(
-          "forecast",
-          "Dealer forecast records",
-          "Provisional. The nominal 80% interval covered 78.75% in the inspected synthetic test, with lower coverage for small dealers.",
-        )}
+        {scope.dealer &&
+          feed(
+            "forecast",
+            "Dealer forecast records",
+            "Provisional. The nominal 80% interval covered 78.75% in the inspected synthetic test, with lower coverage for small dealers.",
+          )}
         {feed(
           "drivers",
           "Prediction explanation",
@@ -264,11 +310,21 @@ export function Command({
           "Replacement review",
           "Review only. No uplift inference.",
         )}
-        {d.provenance && <details className="panel">
-          <summary>Replacement prospecting cohorts</summary>
-          {feed("replacement_no_family", "No same-family quote", "Review only. This cohort has weaker ranking evidence than the full population.")}
-          {feed("replacement_no_open", "No open opportunity", "Review only. Full-cohort performance does not apply to prospecting.")}
-        </details>}
+        {d.provenance && (
+          <details className="panel">
+            <summary>Replacement prospecting cohorts</summary>
+            {feed(
+              "replacement_no_family",
+              "No same-family quote",
+              "Review only. This cohort has weaker ranking evidence than the full population.",
+            )}
+            {feed(
+              "replacement_no_open",
+              "No open opportunity",
+              "Review only. Full-cohort performance does not apply to prospecting.",
+            )}
+          </details>
+        )}
         {feed(
           "ptx",
           "Precision upgrades",
@@ -279,7 +335,12 @@ export function Command({
           "Customer win-back",
           "Historical review only for withheld customers. Other likelihoods are exploratory.",
         )}
-        {d.provenance && feed("historical", "Withheld win-back review", "Ordered by historical spend. Likelihood is withheld.")}
+        {d.provenance &&
+          feed(
+            "historical",
+            "Withheld win-back review",
+            "Ordered by historical spend. Likelihood is withheld.",
+          )}
       </>
     );
   if (page === "CRM")
@@ -400,7 +461,9 @@ export function Command({
 }
 
 function Scenario({ d, scope }: Pick<Workspace, "d" | "scope">) {
-  const [result, setResult] = useState<(Feed & { evidence: Row[] }) | null>(null);
+  const [result, setResult] = useState<(Feed & { evidence: Row[] }) | null>(
+    null,
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function run(e: React.FormEvent<HTMLFormElement>) {
@@ -410,11 +473,14 @@ function Scenario({ d, scope }: Pick<Workspace, "d" | "scope">) {
     setError("");
     setBusy(true);
     try {
-      setResult(await api("scenario", {
-        build: d.build, scope,
-        price_change: Number(values.get("price_change")),
-        rate_change: Number(values.get("rate_change")),
-      }));
+      setResult(
+        await api("scenario", {
+          build: d.build,
+          scope,
+          price_change: Number(values.get("price_change")),
+          rate_change: Number(values.get("rate_change")),
+        }),
+      );
     } catch (err) {
       setError(String(err));
     } finally {
@@ -422,21 +488,59 @@ function Scenario({ d, scope }: Pick<Workspace, "d" | "scope">) {
     }
   }
   return (
-    <Panel name="Price and financing scenario" note="Three-month what-if using assumed elasticities.">
+    <Panel
+      name="Price and financing scenario"
+      note="Three-month what-if using assumed elasticities."
+    >
       <form className="filters" onSubmit={run} onChange={() => setResult(null)}>
-        <label>Price change (%)<input name="price_change" type="number" min={-15} max={15} step="any" defaultValue={0} required disabled={busy} /></label>
-        <label>Rate change (points)<input name="rate_change" type="number" min={-3} max={3} step="any" defaultValue={0} required disabled={busy} /></label>
-        <Button disabled={busy}>{busy ? "Calculating…" : "Run scenario"}</Button>
+        <label>
+          Price change (%)
+          <input
+            name="price_change"
+            type="number"
+            min={-15}
+            max={15}
+            step="any"
+            defaultValue={0}
+            required
+            disabled={busy}
+          />
+        </label>
+        <label>
+          Rate change (points)
+          <input
+            name="rate_change"
+            type="number"
+            min={-3}
+            max={3}
+            step="any"
+            defaultValue={0}
+            required
+            disabled={busy}
+          />
+        </label>
+        <Button disabled={busy}>
+          {busy ? "Calculating…" : "Run scenario"}
+        </Button>
       </form>
       {error && <p role="alert">{error}</p>}
-      {result && <>
-        <Grid rows={result.rows} build={d.build} />
-        {result.warnings.map(w => <p key={w}>{w}</p>)}
-        <p>Payment figures illustrate one financing example per family.</p>
-        <details><summary>Scenario evidence</summary>
-          {result.evidence.map(e => <p key={String(e.evidence_id)}>{e.metric} · {e.source_kind} · {e.evidence_id}</p>)}
-        </details>
-      </>}
+      {result && (
+        <>
+          <Grid rows={result.rows} build={d.build} />
+          {result.warnings.map((w) => (
+            <p key={w}>{w}</p>
+          ))}
+          <p>Payment figures illustrate one financing example per family.</p>
+          <details>
+            <summary>Scenario evidence</summary>
+            {result.evidence.map((e) => (
+              <p key={String(e.evidence_id)}>
+                {e.metric} · {e.source_kind} · {e.evidence_id}
+              </p>
+            ))}
+          </details>
+        </>
+      )}
     </Panel>
   );
 }

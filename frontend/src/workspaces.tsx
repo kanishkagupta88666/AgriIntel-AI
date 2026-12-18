@@ -1,4 +1,4 @@
-import { useEffect,useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { ArrowUp, MessageSquare, Plus, MessagesSquare } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -8,9 +8,31 @@ import { Modal, Panel, Figure, Empty, Grid } from "./shared";
 import { api, review, title, type Answer, type Rec } from "./types";
 import type { Workspace } from "./main";
 
-type Stored={id:string;question:string;scope:Workspace["scope"];result?:Answer;stages:string[];at:string};
-const stage:Record<string,string>={route:"Routing",query_agent:"Query and analytics",context_agent:"Context and research",recommendation_agent:"Commercial recommendation",answer:"Answer construction",validate:"Validation",done:"Complete"};
-export type Thread = { id?:string; stages?:string[]; scope?:Workspace["scope"]; question: string; context: string; result: Answer };
+type Stored = {
+  id: string;
+  question: string;
+  scope: Workspace["scope"];
+  result?: Answer;
+  stages: string[];
+  at: string;
+};
+const stage: Record<string, string> = {
+  route: "Routing",
+  query_agent: "Query and analytics",
+  context_agent: "Context and research",
+  recommendation_agent: "Commercial recommendation",
+  answer: "Answer construction",
+  validate: "Validation",
+  done: "Complete",
+};
+export type Thread = {
+  id?: string;
+  stages?: string[];
+  scope?: Workspace["scope"];
+  question: string;
+  context: string;
+  result: Answer;
+};
 function Recommendation({ rec }: { rec: Rec }) {
   return (
     <div className="recommendation">
@@ -58,34 +80,80 @@ export function Copilot({
   ].join(" · ");
   const thread = threads[index],
     r = thread?.result;
-  const sameScope=thread?.scope ? Object.entries(scope).every(([k,v])=>thread.scope?.[k as keyof typeof scope]===v) : thread?.context===context;
-  const [steps,progress]=useState<string[]>([]);
-  useEffect(()=>{
-    if(d.sample||!d.available||review)return;
-    let active=true;
-    api<Stored[]>("history",{build:d.build}).then(rows=>{
-      if(active)setThreads(current=>[...current,...rows.filter(t=>!current.some(v=>v.id===t.id)).map(t=>({question:t.question,context:d.build+" · "+t.at+" · "+[t.scope.territory,t.scope.dealer,t.scope.family,t.scope.through||d.date].filter(Boolean).join(" · "),result:t.result!,id:t.id,scope:t.scope,stages:t.stages}))]);
-    }).catch(()=>report("Saved conversations unavailable."));
-    return ()=>{active=false};
-  },[d.build]);
+  const sameScope = thread?.scope
+    ? Object.entries(scope).every(
+        ([k, v]) => thread.scope?.[k as keyof typeof scope] === v,
+      )
+    : thread?.context === context;
+  const [steps, progress] = useState<string[]>([]);
+  useEffect(() => {
+    if (d.sample || !d.available || review) return;
+    let active = true;
+    api<Stored[]>("history", { build: d.build })
+      .then((rows) => {
+        if (active)
+          setThreads((current) => [
+            ...current,
+            ...rows
+              .filter((t) => !current.some((v) => v.id === t.id))
+              .map((t) => ({
+                question: t.question,
+                context:
+                  d.build +
+                  " · " +
+                  t.at +
+                  " · " +
+                  [
+                    t.scope.territory,
+                    t.scope.dealer,
+                    t.scope.family,
+                    t.scope.through || d.date,
+                  ]
+                    .filter(Boolean)
+                    .join(" · "),
+                result: t.result!,
+                id: t.id,
+                scope: t.scope,
+                stages: t.stages,
+              })),
+          ]);
+      })
+      .catch(() => report("Saved conversations unavailable."));
+    return () => {
+      active = false;
+    };
+  }, [d.build]);
   async function run() {
-    if(busy||!question.trim())return;
+    if (busy || !question.trim()) return;
     progress([]);
     wait(true);
     report("");
     try {
-      const request=crypto.randomUUID();
-      const args={scope,build:d.build,question,request};
-      const started=Date.now();
-      await api("start",args);
-      let row:Stored;
+      const request = crypto.randomUUID();
+      const args = { scope, build: d.build, question, request };
+      const started = Date.now();
+      await api("start", args);
+      let row: Stored;
       do {
-        await new Promise(resolve=>setTimeout(resolve,350));
-        row=await api<Stored>("progress",{request,build:d.build});
+        await new Promise((resolve) => setTimeout(resolve, 350));
+        row = await api<Stored>("progress", { request, build: d.build });
         progress(row.stages);
-        if(Date.now()-started>90000)throw Error("Investigation timed out. Check saved history before retrying.")
-      }while(!row.result);
-      setThreads(t=>[{question,context,result:row.result!,id:request,scope,stages:row.stages},...t]);
+        if (Date.now() - started > 90000)
+          throw Error(
+            "Investigation timed out. Check saved history before retrying.",
+          );
+      } while (!row.result);
+      setThreads((t) => [
+        {
+          question,
+          context,
+          result: row.result!,
+          id: request,
+          scope,
+          stages: row.stages,
+        },
+        ...t,
+      ]);
       select(0);
       ask("");
     } catch (e) {
@@ -94,7 +162,7 @@ export function Copilot({
       wait(false);
     }
   }
-  async function send(ticket?:string) {
+  async function send(ticket?: string) {
     wait(true);
     try {
       await api("submit", { build: d.build, scope, ticket });
@@ -108,7 +176,10 @@ export function Copilot({
   }
   return (
     <div className="workspace">
-      <Panel name="Conversations" note={d.sample?"This browser session":"Saved locally · Latest 12"}>
+      <Panel
+        name="Conversations"
+        note={d.sample ? "This browser session" : "Saved locally · Latest 12"}
+      >
         <Button
           variant="outline"
           onClick={() => {
@@ -173,7 +244,9 @@ export function Copilot({
                     ? "Model response"
                     : "Deterministic fallback"}
             </Badge>
-            {!!thread.stages?.length && <p>{thread.stages.map(x=>stage[x]).join(" → ")}</p>}
+            {!!thread.stages?.length && (
+              <p>{thread.stages.map((x) => stage[x]).join(" → ")}</p>
+            )}
             <p className="answer">{r.answer}</p>
             {!r.validation.passed && (
               <p role="alert">
@@ -187,21 +260,47 @@ export function Copilot({
                 build={thread.context.split(" · ")[0]}
               />
             ))}
-            {Object.entries(r.tables||{}).map(([name,f])=><details key={name}><summary>{title(name)} · {f.rows.length} rows</summary>
-            <Grid build={d.build} rows={f.rows}/>{f.warnings.map(w=><p key={w}>{w}</p>)}</details>)}
+            {Object.entries(r.tables || {}).map(([name, f]) => (
+              <details key={name}>
+                <summary>
+                  {title(name)} · {f.rows.length} rows
+                </summary>
+                <Grid build={d.build} rows={f.rows} />
+                {f.warnings.map((w) => (
+                  <p key={w}>{w}</p>
+                ))}
+              </details>
+            ))}
             {r.recommendation && (
               <>
                 <Recommendation rec={r.recommendation} />
                 <Button
                   disabled={busy || !r.ticket || !sameScope}
-                  onClick={()=>send(r.ticket)}
+                  onClick={() => send(r.ticket)}
                 >
                   Send for decision review
                 </Button>
               </>
             )}
-            {!!r.review_options?.length && <details><summary>Conditional options · Additional approval required</summary>
-            {r.review_options.map(o=><article key={o.ticket}><Recommendation rec={o.rec}/><Button variant="outline" disabled={busy||!sameScope} onClick={()=>send(o.ticket)}>Request review only</Button></article>)}</details>}
+            {!!r.review_options?.length && (
+              <details>
+                <summary>
+                  Conditional options · Additional approval required
+                </summary>
+                {r.review_options.map((o) => (
+                  <article key={o.ticket}>
+                    <Recommendation rec={o.rec} />
+                    <Button
+                      variant="outline"
+                      disabled={busy || !sameScope}
+                      onClick={() => send(o.ticket)}
+                    >
+                      Request review only
+                    </Button>
+                  </article>
+                ))}
+              </details>
+            )}
             <details>
               <summary>
                 Evidence and citations ({r.evidence.length + r.passages.length})
@@ -278,7 +377,12 @@ export function Copilot({
             <ArrowUp />
           </Button>
         </form>
-        {busy && <span role="status">{steps.map(x=>stage[x]).join(" → ") || "Starting investigation…"}</span>}
+        {busy && (
+          <span role="status">
+            {steps.map((x) => stage[x]).join(" → ") ||
+              "Starting investigation…"}
+          </span>
+        )}
       </section>
     </div>
   );
@@ -299,13 +403,28 @@ export function Decisions({ d, refresh }: Workspace) {
     [busy, wait] = useState(false),
     [error, report] = useState(""),
     [request, key] = useState("");
-  const [match,setMatch]=useState("");
-  const [since,setSince]=useState("");
-  const items=d.queue.filter(p=>[p.recommendation.action_id,p.recommendation.subject_ids.join(" "),p.to_state,p.territory].join(" ").toLowerCase().includes(match.toLowerCase())&&String(p.history[0].decided_at)>=since);
-  const item=items[idx];
-  const count=(event:string)=>d.queue.filter(p=>p.history.some(h=>h.event===event)).length;
-  const completed=count("complete"),accepted=count("approve");
-  const rate=(a:number,b:number)=>b?Math.round(100*a/b)+"%":"—";
+  const [match, setMatch] = useState("");
+  const [since, setSince] = useState("");
+  const items = d.queue.filter(
+    (p) =>
+      [
+        p.recommendation.action_id,
+        p.recommendation.subject_ids.join(" "),
+        p.to_state,
+        p.territory,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(match.toLowerCase()) &&
+      String(p.history[0].decided_at) >= since,
+  );
+  const item = items[idx];
+  const count = (event: string) =>
+    d.queue.filter((p) => p.history.some((h) => h.event === event)).length;
+  const completed = count("complete"),
+    accepted = count("approve");
+  const rate = (a: number, b: number) =>
+    b ? Math.round((100 * a) / b) + "%" : "—";
   function action(v: string) {
     report("");
     choose(v);
@@ -334,18 +453,53 @@ export function Decisions({ d, refresh }: Workspace) {
   return (
     <>
       <div className="notice">
-        {d.identity} · Human review · Simulated internal records only. No outreach, transfers
-        or commercial execution.
+        {d.identity} · Human review · Simulated internal records only. No
+        outreach, transfers or commercial execution.
       </div>
       <div className="workspace">
         <Panel
           name="Review queue"
           note={d.queue.length + " proposals · current snapshot"}
         >
-          {d.automation && <><Input aria-label="Filter decisions" placeholder="Dealer, territory, action or status" value={match} onChange={e=>{setMatch(e.target.value);pick(0)}}/>
-          <label>Submitted since<Input type="date" value={since} onChange={e=>{setSince(e.target.value);pick(0)}}/></label>
-          <p>Approved {accepted} · Rejected {count("reject")} · Blocked {d.queue.filter(p=>p.recommendation.feasibility!=="verified").length}</p>
-          <p>Completion {rate(completed,accepted)} · Reviewed {rate(d.queue.filter(p=>p.outcomes.length>0).length,completed)}</p></>}
+          {d.automation && (
+            <>
+              <Input
+                aria-label="Filter decisions"
+                placeholder="Dealer, territory, action or status"
+                value={match}
+                onChange={(e) => {
+                  setMatch(e.target.value);
+                  pick(0);
+                }}
+              />
+              <label>
+                Submitted since
+                <Input
+                  type="date"
+                  value={since}
+                  onChange={(e) => {
+                    setSince(e.target.value);
+                    pick(0);
+                  }}
+                />
+              </label>
+              <p>
+                Approved {accepted} · Rejected {count("reject")} · Blocked{" "}
+                {
+                  d.queue.filter(
+                    (p) => p.recommendation.feasibility !== "verified",
+                  ).length
+                }
+              </p>
+              <p>
+                Completion {rate(completed, accepted)} · Reviewed{" "}
+                {rate(
+                  d.queue.filter((p) => p.outcomes.length > 0).length,
+                  completed,
+                )}
+              </p>
+            </>
+          )}
           {items.map((p, i) => (
             <button
               className="queue"
@@ -371,8 +525,30 @@ export function Decisions({ d, refresh }: Workspace) {
         ) : (
           <Panel name="Action details" note={item.to_state}>
             <Recommendation rec={item.recommendation} />
-            {!!item.evidence?.length && <details><summary>Supporting evidence · {item.investigation}</summary>{item.evidence.map((r,i)=><pre key={i}>{JSON.stringify(r,null,2)}</pre>)}</details>}
-            {item.to_state==="Proposed" && item.recommendation.feasibility==="conditional" && <Button onClick={()=>action("request_review")}>Request additional review</Button>}
+            {!!item.evidence?.length && (
+              <details>
+                <summary>Supporting evidence · {item.investigation}</summary>
+                {item.evidence.map((r, i) => (
+                  <pre key={i}>{JSON.stringify(r, null, 2)}</pre>
+                ))}
+              </details>
+            )}
+            {item.to_state === "Proposed" &&
+              item.recommendation.feasibility === "conditional" && (
+                <Button onClick={() => action("request_review")}>
+                  Request additional review
+                </Button>
+              )}
+            {item.plan && (
+              <p>
+                Manager estimate · {item.plan.metric} change{" "}
+                {item.plan.expected} {item.plan.unit} over {item.plan.days} days
+                ·{" "}
+                {item.plan.due
+                  ? "Review " + item.plan.due
+                  : "Review after completion"}
+              </p>
+            )}
             {item.needs_revalidation && (
               <p className="notice">
                 Approval locked until a trusted evaluator verifies this
@@ -421,6 +597,16 @@ export function Decisions({ d, refresh }: Workspace) {
               </TabsContent>
               <TabsContent value="impact">
                 {item.chart && <Figure chart={item.chart} build={d.build} />}
+                {item.plan &&
+                  item.outcomes.map((o, i) => (
+                    <p key={i}>
+                      Expected change {item.plan?.expected} · Simulated change{" "}
+                      {(
+                        Number(o.follow_up_value) - Number(o.baseline_value)
+                      ).toFixed(2)}{" "}
+                      {o.unit} · {o.note}
+                    </p>
+                  ))}
                 <Grid rows={item.outcomes} build={d.build} />
                 <p>Simulated measurements do not establish causal uplift.</p>
               </TabsContent>
@@ -448,6 +634,38 @@ export function Decisions({ d, refresh }: Workspace) {
           close={() => choose("")}
         >
           <form className="decision" onSubmit={save}>
+            {event === "approve" && d.automation && (
+              <>
+                <p>Simulated review plan · Manager assumption only</p>
+                <label>
+                  Metric
+                  <Input
+                    name="metric"
+                    required
+                    defaultValue="Retail attainment"
+                  />
+                </label>
+                <label>
+                  Unit
+                  <Input
+                    name="unit"
+                    required
+                    defaultValue="percentage points"
+                  />
+                </label>
+                <label>
+                  Expected change
+                  <Input name="expected" type="number" step="any" required />
+                </label>
+                <label>
+                  Review window
+                  <select name="horizon_days">
+                    <option value="30">30 days</option>
+                    <option value="60">60 days</option>
+                  </select>
+                </label>
+              </>
+            )}
             {event === "defer" && (
               <label>
                 Review date
@@ -481,8 +699,21 @@ export function Decisions({ d, refresh }: Workspace) {
                 <label key={n}>
                   {title(n)}
                   <Input
-                    defaultValue={n==="horizon_days"?30:undefined}
-                    min={n==="horizon_days"?30:undefined} max={n==="horizon_days"?60:undefined}
+                    readOnly={
+                      !!item.plan &&
+                      ["horizon_days", "metric", "unit"].includes(n)
+                    }
+                    defaultValue={
+                      n === "horizon_days"
+                        ? item.plan?.days || 30
+                        : n === "unit"
+                          ? item.plan?.unit
+                          : n === "metric"
+                            ? item.plan?.metric
+                            : undefined
+                    }
+                    min={n === "horizon_days" ? 30 : undefined}
+                    max={n === "horizon_days" ? 60 : undefined}
                     name={n}
                     required
                     type={

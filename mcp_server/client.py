@@ -24,7 +24,7 @@ from contracts.models import RetrievedPassage, Scope, ToolResult, TraceEvent
 SERVER = Path(__file__).with_name("server.py")
 ROOT = SERVER.parents[1]
 # no API keys reach the server
-_PASS_THROUGH = ("PATH", "HOME", "AGRIINTEL_DATA_ROOT", "AGRIINTEL_INDEX_ID", "AGRIINTEL_RUNTIME")
+_PASS_THROUGH = ("PATH", "HOME", "AGRIINTEL_DATA_ROOT", "AGRIINTEL_INDEX_ID", "AGRIINTEL_RUNTIME", "AGRIINTEL_LEDGER_MODE")
 CALL_TIMEOUT_S = 30.0
 
 

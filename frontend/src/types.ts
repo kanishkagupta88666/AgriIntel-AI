@@ -23,8 +23,15 @@ export type Rec = {
   playbook_version: string;
 };
 export type Proposal = {
-  territory?:string;
-  investigation?:string;
+  plan?: {
+    metric: string;
+    unit: string;
+    expected: number;
+    days: number;
+    due?: string;
+  };
+  territory?: string;
+  investigation?: string;
   evidence?: Row[];
   proposal_id: string;
   to_state: string;
@@ -36,8 +43,24 @@ export type Proposal = {
   chart?: Chart;
 };
 export type Dashboard = {
-  identity?:string;
-  automation?:{zone:string;next:Row[];runs:Row[];briefs:Array<{at:string;guidance:string;warnings:string[];risks:Row[];priorities:Row[];shortfalls:Row[];opportunities:Row[];trades:Row[];market:Row[];demand:Row[]}>};
+  identity?: string;
+  automation?: {
+    zone: string;
+    next: Row[];
+    runs: Row[];
+    briefs: Array<{
+      at: string;
+      guidance: string;
+      warnings: string[];
+      actions: Row[];sources: Row[];risks: Row[];
+      priorities: Row[];
+      shortfalls: Row[];
+      opportunities: Row[];
+      trades: Row[];
+      market: Row[];
+      demand: Row[];
+    }>;
+  };
   ends: string[];
   build: string;
   date: string;
@@ -56,8 +79,8 @@ export type Dashboard = {
   issues: Record<string, string>;
 };
 export type Answer = {
-  tables?:Record<string,Feed>;
-  review_options?:Array<{rec:Rec;ticket:string}>;
+  tables?: Record<string, Feed>;
+  review_options?: Array<{ rec: Rec; ticket: string }>;
   answer: string;
   route: string;
   mode: string;
@@ -94,7 +117,7 @@ export async function api<T>(action: string, args: object): Promise<T> {
     return data as T;
   }
   const res = await fetch("/api/" + action, {
-    signal:AbortSignal.timeout(95000),
+    signal: AbortSignal.timeout(95000),
     method: "POST",
     headers: { "Content-Type": "application/json", "X-AgriIntel": "product" },
     body: JSON.stringify(args),

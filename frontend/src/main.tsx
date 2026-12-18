@@ -67,7 +67,9 @@ export type Workspace = {
   refresh: () => void;
 };
 function App() {
-  const [page, go] = useState<Page>(location.hash==="#Decisions"?"Decisions":"Overview"),
+  const [page, go] = useState<Page>(
+      location.hash === "#Decisions" ? "Decisions" : "Overview",
+    ),
     [scope, filter] = useState(initial),
     [d, update] = useState<Dashboard>(),
     [error, setError] = useState(""),
@@ -280,7 +282,12 @@ function App() {
             </div>
           ) : (
             <>
-              {d?.identity?.startsWith("Read-only") && <p className="notice">Read-only demonstration · Synthetic data only. Temporary tunnel links are public.</p>}
+              {d?.identity?.startsWith("Read-only") && (
+                <p className="notice">
+                  Read-only demonstration · Synthetic data only. Temporary
+                  tunnel links are public.
+                </p>
+              )}
               {page !== "Decisions" && (
                 <div className="filters">
                   <label>
@@ -367,15 +374,23 @@ function App() {
               ) : page === "Decisions" ? (
                 <Decisions {...ws} />
               ) : (
-                <><Command key={page} {...ws} page={page} />
-                {page==="Overview" && ws.d.automation && <Briefing {...ws}/>}</>
+                <>
+                  <Command key={page} {...ws} page={page} />
+                  {page === "Overview" && ws.d.automation && (
+                    <Briefing {...ws} />
+                  )}
+                </>
               )}
             </>
           )}
           <footer>
             Independent prototype · No AGCO affiliation ·{" "}
             {d?.build || "No snapshot"}{" "}
-            {d?.sample ? "· Invented test records" : d?.provenance ? "· Synthetic demonstration data" : ""}
+            {d?.sample
+              ? "· Invented test records"
+              : d?.provenance
+                ? "· Synthetic demonstration data"
+                : ""}
           </footer>
         </main>
       </div>
@@ -438,7 +453,7 @@ function App() {
             </>
           ) : !d ? null : dialog === "Notifications" ? (
             <>
-              {d.automation && <Briefing d={d} refresh={refresh}/>}
+              {d.automation && <Briefing d={d} refresh={refresh} />}
               <h2>Observed attainment alerts</h2>
               <Grid rows={d.alerts} build={d.build} />
               <h2>Notification history</h2>
@@ -458,7 +473,12 @@ function App() {
               {d.provenance && (
                 <dl>
                   {Object.entries(d.provenance).map(([name, value]) => (
-                    <div key={name}><dt><strong>{name}</strong></dt><dd>{value}</dd></div>
+                    <div key={name}>
+                      <dt>
+                        <strong>{name}</strong>
+                      </dt>
+                      <dd>{value}</dd>
+                    </div>
                   ))}
                 </dl>
               )}

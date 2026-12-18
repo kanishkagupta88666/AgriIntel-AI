@@ -236,7 +236,7 @@ class OpsStore:
             raise RequestConflict("Request already used")
 
     def _append(self, request_id: str, proposal_id: str, event: str, rec: Recommendation | None, actor_role: str,
-                reason: str, owner: str | None = None, next_review_at: datetime | None = None) -> Decision:
+                reason: str, owner: str | None = None, next_review_at: datetime | None = None, plan=None) -> Decision:
         if not request_id.strip():
             raise ValueError("request_id is required")
         if not actor_role.strip():
@@ -256,8 +256,18 @@ class OpsStore:
 
         with self._tx() as con:
             self._authorize(con, actor_role, request_id, event)
+            if plan and not con.execute("SELECT 1 FROM decisions WHERE request_id=?",(request_id,)).fetchone():
+                if event!="approve" or plan["days"] not in (30,60) or not plan["unit"] or not plan["metric"]:
+                    raise IllegalTransition("Missing simulated outcome plan")
+                existing=con.execute("SELECT body FROM operations WHERE kind='plan' AND key=?",(proposal_id,)).fetchone()
+                if existing and json.loads(existing[0])!=plan:
+                    raise RequestConflict("Plan changed")
+                con.execute("INSERT OR IGNORE INTO operations(kind,key,actor,build,body,at) VALUES ('plan',?,?,?,?,?)",
+                            (proposal_id,(principal.get() or (actor_role,))[0],rec.data_build_id,json.dumps(plan,allow_nan=False),now.isoformat()))
             fp = hashlib.sha256(repr((proposal_id, event, actor_role, reason, owner, str(next_review_at),
                                       rec.model_dump_json() if rec else None)).encode()).hexdigest()
+            if plan:
+                fp=hashlib.sha256((fp+json.dumps(plan,sort_keys=True)).encode()).hexdigest()
             seen = con.execute("SELECT * FROM decisions WHERE request_id=?", (request_id,)).fetchone()
             if seen:
                 if seen["fingerprint"] != fp:
@@ -320,7 +330,7 @@ class OpsStore:
 
     def record_decision(self, request_id: str, recommendation: Recommendation, decision: str, actor_role: str,
                         reason: str, next_review_date: date | None = None,
-                        next_review_at: datetime | None = None) -> Decision:
+                        next_review_at: datetime | None = None, plan=None) -> Decision:
         """`next_review_at` is an aware timestamp (same-day review is fine if it is after the decision time).
         A bare `next_review_date` means the end of that day in UTC."""
         if decision not in HUMAN_DECISIONS:
@@ -328,7 +338,7 @@ class OpsStore:
         if next_review_at is None and next_review_date is not None:
             next_review_at = datetime.combine(next_review_date, time(23, 59, 59), tzinfo=timezone.utc)
         return self._append(request_id, proposal_id_for(recommendation), decision, recommendation, actor_role,
-                            reason, next_review_at=next_review_at)
+                            reason, next_review_at=next_review_at,plan=plan)
 
     def submit(self, request_id: str, recommendation: Recommendation, actor_role: str) -> Decision:
         """Put a validated recommendation in the approval queue. Once per proposal."""
@@ -397,6 +407,11 @@ class OpsStore:
                 current = con.execute("SELECT * FROM decisions WHERE proposal_id=? ORDER BY seq DESC LIMIT 1",(proposal_id,)).fetchone()
                 if _row(current).recommendation.feasibility != "verified" or horizon_days not in (30,60):
                     raise IllegalTransition("Verified action and 30/60 day review required")
+                planned=con.execute("SELECT body FROM operations WHERE kind='plan' AND key=?",(proposal_id,)).fetchone()
+                if planned:
+                    plan=json.loads(planned[0])
+                    if (plan["metric"],plan["unit"],plan["days"])!=(metric,unit,horizon_days):
+                        raise IllegalTransition("Review must match the planned metric, unit and window")
                 if con.execute("SELECT 1 FROM outcomes WHERE proposal_id=? AND horizon_days=? AND metric=?",
                                (proposal_id,horizon_days,metric)).fetchone():
                     raise IllegalTransition("Observation already recorded")

@@ -5,6 +5,7 @@ those tools fail with a clear message instead of returning a stand-in.
 """
 import json
 import sqlite3
+import os
 from datetime import date
 
 from contracts.models import Column, EvidenceRecord, Scope, ToolResult
@@ -118,7 +119,12 @@ def get_action_outcomes(scope: Scope, limit: int = 20) -> ToolResult:
         ("proposal_id", "string"), ("action_id", "string"), ("subject_ids", "string"), ("metric", "string"),
         ("baseline_value", "number"), ("follow_up_value", "number"), ("unit", "string"), ("observed_on", "date"))]
     warnings = ["simulated before/after observations with no comparison group: not evidence of uplift"]
-    store = paths.data_root() / "ops" / "ops.sqlite"
+    mode=os.getenv("AGRIINTEL_LEDGER_MODE","ops")
+    if mode not in ("ops","local","named"):
+        raise ValueError("Invalid ledger mode")
+    if scope.territory_id or scope.product_family or scope.hp_band:
+        raise ValueError("Action observations support dealer scope only")
+    store = paths.data_root() / "ops" / (mode+".sqlite")
     rows = []
     if store.exists():
         con = sqlite3.connect(f"file:{store}?mode=ro", uri=True)
@@ -131,7 +137,7 @@ def get_action_outcomes(scope: Scope, limit: int = 20) -> ToolResult:
             con.close()
         for proposal, recommendation, metric, before, after, unit, observed in found:
             rec = json.loads(recommendation)
-            if date.fromisoformat(observed[:10]) > scope.as_of_date:
+            if rec["data_build_id"] != build or date.fromisoformat(observed[:10]) > scope.as_of_date:
                 continue
             if scope.dealer_id and scope.dealer_id not in rec["subject_ids"]:
                 continue

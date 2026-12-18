@@ -66,7 +66,7 @@ def read(repo, root, scope, *, scenario=None):
     result = subprocess.run(
         [repo / ".venv/bin/python", "-I", Path(__file__).resolve()],
         cwd=repo,
-        env={**os.environ, "AGRIINTEL_DATA_ROOT": str(root)},
+        env={**{k:os.environ[k] for k in ("HOME","PATH")}, "AGRIINTEL_DATA_ROOT": str(root)},
         input=json.dumps({"scope": scope.model_dump(mode="json"), "scenario": scenario}),
         text=True,
         capture_output=True,
