@@ -1,5 +1,11 @@
 # Changelog
 
+## 18 December 2026 · Integrated Azure demo r5
+
+- Reuse the analytical reader, warm it alongside MCP, consolidate document screening and bound question and provider waits.
+- Show real progress and cancellation in Copilot. Keep provenance and validation in Details. Reuse saved evidence for recommendation explanations.
+- Consolidate the data, product and agent sources and their evaluation history. Document the [verified deployment and remaining limits](docs/sessions/2026-12-18_codex_integrate-final-demo_release.md).
+
 ## 2026-12-18 · Azure deployment preparation
 
 - Added a hosted startup wrapper for the approved image with a durable private ledger, optional Gemini and allowlisted Slack alerts, plus an offline container replacement check.

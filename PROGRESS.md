@@ -1,5 +1,11 @@
 # Progress
 
+## 18 December 2026 · Hosted demo ready for personal review
+
+[Open AgriIntel AI](https://agriintel.calmsky-2767d913.northcentralus.azurecontainerapps.io). Revision `agriintel--0000007` runs r5 on Azure. The [release report](docs/sessions/2026-12-18_codex_integrate-final-demo_release.md) records hosted latency, cancellation, two investigations, recommendation review, session isolation and test results. The first scheduled Slack delivery remains unconfirmed. Data are synthetic, forecasts provisional and decisions simulated. No shared publication changed.
+
+## Earlier checkpoints
+
 ## 2026-12-18 · Azure preparation, not deployed
 
 The unchanged approved image now runs with a [mounted hosted wrapper](deploy/integrated/README.md#check-the-hosted-additions). In an offline container check a completed decision survived container replacement and one allowlisted alert reached a fake Slack transport exactly once. Two Azure templates compile. The portal shows an allowed region and unused registry and storage allowances. Gemini tier, native Azure startup and real Slack delivery are unverified. [Evidence](docs/sessions/2026-12-18_claude_integrate-final-demo_azure-preparation.md). Next: owner approval.

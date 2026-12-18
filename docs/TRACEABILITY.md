@@ -1,11 +1,26 @@
 # Requirement traceability matrix
 
+## Consolidated release · 18 December 2026
+
+The [release checks](sessions/2026-12-18_codex_integrate-final-demo_release.md) and [hosted browser results](sessions/2026-12-18_codex_integrate-final-demo_r4.md) supersede older implementation status for the demo. The per-phase tables below preserve the [original scope and numbered requirements](https://github.com/kanishkagupta88666/AgriIntel-AI/blob/c78c98f139e4acbaa52ccf5a977b2f74f8eaf9cc/README.md) and their original evidence.
+
+| Requirements | Current demo implementation | Remaining limits |
+|---|---|---|
+| D-01–D-07, M-01–M-09 | [Approved synthetic S42 runtime](ML_READINESS_INDEPENDENT.md), scoped marts and model results | No external commercial validation |
+| A-01–A-13 | In-tree RAG, 15 MCP tools, three LangGraph roles, optional free-project Gemini, bounded retries and validation | Public context cannot establish dealer-level causes |
+| P-01–P-07 | React dashboard, session-aware chat, live activity, simulated decisions and outcomes | Temporary anonymous sessions, no real execution |
+| P-08–P-10, O-01 | Azure deployment, private storage, usage caps and scheduled briefing | Check the notification panel for delivery evidence |
+
+## Historical phase reports
+
 **P0.3 · 16 December 2026 · APPROVED FOR RAG AND MCP INTEGRATION — SUBJECT TO DOCUMENTED CAPABILITY LIMITATIONS.** [Independent decision](ML_READINESS_INDEPENDENT.md) · [Verification and isolated preview](sessions/2026-12-16_independent-ml-closure.md). Runtime 5972952 with s42-v2-a3ef88e10f7e only. Shared 1a.2 remains active. No production or activation approval. Earlier entries are historical.
 Covers all of README v2.0. **Every row is mandatory.** The gate (P0.x, P1, P2) sets the order of work, not whether it gets done. Owner of this file: integration lead. Agents report changes in their session reports, and the lead updates the row at integration.
 
 **Status:** Verified · Partial · Missing · Blocked. Paths in *italics* don't exist yet. Owners: A1 Data and ML, A2 Agentic AI, A3 Product, Lead.
 
-Last updated: 2026-12-17. The approved React and v2 preview evidence below applies to the isolated checkpoint. Historical evidence and all original requirements remain in the matrix.
+## Historical acceptance records
+
+17 December 2026. The approved React and v2 preview evidence below applies to the isolated checkpoint. Historical evidence and all original requirements remain in the matrix.
 
 | Original requirement IDs | Isolated preview evidence | Remaining acceptance |
 |---|---|---|
