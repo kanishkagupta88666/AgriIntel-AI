@@ -262,9 +262,10 @@ def test_browser(sample):
                 "Which dealers are behind target?"
             )
             button("Ask").click()
-            expect(page.locator(".bubble > .answer").last).to_contain_text("$120.0K")
-            # One conversation: earlier turns remain, newest at the bottom.
-            assert page.locator(".bubble > .answer").count() == 2
+            # One conversation: earlier turns remain, newest at the bottom. Wait for the
+            # second answer itself: the first one also mentions the same dollar figure.
+            expect(page.locator(".bubble > .answer")).to_have_count(2, timeout=30000)
+            expect(page.locator(".bubble > .answer").nth(1)).to_contain_text("$120.0K")
             # Today's backend rejects the contract's new request fields once. The client then
             # remembers that for the tab, so a single 409 is the expected total.
             unexpected = [e for e in errors if "409" not in e]
