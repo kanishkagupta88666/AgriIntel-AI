@@ -20,7 +20,7 @@ def root(tmp_path, monkeypatch):
 
 
 def start(**kw) -> AppTest:
-    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=60).run()
+    at = AppTest.from_file(str(ROOT / "src" / "app.py"), default_timeout=60).run()
     assert not at.exception, at.exception
     return at
 

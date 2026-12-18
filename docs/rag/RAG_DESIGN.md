@@ -1,5 +1,5 @@
 # RAG implementation design
-Status (2026-12-15): steps 1 to 6 are implemented in `rag/` (see [rag/README.md](../../rag/README.md)). **Deviations from this design:** filters run before ranking (C6), dense search is exact NumPy matmul (FAISS is not in the lock file), chunks are 250-word windows with 40-word overlap. Steps 7 to 9 (citation validator, abstention threshold, evaluation) and the MCP server and LangGraph workflow are not built yet.
+Status (2026-12-15): steps 1 to 6 are implemented in `rag/` (see [rag/README.md](../../src/rag/README.md)). **Deviations from this design:** filters run before ranking (C6), dense search is exact NumPy matmul (FAISS is not in the lock file), chunks are 250-word windows with 40-word overlap. Steps 7 to 9 (citation validator, abstention threshold, evaluation) and the MCP server and LangGraph workflow are not built yet.
 
 ## Pipeline
 1. **Parse**: start from `data/knowledge_base/public/<doc_id>.txt` (already extracted). Later, add simulated policy documents labeled `synthetic=true`.

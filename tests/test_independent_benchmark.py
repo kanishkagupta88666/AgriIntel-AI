@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_independent_50_question_benchmark_is_versioned_and_valid():
-    p = ROOT / "evaluation" / "independent_50_questions.json"
+    p = ROOT / "src" / "evaluation" / "independent_50_questions.json"
     data = json.loads(p.read_text())
     assert data["benchmark_id"] == "copilot-independent-v1"
     assert data["source_author"] == "independent"

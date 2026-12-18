@@ -12,19 +12,19 @@ Keep the project private. The owner controls the host, reviewer access, installa
 
 ## Local product
 
-Use the feature checkout with an existing compatible Python environment, Node 24 and npm. Avoid switching a dirty Mac worktree. For a clean export fetch feat/product-demo and use the [archive instructions](../frontend/README.md) with that branch. From its root run
+Use the feature checkout with an existing compatible Python environment, Node 24 and npm. Avoid switching a dirty Mac worktree. For a clean export fetch feat/product-demo and use the [archive instructions](../src/frontend/README.md) with that branch. From its root run
 
 ```sh
-npm --prefix frontend ci
-npm --prefix frontend run build
-python -m frontend.server --sample
+npm --prefix src/frontend ci
+npm --prefix src/frontend run build
+PYTHONPATH=src python -m frontend.server --sample
 # In another terminal
 curl -f http://127.0.0.1:3000/healthz
 ```
 
 Open http://127.0.0.1:3000 on the host. Stop with Ctrl+C. Keep this single-user server on loopback. Sample mode uses an invented DuckDB fixture, fixed browser response and a separate SQLite ledger. The saved HTML review has no server. Only the local Python app supports durable decisions. No commercial execution endpoint exists.
 
-For actual analytical review, follow the [isolated v2 instructions](../frontend/README.md) using existing R and D. A is a clean checkout of fix/p04-remediation at b52f355a45d7e866ffc53e2d24cad240ce20c535. Run from the Product root with the existing agent interpreter containing the shared project dependencies and its approved offline index and embedding cache.
+For actual analytical review, follow the [isolated v2 instructions](../src/frontend/README.md) using existing R and D. A is a clean checkout of fix/p04-remediation at b52f355a45d7e866ffc53e2d24cad240ce20c535. Run from the Product root with the existing agent interpreter containing the shared project dependencies and its approved offline index and embedding cache.
 
 ```sh
 unset GEMINI_API_KEY AGRIINTEL_INVESTIGATE_ENTRY
@@ -62,11 +62,11 @@ Use a unique secret outside Git. The script supplies it via stdin to a temporary
 
 ## Automation and Slack
 
-Run one [host scheduler](../automation/README.md) with AGRIINTEL_DATA_ROOT pointing at the intended isolated publication. Run python -m automation.schedule --zone America/Chicago --hour 8 first without delivery. Inspect ops, the daily brief and duplicate handling. For authorized synthetic alerts create a Slack app with Incoming Webhooks enabled, select a private test channel and inject SLACK_WEBHOOK_URL into the scheduler process from a secret store. Only then add --send-slack. HTTPS Slack destinations only, no redirects. Failed reservations require review before any resend. No automatic commercial actions. Never connect the external sample container to Slack.
+Run one [host scheduler](../src/automation/README.md) with AGRIINTEL_DATA_ROOT pointing at the intended isolated publication. Run PYTHONPATH=src python -m automation.schedule --zone America/Chicago --hour 8 first without delivery. Inspect ops, the daily brief and duplicate handling. For authorized synthetic alerts create a Slack app with Incoming Webhooks enabled, select a private test channel and inject SLACK_WEBHOOK_URL into the scheduler process from a secret store. Only then add --send-slack. HTTPS Slack destinations only, no redirects. Failed reservations require review before any resend. No automatic commercial actions. Never connect the external sample container to Slack.
 
 ## Evidence and hosting choice
 
 - Linux x86-64, already-built production sample, existing test warehouse, single process. One launch measured 1.06 s to health, 329 ms initial dashboard, 3 ms cached, 24 ms fixture question, 1.75 CPU seconds cumulative and 213 MiB peak RSS via /proc. Build 5.1 MiB, sample state 2.6 MiB, test environment 723 MiB, Docker image about 741 MB. Excludes browser, indexing, models and agent workers. The [integrated Mac measurements](../docs/sessions/2026-12-17_codex_integrate-final-demo_application.md) are separate observations.
 - [Render Free](https://render.com/docs/free) sleeps after 15 idle minutes and uses ephemeral storage. [Spaces CPU Basic](https://huggingface.co/docs/hub/spaces-overview) offers 2 vCPU, 16 GB and 50 GB nonpersistent disk. Neither provides the durable local SQLite ledger and always-on scheduling required here. [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) is static only. No hosted backend selected. The local host must remain running during a review.
-- GitHub Actions uses read-only repository permissions with no deployment or secrets. Set a hard zero overage budget for Actions and verify included minutes before setting repository variable FREE_CI_ENABLED=true. Trigger Product sample manually or on subsequent branch pushes. Leave off without a spending block. Run locally with python -m pytest frontend/test_product.py tests/ui/test_automation.py -q after building and configuring Playwright.
+- GitHub Actions uses read-only repository permissions with no deployment or secrets. Set a hard zero overage budget for Actions and verify included minutes before setting repository variable FREE_CI_ENABLED=true. Trigger Product sample manually or on subsequent branch pushes. Leave off without a spending block. Run locally with python -m pytest src/frontend/test_product.py tests/ui/test_automation.py -q after building and configuring Playwright.
 - The tracked tip was checked for large files and common document, warehouse, model and key extensions. No release clearance. Historical scanner matches, commit identities, document rights and all screenshots still require human review and a full history scan before any public proposal.

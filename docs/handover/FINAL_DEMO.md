@@ -62,7 +62,7 @@ On the prepared Mac, stop the old process before updating this branch. Check git
 cd ~/Projects/AgriIntel-Final-Demo
 scripts/demo stop
 git pull --ff-only origin integrate/final-demo
-npm --prefix frontend run build
+npm --prefix src/frontend run build
 scripts/demo start
 ```
 

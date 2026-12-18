@@ -119,7 +119,7 @@ def test_snapshot_pointer_with_null_ids_or_missing_file_is_not_available(tmp_pat
 
 def test_the_app_with_no_snapshot_says_so_in_every_workspace_and_shows_no_numbers(tmp_path, monkeypatch):
     monkeypatch.setenv("AGRIINTEL_DATA_ROOT", str(tmp_path))
-    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
+    at = AppTest.from_file(str(ROOT / "src" / "app.py"), default_timeout=30).run()
     assert not at.exception
     assert "No snapshot published" in texts(at) and "Independent prototype" in texts(at)
     assert len([b for b in at.button if (b.key or "").startswith("nav_")]) == 10
@@ -131,7 +131,7 @@ def test_the_app_with_no_snapshot_says_so_in_every_workspace_and_shows_no_number
 
 def test_application_code_never_imports_tests_or_fixtures():
     offenders = []
-    for path in [ROOT / "app.py", *sorted((ROOT / "ui").glob("*.py")), *sorted((ROOT / "services").glob("*.py"))]:
+    for path in [ROOT / "src" / "app.py", *sorted((ROOT / "src" / "ui").glob("*.py")), *sorted((ROOT / "src" / "services").glob("*.py"))]:
         tree = ast.parse(path.read_text())
         for n in ast.walk(tree):
             names = [a.name for a in n.names] if isinstance(n, ast.Import) else [n.module or ""] if isinstance(n, ast.ImportFrom) else []

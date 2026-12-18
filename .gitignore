@@ -8,7 +8,7 @@
 # Secrets, auth state and caches are in section 3 so no exception can expose them.
 #
 # Notes:
-# - models/ and database/ are SOURCE directories; artifacts are matched by type.
+# - src/models/ and src/database/ are SOURCE directories; artifacts are matched by type.
 # - Committed manifests live in data/manifests/ and artifacts/manifests/.
 # - .gitignore does not untrack files that are already committed.
 
@@ -114,7 +114,7 @@ artifacts/**/*.hyper
 *.npz
 *.faiss
 *.index
-models/artifacts/
+src/models/artifacts/
 artifacts/**/models/
 artifacts/**/embeddings/
 artifacts/**/indexes/

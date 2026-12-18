@@ -12,4 +12,4 @@ class SampleStore(OpsStore):
 
 
 with patch("services.ops_store.OpsStore", SampleStore):
-    runpy.run_path("app.py", run_name="__main__")
+    runpy.run_path("src/app.py", run_name="__main__")

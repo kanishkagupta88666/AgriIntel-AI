@@ -10,7 +10,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "src"))
 from frontend import preview as p, agent_runtime as a  # noqa: E402
 
 AGENT = ROOT
@@ -109,7 +109,7 @@ def main():
     os.umask(0o077)
     OUT.mkdir(exist_ok=True, parents=True)
     if (
-        git(AGENT, "status", "--porcelain", "--", "agents", "mcp_server", "rag", "config/playbook.json")
+        git(AGENT, "status", "--porcelain", "--", "src/agents", "src/mcp_server", "src/rag", "config/playbook.json")
         or git(DATA, "rev-parse", "HEAD") != p.RUNTIME
         or git(DATA, "status", "--porcelain", "--", "config", "validation")
     ):
@@ -124,19 +124,19 @@ def main():
     export(
         ROOT,
         product,
-        ["automation", "contracts", "database", "services", "ui", "frontend"],
-        ["frontend/src/palette.json", "frontend/sealed.py", "pipelines/__init__.py",
-         "pipelines/gold/__init__.py", "pipelines/gold/package_candidate.py", "config/candidate_integrity.json"],
+        ["src/automation", "src/contracts", "src/database", "src/services", "src/ui", "src/frontend"],
+        ["src/frontend/src/palette.json", "src/frontend/sealed.py", "src/pipelines/__init__.py",
+         "src/pipelines/gold/__init__.py", "src/pipelines/gold/package_candidate.py", "config/candidate_integrity.json"],
     )
-    shutil.copytree(ROOT / "frontend/dist", product / "frontend/dist")
-    shutil.copytree(ROOT / "frontend/licenses", product / "frontend/licenses")
+    shutil.copytree(ROOT / "src/frontend/dist", product / "src/frontend/dist")
+    shutil.copytree(ROOT / "src/frontend/licenses", product / "src/frontend/licenses")
     shutil.copyfile(
         Path(__file__).with_name("integrated_start.py"), product / "integrated_start.py"
     )
     export(
-        AGENT, code / "agent", ["agents", "mcp_server", "rag"], ["config/playbook.json"]
+        AGENT, code / "agent", ["src/agents", "src/mcp_server", "src/rag"], ["config/playbook.json"]
     )
-    export(ROOT, code / "agent", [], ["frontend/preview.py", "frontend/sealed.py"])
+    export(ROOT, code / "agent", [], ["src/frontend/preview.py", "src/frontend/sealed.py"])
     export(
         DATA,
         code / "runtime",
