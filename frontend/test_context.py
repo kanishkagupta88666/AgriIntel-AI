@@ -84,7 +84,8 @@ class Chat:
         fact = out if isinstance(out, context.Fact) else None
         if fact or out is None or out.get("clarification"):
             self.turns = [*self.turns, context.Turn(self.filters, plan.filters, plan.intent, plan.key, entity=fact.entity if fact
-                          else plan.dealer, candidates=fact.candidates if fact else ())][-context.MAX_TURNS:]
+                          else plan.dealer, candidates=fact.candidates if fact else (), question=q,
+                          area=fact.area if fact else "")][-context.MAX_TURNS:]
         return out
 
 
@@ -457,7 +458,7 @@ CONVERSATIONS = {
         ("Which dealers contributed most to the result?", {"chart": "Retail"}, ["Aug–Oct 2026", "above target"], "data"),
         ("Why is it increasing?", {"chart": "Retail"}, ["May–Jul 2026"], "data"),
         ("Compare it with the same period last year", {"chart": "Retail"}, ["Aug–Oct 2025", "$441.5M"], "data"),
-        ("What should management do?", {"chart": "Retail"}, ["D0015", "Nothing is done until a person decides"], "investigation")],
+        ("What should management do?", {"chart": "Retail"}, ["D0015", "nothing is done until a reviewer decides"], "investigation")],
     "b-territory": [
         ("Which dealer has the highest probability of missing target?", {"chart": "gaps", "scope": T4}, ["D0115", "T04", "96."], "data"),
         ("Which dealer has the largest projected financial shortfall?", {"chart": "gaps", "scope": T4}, ["$1.8M", "D0111"], "data"),
@@ -678,3 +679,30 @@ def test_an_unclear_question_is_asked_back_or_labelled_from_the_closed_list():
     assert plan.intent == "regions" and asked[0][0] == unclear and {"regions", "drivers", "priority"} <= asked[0][1]
     assert context.resolve(unclear, Filters(), dash, "", load, label=lambda q, m: "approve").reply
     assert context.resolve("How are sales?", Filters(), dash, "", load, label=label).intent == "attainment" and len(asked) == 1
+
+
+def test_owner_dealer_conversation_answers_every_part():
+    d2 = Filters(dealer="D0002")
+    chat = Chat("", d2)
+    first = chat.ask("Why is Dealer D0002 highlighted for priority review?")
+    assert "number 1 of 4 on the review list" in first.brief and "Measured: it sold 60.0% of target" in first.brief
+    both = chat.ask("How has this dealer performed against its target, and what is its forecast for the next quarter?")
+    assert both.brief.startswith("Measured: 60.0% of target.") and "Nov 2026–Jan 2027" in both.brief and both.forecast
+    for q in ("What are the main factors contributing to its predicted shortfall?", "What is driving its projected shortfall?"):
+        assert "raised most by" in chat.ask(q).brief, q
+    options = chat.ask("Are there any inventory, pipeline or growth opportunities that could help this dealer improve?")
+    assert options.brief.startswith("For D0002 (T01), against a projected shortfall of $290.0K: Stock:")
+    assert Chat("", d2).ask("What will this dealer sell next quarter?").brief.startswith("$310.0K is forecast")
+
+
+def test_follow_ups_without_a_selection():
+    assert Chat("Retail").ask("Why is attainment above 100%?").brief.startswith("$100.0K above target, or 105.9% of it.")
+    chat = Chat("Retail")
+    chat.ask("Which territory performed best?")
+    other = chat.ask("Show me the same information for another territory")
+    assert other["clarification"]["options"] == ["How did South perform against target?"]  # a ranking is not repeated per territory; the one just shown is left out
+    assert Chat("Retail").ask("How much did we sell last quarter?").brief.startswith("$1.8M in retail sales")  # the window on screen
+    chat = Chat("Retail")
+    assert chat.ask("What would you suggest leadership do?") is None and chat.plan.intent == "action"
+    chat.ask("How does that compare with the period before?")
+    assert chat.plan.intent == "compare_period"

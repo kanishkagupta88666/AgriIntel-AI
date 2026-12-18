@@ -972,6 +972,11 @@ class Product:
                         self.pending.pop(next(iter(self.pending)))
                     self.pending[token] = (time.monotonic(), body.scope, rec, trace_id)
                 response["ticket"] = token
+                response["brief"] = response["brief"].replace(
+                    "Nothing is done until a person decides.",
+                    "Send for decision review adds it to the Decision Center, which starts a human review; nothing is done "
+                    "until a reviewer decides.",
+                )
         return response
 
     def decision(self, b):
