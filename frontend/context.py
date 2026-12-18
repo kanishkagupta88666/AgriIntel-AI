@@ -59,6 +59,7 @@ class Turn:
     evidence_ids: tuple = ()
     question: str = ""
     area: str = ""  # the one territory the answer pointed at
+    action: str = ""  # the playbook action the answer recommended, so "why was this suggested?" means that one
 
 
 class Conversations:
@@ -331,10 +332,14 @@ NOT_TRACKED = re.compile(r"\b(sales ?(reps?|people|persons?|team|staff)|salespeo
 REFERS = re.compile(r"\b(this|that|these|those|it|its|it's|they|their|them|here|there|the (result|number|figure|total|same))\b|"
                     r"\bwhat happens next\b|^\W*why\W*$", re.I)
 THIS_DEALER = re.compile(r"\b(this|that|the same) (dealer|one|dealership)\b|\b(its|their|it|they|them)\b", re.I)
+# After a recommendation: a question about why that recommendation was made, not about the dealer's risk.
+WHY_ACTION = re.compile(r"\bwhy\b.*\b(suggest\w*|recommend\w*|propos\w*|advis\w*|chose|chosen|choose|pick\w*|select\w*|(this|that|the) "
+                        r"(action|option|step|one|recommendation|suggestion))\b|\b(explain|justify|reasons? (for|behind))\b.*\b(recommendation|"
+                        r"suggestion|proposal|this action|that action)\b|\bwhat is (this|that|the) (recommendation|suggestion) based on\b", re.I)
 THIS_TERRITORY = re.compile(r"\b(this|that) (territory|region|area)\b", re.I)
 EVERYONE = re.compile(r"\b(overall|company|all (the )?(dealers|territories|regions)|whole (business|network)|in total)\b", re.I)
-ABOUT_ONE_DEALER = {"why_risk", "action", "drivers", "dealer_options"}
-USES_RISKS = {"quote_odds", "dealer_summary", "why_risk", "action", "forecast", "shortfall", "probability", "investigate", "drivers", "priority", "reliability",
+ABOUT_ONE_DEALER = {"why_risk", "action", "action_why", "drivers", "dealer_options"}
+USES_RISKS = {"quote_odds", "dealer_summary", "why_risk", "action", "action_why", "forecast", "shortfall", "probability", "investigate", "drivers", "priority", "reliability",
               "versus_recent", "area_forecast", "shortfall_total"}
 
 INJECTION = re.compile(
@@ -378,6 +383,7 @@ class Plan:
     months: tuple = ()
     areas: tuple = ()
     reply: dict | None = None
+    action: str = ""  # the recommendation under discussion, for "action_why"
     trace: list = field(default_factory=list)  # a model's help with reading the question
 
 
@@ -646,6 +652,10 @@ def resolve(question, filters, dashboard, key, load, *, focus="", page="", turns
     if refused:
         return stop(refused)
     refers = bool(REFERS.search(q) or BARE.match(q) or WHAT_ABOUT.match(q))
+    if last and last.action and not scope_changed and not re.search(r"\b[dDtT]\d{2,5}\b", q) and (
+            WHY_ACTION.search(q) or BARE.match(q) and last.intent in ("action", "action_why")):
+        # The question is about the recommendation just made. It is recomputed, and checked to be the same one.
+        plan.intent, plan.action, plan.remembered = "action_why", last.action, True
     pair = len(set(re.findall(r"\b[dDtT]\d{2,5}\b", q))) + sum(
         bool(re.search(rf"\b{re.escape(n)}\b", q, re.I)) for n in territory_names(dashboard).values()) > 1
     if not BARE.match(q) and not pair and not (refers and (last or key or focus)) and not _clear(q, plan.intent, dashboard):
@@ -664,7 +674,7 @@ def resolve(question, filters, dashboard, key, load, *, focus="", page="", turns
         refused = _refuse(q, plan.intent, dashboard)
         if refused:
             return stop(refused)
-    if BARE.match(q) or not plan.intent:
+    if (BARE.match(q) or not plan.intent) and plan.intent != "action_why":
         plan.remembered = True
         follows = bool(BARE.match(q) or WHAT_ABOUT.match(q) or REFERS.search(q))
         if key and (CHART.search(q) or BARE.match(q) and last and last.chart != key):
@@ -1922,6 +1932,8 @@ def question_for(plan):
             r"^.*?\bif\b", "What if", plan.question, count=1, flags=re.I)
     if i == "why_risk":
         return f"Why is {d} at risk of missing target?"
+    if i == "action_why":  # the same full comparison of actions as the turn that recommended it
+        return f"What action should management consider for {d}, which may miss its target?"
     if i == "action":
         return f"What action should management consider for {d}, which may miss its target?"
     if i == "trades":
@@ -2093,6 +2105,138 @@ def _investigation_brief(result, plan, actions):
     return (risk + seen + " " + why + (step if plan.intent == "investigate" else "")).strip(), dealer, (), metric
 
 
+# --- explaining a recommendation -------------------------------------------------------------------------------------
+
+REVIEWED_ACTIONS = {"ACT-03", "ACT-10"}  # the actions the decision workflow can take to an approval
+POLICY_LABEL = re.compile(r"\s*SYNTHETIC SAMPLE POLICY.*$", re.S)
+
+
+def feasibility(rec):
+    return {"status": rec.feasibility, "detail": {
+        "verified": "Every prerequisite in the sample policy is met and no approval is open.",
+        "conditional": f"Not yet possible: it still needs {approvals(rec.unresolved_approvals) or 'a missing prerequisite'}.",
+        "infeasible": "The sample policy's prerequisites are not met."}[rec.feasibility]}
+
+
+def _source(tool, kind):
+    return f"{tool} · {kind} · synthetic data"
+
+
+def explain(result, actions, where):
+    """Why the recommendation was made, read only from the investigation's own typed results. None without one.
+
+    Returns {"explanation", "issue", "impact"}: the explanation follows docs/CHAT_CONTRACT.md; "issue" is one line for
+    the Decision Center; "impact" is the projected amount the action addresses or the source tool's benefit hypothesis.
+    Nothing is estimated here: a value the results do not hold is left out or null."""
+    rec = result.recommendation
+    if not rec:
+        return None
+    res = result.results
+    name = actions.get(rec.action_id, rec.action_id)
+    title = f"{name} ({rec.action_id})" if name != rec.action_id else rec.action_id
+    if rec.subject_ids[0] not in where:  # the dealer the recommendation is about, not the wider filter
+        where = rec.subject_ids[0]
+    perf = (_first(res, "get_dealer_performance") or [None])[0]
+    p = (_first(res, "predict_dealer_risk") or [None])[0]
+    usable = bool(p and p.get("risk_probability") is not None)
+    table = _first(res, "action_assessment")
+    row = next((r for r in table if r.get("action_id") == rec.action_id), None)
+    trigger = POLICY_LABEL.sub("", rec.rationale).strip().rstrip(".")
+    evidence, issue = [], []
+    if perf and perf.get("retail_attainment") is not None:
+        when = span(perf["period_start"], perf["period_end"])
+        evidence.append({"label": f"Sales against target, {when}", "value": f"{pct(perf['retail_attainment'])} "
+                         f"({usd(perf.get('retail_revenue_usd'))} of {usd(perf.get('target_retail_usd'))})",
+                         "source": _source("get_dealer_performance", "observed")})
+        issue.append(f"sold {pct(perf['retail_attainment'])} of target in {when}")
+    if usable:
+        ahead = span(p["window_start"], p["window_end"])
+        evidence.append({"label": f"Chance of missing target, {ahead}", "value": chance(p["risk_probability"]),
+                         "source": _source("predict_dealer_risk", "provisional model forecast")})
+        if p.get("projected_shortfall_usd"):
+            evidence.append({"label": f"Projected shortfall, {ahead}", "value": f"{usd(p['projected_shortfall_usd'])} "
+                             f"({usd(p.get('forecast_revenue_usd'))} forecast against {usd(p.get('target_usd'))} target"
+                             + (f"; 80% range {usd(p['forecast_low_80_usd'])} to {usd(p['forecast_high_80_usd'])})"
+                                if p.get("forecast_low_80_usd") is not None and p.get("forecast_high_80_usd") is not None else ")"),
+                             "source": _source("predict_dealer_risk", "provisional model forecast")})
+            issue.insert(0, f"projected shortfall of {usd(p['projected_shortfall_usd'])} in {ahead}")
+    stock = _first(res, "get_inventory_health")
+    if stock:
+        evidence.append({"label": f"Stock over 180 days old, {day(stock[0]['snapshot_date'])}",
+                         "value": f"{sum(r.get('aged_units') or 0 for r in stock):,.0f} of "
+                                  f"{sum(r.get('units_on_hand') or 0 for r in stock):,.0f} units",
+                         "source": _source("get_inventory_health", "observed snapshot")})
+    drivers = [r for r in _first(res, "explain_prediction") if r.get("rank")][:4]
+    if drivers:
+        up = [FEATURES.get(r["feature"], words(r["feature"])) for r in drivers if r["contribution_logodds"] > 0][:2]
+        down = [FEATURES.get(r["feature"], words(r["feature"])) for r in drivers if r["contribution_logodds"] < 0][:2]
+        evidence.append({"label": "What the model weighs most", "value": "; ".join(
+            x for x in ((f"raised by {listed(up)}" if up else ""), (f"lowered by {listed(down)}" if down else "")) if x),
+                         "source": _source("explain_prediction", "model attribution, not a cause")})
+    if table:
+        evidence.append({"label": "Playbook check", "value": f"{rec.action_id} {rec.feasibility}; {len(table)} actions checked",
+                         "source": "evaluate_action · synthetic sample policy"})
+    trades = _first(res, "find_trade_candidates") if rec.action_id == "ACT-01" else []
+    if trades:
+        evidence.append({"label": "Dealer trade candidates", "value": f"{len(trades)} units",
+                         "source": _source("find_trade_candidates", "assumed distances and costs")})
+    if not evidence:  # a result without the named tables: the cited records, as recorded
+        cited = {e.evidence_id: e for e in result.evidence}
+        for i in rec.evidence_ids[:6]:
+            if (e := cited.get(i)) is not None and e.value is not None:
+                evidence.append({"label": words(e.metric), "value": f"{e.value:,.4g} {e.unit or ''}".strip()
+                                 if isinstance(e.value, (int, float)) else str(e.value),
+                                 "source": f"{e.evidence_class} · {e.source_kind}"})
+    first = bool(table) and table[0].get("action_id") == rec.action_id
+    relevance = (row or {}).get("relevance") or ""
+    why = (f"{title} " + (f"comes first of the {len(table)} playbook actions checked for {where}" if first else
+                                           f"was chosen from the actions checked for {where}")
+           + f": its feasibility is {rec.feasibility}" + (f" and it applies because {relevance}" if relevance else "")
+           + (f". Policy check: {trigger}." if trigger else "."))
+    potential = (row or {}).get("supported_potential_usd")
+    exposure = (row or {}).get("projected_exposure_usd")
+    if exposure is None and usable:
+        exposure = p.get("projected_shortfall_usd")
+    if potential:
+        benefit = {"text": f"Up to {usd(potential)} estimated by the source tool. This is a hypothesis, not added revenue.",
+                   "projected": True, "amount_usd": potential}
+    elif exposure:
+        benefit = {"text": f"No benefit amount is supported for this action. It addresses a projected shortfall of {usd(exposure)}, "
+                           "which is exposure, not money the action recovers.", "projected": True, "amount_usd": None}
+    else:
+        benefit = None
+    needed = [cap(APPROVALS.get(n, words(n))) for n in rec.unresolved_approvals]
+    needed.append("A regional manager's decision in the Decision Center")
+    limits = ["Synthetic data and a synthetic sample policy, not an official AGCO policy. Thresholds are assumptions."]
+    for name_ in ("action_assessment", "explain_prediction", *(["find_trade_candidates"] if rec.action_id == "ACT-01" else [])):
+        table_ = res.get(name_)
+        for w in (table_.warnings if table_ else []):
+            if w not in limits and re.search(r"\b(not|assumptions?|consent)\b", w):
+                limits.append(cap(w) + ("" if w.endswith(".") else "."))
+    limits.append("Nothing is executed. It stays a simulated proposal until a person decides.")
+    return {"explanation": {"why": why, "evidence": evidence, "benefit": benefit,
+                            "feasibility": feasibility(rec),
+                            "approvals": needed, "limitations": limits[:6]},
+            "issue": cap("; ".join(issue)) + "." if issue else f"{name} proposed for {where}.",
+            "impact": {"amount_usd": potential or exposure or None, "label": "Projected",
+                       "basis": "Benefit hypothesis from the source tool" if potential else
+                       "Projected shortfall the action addresses, not money it recovers" if exposure else "Not available"}}
+
+
+def explain_brief(explanation):
+    """The answer to "why was this suggested?": the explanation in a few plain sentences."""
+    e = explanation
+    lines = [e["why"]]
+    if e["evidence"]:
+        lines.append("Evidence: " + "; ".join(f"{x['label']}: {x['value']}" for x in e["evidence"][:4]) + ".")
+    if e["benefit"]:
+        lines.append("Expected benefit: " + e["benefit"]["text"])
+    lines.append(f"Feasibility: {e['feasibility']['detail']}")
+    lines.append("Approvals needed: " + listed(a[0].lower() + a[1:] for a in e["approvals"]) + ".")
+    lines.append("Limits: " + " ".join(e["limitations"][:2]))
+    return " ".join(lines)
+
+
 def _assessed(results):
     table = _first(results, "action_assessment")
     return "None of the actions checked meets its conditions." if table else "The actions could not be checked."
@@ -2106,6 +2250,8 @@ def suggestions(intent, plan, dashboard, entity, agents):
     many = len(rows(dashboard, "dealers")) > 1 and not f.dealer
     target = any(r.get("target_retail_usd") for r in rows(dashboard, "dealers"))
     out = []
+    if intent == "action" and plan.action and agents:
+        out.append(("action_why", "Why was this suggested?"))
     if dealer and forecast and agents:
         out += [("why_risk", f"Why is {dealer} at risk?"), ("action", f"What action should management consider for {dealer}?")]
     if intent in ("inventory", "trades", "allocation", "demand", "growth", "parts", "winback", "replacement", "ptx"):
