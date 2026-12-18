@@ -3,10 +3,11 @@
 set -eu
 umask 077
 cd "$(dirname "$0")/.."
-A="$(cd ../AgriIntel-RAG && pwd)"
+A="$(cd "${AGRI_AGENT_REPO:-../AgriIntel-RAG-Final}" && pwd)"
+SOURCE="$(cd ../AgriIntel-RAG && pwd)"  # holds the original preview root and the shared environment
 D="$(cd ../AgriIntel-Approved-Runtime && pwd)"
 R="$PWD/logs/demo"
-PY="$A/.venv/bin/python"
+PY="$SOURCE/.venv/bin/python"
 unset GEMINI_API_KEY GOOGLE_API_KEY SLACK_WEBHOOK_URL AGRIINTEL_INVESTIGATE_ENTRY PYTHONPATH
 unset AGRIINTEL_ENABLE_GEMINI GOOGLE_GENAI_USE_VERTEXAI GOOGLE_GEMINI_BASE_URL
 if [ "${1:-start}" = start-live ]; then
@@ -21,7 +22,7 @@ case "${1:-start}" in
     if [ ! -e "$R" ]; then
       staging=$(mktemp -d "$PWD/logs/demo.prepare.XXXXXX")
       for folder in gold models marts index; do
-        cp -R "$A/logs/p04-v2-root/$folder" "$staging/"
+        cp -R "$SOURCE/logs/p04-v2-root/$folder" "$staging/"
       done
       "$PY" -c 'from pathlib import Path as P; from frontend.preview import validate; import sys; validate(P(sys.argv[1]),P(sys.argv[2]))' "$staging" "$D"
       mv "$staging" "$R"
