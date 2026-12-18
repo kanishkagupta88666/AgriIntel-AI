@@ -74,6 +74,7 @@ class Client:
         self.host = public_host or urlsplit(base).netloc
         self.pinned = public_host
         self.opener = urllib.request.build_opener(NoRedirect, urllib.request.HTTPSHandler(context=ssl.create_default_context()))
+        self.cookie = ""  # the public-mode session cookie, kept like a browser keeps it
 
     def call(self, path, body=None, *, role=None, password=None, origin=None):
         """Public mode: no sign-in. `password` is only for exercising the old Basic-auth review mode."""
@@ -84,11 +85,16 @@ class Client:
             headers["Authorization"] = "Basic " + base64.b64encode(b"review:" + password.encode()).decode()
         if role:
             headers["X-Review-Key"] = role
+        if self.cookie:
+            headers["Cookie"] = self.cookie
         data = json.dumps({"build": BUILD, **body}).encode() if body is not None else None
         try:
             r = self.opener.open(urllib.request.Request(self.base + path, data, headers), timeout=120)
         except urllib.error.HTTPError as e:
             r = e
+        for c in r.headers.get_all("Set-Cookie") or []:
+            if c.startswith("agri_session="):
+                self.cookie = c.split(";", 1)[0]
         with r:
             raw = r.read()
             try:
@@ -125,7 +131,7 @@ def run(client, keys, state, after_restart):
         check("public dashboard after restart", lambda: client.call("/api/dashboard", {})[0] == 200)
         check("decision survived the restart", lambda: any(
             q["proposal_id"] == saved["proposal"] and q["to_state"] == "Completed"
-            for q in client.call("/api/dashboard", {})[1]["queue"]))
+            for q in client.call("/api/dashboard", {}, role=keys["manager"])[1]["queue"]))
         return report.failed
     if state.exists():
         raise SystemExit("A decision was already created. Use --after-restart, or delete the state file to start over.")
@@ -149,8 +155,10 @@ def run(client, keys, state, after_restart):
         answer["r"]["validation"]["passed"] and bool(answer["r"]["ticket"])))
     if not answer.get("r"):
         return report.failed + 1
-    check("ticket submitted for a human decision", lambda: client.call("/api/submit", dict(ticket=answer["r"]["ticket"]))[0] == 200)
-    proposals = [q for q in client.call("/api/dashboard", {})[1]["queue"] if q["to_state"] != "Completed"]
+    # With a role key the owner acts on the durable ledger; without one a public visitor gets a practice sandbox.
+    owner = keys["manager"]
+    check("ticket submitted for a human decision", lambda: client.call("/api/submit", dict(ticket=answer["r"]["ticket"]), role=owner)[0] == 200)
+    proposals = [q for q in client.call("/api/dashboard", {}, role=owner)[1]["queue"] if q["to_state"] != "Completed"]
     if not proposals:
         print("FAIL  no proposal in the decision queue")
         return report.failed + 1
@@ -166,7 +174,7 @@ def run(client, keys, state, after_restart):
     check("manager key can assign an owner", lambda: decide("assign_owner", "manager") == 200)
     check("manager key can complete the simulated decision", lambda: decide("complete", "manager") == 200)
     check("decision shows Completed", lambda: any(
-        q["proposal_id"] == pid and q["to_state"] == "Completed" for q in client.call("/api/dashboard", {})[1]["queue"]))
+        q["proposal_id"] == pid and q["to_state"] == "Completed" for q in client.call("/api/dashboard", {}, role=owner)[1]["queue"]))
     fd = os.open(state, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, "w") as f:
         json.dump({"proposal": pid}, f)

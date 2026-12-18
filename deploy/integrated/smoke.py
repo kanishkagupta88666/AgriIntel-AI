@@ -14,6 +14,9 @@ build = "syn-interview-s42-v2.0-3a0ed2a85d"
 keys = Path("/run/keys")
 
 
+COOKIE = []
+
+
 def call(
     path,
     body=None,
@@ -30,6 +33,8 @@ def call(
     }
     if role:
         headers["X-Review-Key"] = (keys / role).read_text().strip()
+    if COOKIE:
+        headers["Cookie"] = COOKIE[0]
     data = json.dumps({"build": build, **body}).encode() if body is not None else None
     start = monotonic()
     try:
@@ -38,6 +43,9 @@ def call(
         )
     except HTTPError as exc:
         resp = exc
+    for c in resp.headers.get_all("Set-Cookie") or []:
+        if c.startswith("agri_session="):
+            COOKIE[:] = [c.split(";", 1)[0]]  # keep the public session like a browser
     with resp:
         print(path, resp.status, round(monotonic() - start, 2), flush=True)
         assert resp.status == expected
@@ -87,8 +95,9 @@ def main():
     public = ask("What did AGCO report about its third quarter 2026 net sales?")
     assert public["passages"] and "$2.3 billion" in public["brief"]
     assert not d["queue"], "Requires a disposable container"
-    call("/api/submit", dict(ticket=r["ticket"]))
-    pid = call("/api/dashboard", {})["queue"][0]["proposal_id"]
+    # The manager key selects the durable owner ledger; without it a visitor's submission goes to a sandbox.
+    call("/api/submit", dict(ticket=r["ticket"]), role="manager")
+    pid = call("/api/dashboard", {}, role="manager")["queue"][0]["proposal_id"]
     for event, role, status in [
         ("approve", None, 409),
         ("approve", "finance", 409),
@@ -109,7 +118,7 @@ def main():
             status,
             role=role,
         )
-    assert call("/api/dashboard", {})["queue"][0]["to_state"] == "Completed"
+    assert call("/api/dashboard", {}, role="manager")["queue"][0]["to_state"] == "Completed"
     print("Integrated container smoke passed")
 
 

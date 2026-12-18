@@ -83,7 +83,8 @@ from urllib.request import Request, urlopen
 body = json.dumps({"build": "syn-interview-s42-v2.0-3a0ed2a85d"}).encode()
 r = urlopen(Request("http://127.0.0.1:3000/api/dashboard", body, {
     "Host": "check.invalid", "Origin": "https://check.invalid", "X-AgriIntel": "product",
-    "Content-Type": "application/json"}), timeout=110)
+    "Content-Type": "application/json",
+    "X-Review-Key": open("/run/keys/manager").read().strip()}), timeout=110)  # the owner ledger, not a visitor sandbox
 d = json.load(r)
 # smoke.py and the owner check each completed one decision
 assert len(d["queue"]) == 2 and all(q["to_state"] == "Completed" for q in d["queue"])
