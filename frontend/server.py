@@ -2,6 +2,7 @@
 
 import argparse
 import base64
+import ipaddress
 import itertools
 import json
 import os
@@ -22,7 +23,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictFloat
 from automation.alerts import from_performance
 from contracts.models import Scope, ToolResult
 from database import paths
-from frontend import context, preview
+from frontend import context, preview, public_access
 from frontend.authority import Review
 from frontend.figures import VIEWS, build_charts, outcome_chart, pack, stage_counts
 from services import metrics
@@ -1054,7 +1055,7 @@ class Product:
         else:
             raise ValueError("Unsupported decision")
 
-    def handle(self, action: str, b: Input, credential=""):
+    def handle(self, action: str, b: Input, credential="", session=None):
         self.check()
         if action == "dashboard":
             briefs = (
@@ -1135,7 +1136,12 @@ class Handler(SimpleHTTPRequestHandler):
         super().setup()
         self.connection.settimeout(100)
 
+    PUBLIC_API = {"dashboard": "dashboard", "ask": "ask", "cancel": "action", "submit": "action",
+                  "decision": "action", "scenario": "action"}
+
     def authorized(self):
+        if getattr(self.server, "public", False):
+            return True  # public mode: no sign-in. Private actions are refused by the role key in the Product.
         password = getattr(self.server, "protected", None) or getattr(self.server, "demo", None)
         if not password:
             return True
@@ -1152,6 +1158,30 @@ class Handler(SimpleHTTPRequestHandler):
     def list_directory(self, path):
         self.send_error(404)
 
+    def client_id(self):
+        forwarded = ",".join(self.headers.get_all("X-Forwarded-For") or []).split(",")[-1].strip()
+        try:
+            return str(ipaddress.ip_address(forwarded))
+        except ValueError:
+            return self.client_address[0]
+
+    def session_id(self):
+        """The verified anonymous session id, or a newly issued one (cookie sent with this response)."""
+        sessions = self.server.sessions
+        sid = sessions.verify(public_access.cookie_value(self.headers.get("Cookie")))
+        if sid is None:
+            sid, token = sessions.issue()
+            sessions.verify(token)
+            self.new_cookie = sessions.header(token, bool(getattr(self.server, "protected", None)))
+        return sid
+
+    def end_headers(self):
+        cookie = getattr(self, "new_cookie", None)
+        if cookie:
+            self.send_header("Set-Cookie", cookie)
+            self.new_cookie = None
+        super().end_headers()
+
     def do_HEAD(self):
         if self.authorized():
             super().do_HEAD()
@@ -1165,13 +1195,22 @@ class Handler(SimpleHTTPRequestHandler):
                 self.send_response(503)
             self.end_headers()
         elif self.authorized():
+            if getattr(self.server, "public", False) and self.path.split("?", 1)[0] in ("/", "/index.html"):
+                sessions = self.server.sessions
+                if sessions.verify(public_access.cookie_value(self.headers.get("Cookie"))) is None:
+                    token = sessions.issue()[1]  # registered on first API use, so page views hold no state
+                    self.new_cookie = sessions.header(token, bool(getattr(self.server, "protected", None)))
             super().do_GET()
 
     def do_POST(self):
         if not self.authorized():
             return
         demo = getattr(self.server, "demo", None)
+        public = getattr(self.server, "public", False)
         if demo and self.path not in ("/api/dashboard", "/api/ask"):
+            self.send_error(403)
+            return
+        if public and self.path[5:] not in self.PUBLIC_API:
             self.send_error(403)
             return
 
@@ -1205,11 +1244,24 @@ class Handler(SimpleHTTPRequestHandler):
         ):
             self.send_error(403)
             return
+        action, sid = self.path[5:], None
+        if public:
+            sid = self.session_id()
+            allowed, wait, message = self.server.usage.check(self.PUBLIC_API[action], sid, self.client_id())
+            if not allowed:
+                self.close_connection = True  # the body is not read
+                self.respond(429, {"error": message}, {"Retry-After": str(wait)})
+                return
         try:
             body = Input.model_validate_json(self.rfile.read(length))
             response = self.server.product.handle(
-                self.path[5:], body, self.headers.get("X-Review-Key", "")
+                action, body, self.headers.get("X-Review-Key", ""), session=sid
             )
+            if public:
+                if action == "ask" and isinstance(response, dict) and response.get("mode") == "llm":
+                    self.server.usage.note_llm_call(int(response.get("llm_calls") or 1))
+                if action == "dashboard" and isinstance(response, dict):
+                    response["briefing_status"] = self.briefing_status()
             if demo:
                 response.pop("ticket", None)
                 if self.path == "/api/dashboard":
@@ -1232,6 +1284,17 @@ class Handler(SimpleHTTPRequestHandler):
             )
             return
         self.respond(200, payload)
+
+    def briefing_status(self):
+        from automation.schedule import briefing_status
+
+        product = self.server.product
+        try:
+            return briefing_status(product.root, getattr(product, "store", None))
+        except Exception:  # noqa: BLE001 - the dashboard must load without it
+            return {"timezone": "America/Chicago", "schedule": "Weekdays 08:00 Central", "last_run": None,
+                    "last_status": None, "delivered_to_slack": None,
+                    "delivery_detail": "Briefing status unavailable.", "latest_brief": ""}
 
     def respond(self, status, payload, headers=None):
         if not isinstance(payload, bytes):
@@ -1322,6 +1385,10 @@ def main(*, integrated=None):
     server.domain = args.demo_domain
     if integrated:
         server.domain, server.protected = integrated
+        # Public by default when hosted. AGRI_PUBLIC_ACCESS=0 restores the Basic-auth review mode.
+        server.public = os.getenv("AGRI_PUBLIC_ACCESS", "1") != "0"
+        if server.public:
+            public_access.attach(server)
     if args.demo_domain:
         server.demo = Path(os.environ["DEMO_PASSWORD_FILE"]).read_bytes().strip()
         if len(server.demo) < 32:
@@ -1332,17 +1399,26 @@ def main(*, integrated=None):
     if args.daily:
         if not args.agent_repo:
             parser.error("Daily monitoring requires isolated verified analytics")
-        from automation.schedule import tick
+        from automation.schedule import send_briefing, tick
+
+        def feeds():
+            return product.dashboard(Filters())
 
         def monitor():
-            while not shutdown.wait(3600):
+            # Poll every minute so a replica that is only up for a short daily window still reaches the
+            # briefing time. The full monitoring tick stays hourly.
+            last = time.monotonic()
+            while not shutdown.wait(60):
                 try:
                     product.check()
-                    tick(datetime.now(UTC), hour=0, send=False)
+                    if time.monotonic() - last >= 3600:
+                        last = time.monotonic()
+                        tick(datetime.now(UTC), hour=0, send=False, feeds=feeds)
+                    send_briefing(datetime.now(UTC), feeds)
                 except Exception as exc:  # noqa: BLE001 - keep monitoring after transient failures
                     print(f"Monitoring unavailable ({type(exc).__name__})", flush=True)
 
-        tick(datetime.now(UTC), hour=0, send=False)
+        tick(datetime.now(UTC), hour=0, send=False, feeds=feeds)
         scheduler = threading.Thread(target=monitor, name="local-monitor", daemon=True)
         scheduler.start()
     print(f"AgriIntel on http://127.0.0.1:{args.port} · {product.build}", flush=True)

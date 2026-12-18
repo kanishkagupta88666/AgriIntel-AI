@@ -1,7 +1,8 @@
 """Hosted additions mounted beside the approved image. The image entrypoint and its checks run unchanged.
 
-Adds a durable decision ledger (required), Gemini (optional), allowlisted Slack alerts (optional) and
-exposure hardening: failed sign-in throttling, a request rate, bounded concurrency and security headers.
+Adds a durable decision ledger (required), Gemini (optional), allowlisted Slack alerts (optional), an optional
+once-per-day Slack briefing (AGRI_SLACK_BRIEFING=1) and exposure hardening: failed sign-in throttling (review mode),
+a request rate, bounded concurrency and security headers. The app is public (no sign-in) unless AGRI_PUBLIC_ACCESS=0.
 Every acknowledged ledger write has been saved to private Blob Storage first.
 """
 
@@ -220,6 +221,17 @@ def authorize_slack(hook, allowed):
     schedule.tick = tick
 
 
+def enable_briefing(hook, url, flag):
+    """Post the morning briefing to Slack, from the scheduler only. Off unless the owner set AGRI_SLACK_BRIEFING=1.
+    No request handler can reach this: public visitors never trigger Slack."""
+    if flag != "1" or not hook:
+        return False
+    from automation import schedule
+
+    schedule.BRIEFING = schedule.Briefing(hook, url)
+    return True
+
+
 class Guard:
     """Bounded in-memory limits. Time is injectable for tests. State is per replica and lost on restart."""
 
@@ -424,6 +436,9 @@ def main():
             enable_gemini(gemini)
         if hook and allowed:
             authorize_slack(hook, allowed)
+        public_url = os.environ.get("AGRI_PUBLIC_URL") or "https://" + os.environ["AGRI_HTTPS_HOST"]
+        if enable_briefing(hook, public_url, os.environ.get("AGRI_SLACK_BRIEFING", "0")):
+            print("Slack briefing: enabled", flush=True)
         start(**kwargs)
 
     server.main = hosted

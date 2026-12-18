@@ -1,4 +1,4 @@
-"""Owner-run sign-in, role and persistence check for the hosted demo. Standard library only.
+"""Owner-run public-access, role and persistence check for the hosted demo. Standard library only.
 
 Run:      python3 deploy/integrated/azure/owner_check.py
 Then:     restart the app revision, wait for it, and run again with --after-restart
@@ -75,12 +75,11 @@ class Client:
         self.pinned = public_host
         self.opener = urllib.request.build_opener(NoRedirect, urllib.request.HTTPSHandler(context=ssl.create_default_context()))
 
-    def call(self, path, body=None, *, role=None, password="default", origin=None):
+    def call(self, path, body=None, *, role=None, password=None, origin=None):
+        """Public mode: no sign-in. `password` is only for exercising the old Basic-auth review mode."""
         headers = {"X-AgriIntel": "product", "Content-Type": "application/json", "Origin": origin or "https://" + self.host}
         if self.pinned:
             headers["Host"] = self.host
-        if password == "default":
-            password = self.viewer
         if password:
             headers["Authorization"] = "Basic " + base64.b64encode(b"review:" + password.encode()).decode()
         if role:
@@ -123,18 +122,16 @@ def run(client, keys, state, after_restart):
     check = report.check
     if after_restart:
         saved = json.loads(state.read_text())
-        check("viewer sign-in after restart", lambda: client.call("/api/dashboard", {})[0] == 200)
+        check("public dashboard after restart", lambda: client.call("/api/dashboard", {})[0] == 200)
         check("decision survived the restart", lambda: any(
             q["proposal_id"] == saved["proposal"] and q["to_state"] == "Completed"
             for q in client.call("/api/dashboard", {})[1]["queue"]))
         return report.failed
     if state.exists():
         raise SystemExit("A decision was already created. Use --after-restart, or delete the state file to start over.")
-    check("page without credentials is refused (401)", lambda: client.call("/", password=None)[0] == 401)
-    check("api without credentials is refused (401)", lambda: client.call("/api/dashboard", {}, password=None)[0] == 401)
-    check("viewer password signs in to the page", lambda: client.call("/")[0] == 200)
-    check("manager key is not a viewer password (401)", lambda: client.call("/", password=keys["manager"])[0] == 401)
-    check("finance key is not a viewer password (401)", lambda: client.call("/", password=keys["finance"])[0] == 401)
+    check("page opens with no sign-in (public mode)", lambda: client.call("/")[0] == 200)
+    check("api works with no sign-in (public mode)", lambda: client.call("/api/dashboard", {})[0] == 200)
+    check("a stale viewer password is not required or needed", lambda: client.call("/", password=keys["viewer"])[0] == 200)
     check("request from a foreign origin is refused", lambda: client.call("/api/dashboard", {}, origin="https://other.invalid")[0] == 403)
     dash = {}
 
@@ -163,7 +160,7 @@ def run(client, keys, state, after_restart):
         body = dict(proposal=pid, event=event, reason="Owner check on simulated data", consent="on", owner="Owner", request=str(uuid.uuid4()))
         return client.call("/api/decision", body, role=keys[role] if role else None)[0]
 
-    check("viewer without a review key cannot approve", lambda: decide("approve", None) != 200)
+    check("visitor without a review key cannot approve", lambda: decide("approve", None) != 200)
     check("finance key cannot approve", lambda: decide("approve", "finance") == 409)
     check("manager key can approve", lambda: decide("approve", "manager") == 200)
     check("manager key can assign an owner", lambda: decide("assign_owner", "manager") == 200)

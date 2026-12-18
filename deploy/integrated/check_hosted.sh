@@ -78,14 +78,12 @@ echo "Container destroyed. Starting a replacement."
 start
 docker logs "$id" 2>&1 | grep -E '^(Decision ledger|Slack|FAKE)' || true
 docker exec -i "$id" python - <<'PY'
-import base64, json
-from pathlib import Path
+import json
 from urllib.request import Request, urlopen
-auth = base64.b64encode(b"review:" + Path("/run/keys/viewer").read_bytes().strip()).decode()
 body = json.dumps({"build": "syn-interview-s42-v2.0-3a0ed2a85d"}).encode()
 r = urlopen(Request("http://127.0.0.1:3000/api/dashboard", body, {
     "Host": "check.invalid", "Origin": "https://check.invalid", "X-AgriIntel": "product",
-    "Content-Type": "application/json", "Authorization": "Basic " + auth}), timeout=110)
+    "Content-Type": "application/json"}), timeout=110)
 d = json.load(r)
 # smoke.py and the owner check each completed one decision
 assert len(d["queue"]) == 2 and all(q["to_state"] == "Completed" for q in d["queue"])

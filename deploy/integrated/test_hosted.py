@@ -154,6 +154,7 @@ import http.client
 import threading
 from http.server import ThreadingHTTPServer
 
+from frontend import public_access
 from frontend import server as product_server
 
 PASSWORD = b"p" * 64
@@ -171,12 +172,13 @@ class Clock:
 class StubProduct:
     def __init__(self):
         self.entered, self.release = threading.Event(), threading.Event()
-        self.hold = False
+        self.hold, self.calls = False, []
 
     def check(self):
         pass
 
-    def handle(self, path, body, key):
+    def handle(self, path, body, key, session=None):
+        self.calls.append((path, key, session))
         if self.hold:
             self.entered.set()
             self.release.wait(10)
@@ -188,17 +190,20 @@ def live():
     """A real frontend Handler behind the wrapper, with a stub product. Returns (call, guard, product)."""
     started = []
 
-    def start(base=product_server.Handler, **limits):
+    def start(base=product_server.Handler, public=False, usage=None, **limits):
         clock = Clock()
         guard = hosted.Guard(clock=clock, **limits)
         server = ThreadingHTTPServer(("127.0.0.1", 0), hosted.harden(base, guard))
         server.domain, server.protected, server.product = HOST, PASSWORD, StubProduct()
+        server.public = public
+        if public:
+            public_access.attach(server, b"s" * 32, usage)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         started.append(server)
 
-        def call(method, path, *, password=PASSWORD, forwarded=None, body=b'{}'):
+        def call(method, path, *, password=PASSWORD, forwarded=None, body=b'{}', origin="https://" + HOST, extra=None, full=False):
             conn = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=15)
-            headers = {"Host": HOST, "Origin": "https://" + HOST, "X-AgriIntel": "product"}
+            headers = {"Host": HOST, "Origin": origin, "X-AgriIntel": "product", **(extra or {})}
             if password is not None:
                 token = base64.b64encode(b"review:" + password).decode()
                 headers["Authorization"] = "Basic " + token
@@ -210,6 +215,8 @@ def live():
             r = conn.getresponse()
             data = r.read()
             result = (r.status, {k.lower(): v for k, v in r.getheaders()}, data)
+            if full:
+                result += (r.getheader("Set-Cookie"),)
             conn.close()
             return result
 
@@ -370,3 +377,105 @@ def test_keys_from_secret_variables_become_private_files_and_leave_the_environme
     assert not (tmp_path / "gemini").exists()
     assert oct((tmp_path / "viewer").stat().st_mode & 0o777) == "0o600"
     assert not [k for k in hosted.os.environ if k.startswith("AGRI_KEY_")]
+
+
+# ---- Public mode: no sign-in, anonymous sessions, bounded usage ---------------------------------------
+
+def test_public_pages_and_api_need_no_credentials_and_issue_a_session_cookie(live):
+    call, _, server, _ = live(public=True)
+    status, _, body, cookie = call("GET", "/", password=None, full=True)
+    assert status == 200 and b'id="root"' in body
+    assert "HttpOnly" in cookie and "Secure" in cookie and "SameSite=Strict" in cookie and "Max-Age=7200" in cookie
+    token = cookie.split(";")[0].split("=", 1)[1]
+    assert call("POST", "/api/dashboard", password=None, extra={"Cookie": "agri_session=" + token})[0] == 200
+    assert server.product.calls[-1][2] == token.split(".")[0]  # the verified session id, not the signature
+    status, _, _, fresh = call("POST", "/api/dashboard", password=None, full=True)
+    assert status == 200 and fresh and server.product.calls[-1][2]  # no cookie: one is issued and used
+    forged = "agri_session=" + token.split(".")[0] + ".0" * 16
+    call("POST", "/api/dashboard", password=None, extra={"Cookie": forged})
+    assert server.product.calls[-1][2] != token.split(".")[0]
+
+
+def test_public_mode_keeps_origin_header_and_endpoint_checks(live):
+    call, _, server, _ = live(public=True)
+    assert call("POST", "/api/dashboard", password=None, origin="https://evil.invalid")[0] == 403
+    assert call("POST", "/api/admin", password=None)[0] == 403
+    assert call("POST", "/api/dashboard", password=None, body=b"x" * 20000)[0] == 413
+    assert not server.product.calls
+
+
+def test_review_key_passes_through_and_public_calls_never_reach_slack(live, monkeypatch):
+    from automation import alerts
+
+    sent = []
+    monkeypatch.setattr(alerts, "_post", lambda *a: sent.append(a) or 200)
+    call, _, server, _ = live(public=True)
+    for path in ("/api/decision", "/api/submit", "/api/ask", "/api/scenario", "/api/cancel"):
+        assert call("POST", path, password=None)[0] == 200
+    call("POST", "/api/decision", password=None, extra={"X-Review-Key": "k" * 64})
+    assert [c[1] for c in server.product.calls[:5]] == [""] * 5 and server.product.calls[-1][1] == "k" * 64
+    assert not sent
+
+
+def test_ask_caps_return_429_with_plain_message(live):
+    usage = public_access.Usage(per_min=2, per_hour=100, daily_asks=3)
+    call, _, server, _ = live(public=True, usage=usage)
+    cookie = {"Cookie": "agri_session=" + call("GET", "/", password=None, full=True)[3].split(";")[0].split("=", 1)[1]}
+    assert [call("POST", "/api/ask", password=None, extra=cookie)[0] for _ in range(2)] == [200, 200]
+    status, headers, body = call("POST", "/api/ask", password=None, extra=cookie)[:3]
+    assert status == 429 and int(headers["retry-after"]) > 0 and b"Too many questions" in body
+    assert call("POST", "/api/ask", password=None, forwarded="3.3.3.3")[0] == 200  # another session and client
+    status, _, body = call("POST", "/api/ask", password=None, forwarded="4.4.4.4")[:3]
+    assert status == 429 and b"daily question limit" in body  # global daily cap
+    assert call("POST", "/api/dashboard", password=None)[0] == 200  # browsing is not an ask
+
+
+def test_llm_budget_flag_and_daily_rollover():
+    clock = Clock()
+    usage = public_access.Usage(clock=clock, daily_llm=2, daily_asks=1)
+    assert usage.llm_budget_ok()
+    usage.note_llm_call(2)
+    assert not usage.llm_budget_ok()
+    assert usage.check("ask", "s", "c")[0] and not usage.check("ask", "s2", "c2")[0]
+    clock.now += 86400
+    assert usage.llm_budget_ok() and usage.check("ask", "s", "c")[0]
+
+
+def test_llm_answers_are_counted_from_the_response_mode(live):
+    usage = public_access.Usage(daily_llm=1)
+    call, _, server, _ = live(public=True, usage=usage)
+    server.product.handle = lambda *a, **k: {"mode": "llm"}
+    call("POST", "/api/ask", password=None)
+    assert not usage.llm_budget_ok()
+
+
+def test_session_table_is_capped_and_expires():
+    clock = Clock()
+    s = public_access.Sessions(b"k" * 32, clock=clock, limit=3, ttl=100)
+    ids = [s.issue() for _ in range(5)]
+    for sid, token in ids:
+        assert s.verify(token) == sid
+    assert len(s.seen) == 3
+    clock.now += 101
+    assert s.verify(ids[-1][1]) is None  # lifetime ends with the cookie
+    assert len(ids[0][0]) >= 32  # at least 128 bits of randomness
+
+
+def test_dashboard_carries_briefing_status_without_a_run(live, tmp_path):
+    call, _, server, _ = live(public=True)
+    server.product.root = tmp_path
+    server.product.handle = lambda *a, **k: {"build": "b"}
+    status = json.loads(call("POST", "/api/dashboard", password=None)[2])["briefing_status"]
+    assert status["timezone"] == "America/Chicago" and status["last_run"] is None
+    assert status["delivered_to_slack"] is None and status["next_scheduled_text"].endswith(("CST", "CDT"))
+
+
+def test_hosted_briefing_is_off_unless_flagged_and_needs_a_webhook():
+    from automation import schedule
+
+    assert hosted.enable_briefing("hook", "https://x", "0") is False and schedule.BRIEFING is None
+    assert hosted.enable_briefing("", "https://x", "1") is False and schedule.BRIEFING is None
+    try:
+        assert hosted.enable_briefing("hook", "https://x", "1") and schedule.BRIEFING.url == "https://x"
+    finally:
+        schedule.BRIEFING = None
