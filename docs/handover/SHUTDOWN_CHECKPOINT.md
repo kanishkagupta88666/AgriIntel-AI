@@ -1,3 +1,24 @@
+# 18 December 2026 · Final Demo restart
+
+Branch `integrate/final-demo`. Source `5aa419f` is pushed. This documentation checkpoint follows it. Visitor submission and dashboard fixes, evidence rendering and durable Gemini usage limits are saved. The earlier local packaging notes below predate the live deployment.
+
+At shutdown no project application, test or Docker build was running. No new tests, build or deployment. The last saved cloud state was revision `agriintel--0000004` (r3), which predates these source fixes. Preserve the live ledger, Gemini configuration and weekday 08:00 Central Slack schedule. No cloud state was changed or rechecked for shutdown.
+
+Resume locally with
+
+```sh
+cd ~/Projects/AgriIntel-Final-Demo
+git status -sb
+git log -2 --oneline
+open -t logs/final/RESUME-2026-12-18.md
+```
+
+Keep local notes private. Evidence and scripts remain in logs/final/checkpoint-2026-12-18, with other results under logs/journey and logs/ui-check. Preserve logs/amd, logs/demo, logs/azcli, sibling worktrees and existing caches.
+
+Resume prompt — Read the private December 18 resume note. Reconcile the last recorded Azure revision with source 5aa419f and review the pending r4 package and 11 hosted checks. Do not repeat completed work or change deployment, Gemini or Slack without fresh authorization.
+
+---
+
 # AgriIntel shutdown checkpoint · 16 December 2026
 
 **Resume with the integration lead first.** P0.3 closed at [d25be7d](../ML_READINESS_INDEPENDENT.md), approved for RAG and MCP integration subject to documented capability limitations. This permits downstream integration only. Shared Gold remains syn-interview-s42-v1a.2-00e438b8bd. No release, activation, consolidation or new development occurred in this checkpoint.
