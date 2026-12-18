@@ -5,6 +5,7 @@ Only Agent 3 writes here (`$AGRIINTEL_DATA_ROOT/ops/ops.sqlite`). Every change i
 decision and never creates a second action. A simulated work item only: nothing here executes a real transaction.
 """
 import hashlib
+import json
 import sqlite3
 from contextlib import contextmanager
 from datetime import date, datetime, time, timezone
@@ -43,6 +44,10 @@ CREATE TRIGGER IF NOT EXISTS receipts_immutable BEFORE UPDATE ON investigation_r
 CREATE TRIGGER IF NOT EXISTS receipts_retain BEFORE DELETE ON investigation_receipts
   BEGIN SELECT RAISE(ABORT, 'immutable receipt'); END;
 CREATE TABLE IF NOT EXISTS delivery_claims (key TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS proposal_notes (
+  proposal_id TEXT PRIMARY KEY, notes_json TEXT NOT NULL);
+CREATE TRIGGER IF NOT EXISTS notes_immutable BEFORE UPDATE ON proposal_notes
+  BEGIN SELECT RAISE(ABORT, 'immutable notes'); END;
 CREATE TABLE IF NOT EXISTS decisions (
   seq INTEGER PRIMARY KEY AUTOINCREMENT,
   request_id TEXT NOT NULL UNIQUE,
@@ -235,7 +240,8 @@ class OpsStore:
         return self._append(request_id, proposal_id, "revalidate", rec, "regional_manager", last.request_id)
 
     def _append(self, request_id: str, proposal_id: str, event: str, rec: Recommendation | None, actor_role: str,
-                reason: str, owner: str | None = None, next_review_at: datetime | None = None, trace_id: str | None = None) -> Decision:
+                reason: str, owner: str | None = None, next_review_at: datetime | None = None, trace_id: str | None = None,
+                notes: dict | None = None) -> Decision:
         if not request_id.strip():
             raise ValueError("request_id is required")
         if not actor_role.strip():
@@ -276,6 +282,8 @@ class OpsStore:
             if event == "propose" and trace_id:
                 con.execute("INSERT INTO investigation_receipts VALUES (?,?,?)",
                             (proposal_id, trace_id, rec.model_dump_json()))
+            if event == "propose" and notes:
+                con.execute("INSERT INTO proposal_notes VALUES (?,?)", (proposal_id, json.dumps(notes, sort_keys=True)))
             if event == "close" and state == "OutcomeReview" and not con.execute(
                     "SELECT 1 FROM outcomes WHERE proposal_id=? LIMIT 1", (proposal_id,)).fetchone():
                 raise IllegalTransition("a measured outcome must be saved before closing from OutcomeReview")
@@ -319,14 +327,23 @@ class OpsStore:
         return self._append(request_id, proposal_id_for(recommendation), decision, recommendation, actor_role,
                             reason, next_review_at=next_review_at)
 
-    def submit(self, request_id: str, recommendation: Recommendation, actor_role: str, *, trace_id=None) -> Decision:
-        """Put a validated recommendation in the approval queue. Once per proposal."""
+    def submit(self, request_id: str, recommendation: Recommendation, actor_role: str, *, trace_id=None,
+               notes: dict | None = None) -> Decision:
+        """Put a validated recommendation in the approval queue. Once per proposal.
+
+        `notes` is the display explanation read from the same investigation (evidence, benefit, limitations). It is
+        stored once, never changes, and is not an input to any gate: the gates read only the recommendation."""
         pid = proposal_id_for(recommendation)
         with self._tx() as con:
             seen = con.execute("SELECT 1 FROM decisions WHERE proposal_id=? AND request_id<>?", (pid, request_id)).fetchone()
         if seen:
             raise IllegalTransition("this proposal is already in the queue or decided")
-        return self._append(request_id, pid, "propose", recommendation, actor_role, "", trace_id=trace_id)
+        return self._append(request_id, pid, "propose", recommendation, actor_role, "", trace_id=trace_id, notes=notes)
+
+    def notes(self, proposal_id: str) -> dict | None:
+        with self._tx() as con:
+            row = con.execute("SELECT notes_json FROM proposal_notes WHERE proposal_id=?", (proposal_id,)).fetchone()
+        return json.loads(row["notes_json"]) if row else None
 
     def advance(self, request_id: str, proposal_id: str, event: str, actor_role: str, reason: str,
                 owner: str | None = None) -> Decision:

@@ -706,3 +706,43 @@ def test_follow_ups_without_a_selection():
     assert chat.ask("What would you suggest leadership do?") is None and chat.plan.intent == "action"
     chat.ask("How does that compare with the period before?")
     assert chat.plan.intent == "compare_period"
+
+
+def test_why_after_a_recommendation_means_that_recommendation():
+    d2 = Filters(dealer="D0002")
+    acted = context.Turn(Filters(), d2, "action", entity="D0002", action="ACT-03")
+    for q in ("Why was this suggested?", "Why?", "Why did you recommend that?", "Explain the recommendation",
+              "Why this action?"):
+        plan = context.resolve(q, Filters(), load(Filters()), "", load, turns=(acted,))
+        assert (plan.intent, plan.action, plan.filters.dealer, plan.reply) == ("action_why", "ACT-03", "D0002", None), q
+    assert context.question_for(plan) == "What action should management consider for D0002, which may miss its target?"
+    # Not about the recommendation: the dealer's risk, a different dealer, new filters, or no recommendation before.
+    assert context.resolve("Why is it at risk?", Filters(), load(Filters()), "", load, turns=(acted,)).intent == "why_risk"
+    assert context.resolve("Why was D0003 suggested?", Filters(), load(Filters()), "", load, turns=(acted,)).intent != "action_why"
+    assert context.resolve("Why was this suggested?", Filters(), load(Filters()), "", load, turns=(acted,),
+                           scope_changed=True).intent != "action_why"
+    plain = context.Turn(Filters(), d2, "action", entity="D0002")
+    assert context.resolve("Why?", Filters(), load(Filters()), "", load, turns=(plain,)).intent == "why_risk"
+
+
+def test_explanation_reads_only_the_results_it_is_given():
+    rec = types.SimpleNamespace(action_id="ACT-10", owner_role="regional_sales_manager", feasibility="conditional",
+                                unresolved_approvals=["sales_finance_target_approval"], subject_ids=["D0003"],
+                                rationale="attainment 0.8 vs 0.9: review the target SYNTHETIC SAMPLE POLICY - X", evidence_ids=[])
+    dash = load(Filters(dealer="D0003"))["feeds"]
+    result = agent_result("investigation", rec, get_dealer_performance=dash["dealers"]["rows"],
+                          predict_dealer_risk=dash["risks"]["rows"],
+                          action_assessment=[{"action_id": "ACT-03", "relevance": ""},
+                                             {"action_id": "ACT-10", "relevance": "", "projected_exposure_usd": 400000.0,
+                                              "supported_potential_usd": None}])
+    result.evidence = []
+    told = context.explain(result, {"ACT-10": "Target review"}, "D0003 (T04)")
+    e = told["explanation"]
+    assert e["why"].startswith("Target review (ACT-10) was chosen from the actions checked for D0003 (T04)")
+    assert e["why"].endswith("Policy check: attainment 0.8 vs 0.9: review the target.")
+    assert e["feasibility"] == {"status": "conditional", "detail": "Not yet possible: it still needs Sales Finance approval of the target."}
+    assert e["approvals"] == ["Sales Finance approval of the target", "A regional manager's decision in the Decision Center"]
+    assert e["benefit"]["amount_usd"] is None and told["impact"] == {
+        "amount_usd": 400000.0, "label": "Projected", "basis": "Projected shortfall the action addresses, not money it recovers"}
+    assert told["issue"] == "Projected shortfall of $400.0K in Nov 2026–Jan 2027; sold 133.3% of target in Aug–Oct 2026."
+    assert context.explain(agent_result("investigation", None), {}, "x") is None

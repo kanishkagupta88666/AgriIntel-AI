@@ -65,6 +65,30 @@ class Review:
         finally:
             self.actor.reset(token)
 
+    def simulated(self):
+        """A gate for one disposable portfolio sandbox ledger, never the durable one.
+
+        The visitor acts as a labelled simulated reviewer, so the role comes from the event instead of a credential.
+        Every other check below still runs: stored proposal and receipt, saved trace, finance resolution before
+        revalidation, and a fresh read-only feasibility check."""
+
+        def gate(con, pid, event, role, rec, last):
+            token = self.actor.set(
+                "sales_finance" if event == "resolve_approval" else "regional_manager"
+            )
+            try:
+                return self(con, pid, event, role, rec, last)
+            finally:
+                self.actor.reset(token)
+
+        return gate
+
+    def holds(self, credential):
+        """True when the credential is one of the private role keys."""
+        return bool(credential) and any(
+            secrets.compare_digest(key, credential) for key in self.keys.values()
+        )
+
     def __call__(self, con, pid, event, role, rec, last):
         expected = (
             "sales_finance" if event == "resolve_approval" else "regional_manager"

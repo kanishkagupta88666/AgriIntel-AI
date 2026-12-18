@@ -11,6 +11,7 @@ import secrets
 import signal
 import threading
 import time
+from contextvars import ContextVar
 from dataclasses import asdict
 from datetime import UTC, date, datetime
 from functools import lru_cache
@@ -24,10 +25,11 @@ from automation.alerts import from_performance
 from contracts.models import Scope, ToolResult
 from database import paths
 from frontend import context, preview, public_access
-from frontend.authority import Review
+from frontend.authority import FINANCE, Review
+from frontend.sandbox import Sandboxes
 from frontend.figures import VIEWS, build_charts, outcome_chart, pack, stage_counts
 from services import metrics
-from services.ops_store import HUMAN_DECISIONS, OpsStore
+from services.ops_store import HUMAN_DECISIONS, TRANSITIONS, OpsStore, proposal_id_for
 from ui import copilot, data, health
 from ui.charts import ChartError, render
 
@@ -205,6 +207,13 @@ def summary_text(result, question):
     )
 
 
+STATUS = {"Proposed": "pending_review", "Approved": "approved", "Rejected": "rejected", "Deferred": "deferred",
+          "InProgress": "in_progress", "Completed": "in_progress", "OutcomeReview": "in_progress", "Cancelled": "closed",
+          "Closed": "closed"}
+OUTCOME_LABEL = "Simulated outcome (entered by reviewer)"
+SIMULATED = " (simulated reviewer)"
+
+
 class Product:
     def __init__(self, root, ledger, *, sample=False, repo=None, provider=None):
         self.root, self.sample, self.repo = root, sample, repo
@@ -233,6 +242,9 @@ class Product:
 
             gate = fixture_gate
         self.store = OpsStore(ledger, gate=gate)
+        # Public portfolio visitors get their own disposable ledger, never this one (see frontend/sandbox.py).
+        self.sandboxes = Sandboxes(self.review.simulated() if self.review else gate)
+        self.space = ContextVar("decision_space", default=(None, False, None))  # (session, sandbox, store or None)
         self.extra_charts = {}
         self.names = {}
         self.running = {}
@@ -399,22 +411,111 @@ class Product:
             else None,
         }
 
-    def queue(self):
-        for p in self.store.proposals():
+    def queue(self, store=None, sandbox=False):
+        store = store or self.store
+        for p in store.proposals():
             if p.data_build_id != self.build:
                 continue
             pid = p.proposal_id
-            outcomes = self.store.outcomes(pid)
+            outcomes = store.outcomes(pid)
+            history = store.history(pid)
             yield dict(
                 **p.model_dump(mode="json"),
                 outcomes=[x.model_dump(mode="json") for x in outcomes],
-                feedback=[x.model_dump(mode="json") for x in self.store.feedback(pid)],
+                feedback=[x.model_dump(mode="json") for x in store.feedback(pid)],
                 history=[
                     x.model_dump(mode="json", exclude={"recommendation"})
-                    for x in self.store.history(pid)
+                    for x in history
                 ],
                 chart=outcome_chart(self.build, outcomes[-1]) if outcomes else None,
+                **self.review_item(p, history, outcomes, store.notes(pid), sandbox),
             )
+
+    def review_item(self, p, history, outcomes, notes, sandbox):
+        """The Decision Center view of one proposal. Projected figures come from the investigation that proposed it;
+        an outcome is only ever the measurement a reviewer typed in."""
+        rec, state = p.recommendation, p.to_state
+        dealer = rec.subject_ids[0]
+        name = self.action_names().get(rec.action_id, rec.action_id)
+        notes = notes or {
+            "dealer_name": dealer,
+            "issue": f"{name} proposed for {dealer}.",
+            "explanation": {
+                "why": context.POLICY_LABEL.sub("", rec.rationale).strip(),
+                "evidence": [{"label": "Cited evidence record", "value": i, "source": "investigation"}
+                             for i in rec.evidence_ids[:6]],
+                "benefit": None,
+                "approvals": [],
+                "limitations": ["This proposal was saved before explanations were stored. Only the stored recommendation "
+                                "is shown."],
+            },
+            "impact": {"amount_usd": None, "label": "Projected", "basis": "Not available"},
+            "priority": None,
+        }
+        resolved = any(h.event == "resolve_approval" for h in history)
+        manager = "pending"
+        for h in history:
+            manager = {"approve": "approved", "reject": "rejected", "defer": "deferred", "reassess": "pending"}.get(h.event, manager)
+        label = SIMULATED if sandbox else ""
+        approvals = [{"name": context.cap(context.APPROVALS.get(n, context.words(n))) + label,
+                      "status": "resolved" if resolved else "pending"}
+                     for n in history[0].recommendation.unresolved_approvals]
+        approvals.append({"name": "Regional manager decision" + label, "status": manager})
+        explanation = dict(notes["explanation"], feasibility=context.feasibility(rec),  # the current check, after any resolution
+                           approvals=[a["name"] for a in approvals])
+        last = outcomes[-1] if outcomes else None
+        return {
+            "dealer_id": dealer,
+            "dealer_name": notes.get("dealer_name") or dealer,
+            "issue": notes.get("issue"),
+            "action_id": rec.action_id,
+            "action_name": name,
+            "explanation": explanation,
+            "priority": notes.get("priority"),
+            "estimated_impact": notes.get("impact") or {"amount_usd": None, "label": "Projected"},
+            "status": "outcome_recorded" if last and state == "OutcomeReview" else STATUS.get(state, state),
+            "approvals": approvals,
+            "outcome": {
+                "metric": last.metric,
+                "baseline": last.baseline_value,
+                "follow_up": last.follow_up_value,
+                "unit": last.unit,
+                "observed_on": last.observed_on.isoformat(),
+                "label": OUTCOME_LABEL,
+            } if last else None,
+            "sandbox": sandbox,
+            "allowed_events": self.allowed_events(p, history, outcomes),
+        }
+
+    def allowed_events(self, p, history, outcomes):
+        """The /api/decision events the safeguards allow now. The store and the gate still check every one."""
+        rec, state = p.recommendation, p.to_state
+        events = []
+        if state == "Proposed":
+            if (
+                (self.repo or self.sample)
+                and rec.feasibility == "verified"
+                and not rec.unresolved_approvals
+                and not p.needs_revalidation
+                and (not self.repo or rec.action_id in context.REVIEWED_ACTIONS)
+            ):
+                events.append("approve")
+            if (
+                self.repo
+                and rec.action_id == "ACT-10"
+                and rec.unresolved_approvals == FINANCE
+                and not any(h.event == "resolve_approval" for h in history)
+            ):
+                events.append("resolve_approval")
+            if history[-1].event == "resolve_approval":
+                events.append("revalidate")
+        events += [
+            e for e, (before, _) in TRANSITIONS.items()
+            if state in before and e not in ("propose", "approve", "modify", "revalidate", "resolve_approval")
+        ]
+        if state == "OutcomeReview" and not outcomes:
+            events = [e for e in events if e != "close"] + ["outcome"]
+        return events + ["feedback"]
 
     def crm_view(self, result, table, spec, response):
         # The pinned MCP service returns alphabetical rows and filters out stage-suffixed
@@ -628,6 +729,15 @@ class Product:
         )
         question = body.question if own else context.question_for(plan)
         response = self.ask_agents(body, plan, question, dashboard)
+        if (
+            plan.intent == "action_why"
+            and response["route"] != "abstain"
+            and not response.get("recommendation")
+            and plan.filters.dealer
+        ):  # the full comparison now ranks another action first: check the one under discussion directly
+            response = self.ask_agents(
+                body, plan, f"Is {plan.action} feasible for {plan.filters.dealer}?", dashboard
+            )
         if plan.intent == "inventory" and response["route"] == "data":
             found = context.local(plan, dashboard, self.dashboard)
             if isinstance(found, context.Fact):  # same service rows, shorter text
@@ -696,6 +806,8 @@ class Product:
         """Adds what every answer carries, and remembers identifiers for the next question."""
         used = plan.filters
         about = response.pop("_about", None) or {}
+        recommended = (response.get("recommendation") or {}).get("action_id", "")
+        plan.action = recommended or plan.action
         entity = fact.entity if fact else about.get("entity", "")
         metric = (fact.metric if fact else about.get("metric", "")) or None
         answered = response["route"] != "abstain"
@@ -788,6 +900,7 @@ class Product:
                         for i in (e.get("chart_evidence") or [""])[:12]
                     )[:12],
                     question=self.kept(body.question),
+                    action=recommended,
                 ),
             )
         return response
@@ -953,37 +1066,101 @@ class Product:
                 response["charts"] = []
             return response
         rec = res.recommendation
-        if (
-            rec
-            and (not self.repo or trace_id)
-            and res.validation.passed
-            and res.route != "abstain"
-            and rec.data_build_id == self.build
-        ):
-            ids = {e.evidence_id for e in res.evidence}
-            ids.update(
-                e.evidence_id
-                for result in res.results.values()
-                for e in result.evidence
+        if rec:
+            shown = context.with_names(where, dashboard) if dashboard else where
+            told = context.explain(res, self.action_names(), shown)
+            blockers = self.review_blockers(rec, res, trace_id)
+            response["recommendation"].update(
+                explanation=told["explanation"], reviewable=not blockers, review_blockers=blockers
             )
-            if set(rec.evidence_ids) <= ids:
+            if not blockers:
                 token = secrets.token_hex(16)
+                notes = {
+                    "dealer_name": shown,
+                    "issue": told["issue"],
+                    "explanation": told["explanation"],
+                    "impact": told["impact"],
+                    "priority": self.priority(rec.subject_ids[0]),
+                }
                 with self.lock:
                     while len(self.pending) >= 100:
                         self.pending.pop(next(iter(self.pending)))
-                    self.pending[token] = (time.monotonic(), body.scope, rec, trace_id)
+                    self.pending[token] = (time.monotonic(), body.scope, rec, trace_id, notes, self.space.get()[0])
                 response["ticket"] = token
                 response["brief"] = response["brief"].replace(
                     "Nothing is done until a person decides.",
-                    "Send for decision review adds it to the Decision Center, which starts a human review; nothing is done "
-                    "until a reviewer decides.",
+                    "It can be sent to the Decision Center for review; nothing is done until a reviewer decides.",
                 )
+            else:
+                response["brief"] = response["brief"].replace(
+                    "Nothing is done until a person decides.",
+                    f"Nothing is done until a person decides. It cannot be sent for review: {blockers[0]}",
+                )
+            if plan.intent == "action_why":
+                if rec.action_id == plan.action:
+                    response["brief"] = context.explain_brief(told["explanation"])
+                    response["_about"] = {**response.get("_about", {}), "metric": "Recommendation explanation"}
+        if plan.intent == "action_why" and (not rec or rec.action_id != plan.action):
+            response["brief"] = (
+                f"A fresh check no longer recommends {plan.action} for {where}, so that recommendation is not current. "
+                "Ask what management should consider to see the current one."
+            )
+            response["recommendation"] = None
+            response.pop("ticket", None)
         return response
 
-    def decision(self, b):
+    def review_blockers(self, rec, res, trace_id):
+        """Why this recommendation cannot go to the Decision Center. Empty when it can."""
+        out = []
+        name = self.action_names().get(rec.action_id, rec.action_id)
+        ids = {e.evidence_id for e in res.evidence}
+        ids.update(e.evidence_id for result in res.results.values() for e in result.evidence)
+        if self.repo and not trace_id:
+            out.append("The investigation trace was not saved, so it cannot be checked again at review.")
+        if not res.validation.passed or res.route == "abstain":
+            out.append("The answer did not pass validation.")
+        if rec.data_build_id != self.build:
+            out.append("The recommendation comes from another data build.")
+        if not set(rec.evidence_ids) <= ids:
+            out.append("Some of the evidence it cites is missing from the investigation.")
+        need = context.approvals(rec.unresolved_approvals)
+        if rec.feasibility == "infeasible":
+            out.append(f"{name} is infeasible under the sample policy, so there is nothing to approve.")
+        elif self.repo and rec.action_id not in context.REVIEWED_ACTIONS:
+            out.append(
+                f"Decision review covers the dealer performance discussion (ACT-03) and the target review (ACT-10). "
+                f"{name} needs {need or 'prerequisites'} confirmed outside this app first."
+            )
+        elif rec.feasibility == "conditional" and not (
+            self.repo and rec.action_id == "ACT-10" and rec.unresolved_approvals == FINANCE
+        ):
+            out.append(f"It still needs {need or 'a missing prerequisite'}, which this app cannot record.")
+        _, sandbox, store = self.space.get()
+        if store is None and not sandbox:
+            store = self.store
+        state = store.state_of(proposal_id_for(rec)) if store else None
+        if state:
+            out.append(
+                f"It is already in the Decision Center ({STATUS.get(state, state).replace('_', ' ')})."
+            )
+        return out
+
+    def priority(self, dealer):
+        """The dealer's place on the provisional review list, or None where the list is not available."""
+        try:
+            ranked = self.dashboard(Filters())["feeds"].get("priorities", {}).get("rows", [])
+        except ValueError:
+            return None
+        row = next((r for r in ranked if r.get("dealer_id") == dealer), None)
+        if not row or row.get("rank") is None:
+            return None
+        return f"{row['rank']} of {len(ranked)} on the review list (provisional risk order)"
+
+    def decision(self, b, store=None, sandbox=False):
+        store = store or self.store
         current = next(
             p
-            for p in self.store.proposals()
+            for p in store.proposals()
             if p.proposal_id == b.proposal and p.data_build_id == self.build
         )
         if not b.reason or not b.request:
@@ -994,10 +1171,12 @@ class Product:
             b.event,
             current.recommendation,
         )
+        if sandbox:  # the ledger says who acted: a labelled simulated reviewer in a disposable sandbox
+            b = b.model_copy(update={"reason": b.reason + " · Simulated reviewer (portfolio sandbox)"})
         if event == "resolve_approval":
-            self.store.resolve_approval(b.request, pid, b.reason)
+            store.resolve_approval(b.request, pid, b.reason)
         elif event == "revalidate":
-            self.store.recheck_resolution(b.request, pid)
+            store.recheck_resolution(b.request, pid)
         elif event in HUMAN_DECISIONS:
             if event == "approve" and (
                 current.needs_revalidation
@@ -1009,7 +1188,7 @@ class Product:
             reason = b.reason + (
                 " · Simulation consent confirmed" if event == "approve" else ""
             )
-            self.store.record_decision(
+            store.record_decision(
                 b.request,
                 rec,
                 event,
@@ -1018,7 +1197,7 @@ class Product:
                 b.review if event == "defer" else None,
             )
         elif event == "feedback":
-            self.store.record_feedback(b.request, pid, role, b.rating, b.reason)
+            store.record_feedback(b.request, pid, role, b.rating, b.reason)
         elif event == "outcome":
             if (
                 not b.observed_on
@@ -1029,7 +1208,7 @@ class Product:
                 or b.follow_up is None
             ):
                 raise ValueError("Incomplete measurement")
-            self.store.record_outcome(
+            store.record_outcome(
                 b.request,
                 pid,
                 b.metric,
@@ -1049,14 +1228,31 @@ class Product:
             "review_outcome",
             "close",
         }:
-            self.store.advance(
+            store.advance(
                 b.request, pid, event, role, b.reason, owner=b.owner or None
             )
         else:
             raise ValueError("Unsupported decision")
 
     def handle(self, action: str, b: Input, credential="", session=None):
+        """`session` is the signed anonymous session id of a public visitor. Without a role key, that visitor's
+        submissions, decisions, outcomes, queue and notifications use a disposable sandbox ledger. A role key, or no
+        session at all, keeps the durable owner ledger and its credential checks."""
         self.check()
+        owner = session is None or bool(self.review and self.review.holds(credential))
+        if owner:
+            space = (session, False, self.store)
+        elif action in ("submit", "decision"):
+            space = (session, True, self.sandboxes.get(session))
+        else:  # reading creates nothing
+            space = (session, True, self.sandboxes.peek(session))
+        token = self.space.set(space)
+        try:
+            return self._handle(action, b, credential, *space)
+        finally:
+            self.space.reset(token)
+
+    def _handle(self, action, b, credential, session, sandbox, store):
         if action == "dashboard":
             briefs = (
                 sorted((self.root / "ops").glob("brief-????-??-??.txt"))
@@ -1073,13 +1269,14 @@ class Product:
                     if not k.startswith("_")
                 },
                 briefing=briefing if self.build in briefing else "",
-                queue=list(self.queue()),
+                queue=list(self.queue(store, sandbox)) if store else [],
                 actions=self.action_names(),
                 notifications=[
                     n
-                    for n in self.store.notifications()
+                    for n in store.notifications()
                     if n["data_build_id"] == self.build
-                ],
+                ] if store else [],
+                decision_mode="sandbox" if sandbox else "owner",
             )
             for item in response["queue"]:
                 if item["chart"]:
@@ -1111,19 +1308,29 @@ class Product:
             with self.lock:
                 self.check()
                 if action == "submit":
-                    issued, filters, rec, trace_id = self.pending[b.ticket]
-                    if filters != b.scope or time.monotonic() - issued > 1800:
+                    issued, filters, rec, trace_id, notes, asked_in = self.pending[b.ticket]
+                    if filters != b.scope or time.monotonic() - issued > 1800 or asked_in != session:
                         raise ValueError("Stale proposal")
-                    self.store.submit(b.ticket, rec, "copilot", trace_id=trace_id)
+                    pid = proposal_id_for(rec)
+                    if store.state_of(pid) and not any(h.request_id == b.ticket for h in store.history(pid)):
+                        # Asked twice: the proposal is already under review. Say so; never queue it again.
+                        return {"saved": False, "existing": True, "proposal": pid,
+                                "status": STATUS.get(store.state_of(pid))}
+                    if sandbox:
+                        self.sandboxes.room(store)
+                    store.submit(b.ticket, rec, "copilot", trace_id=trace_id, notes=notes)
+                    response = {"saved": True, "proposal": pid}
                 elif action == "decision":
-                    if self.review:
+                    if sandbox:
+                        self.decision(b, store, sandbox=True)
+                    elif self.review:
                         with self.review.authenticate(credential, b.event):
                             self.decision(b)
                     else:
                         self.decision(b)
+                    response = {"saved": True}
                 else:
                     raise ValueError("Unknown endpoint")
-            response = {"saved": True}
         self.check()
         return response
 
@@ -1438,6 +1645,7 @@ def main(*, integrated=None):
         for event in list(product.running.values()):
             event.set()
         server.server_close()
+        product.sandboxes.close()  # remove visitors' disposable practice ledgers
         if args.agent_repo:
             from mcp_server.client import shutdown_service
 
