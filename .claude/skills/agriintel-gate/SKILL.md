@@ -47,9 +47,9 @@ The last two must print nothing, and the first must print only files you expect.
 - **README:** update the sections you own. Status words are Implemented and verified, Implemented but unverified, Partially implemented, Missing, Blocked.
 - **Folders:** for each new significant folder, record purpose, inputs, outputs and how to verify it. Keep the section 24 tree true.
 - **Partitions:** record actual rows, bytes, layer and physical partitioning, and ML split sizes. Keep these four concepts separate.
-- **Insights:** add commercial and technical findings to your session report with evidence, period, source label (synthetic, public, assumption) and limitation. The lead copies them to `docs/INSIGHTS_REGISTER.md`.
+- **Insights:** add commercial and technical findings to your session report with evidence, period, source label (synthetic, public, assumption) and limitation. The lead copies them to `docs/project/INSIGHTS_REGISTER.md`.
 - **Session report:** `docs/sessions/YYYY-MM-DD_<agent>_<branch-slug>_<topic>.md`, with the fields listed in `CLAUDE.md`, including commands and real output.
-- Feature branches don't edit `PROGRESS.md` or `CHANGELOG.md`.
+- Feature branches don't edit `docs/project/PROGRESS.md` or `CHANGELOG.md`.
 
 ## E. Checkpoint
 1. Stage files by name and read `git diff --cached --stat`.

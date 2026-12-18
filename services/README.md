@@ -1,6 +1,6 @@
 # services: shared metric service
 
-**Purpose.** One implementation of the business metrics in README section 9, called directly by the dashboard and wrapped by the MCP server ([C4](../docs/INTERFACE_CONTRACTS.md)). All data is synthetic.
+**Purpose.** One implementation of the business metrics in README section 9, called directly by the dashboard and wrapped by the MCP server ([C4](../docs/architecture/INTERFACE_CONTRACTS.md)). All data is synthetic.
 
 | File | Responsibility |
 |---|---|

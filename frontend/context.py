@@ -2124,7 +2124,7 @@ def _source(tool, kind):
 def explain(result, actions, where):
     """Why the recommendation was made, read only from the investigation's own typed results. None without one.
 
-    Returns {"explanation", "issue", "impact"}: the explanation follows docs/CHAT_CONTRACT.md; "issue" is one line for
+    Returns {"explanation", "issue", "impact"}: the explanation follows docs/architecture/CHAT_CONTRACT.md; "issue" is one line for
     the Decision Center; "impact" is the projected amount the action addresses or the source tool's benefit hypothesis.
     Nothing is estimated here: a value the results do not hold is left out or null."""
     rec = result.recommendation

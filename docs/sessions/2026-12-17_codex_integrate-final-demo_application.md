@@ -1,6 +1,6 @@
 # Integrated application session · 17 December 2026
 
-**Status** — Ready for consolidated independent verification on the prepared Mac. Implementation evidence only. [Runbook, exact pins and local limitations](../handover/FINAL_DEMO.md) · [Product handover](../handover/PRODUCT_ENGINEERING_HANDOVER.md) · [Traceability](../TRACEABILITY.md).
+**Status** — Ready for consolidated independent verification on the prepared Mac. Implementation evidence only. [Runbook, exact pins and local limitations](../handover/FINAL_DEMO.md) · [Product handover](../handover/PRODUCT_ENGINEERING_HANDOVER.md) · [Traceability](../architecture/TRACEABILITY.md).
 
 ## Scope and preservation
 

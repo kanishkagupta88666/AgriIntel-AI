@@ -26,7 +26,7 @@ For a new checkout or after frontend changes, stop the application first, then r
 | --- | --- |
 | Product | Approved React baseline `1062dbc`, integration `2fd1a3e`, product `7f79fe1` and shutdown `7250223`. The five dashboard charts and Streamlit fallback remain. |
 | Intelligence | `../AgriIntel-RAG` clean at `687c4f5` over `b52f355`, using its own `.venv`. See [backend handover](https://github.com/kanishkagupta88666/AgriIntel-AI/blob/687c4f5/docs/handover/INTELLIGENCE_BACKEND_HANDOVER.md) and [Product defects](https://github.com/kanishkagupta88666/AgriIntel-AI/blob/687c4f5/docs/handover/P04_PRODUCT_HANDOFF.md). |
-| Analytics | `../AgriIntel-Approved-Runtime` at `5972952` with its existing Data interpreter. [Independent approval and limits](../ML_READINESS_INDEPENDENT.md) at `d25be7d`. |
+| Analytics | `../AgriIntel-Approved-Runtime` at `5972952` with its existing Data interpreter. [Independent approval and limits](../ml/ML_READINESS_INDEPENDENT.md) at `d25be7d`. |
 | Synthetic publication | `syn-interview-s42-v2.0-3a0ed2a85d` through 31 October 2026. Sealed `s42-v2-a3ef88e10f7e` with `marts-3a0ed2a85d-3dbd6594`. The shared v1a.2 pointer is unrelated to this app. |
 | Public retrieval | Private copy of `idx_43f1ae99b483`, 27 documents and 3,411 passages. The adapter checks the chunk, embedding and metadata hashes before connection. Offline BGE cache only. |
 | Local writes | `logs/demo/ops/` holds `ops.sqlite`, owner-only role files under `access/`, traces and summaries under `traces/`, briefings and scheduler logs. Keep these private. Browser conversation state is shared across the two Copilot surfaces in the current tab and resets on reload. Decisions and trace summaries survive reload. |

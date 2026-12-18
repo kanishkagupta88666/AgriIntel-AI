@@ -10,7 +10,7 @@
 - **Evidence tools (all under `pipelines/gold/`):** `profile_targets`, `label_readiness`, `question_coverage`, `public_audit`, `query_latency`, `temporal_integrity`, `verify_build`, `data_dictionary`, `package_candidate`. `pipelines/scenarios/run_scenarios.py`; `pipelines/report/sections_v2.py`.
 
 ## Files and responsibilities
-Generator and extensions: `pipelines/synthetic/`; config: `config/generation/{dev,interview}.json` (new v2 keys); evidence: `artifacts/evaluation/{data_audit,scenarios}/`, `artifacts/validation/*v2.0*`; docs: `docs/DATA_READINESS_REPORT.md`, `DATA_DICTIONARY.md`, `DATA_PARTITIONS_AND_LINEAGE.md`, section appended to `DATA_QUESTION_COVERAGE.md`, insights T-29..T-37, README rows and limitations.
+Generator and extensions: `pipelines/synthetic/`; config: `config/generation/{dev,interview}.json` (new v2 keys); evidence: `artifacts/evaluation/{data_audit,scenarios}/`, `artifacts/validation/*v2.0*`; docs: `docs/data/DATA_READINESS_REPORT.md`, `DATA_DICTIONARY.md`, `DATA_PARTITIONS_AND_LINEAGE.md`, section appended to `DATA_QUESTION_COVERAGE.md`, insights T-29..T-37, README rows and limitations.
 
 ## Design decisions
 - v2 tables use their own streams (`SeedSequence([seed, 2])`) so tuning them cannot move a core draw; a test enforces it. Launch dates are the single feedback into the simulation.
@@ -34,7 +34,7 @@ During the previous gate (pause on training) I trained and scored 1a.4 models in
 `python -m pipelines.synthetic.generate --config ...` (seeds 42, 7, 2026 plus a second 42); `python -m validation.run` and `validation.reconcile` on each; `python -m pipelines.scenarios.run_scenarios`; `pipelines.gold.{profile_realism,profile_crm,profile_targets,label_readiness,question_coverage,public_audit,query_latency,temporal_integrity,verify_build,data_dictionary,package_candidate,publish}`; `python -m pipelines.report.build_report`; `pytest -q`.
 
 ## README updates
-Status rows (schema v2, generator 2.0), section 8.1 data block, repository tree, known limitations. 28 sections preserved. PROGRESS.md and CHANGELOG.md untouched (integration lead).
+Status rows (schema v2, generator 2.0), section 8.1 data block, repository tree, known limitations. 28 sections preserved. docs/project/PROGRESS.md and CHANGELOG.md untouched (integration lead).
 
 ## Limitations and blockers
 Farm-size concentration at the top; unbenchmarked win probability and cycle length; S5 needs consumers; S7 labels only partly findable; synthetic county geography; public raw files absent locally and NASS key not configured; the v2 profile was checked statically (local HTTP serving for a browser load was not permitted this session). Models and the active snapshot remain the provisional 1a.2 pair.

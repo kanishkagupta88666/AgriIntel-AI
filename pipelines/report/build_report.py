@@ -429,7 +429,7 @@ def section_schema(T):
         ("Parts transactions", "parts_transaction", "present"), ("PTx upgrade purchases and compatibility", "upgrade_purchase, product_compatibility", "present (uptake depends on acres, crop, unit age since 1a.5)"),
         ("Targets with planned_on", "sales_target", "present"), ("Synthetic macro path", "synthetic_macro_scenario", "present; configurable (G-14)")], columns=["capability", "tables", "status"])
     return ("<h3>Fields that exist today</h3>" + tbl(have, "wide") + "<h3>Schema v2 capabilities</h3>"
-            "<p class=note>The 'exists now' column is computed by checking the loaded tables, not typed in. Requests: docs/plans/2026-12-15_data-readiness-schema-requests.md.</p>" + tbl(df, "wide"))
+            "<p class=note>The 'exists now' column is computed by checking the loaded tables, not typed in. Requests: docs/project/plans/2026-12-15_data-readiness-schema-requests.md.</p>" + tbl(df, "wide"))
 
 
 CSS = """body{margin:0;font:14px/1.5 -apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#191919;background:#fafafa}

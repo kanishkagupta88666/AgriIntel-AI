@@ -243,7 +243,7 @@ Ablation (xgboost, validation AP; all features 0.568):
 
 ## Applicability: coverage against performance
 
-Policy and reasons: [ADR 0005](adr/0005-dealer-ranking-and-applicability.md). Thresholds come from validation; test rows are previously inspected and shown for description only.
+Policy and reasons: [ADR 0005](../architecture/adr/0005-dealer-ranking-and-applicability.md). Thresholds come from validation; test rows are previously inspected and shown for description only.
 
 | model | split | rows | warned | withheld or fallback | covered | ok or drift | flagged | fallback on flagged |
 |---|---|---|---|---|---|---|---|---|

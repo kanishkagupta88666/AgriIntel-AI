@@ -35,4 +35,4 @@ The adapter resolves the current chart, filters and recent turns. A simple quest
 
 Visitor decisions are temporary. Owner actions require a role key. A review receipt identifies the investigation, evidence and original recommendation. Approval rechecks feasibility. Outcomes are reviewer-entered simulations. Daily question and Gemini budgets use conditional writes to a separate private blob. The alert allowlist is empty. Slack briefing delivery runs on the weekday schedule and is independent of the browser.
 
-See [data contracts](DATA_CONTRACTS.md), [interfaces](INTERFACE_CONTRACTS.md), [verification and limitations](TRACEABILITY.md) and [deployment](../deploy/integrated/README.md).
+See [data contracts](../data/DATA_CONTRACTS.md), [interfaces](INTERFACE_CONTRACTS.md), [verification and limitations](TRACEABILITY.md) and [deployment](../../deploy/integrated/README.md).

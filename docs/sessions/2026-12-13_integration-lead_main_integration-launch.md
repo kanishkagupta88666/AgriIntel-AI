@@ -23,7 +23,7 @@ Apply the approved P0.1 decisions and bring the branches to a reviewed, mergeabl
 ## Folder responsibilities
 - `contracts/`: types crossing workstream boundaries. Input: none. Output: Pydantic models. Verify: `pytest tests/contracts`.
 - `scripts/`: small operational checks owned by the lead.
-- `docs/adr/`: one short record per decision.
+- `docs/architecture/adr/`: one short record per decision.
 
 ## Design decisions
 - **The lead changed the validator, not Agent 1,** so that the person building the data doesn't edit its judge (ADR 0002).
@@ -67,5 +67,5 @@ Status table, section 8 (validation and contract decisions), 9.1 definitions, 22
 
 ## Next steps
 1. Project lead reviews the pull requests.
-2. Run "Before launch" in `docs/plans/2026-12-13_parallel-launch.md`.
+2. Run "Before launch" in `docs/project/plans/2026-12-13_parallel-launch.md`.
 3. Start session 1 for the three agents.

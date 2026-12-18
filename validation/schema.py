@@ -1,4 +1,4 @@
-"""Declarative schema derived independently from docs/DATA_CONTRACTS.md (v1).
+"""Declarative schema derived independently from docs/data/DATA_CONTRACTS.md (v1).
 
 Enumerations marked ASSUMPTION are not fixed by the contract; see
 docs/ml/AGENT1_INTERFACE_REQUIREMENTS.md.

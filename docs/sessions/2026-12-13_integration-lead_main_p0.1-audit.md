@@ -15,12 +15,12 @@ Restore the v2.0 specification, establish what really exists on each branch, and
 | File | Change |
 |---|---|
 | `README.md` | Committed as supplied (fe777c4), then updated: status table, actual data, measured results, actual repository tree, verified commands, proposed ownership. All 28 sections kept |
-| `PROJECT_SPEC.md`, `IMPLEMENTATION_PLAN.md`, `docs/ARCHITECTURE.md`, `docs/DATA_CONTRACTS.md` | Aligned with README v2.0 |
-| `docs/INTERFACE_CONTRACTS.md` | New: contract rulings and interfaces (proposed) |
-| `docs/DEPENDENCIES.md` | New: dependency strategy (proposed) |
-| `docs/INSIGHTS_REGISTER.md` | New: first measured findings |
-| `docs/plans/2026-12-13_parallel-launch.md` | New: ownership, briefs, prompts, push sequence, schedule (proposed) |
-| `PROGRESS.md`, `CHANGELOG.md` | Updated |
+| `docs/project/PROJECT_SPEC.md`, `docs/project/IMPLEMENTATION_PLAN.md`, `docs/architecture/ARCHITECTURE.md`, `docs/data/DATA_CONTRACTS.md` | Aligned with README v2.0 |
+| `docs/architecture/INTERFACE_CONTRACTS.md` | New: contract rulings and interfaces (proposed) |
+| `docs/architecture/DEPENDENCIES.md` | New: dependency strategy (proposed) |
+| `docs/project/INSIGHTS_REGISTER.md` | New: first measured findings |
+| `docs/project/plans/2026-12-13_parallel-launch.md` | New: ownership, briefs, prompts, push sequence, schedule (proposed) |
+| `docs/project/PROGRESS.md`, `CHANGELOG.md` | Updated |
 
 ## GitHub and configuration
 - **GitHub:** signed in through `gh` as `kanishkagupta88666` with admin rights. The repository is private, its default branch is `main` (unprotected), and it has no pull requests.
@@ -64,7 +64,7 @@ No tests were skipped. Pytest ran with caching disabled, so the worktrees stayed
 No changes. The inventory is in README section 8.1. There are no physical partitions.
 
 ## Insights
-See `docs/INSIGHTS_REGISTER.md` (I-01 to I-03, P-01, T-01 to T-05).
+See `docs/project/INSIGHTS_REGISTER.md` (I-01 to I-03, P-01, T-01 to T-05).
 
 ## Limitations
 - The tests cover what the branches contain, not the target system.

@@ -1,5 +1,5 @@
 # Data contracts — v1
-The v1 contracts below preserve the original assumptions. See [schema v2](DATA_SCHEMA_V2.md) for the integrated data and [the verification report](sessions/2026-12-16_integration-lead_integrate-verified-handover_final-data-readiness-gate-v2.md) for measured counts.
+The v1 contracts below preserve the original assumptions. See [schema v2](DATA_SCHEMA_V2.md) for the integrated data and [the verification report](../sessions/2026-12-16_integration-lead_integrate-verified-handover_final-data-readiness-gate-v2.md) for measured counts.
 
 **Rulings (2026-12-13, details in `INTERFACE_CONTRACTS.md` C0):**
 - **Historical receipts:** opening stock keeps its pre-2022 shipment row for its acquisition date. It is counted once, by the `opening` movement, and is never in-period wholesale.

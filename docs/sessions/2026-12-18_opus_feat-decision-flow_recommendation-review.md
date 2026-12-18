@@ -38,7 +38,7 @@ Not causes:
 | `frontend/sandbox.py` (new) | `Sandboxes` gives each session a disposable SQLite `OpsStore`. It lives in a 0700 temporary folder whose name is a hash, never client text. TTL 2 h, up to 64 sessions, 20 proposals and about 2 MB each. Reading creates no ledger. `close()` removes everything. |
 | `frontend/authority.py` | `Review.simulated()` is a gate only for sandbox ledgers. It sets the reviewer role from the event, then runs every existing `Review` check: receipt, trace, finance resolution and a fresh MCP feasibility check. `Review.holds(credential)` recognises owner keys. The durable ledger still requires `authenticate()`. |
 | `services/ops_store.py` | New immutable `proposal_notes` table (CREATE IF NOT EXISTS, so existing ledgers gain one empty table at start-up). `submit(..., notes=)` stores the display explanation, and `notes(pid)` reads it. Notes are never a gate input. |
-| `docs/CHAT_CONTRACT.md` | The `/api/ask` explanation and review fields, Decision Center queue fields, `/api/submit` responses, `/api/decision`, and sessions and sandbox. |
+| `docs/architecture/CHAT_CONTRACT.md` | The `/api/ask` explanation and review fields, Decision Center queue fields, `/api/submit` responses, `/api/decision`, and sessions and sandbox. |
 | `frontend/test_decision_flow.py` (new), `frontend/test_context.py` | Tests below. |
 
 ## Design decisions
@@ -158,7 +158,7 @@ Sources:
 
 ## README updates
 
-None. `docs/CHAT_CONTRACT.md` assigns `README.md`, `PROGRESS.md` and `CHANGELOG.md` to the integration lead, who should reconcile them. The detailed contract is in `docs/CHAT_CONTRACT.md`.
+None. `docs/architecture/CHAT_CONTRACT.md` assigns `README.md`, `docs/project/PROGRESS.md` and `CHANGELOG.md` to the integration lead, who should reconcile them. The detailed contract is in `docs/architecture/CHAT_CONTRACT.md`.
 
 ## Limitations and open issues
 

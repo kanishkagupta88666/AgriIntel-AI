@@ -1,6 +1,6 @@
 # pipelines/gold: snapshot publishing
 
-**Purpose.** Turn a validated synthetic Bronze build into the immutable DuckDB snapshot that the metric service, the MCP server and the dashboard read ([C1 and C2](../../docs/INTERFACE_CONTRACTS.md)). All rows are synthetic.
+**Purpose.** Turn a validated synthetic Bronze build into the immutable DuckDB snapshot that the metric service, the MCP server and the dashboard read ([C1 and C2](../../docs/architecture/INTERFACE_CONTRACTS.md)). All rows are synthetic.
 
 | File | Responsibility |
 |---|---|

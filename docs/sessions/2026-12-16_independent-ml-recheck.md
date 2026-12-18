@@ -1,6 +1,6 @@
 # P0.3-R3 · 16 December 2026 · integration lead · integrate/verified-handover
 
-**NOT APPROVED.** [Decision, corrected metrics and limits](../ML_READINESS_INDEPENDENT.md). Reviewed d2067d163e2c066a04972cbc3b131ad3d8e2fe58 against b458d09. No model development, public evidence, private confirmation access, publication or activation.
+**NOT APPROVED.** [Decision, corrected metrics and limits](../ml/ML_READINESS_INDEPENDENT.md). Reviewed d2067d163e2c066a04972cbc3b131ad3d8e2fe58 against b458d09. No model development, public evidence, private confirmation access, publication or activation.
 
 ## Identity and installation
 

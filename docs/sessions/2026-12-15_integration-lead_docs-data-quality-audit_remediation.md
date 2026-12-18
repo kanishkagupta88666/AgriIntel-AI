@@ -23,7 +23,7 @@ Push the approved audit as a pull request, then do the integration lead's share 
 | `validation/reconcile.py` | New: financial, unit, ledger, snapshot and ownership identities |
 | `contracts/models.py` | G-16: `availability`, `scenario_estimate` with `assumption_ids`, `freshness`, `snapshot_published_at`, `is_current()`; evidence IDs unchanged at defaults |
 | Tests | `test_temporal_availability.py` (9), `test_upgrade_checks.py` (4), `test_reconcile.py` (5), `test_evidence_states.py` (11); the valid fixture's expected skips now include the two optional tables it lacks |
-| `docs/adr/0004-governed-commercial-query-coverage.md` | G-21 decision |
+| `docs/architecture/adr/0004-governed-commercial-query-coverage.md` | G-21 decision |
 | Audit, coverage matrix, plan, traceability, insights, README, PROGRESS, CHANGELOG | Results and assignments |
 | `artifacts/evaluation/data_audit/` | Interview seeds 7 and 2026: manifests, validation, audits; reconciliation reports for six builds; scenario S3 reports |
 

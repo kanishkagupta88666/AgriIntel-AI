@@ -50,13 +50,13 @@ Repository tests need `AGRIINTEL_DATA_ROOT=~/Projects/AgriIntel-AI/data` and no 
 | Libraries | fastmcp 4.2.9, mcp 2.3.0, langgraph 1.3.3, google-genai 3.9.0, sentence-transformers 6.3.0, rank-bm25 0.2.2, pydantic 2.14.4, numpy 2.4.6 |
 | Tests at this review | `pytest tests`: **286 passed, 1 failed** (see R-19). `uv pip check`: compatible |
 
-**Sources read:** README (my sections and requirement sections), `PROJECT_SPEC.md`, `IMPLEMENTATION_PLAN.md`, `CLAUDE.md`, `docs/TRACEABILITY.md`, the launch plan, my three session reports and `docs/rag/`, all code under `rag/`, `agents/`, `mcp_server/`, and documents on unmerged branches read with `git show`. **`AGENTS.md` does not exist on any branch.**
+**Sources read:** README (my sections and requirement sections), `docs/project/PROJECT_SPEC.md`, `docs/project/IMPLEMENTATION_PLAN.md`, `CLAUDE.md`, `docs/architecture/TRACEABILITY.md`, the launch plan, my three session reports and `docs/rag/`, all code under `rag/`, `agents/`, `mcp_server/`, and documents on unmerged branches read with `git show`. **`AGENTS.md` does not exist on any branch.**
 
 **Verification levels used below:** *Tested* = covered by automated tests written by the implementer. *Measured* = a result file exists. *Independently verified* = checked by someone other than the implementer. **No requirement here is independently verified**: no review or verification report for this branch's code was found on any fetched branch. The project owner accepted session 1, which is acceptance, not verification.
 
 ## 1. Corrections to earlier reports
-1. **G-21 is defined.** I said the text was not in the repository. It is on `origin/main`: `docs/adr/0004-governed-commercial-query-coverage.md`. I had not looked beyond my branch.
-2. **The 136-question matrix is on `origin/main`** (`docs/DATA_QUESTION_COVERAGE.md`), with my follow-up tasks A2-DQ1 to A2-DQ7 in the launch plan.
+1. **G-21 is defined.** I said the text was not in the repository. It is on `origin/main`: `docs/architecture/adr/0004-governed-commercial-query-coverage.md`. I had not looked beyond my branch.
+2. **The 136-question matrix is on `origin/main`** (`docs/data/DATA_QUESTION_COVERAGE.md`), with my follow-up tasks A2-DQ1 to A2-DQ7 in the launch plan.
 3. **A 50-question file exists** on unmerged branches: `evaluation/independent_50_questions.json` (`copilot-independent-v1`, published 2026-12-16, e.g. `origin/integrate/verified-handover`). It has question text, capability and answer type, **no expected answers**. I opened two of its questions to see the format; nothing was tuned against it.
 4. **Services for the four "missing" tools exist**, on the unmerged `origin/feat/data-engineering` (`d2067d1`): `services/commercial.py` (`forecast_demand`, `compare_dealers`, `get_crm_stage_metrics`) and `services/opportunities.py` (`find_trade_candidates`, `simulate_scenario`, `list_growth_opportunities`, others). The lead's latest report says the P0.3 ML readiness gate is **not approved**, so they are not usable yet.
 5. **"Hybrid retrieval wins"** (session 1) was not reproduced on held-out questions (section 3).
@@ -377,7 +377,7 @@ docs/handover/     this file
 ## 12. Fresh-context handover
 **You are** the RAG, MCP and LangGraph workstream. Implementation is **paused** until the lead verifies the predictive service checkpoint.
 
-**Read first:** `CLAUDE.md`, this file, `docs/plans/2026-12-13_parallel-launch.md` on `origin/main` (A2-DQ tasks), ADR 0004, `docs/DATA_QUESTION_COVERAGE.md`.
+**Read first:** `CLAUDE.md`, this file, `docs/project/plans/2026-12-13_parallel-launch.md` on `origin/main` (A2-DQ tasks), ADR 0004, `docs/data/DATA_QUESTION_COVERAGE.md`.
 
 **Rules:** edit only the owner paths in section 0; never merge into or push to `main`; run the `agriintel-gate` skill before commits; never print secrets; don't tune against the 50 or 136 questions; no stand-in tools.
 

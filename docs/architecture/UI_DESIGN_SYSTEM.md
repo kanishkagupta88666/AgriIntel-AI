@@ -8,8 +8,8 @@ The 1167 × 779 statistics PNG samples #2A2A2A at (440,106) on the masthead and 
 
 | Official artwork (linked remotely) | AgriIntel browser captures, isolated test data |
 |---|---|
-| ![Statistics](https://get.agcoconnect.com/assets/files/2020/08/AGCO-Connect_statistic-1.png) | ![Compact rail](screenshots/connect/after/toggle_1440.png) |
-| ![Fleet rows](https://get.agcoconnect.com/assets/files/2020/08/AGCO-Connect_live-data-1.png) | ![Dealer](screenshots/connect/after/dealer.png) |
+| ![Statistics](https://get.agcoconnect.com/assets/files/2020/08/AGCO-Connect_statistic-1.png) | ![Compact rail](../screenshots/connect/after/toggle_1440.png) |
+| ![Fleet rows](https://get.agcoconnect.com/assets/files/2020/08/AGCO-Connect_live-data-1.png) | ![Dealer](../screenshots/connect/after/dealer.png) |
 
 The old header inherited the padded main column and excluded the native sidebar. The new masthead and rail are siblings fixed to the viewport. Keyed containers reserve matching content offsets. Dark utility buttons open monitoring and provenance. Native buttons retain names and hover help when text is visually clipped. The breadcrumb returns to the overview. Chart controls sit outside the plot because a Plotly range selector overlapped the two-line phone legend. Selecting a dealer shows scoped history instead of one oversized ranking bar. The CRM funnel still requires approved stage counts. Unavailable opportunities are labelled separately from observed gaps.
 
@@ -30,10 +30,10 @@ Design settings include 1px #C5C5C5 rules, 2px corners, 32px dealer and queue ro
 
 | Workspace | Before | After |
 |---|---|---|
-| Command Center | [Original](screenshots/design/after/1440.png) | [Desktop](screenshots/connect/after/1440.png) · [Phone](screenshots/connect/after/390.png) · [Phone chart](screenshots/connect/after/mobile_chart.png) |
-| Copilot | [Original](screenshots/design/after/02_copilot_answer_fixture.png) | [Deterministic browser stand-in](screenshots/connect/after/02_copilot_answer_fixture.png) |
-| Decisions | [Original](screenshots/design/after/03_decision_saved_fixture.png) | [Saved approval](screenshots/connect/after/03_decision_saved_fixture.png) |
-| Data Health | [Original](screenshots/design/after/09_provenance_fixture.png) | [Dedicated view](screenshots/connect/after/health.png) |
+| Command Center | [Original](../screenshots/design/after/1440.png) | [Desktop](../screenshots/connect/after/1440.png) · [Phone](../screenshots/connect/after/390.png) · [Phone chart](../screenshots/connect/after/mobile_chart.png) |
+| Copilot | [Original](../screenshots/design/after/02_copilot_answer_fixture.png) | [Deterministic browser stand-in](../screenshots/connect/after/02_copilot_answer_fixture.png) |
+| Decisions | [Original](../screenshots/design/after/03_decision_saved_fixture.png) | [Saved approval](../screenshots/connect/after/03_decision_saved_fixture.png) |
+| Data Health | [Original](../screenshots/design/after/09_provenance_fixture.png) | [Dedicated view](../screenshots/connect/after/health.png) |
 
 Streamlit supports this layout with keyed containers, native controls and theme settings. Its canvas tables, generated widget internals and reruns constrain precise row styling, focus retention and drawer behavior. Keep the browser regression suite on upgrades. A separate React client would add an API boundary and require revalidation of scope and decision state. No migration is proposed for this checkpoint. The current evidence covers Chromium, keyboard activation, hover, containment and functional flows. Screen readers, native mobile browsers, logo assets and live published data remain unverified.
 
@@ -77,13 +77,13 @@ The following are Chromium captures of an isolated invented test warehouse. Base
 
 | Viewport | Original | Refined |
 |---|---|---|
-| 1920 × 1080 | [Before](screenshots/design/before/1920.png) | [After](screenshots/design/after/1920.png) |
-| 1440 × 900 | [Before](screenshots/design/before/1440.png) | [After](screenshots/design/after/1440.png) |
-| 1280 × 800 | [Before](screenshots/design/before/1280.png) | [After](screenshots/design/after/1280.png) |
-| 1024 × 768 | [Before](screenshots/design/before/1024.png) | [After](screenshots/design/after/1024.png) |
-| 390 × 844 | [Before](screenshots/design/before/390.png) | [After](screenshots/design/after/390.png) |
+| 1920 × 1080 | [Before](../screenshots/design/before/1920.png) | [After](../screenshots/design/after/1920.png) |
+| 1440 × 900 | [Before](../screenshots/design/before/1440.png) | [After](../screenshots/design/after/1440.png) |
+| 1280 × 800 | [Before](../screenshots/design/before/1280.png) | [After](../screenshots/design/after/1280.png) |
+| 1024 × 768 | [Before](../screenshots/design/before/1024.png) | [After](../screenshots/design/after/1024.png) |
+| 390 × 844 | [Before](../screenshots/design/before/390.png) | [After](../screenshots/design/after/390.png) |
 
-[Phone chart](screenshots/design/after/mobile_chart.png) · [Phone Copilot](screenshots/design/after/mobile_copilot.png) · [Investigation](screenshots/design/after/02_copilot_answer_fixture.png) · [Decision](screenshots/design/after/03_decision_saved_fixture.png) · [Provenance](screenshots/design/after/09_provenance_fixture.png)
+[Phone chart](../screenshots/design/after/mobile_chart.png) · [Phone Copilot](../screenshots/design/after/mobile_copilot.png) · [Investigation](../screenshots/design/after/02_copilot_answer_fixture.png) · [Decision](../screenshots/design/after/03_decision_saved_fixture.png) · [Provenance](../screenshots/design/after/09_provenance_fixture.png)
 
 ### Accessibility and limitations
 

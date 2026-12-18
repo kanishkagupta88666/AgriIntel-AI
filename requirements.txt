@@ -1,4 +1,4 @@
-# AgriIntel AI: direct runtime dependencies. Owner: integration lead (docs/DEPENDENCIES.md).
+# AgriIntel AI: direct runtime dependencies. Owner: integration lead (docs/architecture/DEPENDENCIES.md).
 # Identical on every branch. Install from requirements.lock, not from this file.
 # Python 3.11, macOS arm64. XGBoost also needs: brew install libomp
 

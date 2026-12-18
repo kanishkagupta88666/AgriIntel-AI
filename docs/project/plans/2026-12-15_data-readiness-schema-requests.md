@@ -10,4 +10,4 @@ Agent 1 does not edit `validation/schema.py`, `contracts/` or `tests/independent
 6. `product.launched_on`
 7. Customer purchase-cycle fields remain a generator implementation task only after separate approval.
 
-The implemented contract is documented in [DATA_SCHEMA_V2.md](../DATA_SCHEMA_V2.md).
+The implemented contract is documented in [DATA_SCHEMA_V2.md](../../data/DATA_SCHEMA_V2.md).

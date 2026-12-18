@@ -1,4 +1,4 @@
-"""Types that cross a workstream boundary (docs/INTERFACE_CONTRACTS.md, C3).
+"""Types that cross a workstream boundary (docs/architecture/INTERFACE_CONTRACTS.md, C3).
 
 Owner: integration lead. Agents import these and request changes; they don't edit them.
 Money is stored and summed as DECIMAL in DuckDB and leaves the metric service as a rounded number.

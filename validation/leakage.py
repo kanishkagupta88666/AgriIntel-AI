@@ -22,7 +22,7 @@ class Partition:
     end: str  # last day
 
 
-# Calendar-year partitions from IMPLEMENTATION_PLAN.md (Temporal evaluation).
+# Calendar-year partitions from docs/project/IMPLEMENTATION_PLAN.md (Temporal evaluation).
 DEFAULT_PARTITIONS = (Partition("train", "2022-01-01", "2024-12-31"),
                       Partition("validation", "2025-01-01", "2025-12-31"),
                       Partition("test", "2026-01-01", HISTORY_END))

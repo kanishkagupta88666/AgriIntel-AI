@@ -1,6 +1,6 @@
 """Data dictionary for a Bronze build: every table and column with grain, key, type, null share, description, constraints.
 
-    python -m pipelines.gold.data_dictionary --data-dir DIR --out-md docs/DATA_DICTIONARY.md --out-json artifacts/evaluation/data_audit/data_dictionary_<version>.json
+    python -m pipelines.gold.data_dictionary --data-dir DIR --out-md docs/data/DATA_DICTIONARY.md --out-json artifacts/evaluation/data_audit/data_dictionary_<version>.json
 
 Types, nullability, keys and foreign keys come from the independent validator's schema (validation.schema); null shares and
 distinct counts are measured from the files; descriptions come from pipelines.report.descriptions.

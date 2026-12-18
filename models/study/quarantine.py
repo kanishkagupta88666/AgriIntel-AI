@@ -33,7 +33,7 @@ def seal(stage):
         for name in ["models", "marts", "evidence"]:
             shutil.copytree(stage / name, pkg / name)
         shutil.copy(PIN, pkg / PIN.name)
-        shutil.copy(ROOT / "docs/ML_REMEDIATION.md", pkg / "ML_REMEDIATION.md")
+        shutil.copy(ROOT / "docs/ml/ML_REMEDIATION.md", pkg / "ML_REMEDIATION.md")
         write(pkg / "preview_pointer.json", a)
         commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
         write(

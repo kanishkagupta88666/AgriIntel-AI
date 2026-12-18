@@ -10,7 +10,7 @@
 | `models/applicability.py`, `applicability_build.py` | statuses, actions, coverage evidence, immutable `applicability-*` folder |
 | `services/predictions.py`, `commercial.py`, `opportunities.py` | apply statuses; two ranking views; `explain_score` on demand; `explain_forecast` |
 | `models/opportunity_run.py` | ranker statuses; no growth value outside the training range; saved inputs for explanations |
-| `docs/adr/0005-*` | ranking and applicability decision, preserved weighted experiment |
+| `docs/architecture/adr/0005-*` | ranking and applicability decision, preserved weighted experiment |
 
 ## Decisions, data and insights
 ADR 0005; insights T-53, T-54. No model retrained or re-selected, no dataset generated or changed, no new test-set tuning. The policy was chosen from validation coverage; inspected test rows are shown for description.
@@ -27,4 +27,4 @@ Few flagged validation rows; 0.5 threshold floor is an assumption; inactivity fe
 ## Requests for the integration lead
 1. C4: `rank_risks` order is now expected shortfall (columns unchanged; that column is a provisional score); new `explain_forecast`, `explain_score`; `rank_priorities` columns changed; ranker results add `applicability`, `applicability_reason`; pointer field `applicability_id`.
 2. Independent verification of policy, thresholds and package; sealed confirmation datasets as previously requested.
-3. PROGRESS.md and CHANGELOG.md reconciliation.
+3. docs/project/PROGRESS.md and CHANGELOG.md reconciliation.

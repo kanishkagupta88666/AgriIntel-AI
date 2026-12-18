@@ -2,7 +2,7 @@
 
 > **Synthetic data only.** Nothing here is AGCO or real-market performance. The 2026 test windows and seeds 7 and 2026 had been inspected before this study, so their results are not fresh unseen evidence. **ML Readiness Gate: NOT APPROVED** (independent review pending).
 
-Every value is as known at the end of the origin day. Visibility rules and builders: [ml/FEATURES.md](ml/FEATURES.md). Unlaunched products are invisible; `product_id` (the product finally sold) and final financing or order status are never read.
+Every value is as known at the end of the origin day. Visibility rules and builders: [ml/FEATURES.md](../ml/FEATURES.md). Unlaunched products are invisible; `product_id` (the product finally sold) and final financing or order status are never read.
 
 | feature | meaning | used by |
 |---|---|---|

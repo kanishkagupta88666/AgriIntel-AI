@@ -1,5 +1,5 @@
 # Implementation plan
-Historical delivery plan. Section numbers refer to the [original scope and numbered requirements](https://github.com/kanishkagupta88666/AgriIntel-AI/blob/c78c98f/README.md). Current status is in [PROGRESS.md](PROGRESS.md).
+Historical delivery plan. Section numbers refer to the [original scope and numbered requirements](https://github.com/kanishkagupta88666/AgriIntel-AI/blob/c78c98f/README.md). Current status is in [docs/project/PROGRESS.md](PROGRESS.md).
 
 | Gate | Earlier phase | State on 2026-12-13 |
 |---|---|---|
@@ -12,7 +12,7 @@ Historical delivery plan. Section numbers refer to the [original scope and numbe
 | P0.7 Monitoring and briefing | New in v2.0 | Not started |
 | P0.8 Evaluation and demo readiness | 7 | Not started |
 
-All README v2.0 scope is mandatory; gates set the order. Requirement status: `docs/TRACEABILITY.md`.
+All README v2.0 scope is mandatory; gates set the order. Requirement status: `docs/architecture/TRACEABILITY.md`.
 
 The phase table below is kept for its technical detail. Where it differs, the gates above apply.
 
@@ -38,4 +38,4 @@ Execute one gate at a time. Estimates are not promises. First get a vertical sli
 Historical prediction origins: train 2022–2024, validation 2025, test 2026, but discard any origins with label windows crossing partition boundaries, and only score labeled examples whose full outcome window ends by 2026-10-31. Earliest lag-based features require sufficient history. Inference at 2026-10-31 has no observed future labels; report separately from backtest. Compare baselines on identical windows and report PR-AUC/precision@K/calibration, WAPE/MAE, coverage where applicable. Synthetic evaluation is not external business validation.
 
 ## Working protocol
-At each phase report changed files, exact commands, tests run and passed/failed, actual measured outputs, assumptions, blockers and next action. Update PROGRESS.md and commit only scoped verified changes when authorized. No claims about completed functionality without execution evidence. Keep core local and minimize dependencies.
+At each phase report changed files, exact commands, tests run and passed/failed, actual measured outputs, assumptions, blockers and next action. Update docs/project/PROGRESS.md and commit only scoped verified changes when authorized. No claims about completed functionality without execution evidence. Keep core local and minimize dependencies.

@@ -100,4 +100,4 @@ Errors: HTTP 409 and 413 carry `{"error": string}`. HTTP 429 carries a `Retry-Af
 | Cloud | `deploy/**` |
 | Product | `frontend/src/**`, `frontend/index.html`, `frontend/figures.py`, `frontend/preview.py`, `frontend/test_product.py` chart tests |
 | Intelligence | `frontend/server.py`, `frontend/context.py`, `frontend/agent_runtime.py`, `frontend/test_context.py`, the agent repository |
-| Lead | `README.md`, `PROGRESS.md`, `CHANGELOG.md`, this file, merges, final image and final evaluation |
+| Lead | `README.md`, `docs/project/PROGRESS.md`, `CHANGELOG.md`, this file, merges, final image and final evaluation |

@@ -2,7 +2,7 @@
 
 Read-only. Measures a synthetic build directory (and optionally the public market Silver CSV)
 and writes one JSON report. It does not pass or fail data: the pass/fail judge is
-`validation.run`. Numbers here feed docs/DATA_QUALITY_AUDIT.md.
+`validation.run`. Numbers here feed docs/data/DATA_QUALITY_AUDIT.md.
 
 Usage:
   python -m validation.dataset_audit --data-dir DIR [--market-csv PATH] [--report PATH]

@@ -17,7 +17,7 @@ No dataset change; approved data not regenerated. Splits: train 2022 to 2024, va
 
 ## For the integration lead
 - `PACKAGE_MANIFEST.json` in the three approved packages is not covered by their `SHA256SUMS`; the loader cross-checks it against the checksummed Bronze manifest instead.
-- `docs/INTERFACE_CONTRACTS.md` should list `rank_priorities`, `forecast_demand`, `compare_dealers`, `get_crm_stage_metrics` and the `demand_model_id` key of `active.json`.
+- `docs/architecture/INTERFACE_CONTRACTS.md` should list `rank_priorities`, `forecast_demand`, `compare_dealers`, `get_crm_stage_metrics` and the `demand_model_id` key of `active.json`.
 
 ## Limitations and blockers
 Synthetic data only. Models are not published or activated. SHAP exists for risk only (not revenue or demand). The ranking weights show no measured gain. No action outcomes exist.

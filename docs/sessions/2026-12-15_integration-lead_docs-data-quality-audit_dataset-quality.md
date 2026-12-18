@@ -26,8 +26,8 @@ A concurrent integration-lead session merged PR #9 (generator fix) into the `mai
 | `validation/dataset_audit.py` | Lead-owned, read-only audit: inventory, nulls versus empties versus zeros, coverage, target-miss labels, realism and determinism measures, public series gaps. Does not pass or fail data; `validation.run` remains the judge |
 | `tests/independent_validation/test_dataset_audit.py` | 3 fixture tests for the counting rules |
 | `artifacts/evaluation/data_audit/` | JSON reports: 4 audits, the interview validation report and the interview manifest |
-| `docs/DATA_QUALITY_AUDIT.md` | Inventory, methodology, missing-data policies, validation, realism, target-miss cause, ML suitability, public sources, robustness scenarios, gaps G-01 to G-21, plan |
-| `docs/DATA_QUESTION_COVERAGE.md` | 136 questions with tables, columns, grain, metric, model, tool, answer and chart type, limitation, status and verification |
+| `docs/data/DATA_QUALITY_AUDIT.md` | Inventory, methodology, missing-data policies, validation, realism, target-miss cause, ML suitability, public sources, robustness scenarios, gaps G-01 to G-21, plan |
+| `docs/data/DATA_QUESTION_COVERAGE.md` | 136 questions with tables, columns, grain, metric, model, tool, answer and chart type, limitation, status and verification |
 
 ## Design decisions
 - **Audit is separate from the judge.** It measures and never fails a build, so it cannot weaken or replace validator thresholds.
@@ -39,7 +39,7 @@ A concurrent integration-lead session merged PR #9 (generator fix) into the `mai
 None to any dataset. No physical partitions at either scale: every table is one Parquet file and one row group (interview largest file 4.2 MB).
 
 ## Commercial and technical insights
-Recorded as I-08 to I-12, P-02 to P-04 and T-16 to T-18 (renumbered from I-07 to I-11 and T-14 to T-16 when merging `main`, whose PR #15 had used those IDs) in `docs/INSIGHTS_REGISTER.md`. All commercial rows are synthetic.
+Recorded as I-08 to I-12, P-02 to P-04 and T-16 to T-18 (renumbered from I-07 to I-11 and T-14 to T-16 when merging `main`, whose PR #15 had used those IDs) in `docs/project/INSIGHTS_REGISTER.md`. All commercial rows are synthetic.
 
 ## Commands executed and results
 | Command | Result |

@@ -1,6 +1,6 @@
 """Re-verify the 136-question data coverage matrix against a generator 2.0 candidate (data level only).
 
-    python -m pipelines.gold.question_coverage --data-dir DIR --matrix docs/DATA_QUESTION_COVERAGE.md --realism artifacts/evaluation/data_audit/realism_v2.json --out artifacts/evaluation/data_audit/question_coverage_v2.json
+    python -m pipelines.gold.question_coverage --data-dir DIR --matrix docs/data/DATA_QUESTION_COVERAGE.md --realism artifacts/evaluation/data_audit/realism_v2.json --out artifacts/evaluation/data_audit/question_coverage_v2.json
 
 Each data gap that the candidate claims to close is tested against the tables (presence, population, a defining property), never
 assumed. A question's status changes only if every gap it names is verified closed; abstention (D) rows are never changed.
