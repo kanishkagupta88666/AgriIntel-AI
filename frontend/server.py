@@ -233,11 +233,12 @@ class Product:
             gate = fixture_gate
         self.store = OpsStore(ledger, gate=gate)
         self.extra_charts = {}
+        self.names = {}
         self.running = {}
         self.pending = {}
         self.lock = threading.Lock()
         self.conversations = context.Conversations()
-        self.dashboard = lru_cache(maxsize=16)(self._dashboard)
+        self.dashboard = lru_cache(maxsize=48)(self._dashboard)
 
     def check(self):
         if paths.read_active(self.root) != self.pointer:
@@ -356,6 +357,8 @@ class Product:
         ends = [data.add_months(v, 1).toordinal() - 1 for v in ends]
         return {
             "_evidence": {k: v["evidence"] for k, v in wire.items()},
+            "_names": self.territory_names(feeds, scope),
+            "_model": self.model_record(wire),
             "ends": [date.fromordinal(v).isoformat() for v in ends],
             "build": build,
             "date": self.cutoff.isoformat(),
@@ -459,6 +462,39 @@ class Product:
             ),
         )
 
+    def territory_names(self, feeds, scope):
+        """The market rows follow the filters. Names do not change, so they are read once without any."""
+        if not self.repo:
+            return {}
+        if not self.names:
+            whole = feeds["market"].rows if "market" in feeds else []
+            if scope.territory_id or scope.dealer_id or scope.product_family:
+                whole = self.dashboard(Filters())["feeds"].get("market", {}).get("rows", [])
+            self.names = {r["territory_id"]: r["name"] for r in whole if r.get("name")}
+        return self.names
+
+    def model_record(self, wire):
+        """The served revenue model's own test record, read from its published card."""
+        ids = {e.get("model_id") for e in wire.get("risks", {}).get("evidence", [])}
+        for name in sorted(i for i in ids if i and re.fullmatch(r"forecast-[\w-]+", i)):
+            try:
+                card = json.loads((self.root / "models" / name / "card.json").read_text())
+                report = card["report"]
+                test = report["split_metrics"]["test"]
+                served = test[card["system"]]
+                return {
+                    "id": card["model_id"],
+                    "file": f"models/{name}/card.json",
+                    "period": re.search(r"test (\d{4})", card["training"]["splits"])[1],
+                    "coverage": report["interval_80"]["test_coverage"],
+                    "rows": served["n"],
+                    "error": served["wape"],
+                    "naive": test["seasonal_naive"]["wape"],
+                }
+            except (OSError, KeyError, TypeError, ValueError):
+                return {}
+        return {}
+
     def action_names(self):
         if not (self.repo and self.provider):
             return {}
@@ -513,7 +549,7 @@ class Product:
         last = turns[-1] if turns else None
         changed = bool(last and last.scope != body.scope)
         plan = context.Plan("", body.scope, question=body.question)
-        dashboard, fact = None, None
+        dashboard, fact, plan_trace = None, None, []
         response = context.check_scope(
             body.scope, data.options(self.root), self.dashboard
         )
@@ -533,11 +569,25 @@ class Product:
                     page=body.page,
                     turns=turns,
                     scope_changed=changed,
+                    label=lambda q, meanings: self.label(plan_trace, q, meanings),
                 )
+                plan.trace = plan_trace
                 response, fact, dashboard = self.answer(body, plan, dashboard)
         return self.finish(
             body, plan, dashboard, response, fact, token, changed, started
         )
+
+    def label(self, trace, question, meanings):
+        """With Gemini on, a model names the intent of a question the rules cannot place. Otherwise "" and the rules ask."""
+        if not (self.repo and self.provider) or not os.getenv("GEMINI_API_KEY"):
+            return ""
+        try:
+            from agents.models import choose_label
+        except ImportError:
+            return ""
+        name, event = choose_label(question, meanings)
+        trace.append(event)
+        return name
 
     def answer(self, body, plan, dashboard):
         """(response, fact, the dashboard the answer used). Fresh service rows first, then the agents."""
@@ -573,9 +623,7 @@ class Product:
         own = plan.intent in (
             "documents",
             "investigate",
-            "scenario",
             "compare_dealers",
-            "inventory",
         )
         question = body.question if own else context.question_for(plan)
         response = self.ask_agents(body, plan, question, dashboard)
@@ -660,7 +708,13 @@ class Product:
         if dashboard and used.dealer and not home:
             home = context.place(used, dashboard).partition("(")[2].partition(")")[0]
         summary = response.get("summary") or {}
-        asked = summary.get("estimated_cost_usd", 0.0) is None
+        read = [t["arguments"] for t in plan.trace if t["arguments"].get("tokens_in")]
+        asked = summary.get("estimated_cost_usd", 0.0) is None or bool(read)
+        response["trace"] = [*plan.trace, *response["trace"]]
+        tokens = {
+            k: (summary.get(k) or 0) + sum(t.get(k) or 0 for t in read)
+            for k in ("tokens_in", "tokens_out")
+        }
         response.update(
             conversation=token,
             scope_changed=changed,
@@ -675,18 +729,25 @@ class Product:
                 "forecast_window": f"{ahead[0]} – {ahead[1]}" if ahead else None,
                 "data_date": self.cutoff.isoformat(),
             },
-            suggestions=context.suggestions(
-                plan.intent,
-                plan,
-                dashboard,
-                entity,
-                bool(self.provider) and not self.sample,
-            )
+            suggestions=list(
+                dict.fromkeys(
+                    [
+                        *(fact.options if fact and self.provider else ()),
+                        *context.suggestions(
+                            plan.intent,
+                            plan,
+                            dashboard,
+                            entity,
+                            bool(self.provider) and not self.sample,
+                        ),
+                    ]
+                )
+            )[:3]
             if dashboard and not response.get("clarification")
             else [],
             usage={
-                "tokens_in": summary.get("tokens_in") if asked else None,
-                "tokens_out": summary.get("tokens_out") if asked else None,
+                "tokens_in": tokens["tokens_in"] if asked else None,
+                "tokens_out": tokens["tokens_out"] if asked else None,
                 "latency_ms": round((time.perf_counter() - started) * 1000),
                 "estimated_cost_usd": None if asked else 0.0,
             },
@@ -696,6 +757,12 @@ class Product:
         if dashboard:
             response["brief"] = context.with_names(response["brief"], dashboard)
         response.setdefault("limitations", [])
+        named = [t["arguments"]["label"] for t in plan.trace if not t["error"] and t["arguments"].get("label") != "unsupported"]
+        if named and answered:
+            response["limitations"].insert(
+                0,
+                f"The rules could not place this question, so a language model matched it to: {context.MEANINGS.get(named[0], named[0])}.",
+            )
         response.setdefault("tables", {})
         response.setdefault("recommendation", None)
         if dashboard and (answered or response["clarification"]):
@@ -708,6 +775,7 @@ class Product:
                     chart=plan.key,
                     metric=metric or "",
                     entity=entity,
+                    area=fact.area if fact else "",
                     candidates=tuple(
                         fact.candidates if fact else about.get("candidates", ())
                     ),

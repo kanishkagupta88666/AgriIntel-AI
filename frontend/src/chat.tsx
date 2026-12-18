@@ -511,15 +511,35 @@ const pageStarters: Partial<Record<Page, string[]>> = {
     "Which product family has the most aged stock?",
   ],
 };
-export function startersFor(page: Page, chart?: Chart) {
-  return (
+// A starter the current filters cannot answer is left out: no territory ranking inside one territory or dealer, no
+// "this dealer" without one, and no dealer forecast or risk with a product filter.
+export function fits(q: string, scope?: Scope) {
+  if (!scope) return true;
+  if ((scope.territory || scope.dealer) && /\b(territor|region)/i.test(q))
+    return false;
+  if (!scope.dealer && /\bthis dealer\b/i.test(q)) return false;
+  return !(
+    scope.family &&
+    /\b(forecast|likely|shortfall|risk|attention first)\b/i.test(q)
+  );
+}
+export function startersFor(page: Page, chart?: Chart, scope?: Scope) {
+  const listed = (
     (chart?.key && chartStarters[chart.key]) ||
     pageStarters[page] || [
       "Which dealers are furthest behind target?",
       "What is driving the projected shortfall?",
       "Where is ageing inventory concentrated?",
     ]
-  ).slice(0, 3);
+  ).filter((q) => fits(q, scope));
+  const spare = [
+    "How are sales against target?",
+    "Which dealers are furthest behind target?",
+  ];
+  return [...listed, ...spare.filter((q) => !listed.includes(q))].slice(
+    0,
+    Math.max(2, Math.min(3, listed.length)),
+  );
 }
 export function ChatView({
   ws,
@@ -626,7 +646,7 @@ export function ChatView({
                 available.
               </p>
             ) : (
-              startersFor(page, selected).map((q) => (
+              startersFor(page, selected, ws.scope).map((q) => (
                 <Button
                   key={q}
                   variant="outline"

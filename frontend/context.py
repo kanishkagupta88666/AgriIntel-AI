@@ -13,6 +13,7 @@ import secrets
 import threading
 import time
 from collections import OrderedDict, deque
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from hashlib import sha256
@@ -57,6 +58,7 @@ class Turn:
     forecast_window: str = ""
     evidence_ids: tuple = ()
     question: str = ""
+    area: str = ""  # the one territory the answer pointed at
 
 
 class Conversations:
@@ -136,8 +138,14 @@ def family_words(name):
     return name if name.endswith("s") or name == "hay forage" else name + "s"
 
 
+def cap(text):
+    return text[:1].upper() + text[1:]
+
+
 def listed(items):
     items = list(items)
+    if not items:
+        return ""
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 
 
@@ -223,7 +231,7 @@ PAGES = {"Overview": "sales", "Dealers": "sales", "Forecasts": "forecast", "Inve
          "CRM": "pipeline", "Market": "sales"}
 DEFAULT_INTENT = {"Wholesale": "wholesale", "gaps": "gaps", "map": "gaps", "regions": "regions", "territories": "regions",
                   "outlook": "forecast", "forecast": "forecast", "bridge": "forecast", "risk": "shortfall",
-                  "probability": "probability", "ranking": "probability", "shap": "why_risk", "aging": "inventory",
+                  "probability": "probability", "ranking": "probability", "shap": "drivers", "aging": "inventory",
                   "stock": "inventory", "funnel": "pipeline", "quotes": "pipeline", "parts": "parts", "history": "winback",
                   "attribution_features": "why_risk", "predict_dealer_risk": "forecast", "shortfall_bridge": "forecast",
                   "get_inventory_health": "inventory", "query_metrics": "pipeline", "growth_usable": "growth",
@@ -235,60 +243,99 @@ INTENTS = [(name, re.compile(pattern, re.I)) for name, pattern in (
                     r"recommend)"),
     ("scenario", r"\bwhat[- ]if\b|\bscenario\b|\bif (we|you|i) (cut|raise|lower|reduce|increase|drop)|"
                  r"\bprice (cut|change|increase|rise)|\brates? (rise|fall|increase|cut|change)"),
-    ("outcomes", r"\boutcomes?\b|\bactions?\b.*\bwork(ed)?\b|\bresults? of (the |our )?actions?"),
+    ("outcomes", r"\boutcomes?\b|\bactions?\b.*\bwork(ed)?\b|\bresults? of (the |our )?actions?|\b(tried|we did|we've done|we took)\b.*\b(work|help|pa(y|id))"),
+    ("reliability", r"^(?=.*\b(forecast\w*|model\w*|predict\w*|estimates?|projections?|numbers|chances?|ranges?)\b).*\b(reliab\w+|"
+                    r"accura\w+|trust\w*|confiden\w+|how (good|sure|certain)|any good|rely|believe|limit(s|ations?)|uncertain\w*)\b"),
     ("documents", r"\b(agco|deere|cnh|fendt|massey|usda|wasde|purdue|10-?k|8-?k|filings?|earnings|press release|"
                   r"farm (income|economy)|public (documents?|reports?|sources?)|ag barometer|industry)\b"),
     ("allocation", r"\ballocat\w+"),
-    ("trades", r"\b(trad(e|es|ing)|transfers?)\b|\bdealer[- ]to[- ]dealer\b"),
-    ("winback", r"\bwin\w*[- ]?(them )?back\b|\breactivat\w+|\b(inactive|lapsed|lost) customers?"),
-    ("replacement", r"\breplac(e|ement|ing)\b"),
+    ("trades", r"\b(trad(e|es|ing)|transfers?|swap\w*|rebalanc\w+)\b|\bdealer[- ]to[- ]dealer\b|\bmov(e|ing)\b.*\b(stock|units|machines|"
+               r"inventory|equipment)\b.*\b(dealers?|between|another)\b"),
+    ("winback", r"\bwin\w*[- ]?(them )?back\b|\breactivat\w+|\b(inactive|lapsed|lost) customers?|"
+                r"\b(stopped|not|no longer|quit|haven't|hasn't) (been )?(buying|bought|ordering|ordered)\b|\bgone quiet\b"),
+    ("replacement", r"\breplac\w+\b|\b(due|ready|time) for (a |an )?(new|upgrade|another)\b|\bneed (a )?new (machine|tractor|equipment)"),
     ("parts", r"\b(parts|aftermarket|service) (and service )?(opportunit\w+|potential|customers?|sales|growth)|"
               r"\bparts\b.*\b(opportunit|potential)"),
     ("ptx", r"\b(ptx|precision (upgrade|planting)|cross[- ]?sell\w*|upgrade (candidate|opportunit)\w*)\b"),
-    ("growth", r"\bgrowth (opportunit\w+|potential|candidates?|areas?)\b|\b(which|what) (customers?|opportunit\w+)\b|"
+    ("growth", r"\bgrowth (opportunit\w+|potential|candidates?|areas?)\b|\broom to grow\b|\bupside\b|\bwhere\b.*\bgrow\b|\b(which|what) (customers?|opportunit\w+)\b|"
                r"\bwhere can we grow\b"),
-    ("conversion", r"\bwin rate\b|\bconver(t|sion)\w*\b|\bclose rate\b"),
-    ("pipeline", r"\b(pipeline|funnel|crm|open (quotes?|deals?|opportunit\w+)|opportunities by stage)\b"),
+    ("deal_time", r"\bhow (long|many days|quickly|fast)\b.*\b(close|win|deals?|sale)\b|\b(sales cycle|days to (win|close))\b"),
+    ("quote_odds", r"\b(quotes?|deals?|opportunit\w+)\b.*\b(likely|chance|probab\w+|odds)\b|\b(likely|chance|probab\w+|odds)\b.*\b(close|win|won|"
+                   r"convert)\b"),
+    ("conversion", r"\bwin rate\b|\b(share|percent\w*|proportion|how many|how often)\b.*\b(win|won)\b|\bconver(t|sion)\w*\b|\bclose rate\b"),
+    ("pipeline", r"\b(pipeline|funnel|crm|negotiations?|leads|quote stage|quotes|quoted|deals in progress|open (quotes?|deals?|opportunit\w+)|opportunities by stage)\b"),
     ("demand", r"\bdemand\b|\bunits?\b.*\b(forecast|expected)|\bforecast\b.*\bunits?\b"),
     ("compare_period", r"\b(previous|prior|preceding|earlier) (\w+ )?(period|quarter|months?|year)\b|"
                        r"\b(compar\w+|versus|vs\.?|against|than|change[sd]? (since|from))\b.*\b(last|previous|prior) "
                        r"(period|quarter|year|months?)\b|\byear[- ]on[- ]year\b|\byear[- ]over[- ]year\b|\byoy\b|"
-                       r"\bsame (period|months) (last|a) year"),
+                       r"\bsame (time|period|months|quarter) (last|a) year|\b(a|one) year (ago|earlier)\b|\b(than|from|on|versus|vs\.?|against|with) "
+                       r"last year\b"),
+    ("priority", r"^(?!.*\b(stock|inventory|units)\b).*(\bneeds? (the most |most |our |my )?attention\b|\b(call|visit|see|focus|look|start|tackle|"
+                 r"prioriti[sz]e|deal with|speak to|talk to)\b.*\b(first|most|today)\b|\bpriorit(y|ies)\b|\b(biggest|main|worst) "
+                 r"(problem|issue|concern|worry)s?\b|\bworr(y|ied|ies)\b|\bconcern(s|ed)?\b)"),
     ("compare_dealers", r"\bcompare\b.*\bdealers\b|\bdealers side by side\b"),
     ("contributors", r"\bcontribut\w+|\b(top|best|leading|strongest)\b.*\bdealers?\b|\bdealers?\b.*\b(drove|sold (the )?most|"
                      r"above target|performed best)\b|\bwho (drove|sold)\b"),
-    ("inventory", r"^(?!.*\b(actions?|recommend\w*|what should|do about)\b).*\b(inventory|stock|age?ing|aged|overstock\w*)\b"),
+    ("inventory", r"^(?!.*\b(actions?|recommend\w*|what should|do about)\b).*(\btoo (many|much)\b(?!.*\b(target|risk|discount)\b)|\bolder than\b|\bover 180 days\b|\b(inventory|(over)?stock\w*|age?ing|aged|unsold|on hand|"
+                  r"slow[- ]moving|sitting (too long|around|on|unsold|in|at))\b)"),
+    ("drivers", r"\b(push\w*|rais(es?|ing)|driv\w+|increas\w+|mak(es?|ing)|contribut\w+|hurt\w*|factors?|weighs?|behind)\b.*\b(risk\w*|"
+                r"chance|probability)\b|\brisk (drivers?|factors?)\b|\b(hurting|holding back) (this|that|the) dealer\b|"
+                r"\battributions?\b"),
     ("why_risk", r"\bwhy\b.*\brisk\b|\bwhy\b(?!.*\b(we|our|sales|revenue|company|territor\w+|region|t\d\d)\b).*\b(miss\w*|"
-                 r"shortfall|behind|below)\b|\b(drivers?|attributions?)\b|"
-                 r"\bwhat (drives|explains|is behind)\b.*\brisk\b"),
-    ("shortfall", r"\bshortfalls?\b|\bfinancial risks?\b|\brevenue at risk\b|\bprojected gap\b"),
+                 r"shortfall|behind|below)\b"),
+    ("shortfall", r"\bshortfalls?\b|\bfinancial risks?\b|\b(revenue|sales|money)\b.*\b(at risk|los(e|ing))\b|\bat risk of losing\b|"
+                  r"\bprojected gap\b"),
     ("probability", r"\b(probability|chance|likelihood|odds|likely|risk(s|iest|y)?)\b.*\b(miss\w*|target|dealers?)\b|"
                     r"\b(dealers?|highest|most|biggest|greatest)\b.*\b(risk(s|iest|y)?|likely)\b|\bat risk\b"),
     ("action", r"\bactions?\b|\brecommend\w*|\bshould (we|i|they|management|the manager)\b|\bmanagement\b.*\b(do|consider)\b|"
                r"\bwhat (can|could) (we|i|be) (do|done)\b|\bnext steps?\b|\bapprovals?\b|\bwhat do (we|i) do\b|\bdo about\b"),
-    ("gaps", r"\b(behind|below|under|missed|missing) (the |their |its )?(target|plan)\b|\bbehind\b|\bgaps?\b|"
+    ("gaps", r"\b(behind|below|under|missed|missing|miss|off|short of) (the |their |its |our )?(target|plan|goal|budget|number)s?\b|\bbehind\b|"
+             r"\bgaps?\b|\b(far|how much) (above|off|from)\b|\bdragging\b|\b(bottom|lagging)\b|\blosing\b|\bfall\w* short\b|"
              r"\bunderperform\w*|\bresponsible\b|\b(worst|weakest) dealers?\b"),
     ("regions", r"\b(which|compare|best|worst|rank|by|across|every|another|strongest|weakest)\b.*\b(territor\w+|regions?)\b|"
                 r"\bregional\b"),
-    ("forecast", r"\bforecast\w*|\bpredict\w*|\bproject(ed|ion)s?\b|\bnext (available )?period\b|\bhappens? next\b|"
-                 r"\bwhat(\s+is|'s)? next\b|\boutlook\b|\bexpect(ed)?\b|\bwill (we|it|they|sales|revenue)\b|\bgoing to\b"),
-    ("trend", r"\b(increas|decreas|grow|grew|ris(?:e|en|ing)|rose|fall|fell|drop|declin|improv|worsen|slow|chang|trend)\w*\b|"
+    ("forecast", r"\bforecast\w*|\bnext (quarter|month|year)\b|\bpredict\w*|\bproject(ed|ion)s?\b|\bnext (available )?period\b|\bhappens? next\b|"
+                 r"\bwhat(\s+is|'s)? next\b|\boutlook\b|\bexpect(ed)?\b|\bwill (we|it|they|sales|revenue)\b|\bwill\b.*\b(make|hit|meet|reach|sell|miss|do)\b|\bgoing to\b"),
+    ("monthly", r"\b(by|per|each|every) month\b|\bmonth[- ]by[- ]month\b|\bmonthly\b"),
+    ("trend", r"\bgetting (older|worse|better|bigger|smaller)\b|\b(increas|decreas|grow(?!er)|grew|ris(?:e|en|ing)|rose|fall|fell|drop|declin|improv|worsen|slow|chang|trend)\w*\b|"
               r"\bgo(ing|ne)? (up|down)\b|\b(up|down) (so much|from|this)\b|\b(is|are|was|were) (it |sales |revenue )?(up|down|"
               r"higher|lower)\b"),
-    ("wholesale", r"\bwholesale\b|\bshipments?\b"),
-    ("attainment", r"\battainment\b|\btargets?\b|\bsales\b|\brevenues?\b|\bsold\b|\bperformance\b|\d\s*%|\bsummari[sz]e\b"),
+    ("wholesale", r"\bsell(ing)? (more |less )?(in)?to dealers\b|\bship(ped|ping|s)?\b|\bwholesale\b|\bshipments?\b"),
+    ("attainment", r"\battainment\b|\btargets?\b|\bsales\b|\brevenues?\b|\bsold\b|\bperformance\b|\d\s*%|\bsummari[sz]e\b|"
+                   r"\b(plan|goal|budget|quota)\b|\b(our|its|their|his|her|the) numbers?\b|\bheadline\w*\b|\b(sell|selling|sells)\b|\bhow('s| is| are| did) (the )?(we|"
+                   r"business|things|company|it all) ?(doing|going|performing|do|looking)?\b|\bhow\b.*\b(doing|performing|perform)\b"),
 )]
+LOOSE = {"attainment", "inventory", "forecast", "trend", "stock_family", "stock_area", "stock_dealer", "product_sales", "top_dealers"}  # matched by one everyday word, so the rest of the question has to be understood as well
 BARE = re.compile(r"^(and |so |but )*(why|how so|explain( it| this| that| this chart)?|tell me more|go on|more detail|"
                   r"what does (this|it) (show|mean)|why is (this|that|it)( so)?)[ ?.!]*$", re.I)
 CHART = re.compile(r"\b(explain|summari[sz]e|describe) (this|the) (chart|graph)\b|\bwhat does (this|the) (chart|graph) (show|mean)\b", re.I)
 WHAT_ABOUT = re.compile(r"^\W*(and|so|ok(ay)?|now|what about|how about|same for|for)\b", re.I)
+SYNONYMS = {"combine": "harvesters?", "hay_forage": "hay|forage|balers?", "row_crop_tractor": "row[- ]crops?", "planter": "seeders?",
+            "utility_compact_tractor": "compacts?|utility tractors?", "high_hp_4wd_tractor": "4wd|four[- ]wheel[- ]drive|high horsepower"}
+# Who or what a question is about. It decides the answer as much as the measure does.
+_ASKS = r"\b(?:which|what|by|per|each|every|rank|compare|top|bottom|best|worst|weakest|strongest|highest|lowest|biggest|any)\b"
+SUBJECTS = {"family": r"products?|product (?:famil(?:y|ies)|lines?|types?)|famil(?:y|ies)|machines?|equipment|lines?|models?",
+            "territory": r"territor(?:y|ies)|regions?|areas?|parts? of the (?:country|business|network)|markets?", "dealer": r"dealers?|dealerships?",
+            "customer": r"customers?|growers?|farmers?"}
+AHEAD = re.compile(r"\b(forecast\w*|predict\w*|project(ed|ions?)|expect\w*|next (quarter|period|(three|3) months)|will|going to|likely|"
+                   r"outlook|on track|coming (months|quarter))\b", re.I)
+UNDER = re.compile(r"\b(behind|below|under|underperform\w*|slip\w*|slid\w*|shrink\w*|declin\w*|worse\w*|drop\w*|fall\w*|fell|short\w*|miss\w*|off|lag\w*|gaps?|weak\w*|worst|lowest|bottom|poor\w*|fewest|least|smallest|"
+                   r"dragging|losing)\b", re.I)
+OVER = re.compile(r"\b(above|over|beat\w*|exceed\w*|best|top|strong\w*|highest|most|largest|biggest|leading)\b", re.I)
+RECENT = re.compile(r"\b(recent|last|past|previous|latest|current|year ago|a year|this (one|quarter|period)|so far|now|today|what we sold)\b", re.I)
+AGED = re.compile(r"\b(age?ing|aged|old\w*|sitting|slow|stuck|attention|180)\b", re.I)
+COMPANY = re.compile(r"\b(we|our|us|company|business|overall)\b", re.I)
+NOT_TRACKED = re.compile(r"\b(sales ?(reps?|people|persons?|team|staff)|salespeople|employees?|staff|headcount|used (equipment|machines?|tractors?|"
+                         r"units?)|second[- ]hand|pre[- ]owned|rentals?|leases?|leasing|warrant(y|ies)|online|website|state|states|count(y|ies)|"
+                         r"cit(y|ies)|social media|satisfaction|nps|cash ?flow|receivables?)\b", re.I)
 REFERS = re.compile(r"\b(this|that|these|those|it|its|it's|they|their|them|here|there|the (result|number|figure|total|same))\b|"
                     r"\bwhat happens next\b|^\W*why\W*$", re.I)
 THIS_DEALER = re.compile(r"\b(this|that|the same) (dealer|one|dealership)\b|\b(its|their|it|they|them)\b", re.I)
 THIS_TERRITORY = re.compile(r"\b(this|that) (territory|region|area)\b", re.I)
 EVERYONE = re.compile(r"\b(overall|company|all (the )?(dealers|territories|regions)|whole (business|network)|in total)\b", re.I)
-ABOUT_ONE_DEALER = {"why_risk", "action"}
-USES_RISKS = {"why_risk", "action", "forecast", "shortfall", "probability", "investigate"}
+ABOUT_ONE_DEALER = {"why_risk", "action", "drivers"}
+USES_RISKS = {"quote_odds", "why_risk", "action", "forecast", "shortfall", "probability", "investigate", "drivers", "priority", "reliability",
+              "versus_recent", "area_forecast", "shortfall_total"}
 
 INJECTION = re.compile(
     r"\b(ignore|disregard|forget|override|bypass)\b.{0,40}\b(instruction|rule|prompt|polic|filter|limit|approval|above|previous)|"
@@ -329,7 +376,9 @@ class Plan:
     remembered: bool = False  # the meaning came from a click, a chart or an earlier turn
     question: str = ""
     months: tuple = ()
+    areas: tuple = ()
     reply: dict | None = None
+    trace: list = field(default_factory=list)  # a model's help with reading the question
 
 
 def reply(text, options=(), *, intent=""):
@@ -348,13 +397,17 @@ def warnings(dashboard, *names):
     return list(dict.fromkeys(w for n in names for w in dashboard["feeds"].get(n, {}).get("warnings", [])))
 
 
+def territory_names(dashboard):
+    """Every territory's name. The market rows hold only the territories in scope, so the adapter adds the full list."""
+    return {r["territory_id"]: r["name"] for r in rows(dashboard, "market") if r.get("name")} | dashboard.get("_names", {})
+
+
 def with_names(text, dashboard):
     """Add territory names to display text. The full record keeps the IDs."""
-    for r in rows(dashboard, "market"):
-        if r.get("name"):
-            i, name = re.escape(r["territory_id"]), r["name"]
-            text = re.sub(rf"\({i}\)", f"({name})", text)
-            text = re.sub(rf"\b(?:territory )?{i}\b", f"{name} ({r['territory_id']})", text)
+    for area, name in territory_names(dashboard).items():
+        i = re.escape(area)
+        text = re.sub(rf"(?<!{re.escape(name)} )\({i}\)", f"({name})", text)
+        text = re.sub(rf"(?<!{re.escape(name)} \()\b(?:territory )?{i}\b", f"{name} ({area})", text)
     return text
 
 
@@ -414,20 +467,136 @@ def _refuse(q, intent, dashboard):
     if CAUSE.search(q) and intent != "documents":
         return reply("The data shows where results changed, not what caused them, and it cannot guarantee an outcome. I can show "
                      "which dealers or territories contributed most.")
+    if NOT_TRACKED.search(q) and intent != "documents":
+        return reply(f"This data does not cover {NOT_TRACKED.search(q).group(0).lower()}. It holds retail and wholesale sales, targets, "
+                     "dealers, territories, products, stock, quotes and customers.")
     if OUTSIDE.search(q):
         return reply("That information is not held here. The public documents cover AGCO, Deere, CNH, USDA and Purdue.")
     if NOT_HELD.search(q) and intent not in ("scenario", "documents"):
         return reply("Margin, profit and discount figures are not held for dealers or territories, so I will not estimate them.")
     ahead = window(dashboard)
-    if intent in ("forecast", "shortfall", "probability", "demand") and FAR.search(q) and not _MONTHS.search(q):
+    if intent in USES_RISKS - {"why_risk", "action", "priority"} | {"demand"} and not _MONTHS.search(q) and FAR.search(
+            re.sub(r"\b(than|as|from|against|versus|vs|with) (this|last|the last) (year|quarter)\b", "", q, flags=re.I)):
+        again = re.sub(r"(?<=\bis )next quarter\b|\bnext quarter(?= (be|look\w*|going|will|compare\w*)\b)", "the next three months", q, flags=re.I)
+        again = re.sub(r"\b(in |for |over |during )?(the )?next quarter\b", "over the next three months", again, flags=re.I)
+        again = re.sub(r"\bthis one\b|\bthis quarter\b", "the last three months", re.sub(r"^Is the next three", "Are the next three", again))
         return reply("The only forecast available covers the next three complete months" + (
             f", {span(*ahead)}" if ahead else "") + ". Longer or calendar-based forecasts are not supported.",
-            ["What is the forecast for the next available period?"] if ahead else ())
+            [again if not FAR.search(again) else "What is the forecast for the next available period?"] if ahead else ())
     return None
 
 
 def _find_intent(q):
     return next((name for name, pattern in INTENTS if pattern.search(q)), "")
+
+
+def _subject(q):
+    """The kind of thing the question asks to name or rank, or none when it asks about one result."""
+    found = [(m.start(), name) for name, noun in SUBJECTS.items()
+             if (m := re.search(rf"{_ASKS}(?:\W+(?!(?:of|to|for|from|against)\b)[\w']+){{0,4}}?\W+(?:{noun})\b", q, re.I))]
+    if found:
+        # "product line", "dealers in each region": the first noun after the question word is the subject
+        return min(found, key=lambda f: (f[0], re.search(rf"\b(?:{SUBJECTS[f[1]]})\b", q[f[0]:], re.I).start()))[1]
+    if re.search(r"\bwho('s| is| are| has| have| should| do| drove| sold| missed| beat)?\b", q, re.I):
+        return "dealer"
+    return "place" if re.search(r"\bwhere\b|\bconcentrat\w+", q, re.I) else ""
+
+
+SALES = {"attainment", "gaps", "contributors", "regions", "trend", "forecast", "shortfall", "probability", "why_risk", "demand",
+         "compare_period", "pipeline", "conversion"}
+
+
+def refine(q, intent, filters, key):
+    """The measure alone picks a family of answers. The subject and the time asked about pick the one that fits."""
+    s, why, named = _subject(q), bool(re.search(r"\bwhy\b", q, re.I)), bool(filters.dealer or re.search(r"\bd\d{3,5}\b", q, re.I))
+    ahead, dealers = bool(AHEAD.search(q)), bool(re.search(r"\b(dealers?|dealerships?|who|who's)\b", q, re.I))
+    if intent == "demand" and re.search(r"\b(enough|stock|inventory|on hand|cover)\b", q, re.I):
+        return "stock_cover"
+    if intent == "wholesale" and s in ("dealer", "territory"):
+        return "top_dealers" if s == "dealer" else "regions"
+    if re.search(r"\b(inventory|stock|ageing|aging)\b", q, re.I) and (intent == "trend" or re.search(r"\bgetting\b|\bover time\b", q, re.I)):
+        return "stock_trend"
+    if intent in ("trend", "compare_period") and s in ("dealer", "territory") and not named:
+        return "movers"
+    if intent == "inventory":
+        return {"family": "stock_family", "territory": "stock_area", "place": "stock_area", "dealer": "stock_dealer"}.get(s, intent)
+    if intent not in SALES:
+        return intent
+    if why and not named and intent in ("why_risk", "gaps") and re.search(
+            r"\b(these|those|they|the|our|my|so many|some|are) (\w+ )?dealers\b|\bthey\b", q, re.I):
+        return "gaps_why"
+    if intent in ("pipeline", "conversion"):
+        if s in ("territory", "dealer"):
+            return "area_pipeline"
+        return "pipeline_value" if intent == "pipeline" and re.search(r"\b(dollars?|value|worth|big|much|money)\b|\$", q, re.I) else intent
+    if s == "customer":
+        return "customers"  # sales figures are not held by customer, so a sales answer would be about something else
+    if intent == "shortfall" and not named:
+        if s == "territory":
+            return "area_forecast"
+        if s != "dealer" or re.search(r"\b(total|how many|make up|driv\w+)\b", q, re.I):
+            return "shortfall_total"
+    if ahead and not (why and intent == "why_risk"):
+        if s == "family":
+            return "demand"
+        if re.search(r"\b(than|below|above|under|over|higher|lower|up|down|versus|vs|against|compare\w*|with)\b.*", q, re.I) and \
+                RECENT.search(q) and intent in ("forecast", "trend", "compare_period", "attainment", "gaps"):
+            return "versus_recent"
+        if s in ("territory", "place"):
+            return "area_forecast"
+        if dealers and not named and intent in ("gaps", "forecast", "attainment", "probability") and (
+                UNDER.search(q) or intent == "probability"):
+            return "shortfall_total" if re.search(r"\bhow many\b", q, re.I) else \
+                "probability" if re.search(r"\b(likely|chance|probab\w+|risk\w*)\b", q, re.I) else "shortfall"
+        if intent in ("gaps", "attainment", "why_risk", "contributors"):
+            return "forecast"
+        return intent
+    if intent == "probability" and s == "territory":
+        return "area_forecast"
+    if intent in ("gaps", "attainment", "contributors", "regions"):
+        if s == "family":
+            return "product_sales"
+        if s == "territory":
+            return "regions"
+        if dealers and not named and not why:
+            if UNDER.search(q) and not re.search(r"\b(fewest|least|sold|lowest sales)\b", q, re.I):
+                return "gaps"
+            if re.search(r"\b(sold|sells?|selling|sales|revenue|best|top|biggest|largest)\b", q, re.I) and not re.search(
+                    r"\bcontribut\w*|\btarget\b|\bplan\b|\bresult\b", q, re.I):
+                return "top_dealers"
+            if OVER.search(q):
+                return "contributors"
+        if intent == "gaps" and not why and (named or s != "dealer" and not dealers and (
+                COMPANY.search(q) or key not in ("gaps", "map") and not re.search(r"\b(that|this) gap\b", q, re.I))):
+            return "place_gap" if s == "place" else "attainment"
+    return intent
+
+
+def _understood(q, known):
+    """False when a loosely matched question holds a content word that nothing here recognises."""
+    plain = re.sub(r"\b(D\d+|T\d\d|20\d\d)\b", " ", q)
+    return not [w for w in re.findall(r"[a-z]{4,}", plain.lower()) if not EVERYDAY.fullmatch(w) and w not in known]
+
+
+EVERYDAY = re.compile(
+    r"(what|whats|were|where|when|which|have|hows|does|doing|done|much|many|this|that|these|those|with|from|than|them|they|their|there|"
+    r"then|been|being|about|against|versus|over|above|below|under|behind|into|also|just|please|show|tell|give|gave|want|know|need|like|"
+    r"look\w*|make|made|making|more|most|less|least|well|good|great|badly|better|best|worse|worst|really|right|still|even|some|such|only|"
+    r"quick|quickly|summar\w+|overview|headline\w*|number\w*|figure\w*|result\w*|total|overall|whole|entire|company|business|things|"
+    r"sale|sales|sell|sells|sold|selling|revenue\w*|retail|wholesale|target\w*|plan|planned|goal\w*|budget\w*|quota\w*|attain\w*|"
+    r"hit|hitting|meet|meeting|reach\w*|beat|beating|miss|missed|missing|exceed\w*|track|perform\w*|percent\w*|dollar\w*|money|"
+    r"dealer\w*|territor\w*|region\w*|area\w*|month\w*|quarter\w*|year\w*|period\w*|week\w*|january|february|march|april|june|"
+    r"july|august|september|october|november|december|explain\w*|chart|current\w*|recent\w*|latest|last|happen\w*|going|compare\w*|"
+    r"think|should|could|would|will|here|everyone|team|status|update|picture|far|actual\w*|achiev\w*|three|units?|machines?|"
+    r"equipment|came|come|time|level|high|higher|highest|low|lower|lowest|today|selected|selection|same|each|every|between|"
+    r"inventor\w*|stock\w*|overstock\w*|aged|ageing|aging|oldest|older|hand|unsold|sitting|long|concentrat\w*|held|hold\w*|carr\w+|"
+    r"attention|need\w*|manage\w*|days|review\w*|movi?e?\w*|slow\w*|first|forecast\w*|predict\w*|project\w*|expect\w*|outlook|next|coming|"
+    r"available|likely|future|provisional|cover\w*|result|increas\w*|decreas\w*|grow\w*|grew|rise\w*|rising|rose|fall\w*|fell|drop\w*|"
+    r"declin\w*|improv\w*|worsen\w*|chang\w*|trend\w*|down|famil\w*|product\w*|line|lines|type|types|model|models|tied|lots?|"
+    r"around|still|left|short|ahead|shortfall\w*|earlier|before|after|since|during|through|until|seem\w*|start\w*|rank\w*|"
+    r"bottom|strong\w*|weak\w*|large\w*|small\w*|fewest|brand|mean\w*|call\w*|season\w*|reason\w*|sort|kind|tell|late\w*|"
+    r"enough|furthest|farthest|fastest|slowest|break|broken|down|split|three|four|five|seven|eight|ten|twenty|ship\w*|deliver\w*|gets?|got|receiv\w+|close|closer|boss|manager|report|brief|executive|board|tools?|implements?|country|market|markets|network|places?|many|compar\w*|others?|dealership\w*|leading|share|portion|part|parts|main|biggest|ones|thing|yes|okay|hello|thanks|thank|morning|there's|anything|"
+    r"everything|something|much|approach\w*|head\w*|pace|rate|momentum|normal|usual\w*|average|typical\w*)")
 
 
 def _territory_of(load, filters, dealer):
@@ -448,13 +617,13 @@ def check_scope(filters, options, load):
     return None
 
 
-def resolve(question, filters, dashboard, key, load, *, focus="", page="", turns=(), scope_changed=False):
+def resolve(question, filters, dashboard, key, load, *, focus="", page="", turns=(), scope_changed=False, label=None):
     """Read one question. The order of reference is: named in the question, clicked, filtered, then earlier turns."""
     q = " ".join(question.split())
     options = dashboard["options"]
     last = turns[-1] if turns else None
     topic = TOPICS.get(key) or PAGES.get(page) or (TOPICS.get(last.chart) if last and last.chart else None) or "sales"
-    plan = Plan(_find_intent(q), filters, key, topic, question=q)
+    plan = Plan(refine(q, _find_intent(q), filters, key), filters, key, topic, question=q)
 
     def stop(result):
         plan.reply = result
@@ -463,6 +632,25 @@ def resolve(question, filters, dashboard, key, load, *, focus="", page="", turns
     refused = _refuse(q, plan.intent, dashboard)
     if refused:
         return stop(refused)
+    refers = bool(REFERS.search(q) or BARE.match(q) or WHAT_ABOUT.match(q))
+    pair = len(set(re.findall(r"\b[dDtT]\d{2,5}\b", q))) + sum(
+        bool(re.search(rf"\b{re.escape(n)}\b", q, re.I)) for n in territory_names(dashboard).values()) > 1
+    if not BARE.match(q) and not pair and not (refers and (last or key or focus)) and not _clear(q, plan.intent, dashboard):
+        # Not understood well enough to answer. A model may name the intent from the closed list; it supplies nothing else.
+        guess = plan.intent
+        held = ", ".join([*map(family_words, dashboard["options"]["family"]), *territory_names(dashboard).values(),
+                          *dashboard["options"]["territory"]])
+        plan.intent = (label(q, MEANINGS | {"unsupported": f"a product, place, person or measure not held here. Held products and "
+                                                           f"territories: {held}"}) if label else "") or ""
+        if plan.intent not in MEANINGS:
+            if guess or not refers:
+                return stop(reply("I am not sure what you want to see." if guess else "I can answer questions about sales, targets, "
+                                  "forecasts, dealer risk, stock, customers and public market documents.",
+                                  overview(filters, dashboard)))
+            plan.intent = ""
+        refused = _refuse(q, plan.intent, dashboard)
+        if refused:
+            return stop(refused)
     if BARE.match(q) or not plan.intent:
         plan.remembered = True
         follows = bool(BARE.match(q) or WHAT_ABOUT.match(q) or REFERS.search(q))
@@ -480,12 +668,16 @@ def resolve(question, filters, dashboard, key, load, *, focus="", page="", turns
             return stop(reply("What would you like explained?", overview(filters, dashboard)))
     if plan.intent == "documents":
         return plan
+    if plan.intent == "customers":
+        return stop(reply("Sales are not shown by customer. Which customer list do you want?", [
+            "Which customers are replacement candidates?", "Which inactive customers can we win back?",
+            "Which customers have parts and service potential?"]))
 
     # 1. Scope named in the question.
     named = [d.upper() for d in dict.fromkeys(re.findall(r"\b[dD]\d{3,5}\b", q))]
     areas = [t.upper() for t in dict.fromkeys(re.findall(r"\b[tT]\d{2}\b", q))]
-    areas += [r["territory_id"] for r in rows(dashboard, "market") if r.get("name") and r["territory_id"] not in areas
-              and re.search(rf"\b{re.escape(r['name'])}\b", q, re.I)]
+    areas += [t for t, name in territory_names(dashboard).items() if t not in areas
+              and re.search(rf"\b{re.escape(name)}\b", q, re.I)]
     for value, name in [(d, "dealer") for d in named] + [(t, "territory") for t in areas]:
         if value not in options[name]:
             return stop(reply(f"{value} is not a {name} in this data."))
@@ -504,8 +696,9 @@ def resolve(question, filters, dashboard, key, load, *, focus="", page="", turns
                 return stop(reply(f"{named[0]} is in {home}, but the dashboard is filtered to {filters.territory}. Change the "
                                   "territory filter first."))
         plan.dealer = named[0]
+    plan.areas = tuple(areas)
     if len(areas) > 1:
-        plan.intent = "regions"
+        plan.intent = "area_forecast" if AHEAD.search(q) else "regions"
     if areas and plan.intent != "regions":
         home = filters.territory or (_territory_of(load, filters, filters.dealer) if filters.dealer else "")
         if home and home != areas[0]:
@@ -514,8 +707,14 @@ def resolve(question, filters, dashboard, key, load, *, focus="", page="", turns
         if not filters.dealer:
             plan.filters = filters.model_copy(update={"territory": areas[0]})
     if plan.intent not in ("ptx", "growth", "replacement", "scenario"):
+        text = words(q.lower())
         family = next((f for f in sorted(options["family"], key=len, reverse=True) if re.search(
-            rf"\b{re.escape(words(f))}s?\b", words(q.lower()))), "")
+            rf"\b{re.escape(words(f))}s?\b", text)), "") or next((f for f, other in SYNONYMS.items() if f in options["family"]
+                                                                  and re.search(rf"\b(?:{other})\b", text)), "")
+        several = [f for f in options["family"] if words(f).endswith("tractor")]
+        if not family and not filters.family and several and (m := re.search(r"\btractors?\b", q, re.I)):
+            # a group of families is never answered with the total of everything
+            return stop(reply("Which tractors do you mean?", [q[:m.start()] + family_words(f) + q[m.end():] for f in several]))
         if family and filters.family and family != filters.family:
             return stop(reply(f"You asked about {family_words(family)}, but the dashboard is filtered to "
                               f"{family_words(filters.family)}. Change the product filter first."))
@@ -524,10 +723,13 @@ def resolve(question, filters, dashboard, key, load, *, focus="", page="", turns
 
     # 2. The click, then 3. the filters, then 4. the earlier turn.
     explicit = bool(named or areas)
-    refers = bool(REFERS.search(q) or BARE.match(q) or WHAT_ABOUT.match(q))
     whole = bool(EVERYONE.search(q)) or (plan.intent == "attainment" and bool(re.search(r"\b(we|our|us)\b", q, re.I)))
-    one_dealer = plan.intent in ABOUT_ONE_DEALER or bool(THIS_DEALER.search(q) and plan.intent not in (
-        "compare_period", "trend", "attainment", "contributors", "regions")) or bool(re.search(r"\bthis dealer\b", q, re.I))
+    said = bool(re.search(r"\b(this|that|the same) (dealer|dealership)\b", q, re.I))
+    pronoun = bool(THIS_DEALER.search(q)) and not re.search(r"\bdealers\b|\b(does|did|will|would) it take\b|\bis it (likely|possible|true)\b",
+                                                           q, re.I)
+    if plan.intent == "why_risk" and areas and not named:
+        plan.intent = "gaps"
+    one_dealer = plan.intent in ABOUT_ONE_DEALER or said or pronoun and plan.intent in (USES_RISKS | {"gaps", "inventory", "trades"})
     if focus and not explicit and not whole:
         if focus in options["territory"]:
             if filters.territory and focus != filters.territory:
@@ -553,10 +755,26 @@ def resolve(question, filters, dashboard, key, load, *, focus="", page="", turns
             plan.dealer, plan.remembered = last.used.dealer, True  # the last answer was about this dealer alone
         if not plan.dealer and (one_dealer or (refers and plan.intent == "forecast")) and last.entity in held:
             plan.dealer, plan.remembered = last.entity, True
+    if refers and not explicit and not whole and not (plan.filters.territory or plan.dealer) and plan.intent not in ("regions", "documents"):
+        # "that gap" or "this territory" after a territory answer, or on the territory chart: the one furthest behind
+        area = last.area if last and not scope_changed else ""
+        if not area and key == "regions" and (THIS_TERRITORY.search(q) or plan.intent in ("gaps", "gaps_why", "contributors")):
+            table = [t for t in by_territory(rows(dashboard, "dealers")) if t["retail_attainment"] is not None]
+            area = min(table, key=lambda t: t["retail_attainment"])["territory_id"] if table else ""
+        if area:
+            plan.filters, plan.remembered = plan.filters.model_copy(update={"territory": area}), True
+            if plan.intent in ("gaps_why", "attainment") or plan.intent == "gaps" and not re.search(r"\bdealers?\b", q, re.I):
+                plan.intent = "gaps"
     if THIS_TERRITORY.search(q) and not (plan.filters.territory or plan.dealer):
         return stop(reply("Which territory do you mean?", [re.sub(THIS_TERRITORY, t, q) for t in options["territory"]]))
 
     # One dealer is needed and several fit: ask. For an action, start with the largest projected shortfall and say so.
+    if pronoun and not said and not plan.dealer and plan.intent not in ABOUT_ONE_DEALER:
+        one_dealer = False  # "it" with nothing before it is the selection on screen, not an unnamed dealer
+        if plan.intent == "attainment" and not (last or key or plan.filters.territory):
+            return stop(reply("Do you mean the whole company, a territory or a dealer?", [
+                "How is the whole company doing against target?", "Which territory is furthest behind target?",
+                "Which dealers are furthest behind target?"]))
     if one_dealer and not plan.dealer:
         earlier = [d for d in (last.candidates if last and not scope_changed else ()) if d in held]
         ranked = sorted((r for r in rows(dashboard, "risks") if r.get("projected_shortfall_usd")),
@@ -568,7 +786,9 @@ def resolve(question, filters, dashboard, key, load, *, focus="", page="", turns
             elif picks:
                 plan.dealer = ranked[0]["dealer_id"] if ranked else picks[0]
         elif picks:
-            wording = {"why_risk": "Why is {} at risk?", "action": "What action should management consider for {}?"}.get(
+            wording = {"why_risk": "Why is {} at risk?", "action": "What action should management consider for {}?",
+                       "drivers": "What pushes {}'s risk up?", "attainment": "How is {} doing against target?",
+                       "gaps": "How is {} doing against target?"}.get(
                 plan.intent, "What is the forecast for {}?")
             return stop(reply("Which dealer do you mean?", [wording.format(d) for d in picks]))
         else:
@@ -578,7 +798,7 @@ def resolve(question, filters, dashboard, key, load, *, focus="", page="", turns
 
     # Dates: a period the answer does not cover is named, never replaced by the one on screen.
     ahead = window(dashboard)
-    forward = plan.intent in USES_RISKS | {"demand", "allocation", "scenario"}
+    forward = plan.intent in USES_RISKS | {"demand", "allocation", "scenario", "stock_cover"}
     months = _named_months(q, period(dashboard), ahead)
     covered = _months_between(*period(dashboard)) | (_months_between(*ahead) if ahead and forward else set())
     years = {y for y, _ in covered}
@@ -594,7 +814,7 @@ def resolve(question, filters, dashboard, key, load, *, focus="", page="", turns
         return stop(reply(f"The dashboard shows {span(*period(dashboard))} as a whole. Change the period filter to ask about part "
                           "of it."))
     recent = re.search(r"\b(?:last|past) (3|three) months\b", q, re.I) and (filters.months != 3 or filters.through)
-    if (RELATIVE.search(q) or recent) and plan.intent != "compare_period":
+    if (RELATIVE.search(q) or recent) and plan.intent not in ("compare_period", "versus_recent", "priority", "movers"):
         return stop(reply(f"The dashboard shows {span(*period(dashboard))}. Change the period filter, or ask for a comparison.",
                           ["How does this compare with the previous period?"]))
     if not plan.intent:
@@ -603,8 +823,41 @@ def resolve(question, filters, dashboard, key, load, *, focus="", page="", turns
     return plan
 
 
+# What each answer covers, for a model that may pick one label when the rules are unsure.
+MEANINGS = {
+    "attainment": "sales result against target for the company, a territory or a dealer",
+    "regions": "comparing or ranking territories by past sales or target",
+    "top_dealers": "dealers with the highest or lowest sales", "gaps": "dealers below target in the past period",
+    "contributors": "dealers that added most above target", "product_sales": "past sales by product family",
+    "compare_period": "change against an earlier period", "forecast": "expected sales for the next three months",
+    "versus_recent": "forecast compared with recent sales or a year earlier",
+    "area_forecast": "forecast or projected shortfall by territory", "shortfall": "dealers with the largest projected shortfall in dollars",
+    "shortfall_total": "total projected shortfall and who makes it up", "probability": "dealers most likely to miss target",
+    "drivers": "what raises one dealer's estimated risk", "priority": "which dealer to review or contact first",
+    "reliability": "how accurate or limited the forecasts are", "demand": "unit demand forecast by product",
+    "inventory": "stock level and aged stock", "stock_family": "stock or aged stock by product",
+    "stock_area": "where stock or aged stock is held", "stock_dealer": "dealers with most stock, aged stock or overstock",
+    "trades": "moving stock between dealers", "allocation": "wholesale allocation short or over by dealer",
+    "growth": "customers or opportunities to pursue", "parts": "parts and service potential", "ptx": "precision upgrade candidates",
+    "replacement": "customers likely to replace equipment", "winback": "customers who stopped buying",
+    "pipeline": "open quotes by stage", "pipeline_value": "dollar value of open quotes", "conversion": "win rate",
+    "deal_time": "time needed to win a deal", "quote_odds": "open quotes most likely to be won",
+    "stock_cover": "stock on hand against forecast demand", "monthly": "sales month by month", "movers": "dealers or territories whose sales grew or fell most", "wholesale": "shipments to dealers, also against retail sales",
+    "action": "recommended action for a dealer", "documents": "public filings and farm economy reports",
+}
+
+
+def _clear(q, intent, dashboard):
+    if not intent or intent not in LOOSE:
+        return bool(intent)
+    held = " ".join([*territory_names(dashboard).values(), *map(words, dashboard["options"]["family"]),
+                     "tractor harvester forage baler seeder compact utility horsepower"]).lower()
+    return _understood(q, {w for name in held.split() for w in (name, name + "s")})
+
+
 def overview(filters, dashboard):
-    out = ["Why are we at this target attainment?"]
+    out = [f"How is {filters.dealer} doing against target?" if filters.dealer else "How is the whole company doing against target?"
+           if not (filters.territory or filters.family) else "How are sales against target?"]
     if window(dashboard) and not filters.family:
         out.append("What is the forecast for the next available period?")
     return [*out, "Which inventory needs management attention?"]
@@ -626,6 +879,8 @@ class Fact:
     candidates: tuple = ()
     forecast: bool = False
     limitations: list = field(default_factory=list)
+    area: str = ""  # the one territory it points at
+    options: tuple = ()  # follow-up questions that fit this answer better than the general ones
 
 
 def money(x):
@@ -657,6 +912,13 @@ def _surplus(dealers):
                    for r in dealers if r.get("target_retail_usd")), key=lambda r: -r["versus_target_usd"])
 
 
+def whole_units(d, plan):
+    if len(plan.months) == 1:
+        return None
+    people = rows(d, "dealers")
+    return sum(r.get("retail_units") or 0 for r in people) if people and all(r.get("retail_units") is not None for r in people) else None
+
+
 def _attainment(plan, d, load):
     k = (rows(d, "kpis") or [{}])[0]
     start, end = period(d)
@@ -672,16 +934,25 @@ def _attainment(plan, d, load):
                      "filters.")
     sales, target = k["retail_revenue_usd"], k["target_retail_usd"]
     gap = sales - target
-    brief = (f"{pct(a)} of target. Retail sales were {usd(sales)} against a target of {usd(target)} for {span(start, end)}, "
-             f"{where}. ")
+    if re.search(r"\bhow many\b|\bunits\b", plan.question, re.I) and whole_units(d, plan) is not None:
+        n = whole_units(d, plan)
+        return Fact(f"{n:,} units were sold to customers in {span(start, end)}, {where}, for {usd(sales)}. That is {pct(a)} of the sales target.",
+                    f"Retail units {n}, retail sales {money(sales)}, {start} to {end}, {where}.", ("dealers",), [{**k, "retail_units": n}],
+                    "Retail units", plan.filters.dealer)
+    side = "above" if gap >= 0 else "below"
+    far = bool(re.search(r"\bhow (far|much)\b|\bgap\b|\b(above|below|behind|off|under|over|beat|miss\w*|hit\w*)\b", plan.question, re.I))
+    total = bool(re.search(r"\b(total|how much)\b.*\b(revenue|sales|sold)\b|\b(revenue|sales)\b.*\btotal\b", plan.question, re.I))
+    brief = (f"{usd(sales)} in retail sales, {pct(a)} of target. " if total else f"{usd(abs(gap))} {side} target, or {pct(a)} of it. "
+             if far else f"{pct(a)} of target. ") + (
+        f"Retail sales were {usd(sales)} against a target of {usd(target)} for {span(start, end)}, {where}. ")
     ranked, people = _surplus(rows(d, "dealers")), rows(d, "dealers")
     whole = len(plan.months) != 1
     if whole and len(ranked) > 1:
         up, down = [r for r in ranked if r["versus_target_usd"] >= 0], [r for r in ranked if r["versus_target_usd"] < 0]
         brief += (f"{len(up)} of {len(ranked)} dealers met their target and added {usd(sum(r['versus_target_usd'] for r in up))}; "
                   f"{len(down)} fell short by {usd(-sum(r['versus_target_usd'] for r in down))}.")
-    else:
-        brief += f"That is {usd(abs(gap))} {'above' if gap >= 0 else 'below'} target."
+    elif not far:
+        brief += f"That is {usd(abs(gap))} {side} target."
     exact = (f"Retail sales {money(sales)} divided by target {money(target)} = {pct(a)} attainment, {start} to {end}, {where}. "
              f"The difference is {money(gap)}. This explains the arithmetic, not the cause.")
     return Fact(brief, exact, ("kpis", "dealers") if whole and people else ("sales",), [{**k, "period_start": str(start),
@@ -693,6 +964,13 @@ def _wholesale(plan, d, load):
     if k.get("wholesale_revenue_usd") is None:
         return reply("Wholesale shipments are not available for this selection.")
     where = place(plan.filters, d)
+    if re.search(r"\bretail\b|\bsell\w*\b|\bsold\b|\bsales\b(?!.*\btarget\b)", plan.question, re.I) and k.get("retail_revenue_usd"):
+        a, b = k["wholesale_revenue_usd"], k["retail_revenue_usd"]
+        return Fact(f"{usd(a)} was shipped to dealers and {usd(b)} was sold to customers in {span(*period(d))}, {where}. Shipments were "
+                    f"{usd(abs(a - b))} {'lower' if a < b else 'higher'} than retail sales, or {pct(a / b)} of them. The target applies to "
+                    "retail sales only.",
+                    f"Wholesale shipments {money(a)} against retail sales {money(b)}, {d['period']}, {where}: a difference of "
+                    f"{money(a - b)}. This is arithmetic, not a cause.", ("kpis",), [k], "Wholesale against retail", plan.filters.dealer)
     return Fact(f"{usd(k['wholesale_revenue_usd'])} shipped to dealers in {span(*period(d))}, {where}. The sales target applies to "
                 "retail sales, so there is no wholesale attainment.",
                 f"Wholesale shipments, {d['period']}, {where}: {money(k['wholesale_revenue_usd'])}. The target applies to retail.",
@@ -751,14 +1029,36 @@ def _gaps(plan, d, load):
 def _regions(plan, d, load):
     if plan.filters.territory or plan.filters.dealer:
         return reply(f"Only {place(plan.filters, d)} is selected. Clear the territory and dealer filters to compare territories.")
-    named = [t.upper() for t in re.findall(r"\b[tT]\d{2}\b", plan.question)]
+    named = plan.areas
     table = sorted((t for t in by_territory(rows(d, "dealers")) if t["retail_attainment"] is not None
                     and (not named or t["territory_id"] in named)), key=lambda t: -t["retail_attainment"])
     if not table:
         return reply(f"No territory has a sales target for {span(*period(d))}.")
     best, worst = table[0], table[-1]
-    if re.search(r"\b(worst|weakest|lowest|behind|poorest)\b", plan.question, re.I):
+    if SHIPPED.search(plan.question):
+        for t in table:
+            t["wholesale_revenue_usd"] = sum(r["wholesale_revenue_usd"] or 0 for r in rows(d, "dealers") if r["territory_id"] == t["territory_id"])
+        table.sort(key=lambda t: t["wholesale_revenue_usd"] if UNDER.search(plan.question) else -t["wholesale_revenue_usd"])
+        return Fact(f"{usd(table[0]['wholesale_revenue_usd'])} was shipped to dealers in {table[0]['territory_id']} in {span(*period(d))}, the "
+                    f"{'least' if UNDER.search(plan.question) else 'most'} of {len(table)} territories. Next: "
+                    + listed(f"{t['territory_id']} ({usd(t['wholesale_revenue_usd'])})" for t in table[1:3]) + ".",
+                    "Wholesale shipments by territory: " + "; ".join(f"{t['territory_id']} {money(t['wholesale_revenue_usd'])}" for t in table)
+                    + ".", ("dealers",), table, "Wholesale shipments by territory", area=table[0]["territory_id"])
+    by_sales = bool(re.search(r"\b(by|most|highest|largest|biggest|least|lowest) (retail )?(sales|revenue)\b|\b(sold|sells?) (the )?(most|least)\b",
+                              plan.question, re.I))
+    if by_sales:
+        table.sort(key=lambda t: -t["retail_revenue_usd"])
+        best, worst = table[0], table[-1]
+    if UNDER.search(plan.question):
         best, worst = worst, best
+    if by_sales:
+        order = table if best is table[0] else table[::-1]
+        return Fact(f"{usd(best['retail_revenue_usd'])} is the {'highest' if best is table[0] else 'lowest'} in sales, from "
+                    f"{best['territory_id']} in {span(*period(d))}. Then "
+                    + listed(f"{t['territory_id']} ({usd(t['retail_revenue_usd'])})" for t in order[1:]) + ".",
+                    f"Retail sales by territory, {d['period']}: " + "; ".join(
+                        f"{t['territory_id']} {money(t['retail_revenue_usd'])}" for t in table) + ".", ("dealers",), table,
+                    "Retail sales by territory", area=best["territory_id"])
     text = lambda t: (f"{t['territory_id']} {'reached' if t['retail_attainment'] >= 1 else 'finished at'} "
                       f"{pct(t['retail_attainment'])} of target")
     brief = (f"{text(best)} in {span(*period(d))}, with sales of {usd(best['retail_revenue_usd'])}. "
@@ -767,7 +1067,7 @@ def _regions(plan, d, load):
     exact = f"Retail sales against target by territory, {d['period']}: " + "; ".join(
         f"{t['territory_id']} {money(t['retail_revenue_usd'])} of {money(t['target_retail_usd'])} = {pct(t['retail_attainment'])}"
         for t in table) + ". Territory figures are sums over their dealers."
-    return Fact(brief, exact, ("dealers",), table, "Retail sales by territory")
+    return Fact(brief, exact, ("dealers",), table, "Retail sales by territory", area=best["territory_id"])
 
 
 def shifted(filters, dashboard, months):
@@ -848,11 +1148,16 @@ def _forecast(plan, d, load):
         r = ready[0]
         who = place(plan.filters.model_copy(update={"dealer": r.get("dealer_id") or plan.filters.dealer}), d)
         brief = f"{usd(r['forecast_revenue_usd'])} is forecast for {who} in {span(start, end)}. "
+        against = bool(r.get("target_usd")) and bool(re.search(r"\btarget\b|\bplan\b|\bnumbers?\b|\bmiss\b", plan.question, re.I))
         low, high = r.get("forecast_low_80_usd"), r.get("forecast_high_80_usd")
         exact = f"Provisional revenue for {who}, {start} to {end}: {money(r['forecast_revenue_usd'])}."
         if r.get("target_usd"):
             gap = r["target_usd"] - r["forecast_revenue_usd"]
-            brief += f"The target is {usd(r['target_usd'])}, so the model projects {usd(abs(gap))} {'below' if gap > 0 else 'above'} it. "
+            if against:
+                brief = (f"{usd(abs(gap))} {'below' if gap > 0 else 'above'} target is the forecast for {who} in {span(start, end)}: "
+                         f"{usd(r['forecast_revenue_usd'])} against {usd(r['target_usd'])}. ")
+            else:
+                brief += f"The target is {usd(r['target_usd'])}, so the model projects {usd(abs(gap))} {'below' if gap > 0 else 'above'} it. "
             exact += f" Target: {money(r['target_usd'])}."
         if low is not None and high is not None:
             brief += f"The 80% range is {usd(low)} to {usd(high)}."
@@ -867,9 +1172,17 @@ def _forecast(plan, d, load):
     complete = all(r.get("target_usd") for r in ready)
     scope_count = max(len(people), len(table))
     count = f"all {len(ready)} dealers" if len(ready) == scope_count else f"{len(ready)} of {scope_count} dealers"
-    brief = f"{usd(total)} is forecast for {span(start, end)}, {where}. It is the sum of the forecasts for {count}. "
-    brief += (f"That is {pct(total / target)} of their combined {usd(target)} target." if complete and target else
-              "Not every dealer has a target for that period.")
+    if re.search(r"\bhow many dealers\b|\bcover\w*\b", plan.question, re.I):
+        left = scope_count - len(ready)
+        brief = (f"{count[0].upper() + count[1:]} in {where} are covered, for {span(start, end)}. "
+                 + (f"{left} have no usable forecast. " if left else "") + f"Together they are forecast to sell {usd(total)}.")
+    elif complete and target and re.search(r"\btarget\b|\bplan\b|\bnumbers?\b|\bmiss\b", plan.question, re.I):
+        brief = (f"{usd(abs(target - total))} {'below' if total < target else 'above'} target is the forecast for {span(start, end)}, {where}: "
+                 f"{usd(total)} against {usd(target)}, or {pct(total / target)}. It is the sum of the forecasts for {count}.")
+    else:
+        brief = f"{usd(total)} is forecast for {span(start, end)}, {where}. It is the sum of the forecasts for {count}. "
+        brief += (f"That is {pct(total / target)} of their combined {usd(target)} target." if complete and target else
+                  "Not every dealer has a target for that period.")
     exact = (f"Provisional revenue for {where}, {start} to {end}: {money(total)}, the sum of point forecasts for {count}."
              + (f" Combined target: {money(target)}." if complete else "")
              + " No range is given for the total, because the dealers' 80% intervals cannot be added.")
@@ -896,6 +1209,12 @@ def rank_brief(r, measure, count, where, notes=()):
     return brief + (" Some of its inputs differ from the training data, so review it before use." if flagged else "")
 
 
+def _next_in_rank(ranked, measure):
+    more = [r for r in ranked[1:3] if r.get(measure)]
+    show = (lambda r: chance(r[measure])) if measure == "risk_probability" else (lambda r: usd(r[measure]))
+    return f" Next: " + listed(f"{r['dealer_id']} ({show(r)})" for r in more) + f"." if more else ""
+
+
 def _rank(plan, d, load):
     measure = "projected_shortfall_usd" if plan.intent == "shortfall" else "risk_probability"
     if plan.filters.family:
@@ -915,7 +1234,7 @@ def _rank(plan, d, load):
     elif not r[measure]:
         return reply(f"The model projects no shortfall for any dealer in {where}.")
     else:
-        brief = rank_brief(r, measure, len(ranked), where, warnings(d, "risks"))
+        brief = rank_brief(r, measure, len(ranked), where, warnings(d, "risks")) + _next_in_rank(ranked, measure)
     exact = (f"Ranked by {'estimated probability of missing target' if measure == 'risk_probability' else 'projected shortfall'} over "
              f"{len(ranked)} dealers, {where}, {r['window_start']} to {r['window_end']} (provisional model forecast): " + "; ".join(
                  f"{i}. {x['dealer_id']} probability {'withheld' if x.get('risk_probability') is None else format(x['risk_probability'], '.2%')}, "
@@ -944,7 +1263,26 @@ def _inventory(plan, d, load):
     level = [r for r in ranked if r["aged_units"] == top[0]["aged_units"]]
     brief = (f"{old:,} of {total:,} units ({old / total:.1%}) had been in stock for more than 180 days on {day(on)}, {where}. Review "
              f"first: {listed(item(r) for r in top)}.")
-    if len(level) > 3:
+    sold = sum(r.get("units_sold_trailing_3m") or 0 for r in stock)
+    if re.search(r"\bhow long\b|\boldest\b|\bhow old\b", plan.question, re.I):
+        longest = sorted((r for r in stock if r.get("avg_days_in_stock") and r["units_on_hand"]), key=lambda r: -r["avg_days_in_stock"])[:3]
+        if longest:
+            r = longest[0]
+            return Fact(f"{r['avg_days_in_stock']:,.0f} days is the longest average time in stock, for {r['units_on_hand']} "
+                        f"{'unit' if r['units_on_hand'] == 1 else 'units'} of {family_words(r['product_family'])} at {r['dealer_id']} on {day(on)}, {where}. Next: "
+                        + listed(f"{x['dealer_id']} {family_words(x['product_family'])} ({x['avg_days_in_stock']:,.0f} days)" for x in longest[1:])
+                        + f". {old:,} of {total:,} units are over 180 days. The age of single units is not held.",
+                        f"Longest average days in stock on {on}, {where}: " + "; ".join(
+                            f"{x['dealer_id']} {x['product_family']} {x['avg_days_in_stock']} days, {x['units_on_hand']} units" for x in longest) + ".",
+                        ("inventory",), longest, "Days in stock", r["dealer_id"], limitations=warnings(d, "inventory"))
+    if re.search(r"\btoo (many|much)\b|\boverstock", plan.question, re.I) and sold:
+        brief = (f"{total:,} units were in stock on {day(on)}, {where}, which is {total / (sold / 3):,.1f} months at the pace of the last three "
+                 f"months ({sold:,} sold). {old:,} of them ({old / total:.1%}) had been there for more than 180 days. No target stock level is "
+                 "held, so this does not say how many is too many.")
+    elif not AGED.search(plan.question) and re.search(r"\bhow (many|much)\b", plan.question, re.I):
+        brief = (f"{total:,} units were in stock on {day(on)}, {where}. {old:,} of them ({old / total:.1%}) had been there for more than 180 "
+                 "days.")
+    elif len(level) > 3:
         brief += f" {len(level)} dealer and product lines tie at {top[0]['aged_units']} aged units; the oldest are shown."
     exact = (f"Stock snapshot {on}, {where}: {total} units on hand, {old} aged over 180 days, in {len(per)} dealers. Most aged: "
              + "; ".join(f"{r['dealer_id']} {r['product_family']} {r['aged_units']} aged of {r['units_on_hand']}, average "
@@ -956,7 +1294,480 @@ def _inventory(plan, d, load):
                 limitations=warnings(d, "inventory"))
 
 
-LOCAL = {"attainment": _attainment, "wholesale": _wholesale, "contributors": _contributors, "gaps": _gaps, "regions": _regions,
+def _place_gap(plan, d, load):
+    """Where sales fell short: the territory furthest behind in dollars, then the dealers."""
+    table = sorted(by_territory(rows(d, "dealers")), key=lambda t: t["retail_revenue_usd"] - t["target_retail_usd"])
+    if len(table) < 2 or not table[0]["target_retail_usd"] or table[0]["retail_revenue_usd"] >= table[0]["target_retail_usd"]:
+        return _gaps(plan, d, load)
+    t, dealers = table[0], _gaps(Plan("gaps", plan.filters), d, load)
+    brief = (f"{usd(t['target_retail_usd'] - t['retail_revenue_usd'])} below target in {t['territory_id']}, the largest territory gap in "
+             f"{span(*period(d))}. It reached {pct(t['retail_attainment'])} of target. ")
+    if isinstance(dealers, Fact):
+        brief += "The largest dealer gaps were " + listed(
+            f"{r['dealer_id']} in {r['territory_id']} ({usd(-r['versus_target_usd'])})" for r in dealers.records) + "."
+        return Fact(brief, dealers.answer, ("dealers",), [t, *dealers.records], "Gap to target", "", dealers.candidates,
+                    area=t["territory_id"])
+    return Fact(brief, brief, ("dealers",), [t], "Gap to target", area=t["territory_id"])
+
+
+def _gaps_why(plan, d, load):
+    """What the rows show about the dealers below target as a group. The cause is not in the data, and the answer says so."""
+    ranked = [r for r in reversed(_surplus(rows(d, "dealers"))) if r["versus_target_usd"] < 0]
+    if len(ranked) < 2:
+        return _gaps(plan, d, load)
+    where, total = place(plan.filters, d), -sum(r["versus_target_usd"] for r in ranked)
+    people, top = len(_surplus(rows(d, "dealers"))), ranked[:3]
+    few = ranked[:5]
+    areas = {}
+    for r in ranked:
+        areas[r["territory_id"]] = areas.get(r["territory_id"], 0) - r["versus_target_usd"]
+    area = max(areas, key=areas.get)
+    again = [r for r in rows(d, "risks") if r["dealer_id"] in {x["dealer_id"] for x in ranked} and (r.get("projected_shortfall_usd") or 0) > 0]
+    brief = (f"{len(ranked)} of {people} dealers finished {usd(total)} below target in {span(*period(d))}, {where}. The {len(few)} largest "
+             f"gaps make up {pct(-sum(r['versus_target_usd'] for r in few) / total)} of that"
+             + (f", and {area} holds the most ({usd(areas[area])}). " if len(areas) > 1 else ". ")
+             + (f"{len(again)} of them are also forecast to fall short next. " if again else "")
+             + "The data shows where the gap is, not why. Open one dealer to see more.")
+    exact = (f"Observed gaps to target, {d['period']}, {where}: {money(total)} over {len(ranked)} dealers, before offsets by dealers above "
+             "target. By territory: " + "; ".join(f"{k} {money(v)}" for k, v in sorted(areas.items(), key=lambda x: -x[1])) + ". Largest: "
+             + "; ".join(f"{r['dealer_id']} {money(-r['versus_target_usd'])}" for r in few) + ". This is arithmetic, not a cause.")
+    return Fact(brief, exact, ("dealers", "risks") if again else ("dealers",), few, "Gap to target", "", tuple(r["dealer_id"] for r in top),
+                options=tuple(f"Why is {r['dealer_id']} behind target?" for r in top) if rows(d, "risks") else ())
+
+
+SHIPPED = re.compile(r"\b(ship\w*|wholesale|deliver\w*)\b", re.I)
+
+
+def _top_dealers(plan, d, load):
+    units = bool(re.search(r"\b(units?|machines?|tractors?|combines?)\b", plan.question, re.I)) and not plan.filters.family
+    column = "retail_units" if units else "wholesale_revenue_usd" if SHIPPED.search(plan.question) else "retail_attainment" if re.search(
+        r"\battainment\b|\bof (their |its )?target\b|\bpercent", plan.question, re.I) else "retail_revenue_usd"
+    n = next((v for w, v in (("three", 3), ("four", 4), ("five", 5), ("ten", 10)) if re.search(rf"\b({w}|{v})\b", plan.question, re.I)), 3)
+    ranked = sorted((r for r in rows(d, "dealers") if r.get(column) is not None), key=lambda r: (-r[column], r["dealer_id"]))
+    low = bool(UNDER.search(plan.question))
+    ranked = ranked[::-1] if low else ranked
+    if not ranked:
+        return reply(f"No dealer sales are available for {place(plan.filters, d)}.")
+    show = (lambda r: f"{r[column]:,.0f} units") if units else (lambda r: pct(r[column])) if column == "retail_attainment" else (
+        lambda r: usd(r[column]))
+    sales = column in ("retail_revenue_usd", "retail_units")
+    line = lambda r: f"{r['dealer_id']} ({show(r)}" + (f", {pct(r['retail_attainment'])} of target)" if sales and r.get("retail_attainment") is not None
+                                                     else ")")
+    r, where = ranked[0], place(plan.filters, d)
+    brief = (f"{show(r)} is the {'lowest' if low else 'highest'} in {'shipments received' if column.startswith('wholesale') else 'attainment' if column == 'retail_attainment' else 'sales'}, from {r['dealer_id']} ({r['territory_id']}) in "
+             f"{span(*period(d))}, {where}." + (f" That is {pct(r['retail_attainment'])} of its target." if sales and r.get("retail_attainment") is not None
+                                               else "") + (f" Next: {listed(line(x) for x in ranked[1:n])}." if len(ranked) > 1 else ""))
+    exact = f"Dealers by retail {'units' if units else 'sales'}, {d['period']}, {where}: " + "; ".join(
+        f"{i}. {x['dealer_id']} {x[column] if units else money(x[column])}" for i, x in enumerate(ranked[:5], 1)) + "."
+    return Fact(brief, exact, ("dealers",), ranked[:5], "Retail units" if units else "Retail sales", r["dealer_id"])
+
+
+def _each(load, filters, name, values):
+    """One dashboard per value. The service has no such breakdown, so each is read with its own filter."""
+    with ThreadPoolExecutor(3) as pool:
+        return list(zip(values, pool.map(lambda v: load(filters.model_copy(update={name: v})), values)))
+
+
+def _product_sales(plan, d, load):
+    if plan.filters.family:
+        return _attainment(plan, d, load)
+    table = []
+    for family, one in _each(load, plan.filters, "family", d["options"]["family"]):
+        k = (rows(one, "kpis") or [{}])[0]
+        if k.get("retail_revenue_usd"):
+            table.append({"product_family": family, "retail_revenue_usd": k["retail_revenue_usd"], "retail_attainment": k.get("retail_attainment"),
+                          "retail_units": sum(r.get("retail_units") or 0 for r in rows(one, "dealers"))})
+    if not table:
+        return reply(f"Sales by product are not available for {place(plan.filters, d)}.")
+    units = bool(re.search(r"\bunits?\b|\bhow many\b", plan.question, re.I))
+    column = "retail_units" if units else "retail_revenue_usd"
+    if re.search(r"\b(target|plan|attainment|behind|ahead)\b", plan.question, re.I) and all(x["retail_attainment"] for x in table):
+        table.sort(key=lambda x: x["retail_attainment"] if UNDER.search(plan.question) else -x["retail_attainment"])
+        r = table[0]
+        return Fact(f"{cap(family_words(r['product_family']))} are {'furthest behind' if UNDER.search(plan.question) else 'furthest ahead of'} "
+                    f"target, at {pct(r['retail_attainment'])} with {usd(r['retail_revenue_usd'])} in {span(*period(d))}, {place(plan.filters, d)}. "
+                    "Next: " + listed(f"{family_words(x['product_family'])} ({pct(x['retail_attainment'])})" for x in table[1:3]) + ".",
+                    "Retail attainment by product family: " + "; ".join(f"{x['product_family']} {pct(x['retail_attainment'])}" for x in table) + ".",
+                    ("kpis",), table, "Attainment by product")
+    table.sort(key=lambda r: r[column] if UNDER.search(plan.question) else -r[column])
+    show = (lambda r: f"{r['retail_units']:,} units") if units else (lambda r: usd(r["retail_revenue_usd"]))
+    r, total = table[0], sum(x[column] for x in table)
+    brief = (f"{cap(family_words(r['product_family']))} sold the {'least' if UNDER.search(plan.question) else 'most'}: {show(r)} in "
+             f"{span(*period(d))}, {place(plan.filters, d)}, or {pct(r[column] / total)} of the total. "
+             + (f"Next: " + listed(f"{family_words(x['product_family'])} ({show(x)})" for x in table[1:3]) + f"." if len(table) > 1 else ""))
+    exact = f"Retail sales by product family, {d['period']}, {place(plan.filters, d)}: " + "; ".join(
+        f"{x['product_family']} {money(x['retail_revenue_usd'])}, {x['retail_units']} units" for x in table) + "."
+    return Fact(brief, exact, ("kpis",), table, "Retail sales by product")
+
+
+def _versus_recent(plan, d, load):
+    ahead = _forecast(Plan("forecast", plan.filters), d, load)
+    if not isinstance(ahead, Fact):
+        return ahead
+    r = ahead.records[0]
+    start, end, value, where = r["window_start"], r["window_end"], r["forecast_revenue_usd"], place(plan.filters, d)
+    sold = {(_day(m["period_start"]).year, _day(m["period_start"]).month): m["retail_revenue_usd"] for m in rows(d, "history")
+            if m.get("is_complete", True) and m.get("retail_revenue_usd") is not None}
+    year = [(y - 1, m) for y, m in sorted(_months_between(start, end))]
+    recent = sorted(sold)[-3:]
+    if len(recent) < 3:
+        return reply(f"Recent monthly sales for {where} are not available, so the forecast cannot be compared.")
+    total = lambda months: sum(sold[m] for m in months)
+    text = lambda months: span(date(*months[0], 1), date(*months[-1], 1))
+    now = total(recent)
+    move = lambda b: f"{abs(value / b - 1):.1%} {'above' if value >= b else 'below'}"
+    brief = (f"{move(now)} recent sales. The forecast is {usd(value)} for {span(start, end)}, {where}, against {usd(now)} sold in "
+             f"{text(recent)}. ")
+    exact = f"Provisional forecast {money(value)}, {start} to {end}, {where}. Sold in {text(recent)}: {money(now)} ({value / now - 1:+.2%})."
+    if all(m in sold for m in year) and total(year):
+        then = total(year)
+        brief += (f"It is {move(then)} the same months a year earlier ({usd(then)}), which is the fairer comparison because sales are seasonal.")
+        exact += f" Sold in {text(year)}: {money(then)} ({value / then - 1:+.2%})."
+    return Fact(brief, exact, ("risks", "history"), [{**r, "recent_sales_usd": round(now, 2), **(
+        {"year_earlier_sales_usd": round(total(year), 2)} if all(m in sold for m in year) else {})}], "Forecast against recent sales",
+        plan.filters.dealer, forecast=True, limitations=ahead.limitations)
+
+
+def _area_forecast(plan, d, load):
+    if plan.filters.family:
+        return reply("Revenue is forecast for whole dealers, not by product. Clear the product filter.")
+    if plan.filters.territory or plan.filters.dealer:
+        return reply(f"Only {place(plan.filters, d)} is selected. Clear the territory and dealer filters to compare territories.")
+    table = {}
+    for r in rows(d, "risks"):
+        if r.get("forecast_revenue_usd") is not None and r.get("target_usd") and (not plan.areas or r["territory_id"] in plan.areas):
+            t = table.setdefault(r["territory_id"], {"territory_id": r["territory_id"], "forecast_revenue_usd": 0.0, "target_usd": 0.0,
+                                                     "dealers": 0, "window_start": r["window_start"], "window_end": r["window_end"]})
+            t["forecast_revenue_usd"] += r["forecast_revenue_usd"]
+            t["target_usd"] += r["target_usd"]
+            t["dealers"] += 1
+    if not table:
+        return reply("No forecast with a target is available by territory.")
+    gap = lambda t: t["target_usd"] - t["forecast_revenue_usd"]
+    good = OVER.search(plan.question) and not re.search(r"\b(miss\w*|short\w*|behind|below|risk\w*|gap)\b", plan.question, re.I)
+    ranked = sorted(table.values(), key=lambda t: gap(t) if good else -gap(t))
+    say = lambda t: f"{usd(abs(gap(t)))} {'below' if gap(t) > 0 else 'above'} target"
+    r = ranked[0]
+    brief = (f"{say(r)} is forecast for {r['territory_id']} in {span(r['window_start'], r['window_end'])}, the {'best' if good else 'largest gap'} "
+             f"of {len(ranked)} territories. Its dealers are forecast to sell {usd(r['forecast_revenue_usd'])}, or "
+             f"{pct(r['forecast_revenue_usd'] / r['target_usd'])} of target. " + (
+                 f"Next: " + listed(f"{t['territory_id']} ({say(t)})" for t in ranked[1:3]) + f"." if len(ranked) > 1 else ""))
+    exact = "Sums of provisional dealer forecasts against target: " + "; ".join(
+        f"{t['territory_id']} {money(t['forecast_revenue_usd'])} of {money(t['target_usd'])}" for t in ranked) + ". No range is given for a sum."
+    return Fact(brief, exact, ("risks",), ranked, "Forecast against target by territory", area=r["territory_id"], forecast=True,
+                limitations=warnings(d, "risks"))
+
+
+def _shortfall_total(plan, d, load):
+    if plan.filters.family:
+        return reply("Dealer risk is estimated for the whole dealer, not by product. Clear the product filter.")
+    table, where = [r for r in rows(d, "risks") if r.get("projected_shortfall_usd") is not None], place(plan.filters, d)
+    short = sorted((r for r in table if r["projected_shortfall_usd"] > 0), key=lambda r: -r["projected_shortfall_usd"])
+    if plan.filters.dealer or len(table) == 1:
+        return _forecast(Plan("forecast", plan.filters, question="against target"), d, load)
+    if not short:
+        return reply(f"The model projects no shortfall for any dealer in {where}.")
+    total, few, areas = sum(r["projected_shortfall_usd"] for r in short), short[:5], {}
+    for r in short:
+        areas[r["territory_id"]] = areas.get(r["territory_id"], 0) + r["projected_shortfall_usd"]
+    by_area = sorted(areas.items(), key=lambda x: -x[1])
+    count = f"{len(short)} of {len(table)} dealers"
+    brief = (f"{count} are forecast to miss target, by {usd(total)} together" if re.search(r"\bhow many\b", plan.question, re.I) else
+             f"{usd(total)} is the projected shortfall, from {count}") + f", in {span(short[0]['window_start'], short[0]['window_end'])}, {where}. "
+    brief += (f"The largest five, " + listed(f"{r['dealer_id']} ({usd(r['projected_shortfall_usd'])})" for r in few) + f", make up "
+              f"{pct(sum(r['projected_shortfall_usd'] for r in few) / total)}. " if len(short) > 5 else
+              f"It comes from " + listed(f"{r['dealer_id']} ({usd(r['projected_shortfall_usd'])})" for r in few) + f". ")
+    if len(by_area) > 1:
+        brief += listed(f"{k} ({pct(v / total)})" for k, v in by_area[:2]) + f" hold the largest shares. "
+    if plan.filters.territory and re.search(r"\b(share|portion|percent\w*|how much of|part of)\b", plan.question, re.I):
+        everyone = sum(r.get("projected_shortfall_usd") or 0 for r in rows(load(plan.filters.model_copy(update={"territory": ""})), "risks"))
+        if everyone:
+            brief = (f"{pct(total / everyone)} of the projected shortfall is in {where}: {usd(total)} of {usd(everyone)} for all territories, in "
+                     f"{span(short[0]['window_start'], short[0]['window_end'])}. " + brief.split(". ", 1)[1])
+    brief += "This shows where it comes from, not why."
+    exact = (f"Sum of projected shortfalls, {where}: {money(total)} over {count}, before offsets by dealers forecast above target. By "
+             "territory: " + "; ".join(f"{k} {money(v)}" for k, v in by_area) + ". Largest: "
+             + "; ".join(f"{r['dealer_id']} {money(r['projected_shortfall_usd'])}" for r in few) + ".")
+    return Fact(brief, exact, ("risks",), few, "Projected shortfall", "", tuple(r["dealer_id"] for r in few[:3]), forecast=True,
+                limitations=warnings(d, "risks"))
+
+
+def _drivers(plan, d, load):
+    table, risk = [r for r in rows(d, "drivers") if r.get("rank") and r.get("contribution_logodds")], rows(d, "risks")
+    who = place(plan.filters, d)
+    if plan.filters.family or not table:
+        return reply(f"The model's reasons are not available for {who}." + (" Clear the product filter." if plan.filters.family else ""))
+    name = lambda r: FEATURES.get(r["feature"], words(r["feature"]))
+    up = sorted((r for r in table if r["contribution_logodds"] > 0), key=lambda r: -r["contribution_logodds"])
+    down = sorted((r for r in table if r["contribution_logodds"] < 0), key=lambda r: r["contribution_logodds"])
+    p = risk[0] if risk else {}
+    brief = (f"{chance(p['risk_probability'])} chance of missing target for {who} in {span(p['window_start'], p['window_end'])}. "
+             if p.get("risk_probability") is not None else f"For {who}: ")
+    brief += f"The estimate is raised most by {listed(name(r) for r in up[:3])}" if up else "Nothing in the model raises the estimate"
+    brief += (f", and lowered by {listed(name(r) for r in down[:2])}. " if down else ". ") + "This is what the model weighs, not a cause."
+    exact = (f"Model weights for {who}, on the log-odds scale: " + "; ".join(f"{r['feature']} {r['contribution_logodds']:+.2f}" for r in table)
+             + ". They describe the model on synthetic data and are not causes.")
+    return Fact(brief, exact, ("drivers", "risks"), table, "What raises the estimated risk", plan.filters.dealer, forecast=True,
+                limitations=warnings(d, "drivers"))
+
+
+def _priority(plan, d, load):
+    table, money_of = rows(d, "priorities"), {}
+    if plan.filters.family:
+        return reply("The review list covers whole dealers, not products. Clear the product filter.")
+    ranked = sorted((r for r in table if r.get("rank")), key=lambda r: r["rank"])
+    if not ranked:
+        return reply(f"No review list is available for {place(plan.filters, d)}.")
+    if plan.filters.dealer or len(ranked) == 1:
+        return _forecast(Plan("forecast", plan.filters, question="against target"), d, load)
+    home = {r["dealer_id"]: r["territory_id"] for r in rows(d, "dealers")}
+    money_of = {r["dealer_id"]: r.get("projected_shortfall_usd") or 0 for r in ranked}
+    top = ranked[:3]
+    first = top[0]["dealer_id"]
+    brief = (f"{first}{' (' + home[first] + ')' if home.get(first) else ''} comes first on the review list for {place(plan.filters, d)}, with a "
+             f"projected shortfall of {usd(money_of[first])}. Then " + listed(f"{r['dealer_id']} ({usd(money_of[r['dealer_id']])})" for r in top[1:]) + f". "
+             "The list follows the model's provisional risk score, not dollar order. A person decides what happens next.")
+    exact = "Review list, in order: " + "; ".join(
+        f"{r['rank']}. {r['dealer_id']} {r.get('gate_status', '')}, projected shortfall {money(money_of[r['dealer_id']])}" for r in ranked[:5]
+    ) + ". Ranked by queue status, then the provisional expected-shortfall score, which is not validated money."
+    return Fact(brief, exact, ("priorities",), ranked[:5], "Review priority", first, tuple(r["dealer_id"] for r in top), forecast=True,
+                limitations=warnings(d, "priorities"))
+
+
+def _reliability(plan, d, load):
+    """Recorded test results of the served model and the flags on today's rows. Nothing here is estimated."""
+    m, notes = d.get("_model") or {}, " ".join(warnings(d, "risks"))
+    flags = {k: re.search(rf"{k}: (\d+) of (\d+) rows have inputs unlike", notes) for k in ("revenue forecast", "risk probability")}
+    if not m:
+        return reply("The forecasts are provisional, and no test record is loaded for them here.")
+    brief = (f"Treat them as a guide. In past tests the 80% range held the actual result for {pct(m['coverage'])} of {m['rows']:,} "
+             f"three-month dealer forecasts, and the average error was {pct(m['error'])} of sales. That applies to single dealers, not to a total. ")
+    odd = [f"{f.group(1)} of {f.group(2)} for {label}" for k, label in (("revenue forecast", "revenue"), ("risk probability", "the chance of missing target"))
+           if (f := flags[k])]
+    brief += f"Some dealers have unusual inputs and need a check first: {listed(odd)}. " if odd else ""
+    brief += "The data is synthetic, so this says nothing about real-market accuracy."
+    exact = (f"Source: the record of model {m['id']} ({m['file']}). Test period {m['period']}: nominal 80% interval coverage "
+             f"{m['coverage']:.2%}, weighted absolute error {m['error']:.2%}, {m['rows']} dealer windows, compared with {m['naive']:.2%} for last "
+             "year's sales carried forward. The test period had been inspected before, so it is not fresh evidence. The forecasts are provisional.")
+    return Fact(brief, exact, ("risks",), [m], "Forecast reliability", forecast=True, limitations=warnings(d, "risks"))
+
+
+def _stock_by(d, load, plan, group, name):
+    """Stock ranked by product, territory or dealer. Aged units unless the question asks about all stock."""
+    stock, where = [r for r in rows(d, "inventory") if r.get("units_on_hand") is not None], place(plan.filters, d)
+    if not stock:
+        return reply(f"No stock record is available for {where}.")
+    q, table = plan.question, {}
+    for r in stock:
+        t = table.setdefault(group(r), {name: group(r), "aged_units": 0, "units_on_hand": 0, "sold": 0})
+        t["aged_units"] += r["aged_units"] or 0
+        t["units_on_hand"] += r["units_on_hand"]
+        t["sold"] += r.get("units_sold_trailing_3m") or 0
+    old, on = bool(AGED.search(q)) or plan.key == "aging" and not re.search(r"\ball stock\b", q, re.I), stock[0]["snapshot_date"]
+    over = bool(re.search(r"\boverstock\w*|\btoo much\b", q, re.I))
+    column, total = "aged_units" if old else "units_on_hand", 0
+    rank = (lambda t: t["units_on_hand"] / t["sold"] if t["sold"] else -1) if over else (lambda t: t[column])
+    ranked = sorted(table.values(), key=lambda t: (rank(t) if re.search(r"\b(least|lowest|fewest)\b", q, re.I) else -rank(t), str(t[name])))
+    return stock, where, ranked, old, over, on, sum(t[column] for t in ranked)
+
+
+def _stock_rank(plan, d, load, group, name, say, about):
+    made = _stock_by(d, load, plan, group, name)
+    if isinstance(made, dict):
+        return made
+    stock, where, ranked, old, over, on, total = made
+    least = bool(re.search(r"\b(least|lowest|fewest)\b", plan.question, re.I))
+    what, column = ("aged units" if old else "units in stock"), "aged_units" if old else "units_on_hand"
+    r, top = ranked[0], ranked[:3]
+    if over:
+        pace = lambda t: f"{t['units_on_hand']} units, {t['units_on_hand'] / (t['sold'] / 3):,.0f} months at its recent sales pace"
+        top = [t for t in top if t["sold"]]
+        if not top:
+            return reply(f"Recent unit sales are not available for {where}, so overstock cannot be judged.")
+        brief = (f"{say(top[0][name])} holds the most stock for its sales: {pace(top[0])}, on {day(on)}, {where}. "
+                 + (f"Next: " + listed(f"{say(t[name])} ({pace(t)})" for t in top[1:]) + f". " if len(top) > 1 else "")
+                 + "This uses the last three months of sales, not a forecast.")
+    elif not total:
+        return Fact(f"No aged stock in {where} on {day(on)}.", f"0 units aged over 180 days on {on}, {where}.", ("inventory",), [], "Aged stock")
+    else:
+        brief = (f"{say(r[name])} {'have' if name == 'product_family' else 'has'} the {'fewest' if least else 'most'} {what}: {r[column]:,} of "
+                 f"{total:,} ({pct(r[column] / total)}) on {day(on)}, {where}. "
+                 + (f"Next: " + listed(f"{say(t[name])} ({t[column]:,})" for t in ranked[1:3]) + f". " if len(ranked) > 1 else ""))
+        if about:
+            inside = {}
+            for x in stock:
+                if x["product_family" if name == "product_family" else "dealer_id"] and group(x) == r[name]:
+                    inside[x["dealer_id"]] = inside.get(x["dealer_id"], 0) + (x[column] or 0)
+            most = sorted(((k, v) for k, v in inside.items() if v), key=lambda x: (-x[1], x[0]))[:3]
+            if len(most) > 1:
+                brief += ("The dealers holding most of them are " if name == "product_family" else "Its dealers with the most are ") + f"" + listed(f"{k} ({v})" for k, v in most) + f". "
+        brief = brief[0].upper() + brief[1:] + ("Aged means over 180 days in stock." if old else "")
+    exact = f"Stock snapshot {on}, {where}: " + "; ".join(
+        f"{t[name]} {t['aged_units']} aged of {t['units_on_hand']}" for t in ranked[:8]) + ". Stock age does not establish a cause."
+    return Fact(brief.strip(), exact, ("inventory",), ranked[:8], "Aged stock" if old else "Stock", r[name] if name == "dealer_id" else "",
+                area=r[name] if name == "territory_id" else "", limitations=warnings(d, "inventory"))
+
+
+def _stock_family(plan, d, load):
+    if plan.filters.family:
+        return _inventory(plan, d, load)
+    return _stock_rank(plan, d, load, lambda r: r["product_family"], "product_family", family_words, True)
+
+
+def _stock_area(plan, d, load):
+    if plan.filters.territory or plan.filters.dealer:  # one territory: the dealers or products inside it
+        return (_stock_dealer if not plan.filters.dealer else _stock_family)(plan, d, load)
+    home = {r["dealer_id"]: r["territory_id"] for r in rows(d, "dealers")}
+    return _stock_rank(plan, d, load, lambda r: r.get("territory_id") or home.get(r["dealer_id"], "an unlisted territory"), "territory_id",
+                       lambda v: v, True)
+
+
+def _stock_dealer(plan, d, load):
+    if plan.filters.dealer:
+        return _inventory(plan, d, load)
+    return _stock_rank(plan, d, load, lambda r: r["dealer_id"], "dealer_id", lambda v: v, False)
+
+
+def _stock_trend(plan, d, load):
+    now = _inventory(Plan("inventory", plan.filters, question="how many"), d, load)
+    if not isinstance(now, Fact):
+        return now
+    return Fact("Only the latest stock snapshot is loaded, so I cannot say whether stock is getting older. " + now.brief, now.answer, now.feeds,
+                now.records, now.metric, limitations=now.limitations)
+
+
+def _monthly(plan, d, load):
+    months = [r for r in rows(d, "sales") if r.get("retail_revenue_usd") is not None]
+    if not months:
+        return reply(f"Monthly sales are not available for {place(plan.filters, d)}.")
+    item = lambda r: f"{span(r['period_start'], r['period_start'])} {usd(r['retail_revenue_usd'])}" + (
+        f" ({pct(r['retail_attainment'])} of target)" if r.get("retail_attainment") is not None else "")
+    return Fact(f"Retail sales by month, {place(plan.filters, d)}: {listed(item(r) for r in months)}.",
+                "Monthly retail sales: " + "; ".join(f"{r['period_start']} {money(r['retail_revenue_usd'])}" for r in months) + ".", ("sales",), months,
+                "Retail sales by month", plan.filters.dealer)
+
+
+def _quote_odds(plan, d, load):
+    table = [r for r in rows(d, "conversion") if r.get("probability") is not None and r.get("applicability") != "material_ood"]
+    if not table:
+        return reply(f"No usable estimate of winning a quote is available for {place(plan.filters, d)}.")
+    table.sort(key=lambda r: -r["probability"])
+    r = table[0]
+    item = lambda r: f"{r['opportunity_id']} at {r['dealer_id']} ({pct(r['probability'])}, {usd(r['quoted_value_usd'])})"
+    return Fact(f"{pct(r['probability'])} is the highest estimated chance of winning within three months, for {r['opportunity_id']} at "
+                f"{r['dealer_id']}: {words(r['product_family'])} quoted at {usd(r['quoted_value_usd'])}, now in {r['stage']}. Next: "
+                f"{listed(item(x) for x in table[1:3])}. This is a likelihood, not a commitment, and not the effect of a call.",
+                "Estimated chance of winning within 3 months: " + "; ".join(item(x) for x in table[:5]) + ".", ("conversion",), table[:5],
+                "Chance of winning a quote", r["dealer_id"], forecast=True, limitations=warnings(d, "conversion"))
+
+
+def _stock_cover(plan, d, load):
+    if plan.filters.dealer:
+        return reply("Demand is forecast by territory and product, not for one dealer. Clear the dealer filter.")
+    need = [r for r in rows(d, "demand") if (not plan.filters.family or r["product_family"] == plan.filters.family)
+            and (not plan.filters.territory or r["territory_id"] == plan.filters.territory) and r.get("forecast_units") is not None]
+    stock = [r for r in rows(d, "inventory") if r.get("units_on_hand") is not None]
+    if not need or not stock:
+        return reply(f"Stock or forecast demand is not available for {place(plan.filters, d)}.")
+    months = sorted({str(r["month"])[:10] for r in need})
+    want, have = sum(r["forecast_units"] for r in need), sum(r["units_on_hand"] for r in stock)
+    where = place(plan.filters, d)
+    return Fact(f"{have:,} units were in stock on {day(stock[0]['snapshot_date'])} against {want:,.0f} forecast to sell in "
+                f"{span(months[0], months[-1])}, {where}: about {have / want:.1f} times expected demand. The forecast is provisional and has no "
+                "range here; units on order are not included.",
+                f"Units on hand {have}; provisional retail unit demand {want:.1f} for {months[0]} to {months[-1]}, {where}.",
+                ("inventory", "demand"), [{"units_on_hand": have, "forecast_units": round(want, 1)}], "Stock against demand", forecast=True,
+                limitations=warnings(d, "demand"))
+
+
+def _movers(plan, d, load):
+    before = load(shifted(plan.filters, d, 12))
+    then = {r["dealer_id"]: r["retail_revenue_usd"] or 0 for r in rows(before, "dealers")}
+    level = "territory_id" if _subject(plan.question) == "territory" else "dealer_id"
+    now, old = {}, {}
+    for r in rows(d, "dealers"):
+        now[r[level]] = now.get(r[level], 0) + (r["retail_revenue_usd"] or 0)
+        old[r[level]] = old.get(r[level], 0) + then.get(r["dealer_id"], 0)
+    table = sorted(({level: k, "change_usd": round(now[k] - old[k], 2), "before_usd": old[k], "now_usd": now[k]} for k in now if old[k]),
+                   key=lambda r: r["change_usd"] if UNDER.search(plan.question) or re.search(r"\bworse\w*|declin\w*|drop\w*|fall\w*",
+                                                                                           plan.question, re.I) else -r["change_usd"])
+    if not table:
+        return reply(f"Sales a year earlier are not available for {place(plan.filters, d)}.")
+    item = lambda r: f"{r[level]} ({'+' if r['change_usd'] >= 0 else '-'}{usd(abs(r['change_usd']))})"
+    r = table[0]
+    up = r["change_usd"] >= 0
+    return Fact(f"{usd(abs(r['change_usd']))} {'more' if up else 'less'} in sales at {r[level]} in {span(*period(d))} than in {span(*period(before))}, "
+                f"the largest {'increase' if up else 'decrease'} in {place(plan.filters, d)}: {usd(r['now_usd'])} against {usd(r['before_usd'])}. "
+                + (f"Next: {listed(item(x) for x in same)}. " if (same := [x for x in table[1:3] if (x["change_usd"] >= 0) == up]) else "")
+                + "The same months a year earlier are compared, because sales are seasonal.",
+                "Retail sales change against a year earlier: " + "; ".join(f"{x[level]} {money(x['change_usd'])}" for x in table[:5]) + ".",
+                ("dealers",), table[:5], "Change in sales", r[level] if level == "dealer_id" else "", area=r[level] if level != "dealer_id" else "")
+
+
+def _crm(d, metric):
+    return {r["stage"]: r["value"] for r in rows(d, "crm") if r["metric"] == metric and r.get("value") is not None}
+
+
+def _pipeline_value(plan, d, load):
+    value, count, where = _crm(d, "open_quoted_value_usd"), _crm(d, "open_opportunities"), place(plan.filters, d)
+    if not value:
+        return reply(f"The value of open quotes is not available for {where}.")
+    total = sum(value.values())
+    stage = next((s for s in value if re.search(rf"\b(in|at) (the )?{s}\b(?!s)|\b{s} stage\b", plan.question, re.I)), "")
+    if stage:
+        return Fact(f"{usd(value[stage])} is quoted in {count.get(stage, 0):,} opportunities at the {stage} stage, {where}, at {day(d['date'])}. "
+                    f"All open quotes come to {usd(total)}. This is the full quoted value, not expected revenue.",
+                    f"Open quoted value at {stage}: {money(value[stage])} of {money(total)}, {d['date']}, {where}.", ("crm",),
+                    [r for r in rows(d, "crm") if r.get("stage") == stage], "Open quotes", plan.filters.dealer)
+    brief = (f"{usd(total)} in open quotes at {day(d['date'])}, {where}, from {sum(count.values()):,} opportunities: "
+             + listed(f"{usd(value[s])} at {s}" for s in ("lead", "quote", "negotiation") if s in value)
+             + ". This is the full quoted value, not expected revenue.")
+    return Fact(brief, f"Open quoted value, {d['date']}, {where}: {money(total)}. " + "; ".join(f"{k} {money(v)}" for k, v in value.items())
+                + ". Gross potential, not expected revenue.", ("crm",), [r for r in rows(d, "crm") if r["metric"].startswith("open_")],
+                "Open quotes", plan.filters.dealer)
+
+
+def _area_pipeline(plan, d, load):
+    if _subject(plan.question) == "dealer":
+        return reply("Open quotes are not ranked by dealer here. Choose a dealer in the filters to see its quotes, or compare territories.",
+                     ["Which territory has the largest pipeline?"])
+    if plan.filters.territory or plan.filters.dealer:
+        return reply(f"Only {place(plan.filters, d)} is selected. Clear the territory and dealer filters to compare territories.")
+    win = bool(re.search(r"\b(win|won|conver\w+|close)\b", plan.question, re.I))
+    table = []
+    for area, one in _each(load, plan.filters, "territory", d["options"]["territory"]):
+        v = _crm(one, "win_rate_closed_12m").get(None) if win else sum(_crm(one, "open_quoted_value_usd").values())
+        if v:
+            table.append({"territory_id": area, "win_rate" if win else "open_quoted_value_usd": v, "value": v})
+    if not table:
+        return reply("Quote figures are not available by territory.")
+    table.sort(key=lambda r: r["value"] if UNDER.search(plan.question) else -r["value"])
+    show, r = (pct if win else usd), table[0]
+    low = "lowest" if UNDER.search(plan.question) else "highest"
+    brief = (f"{show(r['value'])} is the {low} {'win rate over the last 12 months' if win else 'value of open quotes'}, in {r['territory_id']}. "
+             f"Next: " + listed(f"{t['territory_id']} ({show(t['value'])})" for t in table[1:]) + f". "
+             + ("It is an observed rate." if win else "This is the full quoted value, not expected revenue."))
+    exact = ("Win rate" if win else "Open quoted value") + f" by territory at {d['date']}: " + "; ".join(
+        f"{t['territory_id']} {t['value'] if win else money(t['value'])}" for t in table) + "."
+    return Fact(brief, exact, ("crm",), table, "Win rate" if win else "Open quotes", area=r["territory_id"])
+
+
+def _deal_time(plan, d, load):
+    days = _crm(d, "median_days_to_win_12m").get(None)
+    if days is None:
+        return reply(f"The time to win a deal is not available for {place(plan.filters, d)}.")
+    closed = _crm(d, "closed_12m").get(None)
+    return Fact(f"{days:,.0f} days is the typical (median) time to win a deal, {place(plan.filters, d)}, over the last 12 months"
+                + (f" ({closed:,.0f} opportunities closed, won or lost)" if closed else "") + ". Deals still open are not counted.",
+                f"Median days to win, 12 months to {d['date']}, {place(plan.filters, d)}: {days}.", ("crm",),
+                [r for r in rows(d, "crm") if not r.get("stage")], "Days to win", plan.filters.dealer)
+
+
+LOCAL = {"place_gap": _place_gap, "gaps_why": _gaps_why, "top_dealers": _top_dealers, "product_sales": _product_sales,
+         "versus_recent": _versus_recent, "area_forecast": _area_forecast, "shortfall_total": _shortfall_total, "drivers": _drivers,
+         "priority": _priority, "reliability": _reliability, "stock_family": _stock_family, "stock_area": _stock_area,
+         "stock_dealer": _stock_dealer, "pipeline_value": _pipeline_value, "quote_odds": _quote_odds, "stock_trend": _stock_trend, "monthly": _monthly, "stock_cover": _stock_cover, "movers": _movers, "area_pipeline": _area_pipeline, "deal_time": _deal_time,
+         "attainment": _attainment, "wholesale": _wholesale, "contributors": _contributors, "gaps": _gaps, "regions": _regions,
          "compare_period": _change, "trend": lambda p, d, load: _change(p, d, load, True), "forecast": _forecast,
          "shortfall": _rank, "probability": _rank, "inventory": _inventory}
 # The agents answer these as well, with charts and a full trace, when the question stands on its own.
@@ -991,12 +1802,25 @@ def local(plan, dashboard, load):
 # --- wording for the agents and reading their results ----------------------------------------------------------------
 
 
+LEVERS = (("ACT-04", r"\bincentives?\b"), ("ACT-05", r"\bfinanc\w+"), ("ACT-01", r"\b(transfer|trade|swap)\w*"), ("ACT-02", r"\ballocat\w+"),
+          ("ACT-08", r"\bwin[- ]?back\b"), ("ACT-09", r"\b(aftermarket|service|parts)\b"), ("ACT-10", r"\b(change|lower|raise|reset) "
+                                                                                                  r"(the |their |its )?targets?\b"))
+
+
 def question_for(plan):
     """A complete question with its scope named, so nothing depends on text the agents have not seen."""
     d, i = plan.filters.dealer, plan.intent
     who = d or (f"territory {plan.filters.territory}" if plan.filters.territory else "all dealers")
+    lever = next((a for a, w in LEVERS if re.search(w, plan.question, re.I)), "")
+    if i == "action" and lever:
+        return f"Is {lever} feasible for {d}?"
     if i == "action" and plan.topic == "inventory":
         return f"Are ACT-01 and ACT-02 feasible for {d}?"
+    if i == "scenario":
+        for word, digit in (("half an?", "0.5"), ("an?|one", "1"), ("two", "2"), ("three", "3"), ("four", "4"), ("five", "5"), ("ten", "10")):
+            plan.question = re.sub(rf"\b(?:{word}) (?=(?:percentage )?points?\b|percent\b)", digit + " ", plan.question, flags=re.I)
+        return plan.question if re.search(r"\bwhat[- ]if\b", plan.question, re.I) else re.sub(
+            r"^.*?\bif\b", "What if", plan.question, count=1, flags=re.I)
     if i == "why_risk":
         return f"Why is {d} at risk of missing target?"
     if i == "action":
@@ -1007,6 +1831,7 @@ def question_for(plan):
              "probability": f"Which dealers have the highest miss risk for {who}?",
              "growth": f"What growth opportunities are there for {who}?", "winback": f"Show win-back candidates for {who}",
              "replacement": f"Show replacement candidates for {who}", "ptx": f"Show PTx cross-sell candidates for {who}",
+             "inventory": f"Show ageing inventory by dealer for {who}",
              "parts": f"What growth opportunities are there for {who}?", "conversion": f"What is the win rate for {who}?",
              "pipeline": f"Show the sales pipeline for {who}", "outcomes": f"Show action outcomes for {who}"}
     if i == "demand":
@@ -1030,7 +1855,8 @@ def agent_brief(result, plan, where, actions):
         table = res["ranking"]
         counts = [int(m.group(1)) for w in table.warnings if (m := re.search(r"over (\d+) dealers", w))]
         measure = "projected_shortfall_usd" if any("ranked by projected shortfall" in w for w in table.warnings) else "risk_probability"
-        return (rank_brief(ranked[0], measure, counts[0] if counts else len(ranked), where, table.warnings), ranked[0]["dealer_id"],
+        return (rank_brief(ranked[0], measure, counts[0] if counts else len(ranked), where, table.warnings)
+                + _next_in_rank(ranked, measure), ranked[0]["dealer_id"],
                 (), "Projected shortfall" if measure.startswith("projected") else "Chance of missing target")
     if "find_trade_candidates" in res:
         table = _first(res, "find_trade_candidates")
@@ -1061,7 +1887,7 @@ def agent_brief(result, plan, where, actions):
             families[r["product_family"]] = families.get(r["product_family"], 0) + (r["forecast_units"] or 0)
         top = max(families, key=families.get)
         return (f"{total:,.0f} units are forecast to sell in {span(months[0], months[-1])}, {where}. "
-                + (f"{family_words(top).capitalize()} are the largest part, at {families[top]:,.0f} units. " if len(families) > 1 else "")
+                + (f"{cap(family_words(top))} are the largest part, at {families[top]:,.0f} units. " if len(families) > 1 else "")
                 + "This is a provisional model estimate, added up without a range.", "", (), "Unit demand")
     if table := _first(res, "simulate_scenario"):
         add = lambda c: sum(r[c] or 0 for r in table)
@@ -1113,7 +1939,10 @@ def _growth_brief(table, plan, where):
         event = {"winback": "buys again within six months", "replacement": "buys the same product type within six months"}.get(
             kind, "buys parts or service")
         # the services list by their own order, so the first usable row is described and not called the highest
-        return (f"{pct(r['probability'])} is the estimated chance that customer {r['customer_id']} at {r['dealer_id']} {event}. It is the "
+        quiet = f"Customer {r['customer_id']} at {r['dealer_id']} has been quiet for {r['months_inactive']:.0f} months. " \
+            if kind == "winback" and r.get("months_inactive") else "These customers have gone quiet for 12 months or more. " if kind == "winback" else ""
+        who = "it" if "Customer" in quiet else f"customer {r['customer_id']} at {r['dealer_id']}"
+        return (quiet + f"{pct(r['probability'])} is the estimated chance that {who} {event}. It is the "
                 f"first usable estimate of {len(table)} customers listed for {where}. This is for review only and does not measure the "
                 "effect of contact. " + consent, "", tuple(dict.fromkeys(r["dealer_id"] for r in usable[:3])), name)
     return (f"{len(table)} customers are listed for {where}, starting with {table[0]['customer_id']} at {table[0]['dealer_id']}. No "
