@@ -15,8 +15,8 @@ if docker image inspect "$tag" >/dev/null 2>&1; then
   echo "Choose a fresh local tag" >&2; exit 1
 fi
 mkdir -p "$ctx/wheels"
-npm --prefix frontend ci --prefer-offline --no-audit --no-fund
-npm --prefix frontend run build
+npm --prefix src/frontend ci --prefer-offline --no-audit --no-fund
+npm --prefix src/frontend run build
 ".venv/bin/python" deploy/integrated/prepare.py
 base=$(awk 'NR==1 {print $2}' deploy/integrated/Dockerfile)
 docker run --rm --platform linux/amd64 --cpus=2 --memory=3g \

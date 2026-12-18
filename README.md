@@ -82,12 +82,14 @@ For the **interface sample** on Apple Silicon, install uv, Node.js 22.12+ and Op
 ```sh
 uv venv --python 3.11
 uv pip install --python .venv/bin/python --require-hashes -r requirements.lock
-npm --prefix frontend ci
-npm --prefix frontend run build
-.venv/bin/python -m frontend.server --sample
+npm --prefix src/frontend ci
+npm --prefix src/frontend run build
+PYTHONPATH=src .venv/bin/python -m frontend.server --sample
 ```
 
 Open [localhost:3000](http://127.0.0.1:3000/). The sample uses test fixtures and a scripted Copilot response. No credentials are needed.
+
+Python code lives under `src/` with unchanged package names, so run module commands from the repository root with `PYTHONPATH=src`. Tests need no setting: the root `conftest.py` adds it (`.venv/bin/python -m pytest tests src`).
 
 The **full application** requires the reviewed analytical runtime, private warehouse, model package, search index and cached embeddings. On a prepared Mac, run `scripts/demo prepare` and `scripts/demo start`. See the [runtime requirements](docs/architecture/ARCHITECTURE.md#runtime-inputs). Use the hosted application to explore the full workflow without local artifacts.
 
@@ -96,6 +98,8 @@ The **full application** requires the reviewed analytical runtime, private wareh
 The [integrated build](deploy/integrated/build.sh) creates a Linux amd64 image. A separate private bundle supplies data and models. Azure pulls the image from a private registry and accesses Blob Storage through managed identities. The app scales from zero to one replica and runs independently of a developer computer.
 
 See the [container checks](deploy/integrated/README.md) and [Azure configuration](deploy/integrated/azure/app.bicep).
+
+The hosted revision runs the r5 image built before the `src/` reorganization. That image keeps the earlier flat layout inside the container; the source layout change does not alter it. A future build from this layout exports the same packages under `/opt/product/src` and `/opt/agent/src`. The approved analytical runtime is a separate pinned checkout and is unaffected.
 
 ## 13. Testing and evaluation results
 
@@ -119,28 +123,30 @@ See the [consolidated release checks](docs/sessions/2026-12-18_codex_integrate-f
 
 ```text
 AgriIntel-AI/
-├── README.md, CHANGELOG.md        Entry point and release history
-├── CLAUDE.md, AGENTS.md           Instructions for coding agents (read from the root by their tools)
-├── requirements*.txt/.lock        Python dependencies; .env.example lists settings without values
-├── frontend/                      React application, Python HTTP server and runtime adapters (the deployed app)
-├── agents/                        LangGraph multi-agent workflow and Gemini integration
-├── mcp_server/                    MCP server exposing the analytical tools
-├── rag/                           Public-document retrieval (corpus, chunking, index)
-├── services/                      Commercial analytics, decision storage and shared services
-├── models/                        Model training, evaluation and explainability code
-├── pipelines/                     Synthetic data generation and Bronze/Silver/Gold preparation
-├── validation/                    Independent data-quality and leakage checks
-├── contracts/, database/          Typed cross-component contracts and storage paths
-├── ui/, app.py, .streamlit/       Chart and component logic used by the app; app.py is the earlier Streamlit workspace
-├── automation/                    Slack daily briefing, alerts and scheduler
-├── deploy/                        Docker images, Azure (Bicep) templates and deployment runbooks
-├── config/                        Model, playbook and data-generation settings
-├── data/manifests/                Public data source manifests (generated data is kept out of Git)
-├── artifacts/                     Recorded validation reports, dataset manifests and evaluation evidence
-├── evaluation/                    RAG, LLM, MCP and workflow evaluation scripts and their results
-├── scripts/                       Local tooling: demo launcher, release download and integrity checks
-├── tests/                         Regression, contract, UI and end-to-end tests
-└── docs/                          Documentation, grouped below
+├── README.md, CHANGELOG.md     Entry point and release history
+├── CLAUDE.md, AGENTS.md        Instructions for coding agents (read from the root by their tools)
+├── conftest.py                 Puts src/ on the import path for tests
+├── requirements*.txt/.lock     Python dependencies; .env.example lists settings without values
+├── src/                        All application code (import names unchanged: `frontend`, `agents`, ...)
+│   ├── frontend/               React application, Python HTTP server and runtime adapters (deployed app)
+│   ├── agents/                 LangGraph multi-agent workflow and Gemini integration
+│   ├── mcp_server/             MCP server exposing the analytical tools
+│   ├── rag/                    Public-document retrieval
+│   ├── services/               Commercial analytics, decision storage and shared services
+│   ├── models/                 Model training, evaluation and explainability
+│   ├── pipelines/              Synthetic data generation and Bronze/Silver/Gold preparation
+│   ├── validation/             Independent data-quality and leakage checks
+│   ├── contracts/, database/   Typed cross-component contracts and storage paths
+│   ├── automation/             Slack daily briefing, alerts and scheduler
+│   ├── evaluation/             RAG, LLM, MCP and workflow evaluation scripts and recorded results
+│   └── ui/, app.py             Chart and component logic used by the app; app.py is the earlier Streamlit workspace
+├── tests/                      Regression, contract, UI and end-to-end tests
+├── config/                     Model, playbook and data-generation settings
+├── data/manifests/             Public data source manifests (generated data is kept out of Git)
+├── artifacts/                  Recorded validation reports, dataset manifests and evaluation evidence
+├── deploy/                     Docker images, Azure (Bicep) templates and deployment runbooks
+├── scripts/                    Demo launcher, release download and integrity checks
+└── docs/                       Documentation, grouped below
 ```
 
 | Documentation | Contents |

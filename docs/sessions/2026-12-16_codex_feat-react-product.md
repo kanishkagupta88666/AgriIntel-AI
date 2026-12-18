@@ -4,7 +4,7 @@ Product Engineering on feat/react-product from 4c21ee9c3eb5c7782660853b87f778d7a
 
 Read the shutdown report and AGENTS instructions from f95b3be, d25be7d closure, shared contracts and Product handover. Reused the Product Python environment and existing fixture warehouse. No data regeneration pipeline, training, activation, RAG, MCP, agent, validation or shared configuration changes. No Bronze, Silver, Gold, partition or temporal split changes. The product reads the snapshot and records only local operational simulations.
 
-[ADR](../architecture/adr/0004-react-product.md) and [frontend guide](../../frontend/README.md) cover module ownership, decisions and launch. README §§5 and 24, Product handover and the [source register](../../frontend/COMPONENTS.md) accompany this checkpoint.
+[ADR](../architecture/adr/0004-react-product.md) and [frontend guide](../../src/frontend/README.md) cover module ownership, decisions and launch. README §§5 and 24, Product handover and the [source register](../../src/frontend/COMPONENTS.md) accompany this checkpoint.
 
 ## Browser evidence
 

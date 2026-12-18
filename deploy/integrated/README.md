@@ -2,6 +2,8 @@
 
 The [sample](../README.md#authenticated-sample-walkthrough) remains separate. This Linux package runs the React build, Python dashboard, approved v2 analytical services, LangGraph agents, real stdio MCP tools, local embeddings and decision simulation. The Azure baseline described below was deployed on 17 December 2026 (UTC) with owner approval.
 
+**Source layout.** Since the `src/` reorganization, `prepare.py` exports product and agent code under `/opt/product/src` and `/opt/agent/src`; `integrated_start.py` and `hosted_start.py` add those paths. The live r5 image was built before this change and keeps the earlier flat layout. Only a new build uses the new layout. The pinned analytical runtime checkout (`/opt/runtime`) is unchanged.
+
 ## Reproduce privately on the prepared Mac
 
 Start Docker Desktop in the local Linux context. Use the integrated checkout with a prepared Python environment, existing BGE snapshot, private logs/demo preview and sibling AgriIntel-Approved-Runtime at 5972952. The product and agent source come from the same checkout. Build from a clean revision.
@@ -122,8 +124,8 @@ Schedule: weekdays 08:00 America/Chicago (DST-aware). KEDA cron `55 7 * * 1-5` t
 
 One-off test (not scheduled), from the repository root with a published snapshot:
 
-    AGRIINTEL_DATA_ROOT=<root> AGRI_PUBLIC_URL=<app url> python -m automation.briefing_slack --test --dry-run
-    AGRIINTEL_DATA_ROOT=<root> AGRI_PUBLIC_URL=<app url> python -m automation.briefing_slack --test --webhook-file <file>
+    AGRIINTEL_DATA_ROOT=<root> AGRI_PUBLIC_URL=<app url> PYTHONPATH=src python -m automation.briefing_slack --test --dry-run
+    AGRIINTEL_DATA_ROOT=<root> AGRI_PUBLIC_URL=<app url> PYTHONPATH=src python -m automation.briefing_slack --test --webhook-file <file>
 
 It sends once ("AgriIntel Daily Briefing — Test", key `briefing-test` in `<root>/ops/ops.sqlite`) and a second run says "Refused: already sent at ...". Add `--data-repo <runtime repo>` to include forecast and growth sections (otherwise stated as not available). Dedup is in the ledger of the root it runs against: it does not see the hosted Blob ledger.
 

@@ -523,7 +523,7 @@ def optional(name):
 
 
 def main():
-    sys.path.insert(0, "/opt/product")
+    sys.path[:0] = ["/opt/product/src", "/opt/product"]
     materialize()
     ledger = Ledger(ledger_url(), identity())
     # integrated_start clears the managed identity environment before the server starts.

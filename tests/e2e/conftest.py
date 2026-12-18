@@ -23,8 +23,8 @@ def free_port() -> int:
 @contextlib.contextmanager
 def server(data_root: Path, **env):
     port = free_port()
-    full = {**os.environ, "AGRIINTEL_DATA_ROOT": str(data_root), "PYTHONPATH": f"{ROOT}:{ROOT / 'tests' / 'e2e'}", **env}
-    app = "tests/e2e/sample_app.py" if env.get("AGRIINTEL_INVESTIGATE_ENTRY") == "fixture_entry:investigate" else "app.py"
+    full = {**os.environ, "AGRIINTEL_DATA_ROOT": str(data_root), "PYTHONPATH": f"{ROOT / 'src'}:{ROOT / 'tests' / 'e2e'}", **env}
+    app = "tests/e2e/sample_app.py" if env.get("AGRIINTEL_INVESTIGATE_ENTRY") == "fixture_entry:investigate" else "src/app.py"
     proc = subprocess.Popen([sys.executable, "-m", "streamlit", "run", app, "--server.headless", "true",
                              "--server.port", str(port), "--browser.gatherUsageStats", "false"], cwd=ROOT, env=full,
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

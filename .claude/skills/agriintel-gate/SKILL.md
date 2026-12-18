@@ -25,8 +25,8 @@ An `xfail(strict=True)` marks a known defect. Once your fix makes it pass, repor
 | Area | Check | Must hold |
 |---|---|---|
 | Dataset | `$PY -m validation.run --data-dir <build dir> --report artifacts/validation/<build_id>.json` | Exit 0 with the default limits, for every seed you test. Report pass, fail, warn and skip counts. Never edit records after generation to pass |
-| Validator independence | `grep -rnE "(from\|import) +pipelines" validation/ tests/independent_validation/` | No matches. Only the integration lead edits `validation/` |
-| Leakage | Run `validation/leakage.py` checks on every feature table | Truncation invariance, label window, split purge and target-known-at-origin pass |
+| Validator independence | `grep -rnE "(from\|import) +pipelines" src/validation/ tests/independent_validation/` | No matches. Only the integration lead edits `src/validation/` |
+| Leakage | Run `src/validation/leakage.py` checks on every feature table | Truncation invariance, label window, split purge and target-known-at-origin pass |
 | Models | Compare with the baseline on the test split | Report row counts, base rate, both models' metrics and calibration. Keep the baseline if it wins |
 | MCP | Test starts the server as a separate process and calls each tool through the protocol client | Direct service result equals MCP result |
 | RAG evidence | Retrieval tests at a fixed `knowledge_as_of` | No later-dated document returned, undated ones flagged, every citation resolves to a stored chunk |

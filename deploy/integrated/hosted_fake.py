@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
-sys.path[:0] = ["/run/hosted", "/opt/product"]
+sys.path[:0] = ["/run/hosted", "/opt/product/src", "/opt/product"]
 import hosted_start  # noqa: E402
 
 def call(self, method, body=None, **headers):

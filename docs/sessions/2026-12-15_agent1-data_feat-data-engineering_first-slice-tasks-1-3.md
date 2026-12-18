@@ -28,8 +28,8 @@ Make the dev dataset pass the independent validator (rulings C0.2 to C0.5), publ
 
 ## Files and folder responsibilities
 - `pipelines/synthetic/` (`generate.py`, `inventory.py`): generator. `expand_snapshots` now optionally carries the stay start.
-- `pipelines/gold/`: snapshot publishing ([README](../../pipelines/gold/README.md)). `database/paths.py`: data root and `active.json` reader.
-- `services/`: metric service ([README](../../services/README.md)). `cache.py` is not built.
+- `pipelines/gold/`: snapshot publishing ([README](../../src/pipelines/gold/README.md)). `database/paths.py`: data root and `active.json` reader.
+- `services/`: metric service ([README](../../src/services/README.md)). `cache.py` is not built.
 - `tests/synthetic`, `tests/gold`, `tests/services`: new tests. `tests/services/fixture_snapshot.py` is invented data used only by tests.
 - `artifacts/validation/syn-dev-s42-v1a.2-7ed5833cc9.json`: validator report (30 KB).
 - Not touched: `validation/`, `tests/independent_validation/`, `contracts/`, `docs/architecture/INTERFACE_CONTRACTS.md`, `.gitignore`, `.claude/`, docs/project/PROGRESS.md, CHANGELOG.md.

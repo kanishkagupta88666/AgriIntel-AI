@@ -6,7 +6,7 @@ from evaluation.retrieval_eval import is_hit
 from rag.corpus import load_documents
 from contracts.models import RetrievedPassage
 
-QUESTIONS = Path("evaluation/retrieval_questions.json")
+QUESTIONS = Path("src/evaluation/retrieval_questions.json")
 
 
 def _p(doc, text):

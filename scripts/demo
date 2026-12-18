@@ -9,6 +9,7 @@ D="$(cd ../AgriIntel-Approved-Runtime && pwd)"
 R="$PWD/logs/demo"
 PY="$SOURCE/.venv/bin/python"
 unset GEMINI_API_KEY GOOGLE_API_KEY SLACK_WEBHOOK_URL AGRIINTEL_INVESTIGATE_ENTRY PYTHONPATH
+export PYTHONPATH="$PWD/src"  # only this checkout's packages
 unset AGRIINTEL_ENABLE_GEMINI GOOGLE_GENAI_USE_VERTEXAI GOOGLE_GEMINI_BASE_URL
 if [ "${1:-start}" = start-live ]; then
   export AGRIINTEL_ENABLE_GEMINI=1
@@ -27,8 +28,8 @@ case "${1:-start}" in
       "$PY" -c 'from pathlib import Path as P; from frontend.preview import validate; import sys; validate(P(sys.argv[1]),P(sys.argv[2]))' "$staging" "$D"
       mv "$staging" "$R"
     fi
-    npm --prefix frontend ci --prefer-offline --no-audit --no-fund
-    npm --prefix frontend run build
+    npm --prefix src/frontend ci --prefer-offline --no-audit --no-fund
+    npm --prefix src/frontend run build
     ;;
   start|start-live)
     if [ -L logs ] || [ -L "$R" ] || [ -L "$R/ops" ]; then echo "Unsafe ledger directory" >&2; exit 1; fi

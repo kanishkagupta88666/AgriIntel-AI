@@ -1,4 +1,4 @@
-"""Supplement check_ml_reuse.py on isolated copies. Run from the implementation checkout with PYTHONPATH=."""
+"""Supplement check_ml_reuse.py on isolated copies. Run from the implementation checkout with PYTHONPATH=src."""
 import json
 import os
 import shutil

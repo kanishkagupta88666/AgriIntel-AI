@@ -112,6 +112,7 @@ def main():
     access.mkdir(parents=True)
     for role, key in (("regional_manager", "manager"), ("sales_finance", "finance")):
         (access / role).write_text(keys[key])
+    sys.path.insert(0, str(Path(__file__).resolve().with_name("src")))  # exported product packages
     from frontend import server
 
     sys.argv = [
