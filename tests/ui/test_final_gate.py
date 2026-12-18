@@ -164,3 +164,23 @@ def test_no_role_string_authority(tmp_path, status):
     with pytest.raises(IllegalTransition):
         store.record_decision("a", rec, "approve", "regional_manager", "approved")
     assert store.history(pid)[-1].to_state == "Proposed"
+
+
+def test_review_trace_keeps_uncited_playbook_evidence(tmp_path):
+    import json
+    from types import SimpleNamespace as NS
+
+    from frontend.server import save_review_evidence
+
+    path = tmp_path / "request.json"
+    rec = NS(evidence_ids=["a", "b"], data_build_id="v2", model_dump=lambda **_: {"id": "rec"})
+    path.write_text(json.dumps(dict(request_id="request", recommendation={"id": "rec"}, evidence_ids=["a"])))
+    tool = NS(error=None, data_build_id="v2", evidence=[NS(evidence_id="b", data_build_id="old")])
+    result = NS(recommendation=rec, evidence=[NS(evidence_id="a")], results={"performance": tool})
+    assert not save_review_evidence(path, result)
+    assert json.loads(path.read_text())["evidence_ids"] == ["a"]
+    tool.evidence[0].data_build_id = "v2"
+    assert save_review_evidence(path, result)
+    trace = json.loads(path.read_text())
+    assert trace["evidence_ids"] == ["a", "b"]
+    assert trace["review_evidence_tools"] == {"b": "performance"}

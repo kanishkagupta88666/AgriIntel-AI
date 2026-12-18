@@ -7,23 +7,21 @@ from types import SimpleNamespace
 sys.path[:0] = ["/run/hosted", "/opt/product"]
 import hosted_start  # noqa: E402
 
-BLOB = Path("/blob/ledger.tar")
-
-
 def call(self, method, body=None, **headers):
-    exists = BLOB.is_file()
-    version = BLOB.with_suffix(".etag").read_text() if exists else ""
+    blob = Path("/blob") / Path(self.url).name
+    exists = blob.is_file()
+    version = blob.with_suffix(".etag").read_text() if exists else ""
 
     def reply(code, **h):
-        return SimpleNamespace(status_code=code, headers=h, content=BLOB.read_bytes() if method == "GET" and exists else b"")
+        return SimpleNamespace(status_code=code, headers=h, content=blob.read_bytes() if method == "GET" and exists else b"")
 
     if method == "GET":
         return reply(200, ETag=version) if exists else reply(404, **{"x-ms-error-code": "BlobNotFound"})
     if headers.get("If-Match", "") != version:
         return reply(412)
-    BLOB.write_bytes(body)
+    blob.write_bytes(body)
     version = str(int(version or 0) + 1)
-    BLOB.with_suffix(".etag").write_text(version)
+    blob.with_suffix(".etag").write_text(version)
     return reply(201, ETag=version)
 
 

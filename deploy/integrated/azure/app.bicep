@@ -1,5 +1,8 @@
 // Stage 2: the public app (no sign-in by default; set publicAccess false for the Basic-auth review mode). Run only after the stage 1 transfer is verified.
 param location string
+@secure()
+@description('Keep the previous startup script mounted for the r3 rollback revision.')
+param rollbackStart string = ''
 param registryName string
 param storageName string
 @description('Set false for a first private start with no public address.')
@@ -22,7 +25,7 @@ param slackWebhook string = ''
 param publicAccess bool = true
 @description('Owner-authorized: post the synthetic morning briefing to Slack weekdays 08:00 America/Chicago, once per date. Needs slackWebhook; with no webhook nothing is sent.')
 param slackBriefing bool = true
-@description('Daily caps for anonymous use. Per replica, in memory, UTC day. Protect free-tier allowances.')
+@description('Daily caps for anonymous use. Stored in the private ledger container, UTC day. Protect free-tier allowances.')
 param dailyAsks int = 400
 param dailyLlmCalls int = 250
 @description('Exact alert keys the owner authorized, comma separated. Empty sends nothing.')
@@ -94,7 +97,9 @@ resource app 'Microsoft.App/containerApps@2025-07-01' = {
       activeRevisionsMode: 'Single'
       ingress: { external: external, targetPort: 3000, transport: 'http', allowInsecure: false }
       registries: [{ server: registry.properties.loginServer, identity: pullIdentity.id }]
-      secrets: concat(keySecrets, [{ name: 'hosted-start', value: loadTextContent('../hosted_start.py') }])
+      secrets: concat(keySecrets, empty(rollbackStart) ? [] : [{ name: 'hosted-start', value: rollbackStart }], [
+        { name: 'hosted-start-r4', value: loadTextContent('../hosted_start.py') }
+      ])
     }
     template: {
       containers: [
@@ -158,7 +163,7 @@ resource app 'Microsoft.App/containerApps@2025-07-01' = {
         {
           name: 'hosted'
           storageType: 'Secret'
-          secrets: [{ secretRef: 'hosted-start', path: 'hosted_start.py' }]
+          secrets: [{ secretRef: 'hosted-start-r4', path: 'hosted_start.py' }]
         }
       ]
       scale: {

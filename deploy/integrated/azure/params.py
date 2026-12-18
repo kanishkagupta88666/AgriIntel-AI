@@ -4,6 +4,7 @@ import json
 import os
 import re
 import secrets
+import subprocess
 import sys
 from pathlib import Path
 
@@ -45,6 +46,10 @@ def ensure_keys():
 
 def main(out, location, registry, storage):
     values = dict(location=location, registryName=registry, storageName=storage, **ensure_keys())
+    # r3 mounts the original app-wide secret, even when restarted after an r4 rollout.
+    values["rollbackStart"] = subprocess.check_output(
+        ["git", "show", "f6a3603:deploy/integrated/hosted_start.py"], text=True
+    )
     models = {n: os.environ[n] for n in MODEL_VARS if os.environ.get(n)}
     models.setdefault("AGRIINTEL_MODEL_ALLOWLIST", "gemini-3.1-flash-lite,gemini-3.6-flash,gemini-3.8-flash")
     for name, value in models.items():

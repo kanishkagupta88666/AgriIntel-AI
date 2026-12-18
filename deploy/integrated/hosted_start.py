@@ -526,6 +526,8 @@ def main():
     sys.path.insert(0, "/opt/product")
     materialize()
     ledger = Ledger(ledger_url(), identity())
+    # integrated_start clears the managed identity environment before the server starts.
+    counts = Ledger(counts_url(), ledger.token)
     gemini, hook = optional("gemini"), optional("slack")
     allowed = set(filter(None, os.environ.get("AGRI_SLACK_ALERTS", "").split(",")))
     import integrated_start
@@ -540,7 +542,7 @@ def main():
         ledger.attach(OpsStore, integrated_start.ROOT / "ops" / "ops.sqlite")
         from frontend import public_access
 
-        public_access.USAGE.durable = DailyCounts(Ledger(counts_url(), identity()))
+        public_access.USAGE.durable = DailyCounts(counts)
         print("Daily limits: " + ("stored durably" if public_access.USAGE.durable.ok else
                                   "store unavailable, model calls closed until it recovers"), flush=True)
         if gemini and os.environ.get("AGRIINTEL_FREE_PROJECT_CONFIRMED") == "1":

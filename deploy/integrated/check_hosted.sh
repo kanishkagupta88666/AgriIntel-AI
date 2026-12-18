@@ -70,6 +70,7 @@ ownercheck() {
   } | docker exec -i "$id" python -
 }
 ownercheck False
+docker exec "$id" python -c 'import json; assert json.load(open("/blob/usage.json"))["asks"] > 0'
 docker logs "$id" 2>&1 | grep -E '^(Decision ledger|Slack|FAKE)' || true
 docker kill "$id" >/dev/null
 docker rm "$id" >/dev/null

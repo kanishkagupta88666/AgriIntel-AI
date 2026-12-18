@@ -27,7 +27,7 @@ Last updated: 2026-12-17. The approved React and v2 preview evidence below appli
 | A-03–A-06, A-09–A-11 | Real stdio tools, three roles, conditional routing, ten action assessments, validation, deterministic timing and cancellation. | Independent containment and interoperability, model-enabled evaluation and cost checks. |
 | P-01–P-03, P-11 | Dashboard first without agents, then both Copilot surfaces, eight chart semantics, scoped data, provenance, CSV, mobile and browser recovery. | Wider accessibility, export and coverage checks. |
 | P-04–P-07 | Simulated manager and finance events, recheck, rejection, assignment, completion, outcome, feedback and audit. | Independent safety, production identity and historical evaluation. |
-| P-08–P-10, O-01–O-06 | Hourly loop, daily brief, 28 deduplicated alerts, Slack transport double, loopback, sample protections, timings and ten journeys. | External delivery approval, protected host, CI budget, resilience, clean install and timed independent walkthrough. |
+| P-08–P-10, O-01–O-06 | Hourly loop, daily brief, 28 deduplicated alerts, Slack transport double, loopback, sample protections, timings and ten journeys. | Scheduled delivery confirmation, CI budget, resilience, clean install and timed independent walkthrough. |
 | O-07–O-09 | Retained non-causal warnings, pending-review feedback and handover. | No intervention effect claim or learned ranking. |
 
 ## Data platform
@@ -88,7 +88,7 @@ Last updated: 2026-12-17. The approved React and v2 preview evidence below appli
 | P-09 | Alerts: deduplication, escalation, history (19) | P0.7 | A3 | `automation/` | Local alerts, escalation and delivery ledger tested | Measured recovery tested, external delivery pending |
 | P-10 | Slack notifications (19) | P0.7 code, P1 live | A3 | `automation/` | At-most-once dispatch tested with transport doubles | Authorized test workspace and webhook |
 | P-11 | Chart and data export (15) | P0.5 | A3 | `ui/` | CSV download verified in Chromium, Plotly HTML generated | CRM result pending |
-| O-01 | Hosted deployment and durable storage (20) | P1 | Lead | *to decide* | Missing | **Project lead:** provider and budget |
+| O-01 | Hosted deployment and durable storage (20) | P1 | Lead | [Azure Container Apps and private storage](sessions/2026-12-18_codex_integrate-final-demo_r4.md) | Hosted demo verified | Production resilience remains outside the demo |
 | O-02 | GitHub Actions CI (20, 23) | P0.8 | Lead | *`.github/workflows/`* | Gated private sample workflow exists | Manual budget control and CI run |
 | O-03 | Reliability: restart, failure and stale-data tests (20, 21.3) | P0.8 | All | *`tests/e2e/`* | Missing | P-01 |
 | O-04 | Performance benchmarks, cold and warm (9.3, 21.3) | P0.8, P1 | All | *`evaluation/`* | Cold and warm Mac observations in session report | Load study pending |

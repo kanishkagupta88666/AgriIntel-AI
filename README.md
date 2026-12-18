@@ -1,6 +1,8 @@
 # AgriIntel AI
 
-[Integrated Linux amd64 image and Azure review](deploy/integrated/README.md) · [18 December container results](docs/sessions/2026-12-18_codex_integrate-final-demo_linux-amd64.md). The full image is verified locally with a separate private v2 bundle. [Azure templates, durable decision history and optional Gemini and Slack](docs/sessions/2026-12-18_claude_integrate-final-demo_azure-preparation.md) are prepared and tested offline. Nothing is deployed. Provisioning, transfer and external access await owner approval.
+[Open the hosted demo](https://agriintel.calmsky-2767d913.northcentralus.azurecontainerapps.io) · [December 18 Azure verification](docs/sessions/2026-12-18_codex_integrate-final-demo_r4.md). The public app uses synthetic dealer data. Visitor decisions stay in a temporary practice ledger. Owner history and daily usage totals use private Azure storage.
+
+[Integrated Linux amd64 image and Azure review](deploy/integrated/README.md) · [18 December container results](docs/sessions/2026-12-18_codex_integrate-final-demo_linux-amd64.md). The full image is verified locally with a separate private v2 bundle. [Azure templates, durable decision history and optional Gemini and Slack](docs/sessions/2026-12-18_claude_integrate-final-demo_azure-preparation.md) were tested offline before deployment to the existing Azure Container App.
 
 [Owner UX review and focused results](docs/sessions/2026-12-17_contextual-copilot.md) · [Chart questions and optional free-project Gemini](docs/handover/FINAL_DEMO.md#owner-ux-review--chart-questions-and-optional-gemini)
 

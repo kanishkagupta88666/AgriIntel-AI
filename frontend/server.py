@@ -214,6 +214,32 @@ OUTCOME_LABEL = "Simulated outcome (entered by reviewer)"
 SIMULATED = " (simulated reviewer)"
 
 
+def save_review_evidence(path, result):
+    """Include tool evidence used by the playbook even when omitted from the narrative citations."""
+    rec = result.recommendation
+    missing = set(rec.evidence_ids) - {e.evidence_id for e in result.evidence}
+    if not missing:
+        return True
+    tools = {
+        e.evidence_id: name
+        for name, tool in result.results.items()
+        if not tool.error and tool.data_build_id == rec.data_build_id
+        for e in tool.evidence
+        if e.evidence_id in missing and e.data_build_id == rec.data_build_id
+    }
+    if missing != tools.keys():
+        return False
+    trace = json.loads(path.read_text())
+    if trace["request_id"] != path.stem or trace["recommendation"] != rec.model_dump(mode="json"):
+        return False
+    trace["review_evidence_tools"] = tools
+    trace["evidence_ids"].extend(sorted(missing - set(trace["evidence_ids"])))
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(trace))
+    temporary.replace(path)
+    return True
+
+
 class Product:
     def __init__(self, root, ledger, *, sample=False, repo=None, provider=None):
         self.root, self.sample, self.repo = root, sample, repo
@@ -1070,6 +1096,10 @@ class Product:
             shown = context.with_names(where, dashboard) if dashboard else where
             told = context.explain(res, self.action_names(), shown)
             blockers = self.review_blockers(rec, res, trace_id)
+            if self.repo and not blockers and not save_review_evidence(
+                self.root / "ops/traces" / (trace_id + ".json"), res
+            ):
+                blockers.append("The recommendation could not be matched to its saved evidence.")
             response["recommendation"].update(
                 explanation=told["explanation"], reviewable=not blockers, review_blockers=blockers
             )
