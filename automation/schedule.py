@@ -50,8 +50,10 @@ def send_briefing(now, feeds=None):
         extra = feeds() if feeds else {}
     except Exception:  # noqa: BLE001 - the brief then states what is unavailable
         extra = {}
-    text = morning_brief(Scope(as_of_date=active.as_of_date), expected_build=active.data_build_id, feeds=extra)
-    status = briefing.deliver(store, text, now, active.data_build_id, webhook=cfg.webhook,
+    facts = briefing.summary(Scope(as_of_date=active.as_of_date), expected_build=active.data_build_id, feeds=extra)
+    message = briefing.slack_message(facts, cfg.url)
+    briefing.check_blocks(message)
+    status = briefing.deliver(store, message, now, active.data_build_id, webhook=cfg.webhook,
                               transport=cfg.transport or _alerts._post, url=cfg.url)
     _log(store.path.parent, {"kind": "briefing", "started": now.isoformat(), "status": status, "build": active.data_build_id})
     return status

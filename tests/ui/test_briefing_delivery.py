@@ -27,6 +27,19 @@ def sender(sent, code=200):
     return lambda url, body: sent.append(json.loads(body)["text"]) or code
 
 
+def blocks_sender(sent, code=200):
+    return lambda url, body: sent.append(json.loads(body)) or code
+
+
+def flat(message):
+    """All visible text of a Block Kit message, for assertions."""
+    out = []
+    for b in message["blocks"]:
+        out += [b.get("text", {}).get("text", "")] + [f["text"] for f in b.get("fields", [])]
+        out += [e["text"] if isinstance(e["text"], str) else e["text"]["text"] for e in b.get("elements", [])]
+    return "\n".join(out)
+
+
 def test_due_only_on_weekday_mornings_in_central_time_including_dst():
     assert briefing.due(MON_0810_CST) and briefing.due(MON_0810_CDT)
     assert not briefing.due(datetime(2026, 12, 14, 13, 59, tzinfo=timezone.utc))   # 07:59 CST
@@ -71,12 +84,17 @@ def test_sent_once_per_date_then_failure_is_recorded_not_retried(tmp_path):
 def test_send_briefing_uses_the_active_snapshot_and_survives_a_new_replica(root):
     sent = []
     assert schedule.send_briefing(MON_0810_CST) == "disabled"
-    schedule.BRIEFING = schedule.Briefing("https://hooks.invalid/x", "https://app.invalid", sender(sent))
+    schedule.BRIEFING = schedule.Briefing("https://hooks.invalid/x", "https://app.invalid", blocks_sender(sent))
     assert schedule.send_briefing(MON_0810_CST.replace(hour=13, minute=0)) == "skipped_not_due"
     assert schedule.send_briefing(MON_0810_CST, lambda: {}) == "sent"
     # A replacement replica restores the same ledger and must not send again.
     assert schedule.send_briefing(MON_0810_CST) == "duplicate" and len(sent) == 1
-    assert "fixture-build-001" in sent[0] and "Projected shortfalls: not available" in sent[0]
+    briefing.check_blocks(sent[0])
+    body = flat(sent[0])
+    assert sent[0]["blocks"][0]["text"]["text"] == briefing.TITLE
+    assert "Snapshot fixture-build-001" in sent[0]["blocks"][-1]["elements"][0]["text"]   # footer only
+    assert "fixture-build-001" not in body.replace(sent[0]["blocks"][-1]["elements"][0]["text"], "")
+    assert "Projected shortfalls are not available" in body and briefing.BUTTON in body
     status = schedule.briefing_status(root)
     assert status["delivered_to_slack"] is True and "sent (HTTP 200)" in status["delivery_detail"]
     assert status["timezone"] == "America/Chicago" and status["next_scheduled"].endswith(("-06:00", "-05:00"))
@@ -101,11 +119,66 @@ def test_one_off_test_cli_dry_run_sends_once_and_refuses_repeat(root, monkeypatc
     hookfile.write_text("https://hooks.invalid/secret-path")
     ns = lambda **k: SimpleNamespace(dry_run=False, webhook_file=str(hookfile), data_repo=None, **k)  # noqa: E731
     assert briefing_slack.run(SimpleNamespace(dry_run=True, webhook_file=None, data_repo=None), out=out.append) == 0
-    assert out[0].startswith("AgriIntel Daily Briefing — Test\nSYNTHETIC DEMONSTRATION DATA") and not sent
+    preview = json.loads(out[0])
+    assert preview["blocks"][0]["text"]["text"] == briefing.TITLE + " (Test)" and not sent
+    assert "Synthetic demonstration data" in preview["blocks"][-1]["elements"][0]["text"]
     out.clear()
-    assert briefing_slack.run(ns(), sender(sent), out.append) == 0 and len(sent) == 1
-    assert "status=sent detail=HTTP 200 utc=" in out[0]
+    assert briefing_slack.run(ns(), blocks_sender(sent), out.append) == 0 and len(sent) == 1
+    assert sent[0]["blocks"] and "status=sent detail=HTTP 200 utc=" in out[0]
     out.clear()
-    assert briefing_slack.run(ns(), sender(sent), out.append) == 0 and len(sent) == 1
+    assert briefing_slack.run(ns(), blocks_sender(sent), out.append) == 0 and len(sent) == 1
     assert out[0].startswith("Refused: already sent at ") and "secret-path" not in " ".join(out)
     assert OpsStore(default_path()).notifications(briefing.SUBJECT) == []   # the test never takes a scheduled date
+
+
+FEEDS = {
+    "risks": {"rows": [
+        {"dealer_id": "D2", "projected_shortfall_usd": 2.0e6, "risk_probability": 0.9, "window_start": "2026-11-01", "window_end": "2027-01-31"},
+        {"dealer_id": "D1", "projected_shortfall_usd": 3.9e6, "risk_probability": 0.992, "window_start": "2026-11-01", "window_end": "2027-01-31"},
+        {"dealer_id": "D3", "projected_shortfall_usd": 1.0e6, "risk_probability": None},
+        {"dealer_id": "D4", "projected_shortfall_usd": 0.5e6, "risk_probability": 0.5}]},
+    "inventory": {"rows": [{"snapshot_date": "2026-10-25", "aged_units": 3, "floorplan_expiring_units": 1},
+                           {"aged_units": 0, "floorplan_expiring_units": 0}, {"aged_units": 2, "floorplan_expiring_units": 0}]},
+    "growth": {"rows": [{"customer_id": "C1", "expected_value_usd": 1000.0}, {"customer_id": "C2", "expected_value_usd": 500.0}]},
+}
+
+
+def test_block_kit_briefing_uses_the_same_figures_as_the_text_brief(root):
+    from contracts.models import Scope
+    from ui.snapshot import load_active
+
+    active = load_active()
+    scope = Scope(as_of_date=active.as_of_date)
+    facts = briefing.summary(scope, expected_build=active.data_build_id, feeds=FEEDS)
+    text = briefing.morning_brief(scope, expected_build=active.data_build_id, feeds=FEEDS)
+    msg = briefing.slack_message(facts, "https://app.invalid")
+    briefing.check_blocks(msg)
+    body = flat(msg)
+    # Same calculations: every figure the text brief states appears unchanged in the blocks.
+    # Left out of the Slack summary for brevity: each lagging dealer's historical dollar gap and the
+    # per-customer growth amounts (the owner made individual customer details optional).
+    stated = "\n".join(line.split(", gap")[0] for line in text.splitlines() if not line.startswith("- C"))
+    for figure in re.findall(r"\$[\d.]+[KMB]?|\d+\.\d%", stated):
+        assert figure in body or figure in msg["text"], figure
+    assert [r["dealer_id"] for r in facts["risks"]] == ["D1", "D2", "D3"]          # top three by projected shortfall
+    assert "D1* · $3.9M short · 99.2% likely to miss" in body and "D3* · $1.0M short\n" in body + "\n"
+    assert facts["inventory"]["aged"] == 5 and facts["inventory"]["floorplan"] == 1 and facts["inventory"]["lines"] == 2
+    assert "Top 2 modeled parts and service opportunities: *$1.5K*" in body
+    assert body.count("1. ") == 1 and "3. Follow up" in body                          # three priorities
+    assert "(historical)" in body and "projected Nov – Jan 2027" not in body and "projected Nov 2026 – Jan 2027" in body
+    buttons = [b for b in msg["blocks"] if b["type"] == "actions"]
+    assert len(buttons) == 1 and buttons[0]["elements"][0]["url"] == "https://app.invalid"
+    assert active.data_build_id not in body.replace(msg["blocks"][-1]["elements"][0]["text"], "")
+    assert "provisional" in msg["blocks"][-1]["elements"][0]["text"]
+
+
+def test_block_kit_briefing_states_missing_sections_and_omits_button_without_url(root):
+    from contracts.models import Scope
+    from ui.snapshot import load_active
+
+    active = load_active()
+    msg = briefing.slack_message(briefing.summary(Scope(as_of_date=active.as_of_date), feeds={}), "")
+    briefing.check_blocks(msg)
+    body = flat(msg)
+    assert "Projected shortfalls are not available" in body and "Inventory*\nNot available" in body
+    assert "Growth opportunities*\nNot available" in body and not any(b["type"] == "actions" for b in msg["blocks"])

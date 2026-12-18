@@ -6,6 +6,7 @@ The webhook comes from SLACK_WEBHOOK_URL or --webhook-file and is never printed.
 forecast or growth sections (stated as unavailable); with it, the product's dashboard feeds supply them.
 """
 import argparse
+import json
 import os
 import sys
 from datetime import datetime, timezone
@@ -31,7 +32,7 @@ def build(active, data_repo=None):
         root = Path(os.environ["AGRIINTEL_DATA_ROOT"])
         product = Product(root, default_path(), repo=Path(data_repo).resolve())
         feeds = product.dashboard(Filters())["feeds"]
-    return briefing.morning_brief(scope, expected_build=active.data_build_id, feeds=feeds)
+    return briefing.summary(scope, expected_build=active.data_build_id, feeds=feeds)
 
 
 def run(args, transport=None, out=print):
@@ -40,10 +41,10 @@ def run(args, transport=None, out=print):
         out("No snapshot published")
         return 2
     store = OpsStore(default_path())
-    text = briefing.slack_text(build(active, args.data_repo), os.environ.get("AGRI_PUBLIC_URL", ""),
-                               "AgriIntel Daily Briefing — Test")
+    message = briefing.slack_message(build(active, args.data_repo), os.environ.get("AGRI_PUBLIC_URL", ""), test=True)
+    briefing.check_blocks(message)
     if args.dry_run:
-        out(text)
+        out(json.dumps(message, indent=1, default=str))
         return 0
     hook = os.environ.get("SLACK_WEBHOOK_URL", "")
     if args.webhook_file:
@@ -58,9 +59,7 @@ def run(args, transport=None, out=print):
         return 0
     code, status = None, "failed"
     try:
-        import json
-
-        code = (transport or alerts._post)(hook, json.dumps({"text": text}).encode())
+        code = (transport or alerts._post)(hook, json.dumps(message, default=str).encode())
         status = "sent" if 200 <= code < 300 else "failed"
         detail = f"HTTP {code}"
     except Exception as exc:  # noqa: BLE001 - never print the URL

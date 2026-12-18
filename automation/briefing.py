@@ -91,7 +91,7 @@ def slack_text(brief: str, url: str = "", title: str = "AgriIntel Daily Briefing
     return f"{title}\nSYNTHETIC DEMONSTRATION DATA. Not real dealer, sales or customer records.\n" + brief + link
 
 
-def deliver(store, brief: str, now: datetime, build: str, *, webhook: str, transport, url: str = "",
+def deliver(store, brief: "str | dict", now: datetime, build: str, *, webhook: str, transport, url: str = "",
             zone: str = ZONE, hour: int = HOUR, until: int = UNTIL) -> str:
     """Post the brief once per local business date. Returns skipped_*, duplicate, sent or failed.
 
@@ -104,7 +104,8 @@ def deliver(store, brief: str, now: datetime, build: str, *, webhook: str, trans
     if not store.claim_delivery(key):
         return "duplicate"
     try:
-        code = transport(webhook, json.dumps({"text": slack_text(brief, url)}).encode())
+        body = brief if isinstance(brief, dict) else {"text": slack_text(brief, url)}
+        code = transport(webhook, json.dumps(body).encode())
         status, detail = ("sent", f"HTTP {code}") if 200 <= code < 300 else ("failed", f"HTTP {code}")
     except Exception as exc:  # noqa: BLE001 - recorded, not retried
         status, detail = "failed", type(exc).__name__
@@ -127,3 +128,157 @@ def next_scheduled(now: datetime, zone: str = ZONE, hour: int = HOUR) -> tuple[s
 def delivered_for(store, now: datetime, zone: str = ZONE) -> bool:
     key = f"brief:{now.astimezone(ZoneInfo(zone)).date()}"
     return any(n["idempotency_key"] == key for n in store.notifications(SUBJECT))
+
+
+# --- Slack Block Kit briefing -------------------------------------------------------------------------------------
+# The same metric service, health report and dashboard feeds as `morning_brief`; only the presentation differs.
+
+TITLE = "AgriIntel AI — Daily Commercial Briefing"
+BUTTON = "Open Commercial Command Center"
+
+
+def summary(scope: Scope, root: Path | None = None, *, expected_build=None, feeds: dict | None = None) -> dict:
+    """Structured briefing facts. Values a source does not provide stay None or empty, never invented."""
+    k = data.kpis(scope, root)
+    d = data.dealers(scope, root)
+    h = health.load(root)
+    if k.data_build_id != d.data_build_id or (expected_build and k.data_build_id != expected_build) or (h and h.build_id != k.data_build_id):
+        raise ValueError("Published snapshot changed during briefing")
+    start, end = data.window(scope.as_of_date)
+    row = k.rows[0] if k.rows else {}
+    rows = lambda key: ((feeds or {}).get(key) or {}).get("rows") or []  # noqa: E731
+    risks = sorted((r for r in rows("risks") if r.get("projected_shortfall_usd") is not None),
+                   key=lambda r: -float(r["projected_shortfall_usd"]))[:3]
+    stock = [r for r in rows("inventory") if (r.get("aged_units") or 0) or (r.get("floorplan_expiring_units") or 0)]
+    growth = sorted((r for r in rows("growth") if r.get("expected_value_usd") is not None),
+                    key=lambda r: -float(r["expected_value_usd"]))
+    return {
+        "build": k.data_build_id, "as_of": scope.as_of_date, "window": (start, end),
+        "freshness_days": h.freshness_days if h else None, "stale": bool(h and h.stale),
+        "forecast_model": bool(h and h.models.get("forecast model")), "warnings": list(k.warnings[:3]),
+        "revenue": row.get("retail_revenue_usd"), "target": row.get("target_retail_usd"),
+        "attainment": row.get("retail_attainment"),
+        "below": row.get("dealers_below_target"), "with_target": row.get("dealers_with_target"),
+        "behind": [{"dealer_id": r["dealer_id"], "attainment": r["retail_attainment"], "gap": r["realized_gap_usd"]}
+                   for r in d.rows if r["retail_attainment"] is not None][:3],
+        "risks": [{"dealer_id": r.get("dealer_id"), "shortfall": r["projected_shortfall_usd"],
+                   "probability": r.get("risk_probability")} for r in risks],
+        "risk_window": (risks[0].get("window_start"), risks[0].get("window_end")) if risks else None,
+        "inventory": {"aged": sum(r.get("aged_units") or 0 for r in stock),
+                      "floorplan": sum(r.get("floorplan_expiring_units") or 0 for r in stock),
+                      "lines": len(stock), "snapshot": (rows("inventory") or [{}])[0].get("snapshot_date")}
+        if feeds is not None and rows("inventory") else None,
+        "growth": {"count": len(growth), "expected": sum(float(r["expected_value_usd"]) for r in growth),
+                   "top": [{"customer_id": r.get("customer_id"), "dealer_id": r.get("dealer_id"),
+                            "expected": r["expected_value_usd"]} for r in growth[:3]]} if growth else None,
+    }
+
+
+def _day(value) -> str:
+    from datetime import date as _date
+
+    v = value if isinstance(value, _date) else _date.fromisoformat(str(value)[:10])
+    return f"{v.day} {v:%b %Y}"
+
+
+def _span(a, b) -> str:
+    from datetime import date as _date
+
+    a = a if isinstance(a, _date) else _date.fromisoformat(str(a)[:10])
+    b = b if isinstance(b, _date) else _date.fromisoformat(str(b)[:10])
+    return f"{a:%b} – {b:%b %Y}" if a.year == b.year else f"{a:%b %Y} – {b:%b %Y}"
+
+
+def priorities(s: dict) -> list[str]:
+    out = []
+    if s["risks"]:
+        r = s["risks"][0]
+        out.append(f"Review *{r['dealer_id']}* — largest projected shortfall ({fmt_value(r['shortfall'], 'USD')}).")
+    elif s["behind"]:
+        out.append(f"Review *{s['behind'][0]['dealer_id']}* — furthest behind target last quarter.")
+    inv = s["inventory"]
+    if inv and (inv["aged"] or inv["floorplan"]):
+        out.append(f"Reduce aged stock, starting with the *{inv['floorplan']}* units whose floorplan is expiring.")
+    if s["growth"]:
+        out.append(f"Follow up the top parts and service opportunities (*{fmt_value(s['growth']['expected'], 'USD')}* expected).")
+    return out[:3]
+
+
+def slack_message(s: dict, url: str = "", *, test: bool = False) -> dict:
+    """Block Kit payload plus a short notification fallback. Works on desktop and mobile (no multi-column tables)."""
+    title = TITLE + (" (Test)" if test else "")
+    usd = lambda v: fmt_value(v, "USD")  # noqa: E731
+    pct = lambda v: fmt_value(v, "ratio")  # noqa: E731
+    start, end = s["window"]
+    blocks = [
+        {"type": "header", "text": {"type": "plain_text", "text": title, "emoji": False}},
+        {"type": "context", "elements": [{"type": "mrkdwn",
+                                          "text": f"Last 3 complete months · *{_span(start, end)}*"}]},
+        {"type": "section", "fields": [
+            {"type": "mrkdwn", "text": f"*Retail revenue*\n{usd(s['revenue'])}"},
+            {"type": "mrkdwn", "text": f"*Target*\n{usd(s['target'])}"},
+            {"type": "mrkdwn", "text": f"*Attainment*\n{pct(s['attainment'])}"},
+        ]},
+    ]
+    if s["below"] is not None and s["with_target"]:
+        behind = ", ".join(f"{b['dealer_id']} ({fmt_value(b['attainment'], 'ratio')})" for b in s["behind"])
+        blocks.append({"type": "context", "elements": [{"type": "mrkdwn", "text":
+            f"{s['below']} of {s['with_target']} dealers were below target (historical)"
+            + (f". Furthest behind: {behind}." if behind else ".")}]})
+    blocks.append({"type": "divider"})
+    if s["risks"]:
+        when = f" {_span(*s['risk_window'])}" if s["risk_window"] and all(s["risk_window"]) else ""
+        lines = [f"*{r['dealer_id']}* · {usd(r['shortfall'])} short"
+                 + (f" · {fmt_value(r['probability'], 'ratio')} likely to miss" if r["probability"] is not None else "")
+                 for r in s["risks"]]
+        blocks.append({"type": "section", "text": {"type": "mrkdwn",
+                       "text": f"*Priority risks* · projected{when}\n" + "\n".join(lines)}})
+    else:
+        blocks.append({"type": "section", "text": {"type": "mrkdwn",
+                       "text": "*Priority risks*\nProjected shortfalls are not available for this snapshot."}})
+    inv = s["inventory"]
+    if inv:
+        blocks.append({"type": "section", "text": {"type": "mrkdwn", "text": "*Inventory*"}, "fields": [
+            {"type": "mrkdwn", "text": f"*Aged units*\n{inv['aged']:,}"},
+            {"type": "mrkdwn", "text": f"*Expiring floorplan*\n{inv['floorplan']:,} units"},
+        ]})
+    else:
+        blocks.append({"type": "section", "text": {"type": "mrkdwn", "text": "*Inventory*\nNot available for this snapshot."}})
+    g = s["growth"]
+    blocks.append({"type": "section", "text": {"type": "mrkdwn", "text":
+        f"*Growth opportunities*\nTop {g['count']} modeled parts and service opportunities: *{usd(g['expected'])}* expected value."
+        if g else "*Growth opportunities*\nNot available for this snapshot."}})
+    blocks.append({"type": "divider"})
+    todo = priorities(s)
+    if todo:
+        blocks.append({"type": "section", "text": {"type": "mrkdwn", "text":
+            "*Management priorities*\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(todo, 1))}})
+    if url:
+        blocks.append({"type": "actions", "elements": [{"type": "button", "style": "primary", "url": url,
+                       "action_id": "open_command_center", "text": {"type": "plain_text", "text": BUTTON}}]})
+    age = f" ({s['freshness_days']} days old)" if s["freshness_days"] is not None else ""
+    foot = [f"Synthetic demonstration data, not real dealer or customer records. Data as of {_day(s['as_of'])}{age}.",
+            "Forecasts are provisional model estimates, not commitments." if s["risks"] else "",
+            f"Snapshot {s['build']}"]
+    blocks.append({"type": "context", "elements": [{"type": "mrkdwn", "text": " ".join(f for f in foot if f)}]})
+    lead = f" Top risk: {s['risks'][0]['dealer_id']}." if s["risks"] else ""
+    text = f"{title}: retail revenue {usd(s['revenue'])}, {pct(s['attainment'])} of target.{lead}"
+    return {"text": text, "blocks": blocks}
+
+
+def check_blocks(message: dict) -> None:
+    """Slack Block Kit limits that a webhook would otherwise reject."""
+    blocks = message["blocks"]
+    assert 0 < len(blocks) <= 50 and len(message["text"]) <= 3000
+    for b in blocks:
+        if b["type"] == "header":
+            assert b["text"]["type"] == "plain_text" and len(b["text"]["text"]) <= 150
+        if b["type"] == "section":
+            assert "text" in b or "fields" in b
+            assert len(b.get("text", {}).get("text", "")) <= 3000 and len(b.get("fields", [])) <= 10
+            assert all(len(f["text"]) <= 2000 for f in b.get("fields", []))
+        if b["type"] == "context":
+            assert 0 < len(b["elements"]) <= 10
+        if b["type"] == "actions":
+            for e in b["elements"]:
+                assert len(e["text"]["text"]) <= 75 and len(e.get("url", "")) <= 3000
