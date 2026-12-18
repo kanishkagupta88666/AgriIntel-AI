@@ -1,0 +1,796 @@
+{
+ "run_on": "2026-12-17",
+ "live_model": true,
+ "journeys": [
+  {
+   "journey": "dealer_risk",
+   "question": "Which dealer has the highest financial risk of missing target, why, and what should management do?",
+   "answer": "Executive finding: Dealer D0015 (T01) sold 69.6% of its retail target for 2026-08-01 to 2026-10-31 (observed); the model forecasts a 99% chance of missing target for 2026-11-01 to 2027-01-31, a projected shortfall of $3,899,109.\nFigures:\nD0015 observed retail attainment for 2026-08-01 to 2026-10-31: 69.6%.\nD0015 model forecast projected shortfall for 2026-11-01 to 2027-01-31: $3,899,109.48.\nD0015 model forecast risk of missing target for 2026-11-01 to 2027-01-31: 99.2%.\nD0015 model attribution: target_next3m raises the miss risk score by 7.91 log-odds, not a cause.\nD0015 model attribution: pipe_value_usd lowers the miss risk score by 2.66 log-odds, not a cause.\nD0015 model attribution: pipe_due_value_usd lowers the miss risk score by 1.79 log-odds, not a cause.\nD0015 model attribution: size_band raises the miss risk score by 1.52 log-odds, not a cause.\nD0015 model attribution: rev_6m raises the miss risk score by 1.35 log-odds, not a cause.\nSignal check: corroborated: observed attainment 69.6% (threshold 90%) agrees with the forecast direction (a shortfall).\nRecommended action:\nAction option (SYNTHETIC SAMPLE POLICY, nothing is executed): ACT-03 for D0015 is verified; trigger met by observed_attainment and model_forecast: attainment 0.696 vs 0.9; model risk 0.99, projected shortfall $3,899,109; owner territory_manager; unresolved approvals: none.\nAlternatives:\nAction option (SYNTHETIC SAMPLE POLICY, nothing is executed): ACT-10 for D0015 is conditional; attainment 0.696 vs 0.9, model forecast trigger: review the target approval required before a target can change: sales_finance_target_approval; owner regional_sales_manager; unresolved approvals: sales_finance_target_approval.\nAlso possible once confirmed, not actionable now: ACT-01 (needs sending_dealer_consent, receiving_dealer_consent; 3 aged units in stock; candidate benefit $119,403, a hypothesis); ACT-04 (needs margin_and_budget_assumptions, incentive_approval; 3 aged units in stock); ACT-05 (needs customer_financing_eligibility; pipeline value is among the largest model attributions); ACT-02 (needs allocation_window_confirmation); ACT-06 (needs customer_outreach_eligibility); ACT-07 (needs customer_outreach_eligibility); ACT-08 (needs customer_outreach_eligibility); ACT-09 (needs customer_outreach_eligibility).\nApprovals:\nUnresolved: sales_finance_target_approval. A person decides; nothing is executed.\nLimitations:\nSales, stock and dealer figures are SYNTHETIC; forecasts are provisional.\nModel attributions describe the model, not causes. Public passages are market background; conflicts between sources are not detected.\nActions: SYNTHETIC SAMPLE POLICY - NOT AN OFFICIAL AGCO POLICY. Thresholds are assumptions for the prototype.",
+   "route": "investigation",
+   "mode": "llm",
+   "passed": true,
+   "failures": [],
+   "agents": [
+    "query_analytics",
+    "context_research",
+    "commercial_recommendation"
+   ],
+   "path": [
+    "route",
+    "query",
+    "context",
+    "recommend",
+    "query",
+    "recommend",
+    "context",
+    "recommend",
+    "answer",
+    "validate",
+    "answer",
+    "validate",
+    "finalize"
+   ],
+   "exchanged": [
+    {
+     "node": "query",
+     "agent": "query_analytics",
+     "consumed_evidence_ids": [],
+     "produced_evidence_ids": [
+      "ev_1a3e746988213a0f",
+      "ev_1e0ad07bf2395e70",
+      "ev_dd2ca046cfe4ce83",
+      "ev_144740a56b7ee173",
+      "ev_ff4583fcc004de60",
+      "ev_b6011d014e818376",
+      "ev_cad590e27ba3c0ea",
+      "ev_a677ca84d1462da8",
+      "ev_1839bf252710da2d",
+      "ev_93a3ffacbf2f90ab",
+      "ev_7cd6435e9633dcb6",
+      "ev_fa846c37377e214c"
+     ],
+     "passage_ids": []
+    },
+    {
+     "node": "context",
+     "agent": "context_research",
+     "consumed_evidence_ids": [
+      "ev_1a3e746988213a0f",
+      "ev_1e0ad07bf2395e70",
+      "ev_dd2ca046cfe4ce83",
+      "ev_144740a56b7ee173",
+      "ev_ff4583fcc004de60",
+      "ev_b6011d014e818376",
+      "ev_cad590e27ba3c0ea",
+      "ev_a677ca84d1462da8",
+      "ev_1839bf252710da2d",
+      "ev_93a3ffacbf2f90ab",
+      "ev_7cd6435e9633dcb6",
+      "ev_fa846c37377e214c"
+     ],
+     "produced_evidence_ids": [],
+     "passage_ids": [
+      "deere_10k_fy2025#0110",
+      "cnh_10k_fy2025#0083",
+      "agco_10k_fy2024#0176",
+      "agco_10k_fy2023#0090",
+      "agco_er_2026q2#0005"
+     ]
+    },
+    {
+     "node": "recommend",
+     "agent": "commercial_recommendation",
+     "consumed_evidence_ids": [
+      "ev_1a3e746988213a0f",
+      "ev_1e0ad07bf2395e70",
+      "ev_dd2ca046cfe4ce83",
+      "ev_144740a56b7ee173",
+      "ev_ff4583fcc004de60",
+      "ev_b6011d014e818376",
+      "ev_cad590e27ba3c0ea",
+      "ev_a677ca84d1462da8",
+      "ev_1839bf252710da2d",
+      "ev_93a3ffacbf2f90ab",
+      "ev_7cd6435e9633dcb6",
+      "ev_fa846c37377e214c"
+     ],
+     "produced_evidence_ids": [
+      "ev_bfc34ebdfb63709d",
+      "ev_f63ef1ab220796c7",
+      "ev_e4bfdaf53c04a2b2",
+      "ev_5738e66790c59c8d",
+      "ev_d29297c37f28bdf8",
+      "ev_d0204ad7ea3318f5",
+      "ev_03a2cc8061cb34e5",
+      "ev_69c42c68c0e7c28d",
+      "ev_d688d9301d330415",
+      "ev_ee21151365ce513d"
+     ],
+     "passage_ids": []
+    },
+    {
+     "node": "query",
+     "agent": "query_analytics",
+     "consumed_evidence_ids": [
+      "ev_1a3e746988213a0f",
+      "ev_1e0ad07bf2395e70",
+      "ev_dd2ca046cfe4ce83",
+      "ev_144740a56b7ee173",
+      "ev_ff4583fcc004de60",
+      "ev_b6011d014e818376",
+      "ev_cad590e27ba3c0ea",
+      "ev_a677ca84d1462da8",
+      "ev_1839bf252710da2d",
+      "ev_93a3ffacbf2f90ab",
+      "ev_7cd6435e9633dcb6",
+      "ev_fa846c37377e214c"
+     ],
+     "produced_evidence_ids": [
+      "ev_1c666dd237995def",
+      "ev_ebb040275f5cabc9",
+      "ev_faacedde3e1e30c2"
+     ],
+     "passage_ids": []
+    },
+    {
+     "node": "recommend",
+     "agent": "commercial_recommendation",
+     "consumed_evidence_ids": [
+      "ev_1a3e746988213a0f",
+      "ev_1e0ad07bf2395e70",
+      "ev_dd2ca046cfe4ce83",
+      "ev_144740a56b7ee173",
+      "ev_ff4583fcc004de60",
+      "ev_b6011d014e818376",
+      "ev_cad590e27ba3c0ea",
+      "ev_a677ca84d1462da8",
+      "ev_1839bf252710da2d",
+      "ev_93a3ffacbf2f90ab",
+      "ev_7cd6435e9633dcb6",
+      "ev_fa846c37377e214c"
+     ],
+     "produced_evidence_ids": [],
+     "passage_ids": []
+    },
+    {
+     "node": "context",
+     "agent": "context_research",
+     "consumed_evidence_ids": [
+      "ev_1a3e746988213a0f",
+      "ev_1e0ad07bf2395e70",
+      "ev_dd2ca046cfe4ce83",
+      "ev_144740a56b7ee173",
+      "ev_ff4583fcc004de60",
+      "ev_b6011d014e818376",
+      "ev_cad590e27ba3c0ea",
+      "ev_a677ca84d1462da8",
+      "ev_1839bf252710da2d",
+      "ev_93a3ffacbf2f90ab",
+      "ev_7cd6435e9633dcb6",
+      "ev_fa846c37377e214c"
+     ],
+     "produced_evidence_ids": [],
+     "passage_ids": [
+      "deere_10k_fy2025#0232",
+      "cnh_10k_fy2025#0280",
+      "deere_10k_fy2025#0287",
+      "deere_10k_fy2025#0110",
+      "cnh_10k_fy2025#0083",
+      "agco_10k_fy2024#0176",
+      "agco_10k_fy2023#0090"
+     ]
+    },
+    {
+     "node": "recommend",
+     "agent": "commercial_recommendation",
+     "consumed_evidence_ids": [
+      "ev_1a3e746988213a0f",
+      "ev_1e0ad07bf2395e70",
+      "ev_dd2ca046cfe4ce83",
+      "ev_144740a56b7ee173",
+      "ev_ff4583fcc004de60",
+      "ev_b6011d014e818376",
+      "ev_cad590e27ba3c0ea",
+      "ev_a677ca84d1462da8",
+      "ev_1839bf252710da2d",
+      "ev_93a3ffacbf2f90ab",
+      "ev_7cd6435e9633dcb6",
+      "ev_fa846c37377e214c"
+     ],
+     "produced_evidence_ids": [],
+     "passage_ids": []
+    }
+   ],
+   "tools": [
+    "predict_dealer_risk",
+    "get_dealer_performance",
+    "get_inventory_health",
+    "predict_dealer_risk",
+    "explain_prediction",
+    "search_knowledge",
+    "evaluate_action",
+    "evaluate_action",
+    "evaluate_action",
+    "evaluate_action",
+    "evaluate_action",
+    "evaluate_action",
+    "evaluate_action",
+    "evaluate_action",
+    "evaluate_action",
+    "evaluate_action",
+    "find_trade_candidates",
+    "search_knowledge"
+   ],
+   "models": {
+    "context_research": "gemini-3.1-flash-lite",
+    "commercial_recommendation": "gemini-3.1-flash-lite"
+   },
+   "recommendation": {
+    "action_id": "ACT-03",
+    "playbook_version": "0.2.0",
+    "subject_ids": [
+     "D0015"
+    ],
+    "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+    "rationale": "trigger met by observed_attainment and model_forecast: attainment 0.696 vs 0.9; model risk 0.99, projected shortfall $3,899,109 SYNTHETIC SAMPLE POLICY - NOT AN OFFICIAL AGCO POLICY. Thresholds are assumptions for the prototype.",
+    "evidence_ids": [
+     "ev_144740a56b7ee173",
+     "ev_ff4583fcc004de60",
+     "ev_b6011d014e818376",
+     "ev_1a3e746988213a0f",
+     "ev_1e0ad07bf2395e70",
+     "ev_dd2ca046cfe4ce83"
+    ],
+    "feasibility": "verified",
+    "unresolved_approvals": [],
+    "owner_role": "territory_manager",
+    "outcome_metric": "retail_attainment",
+    "outcome_horizon_days": 90
+   },
+   "charts": [
+    {
+     "type": "bar",
+     "title": "Projected shortfall (usd), 2026-11-01 to 2027-01-31 (provisional model forecast, synthetic data)"
+    },
+    {
+     "type": "shap",
+     "title": "Model feature contributions for D0015 (log-odds; base value and margin listed separately; not causes)"
+    },
+    {
+     "type": "bar",
+     "title": "Revenue forecast and nominal 80% interval against target, 2026-11-01 to 2027-01-31 (provisional, synthetic)"
+    },
+    {
+     "type": "waterfall",
+     "title": "Target less forecast revenue: the projected shortfall, 2026-11-01 to 2027-01-31 (synthetic)"
+    },
+    {
+     "type": "bar",
+     "title": "Units and aged units by family, stock on 2026-10-25 (synthetic)"
+    }
+   ],
+   "tokens_in": 13880,
+   "tokens_out": 632,
+   "seconds": 16.05,
+   "investigation_id": "c8c4bb446b254d13a8e3b4d229d9be79"
+  },
+  {
+   "journey": "dealer_comparison",
+   "question": "Compare dealers D0015 and D0049.",
+   "answer": "No generated answer (deterministic_fallback: no language model wrote this).\nDealer comparison over the trailing 12 months (observed; no forecast risk), lowest attainment first. SYNTHETIC data, build syn-interview-s42-v2.0-3a0ed2a85d.\n- dealer_id: D0015; territory_id: T01; size_band: large; retail_usd: $38,578,118; retail_units: 125; target_usd: $53,757,317; attainment: 71.8%; stock_units: 21; aged_units: 3\n- dealer_id: D0049; territory_id: T02; size_band: small; retail_usd: $8,325,648; retail_units: 35; target_usd: $8,986,408; attainment: 92.6%; stock_units: 11; aged_units: 3\nNote: trailing 12 months 2025-11-01 to 2026-10-31; ordered by attainment, lowest first; null target gives null attainment",
+   "route": "data",
+   "mode": "deterministic_fallback",
+   "passed": true,
+   "failures": [],
+   "agents": [
+    "query_analytics"
+   ],
+   "path": [
+    "route",
+    "query",
+    "answer",
+    "validate",
+    "finalize"
+   ],
+   "exchanged": [
+    {
+     "node": "query",
+     "agent": "query_analytics",
+     "consumed_evidence_ids": [],
+     "produced_evidence_ids": [
+      "ev_3b6d1839f9e32e78",
+      "ev_46efd0f7ad29f8d6"
+     ],
+     "passage_ids": []
+    }
+   ],
+   "tools": [
+    "compare_dealers"
+   ],
+   "models": {},
+   "recommendation": null,
+   "charts": [
+    {
+     "type": "bar",
+     "title": "Retail attainment by dealer, trailing 12 months (observed, synthetic)"
+    }
+   ],
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "seconds": 0.03,
+   "investigation_id": "8a239a436f1e45f1a7d7a89acb149e89"
+  },
+  {
+   "journey": "demand_forecast",
+   "question": "What is the combine demand forecast for territory T02?",
+   "answer": "No generated answer (deterministic_fallback: no language model wrote this).\nUnit demand forecast for the next 3 months (provisional model forecast). SYNTHETIC data, build syn-interview-s42-v2.0-3a0ed2a85d.\n- territory_id: T02; product_family: combine; month: 2026-11-01; horizon: 1; forecast_units: 4.5; low_80_units: 2.0; high_80_units: 7.2; seasonal_naive_units: 6.0; realized_units: not available\n- territory_id: T02; product_family: combine; month: 2026-12-01; horizon: 2; forecast_units: 5.1; low_80_units: 2.5; high_80_units: 8.0; seasonal_naive_units: 4.0; realized_units: not available\n- territory_id: T02; product_family: combine; month: 2027-01-01; horizon: 3; forecast_units: 4.1; low_80_units: 1.9; high_80_units: 7.2; seasonal_naive_units: 5.0; realized_units: not available\nNote: Provisional system xgboost; intervals are empirical validation residuals\nNote: retail unit demand (not manufacturer wholesale); realized units appear only for complete months",
+   "route": "data",
+   "mode": "deterministic_fallback",
+   "passed": true,
+   "failures": [],
+   "agents": [
+    "query_analytics"
+   ],
+   "path": [
+    "route",
+    "query",
+    "answer",
+    "validate",
+    "finalize"
+   ],
+   "exchanged": [
+    {
+     "node": "query",
+     "agent": "query_analytics",
+     "consumed_evidence_ids": [],
+     "produced_evidence_ids": [
+      "ev_d2fb83a5f8ccc17e",
+      "ev_07b84d01f792aba4",
+      "ev_54820892e4451954"
+     ],
+     "passage_ids": []
+    }
+   ],
+   "tools": [
+    "forecast_demand"
+   ],
+   "models": {},
+   "recommendation": null,
+   "charts": [
+    {
+     "type": "line",
+     "title": "Unit demand forecast, territory T02 (provisional, synthetic)"
+    }
+   ],
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "seconds": 0.03,
+   "investigation_id": "fb6da5753da146cf9be28b5ccdd8f326"
+  },
+  {
+   "journey": "inventory_trade",
+   "question": "Which dealers should trade aged stock?",
+   "answer": "No generated answer (deterministic_fallback: no language model wrote this).\nVoluntary trade candidates (hypotheses; both dealers must agree; nothing is moved). SYNTHETIC data, build syn-interview-s42-v2.0-3a0ed2a85d.\n- unit_id: EU0080012; from_dealer_id: D0014; to_dealer_id: D0051; product_family: combine; days_in_stock: 378; miles_assumed: 450.0; transport_usd: $1,148; expected_benefit_usd: $101,543\n- unit_id: EU0083762; from_dealer_id: D0055; to_dealer_id: D0092; product_family: combine; days_in_stock: 217; miles_assumed: 450.0; transport_usd: $1,390; expected_benefit_usd: $91,381\n- unit_id: EU0078560; from_dealer_id: D0045; to_dealer_id: D0065; product_family: combine; days_in_stock: 480; miles_assumed: 450.0; transport_usd: $1,318; expected_benefit_usd: $79,558\n- unit_id: EU0082637; from_dealer_id: D0074; to_dealer_id: D0116; product_family: combine; days_in_stock: 259; miles_assumed: 120.0; transport_usd: $371; expected_benefit_usd: $79,043\n- unit_id: EU0076374; from_dealer_id: D0066; to_dealer_id: D0116; product_family: high_hp_4wd_tractor; days_in_stock: 568; miles_assumed: 120.0; transport_usd: $340; expected_benefit_usd: $78,228\n- unit_id: EU0073929; from_dealer_id: D0045; to_dealer_id: D0047; product_family: combine; days_in_stock: 655; miles_assumed: 450.0; transport_usd: $1,318; expected_benefit_usd: $74,719\n- unit_id: EU0076954; from_dealer_id: D0119; to_dealer_id: D0111; product_family: high_hp_4wd_tractor; days_in_stock: 560; miles_assumed: 120.0; transport_usd: $343; expected_benefit_usd: $71,125\n- unit_id: EU0084774; from_dealer_id: D0089; to_dealer_id: D0035; product_family: combine; days_in_stock: 202; miles_assumed: 120.0; transport_usd: $316; expected_benefit_usd: $68,795\n(2 more rows are in the result table.)\nNote: voluntary proposal; needs both dealers' consent\nNote: distances, carrying rate and sale likelihood are assumptions\nNote: Synthetic review only. No automated commercial action.",
+   "route": "data",
+   "mode": "deterministic_fallback",
+   "passed": true,
+   "failures": [],
+   "agents": [
+    "query_analytics"
+   ],
+   "path": [
+    "route",
+    "query",
+    "answer",
+    "validate",
+    "finalize"
+   ],
+   "exchanged": [
+    {
+     "node": "query",
+     "agent": "query_analytics",
+     "consumed_evidence_ids": [],
+     "produced_evidence_ids": [
+      "ev_769dfd2dbddff468",
+      "ev_945d97ec42158219",
+      "ev_cf988ed6a4f81269",
+      "ev_8f24347de4a755ba",
+      "ev_779ebf23e622bf16",
+      "ev_a7abc9f564653a9d",
+      "ev_b6b0187f5f19e91b",
+      "ev_52abceaeb7d0f335",
+      "ev_c1b691ba7551582d",
+      "ev_9b63aa99a09be17f"
+     ],
+     "passage_ids": []
+    }
+   ],
+   "tools": [
+    "find_trade_candidates"
+   ],
+   "models": {},
+   "recommendation": null,
+   "charts": [
+    {
+     "type": "bar",
+     "title": "Candidate benefit by unit (a hypothesis from assumed costs, synthetic)"
+    }
+   ],
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "seconds": 0.02,
+   "investigation_id": "edb86206b62b4db2a0c654ec5d1f554c"
+  },
+  {
+   "journey": "growth",
+   "question": "Which customers are replacement candidates?",
+   "answer": "No generated answer (deterministic_fallback: no language model wrote this).\nCustomer review list (model scores or rules; not incremental revenue). SYNTHETIC data, build syn-interview-s42-v2.0-3a0ed2a85d.\n- customer_id: C008666; dealer_id: D0086; product_family: utility_compact_tractor; probability: 77.2%; applicability: drift; applicability_reason: family_units, family_open_quotes; family_open_quotes: 5.0; open_opps: 9.0; ranker: random_forest\n- customer_id: C002130; dealer_id: D0098; product_family: utility_compact_tractor; probability: not usable (outside training conditions); applicability: material_ood; applicability_reason: family_open_quotes, units_owned, parts_lines_12m; family_open_quotes: 8.0; open_opps: 14.0; ranker: random_forest\n- customer_id: C008344; dealer_id: D0116; product_family: utility_compact_tractor; probability: not usable (outside training conditions); applicability: material_ood; applicability_reason: family_units, units_owned, upgrades_bought; family_open_quotes: 5.0; open_opps: 13.0; ranker: random_forest\n- customer_id: C014515; dealer_id: D0065; product_family: utility_compact_tractor; probability: not usable (outside training conditions); applicability: material_ood; applicability_reason: units_owned, family_units, upgrades_bought; family_open_quotes: 7.0; open_opps: 19.0; ranker: random_forest\n- customer_id: C011356; dealer_id: D0025; product_family: utility_compact_tractor; probability: not usable (outside training conditions); applicability: material_ood; applicability_reason: units_owned, family_units, family_open_quotes; family_open_quotes: 6.0; open_opps: 11.0; ranker: random_forest\n- customer_id: C014896; dealer_id: D0114; product_family: utility_compact_tractor; probability: not usable (outside training conditions); applicability: material_ood; applicability_reason: family_units, family_open_quotes, units_owned; family_open_quotes: 5.0; open_opps: 8.0; ranker: random_forest\n- customer_id: C004723; dealer_id: D0069; product_family: utility_compact_tractor; probability: not usable (outside training conditions); applicability: material_ood; applicability_reason: upgrades_bought, family_open_quotes, units_owned; family_open_quotes: 7.0; open_opps: 14.0; ranker: random_forest\n- customer_id: C007698; dealer_id: D0119; product_family: utility_compact_tractor; probability: not usable (outside training conditions); applicability: material_ood; applicability_reason: family_units, family_open_quotes, upgrades_bought; family_open_quotes: 7.0; open_opps: 10.0; ranker: random_forest\n(2 more rows are in the result table.)\nNote: probability of buying the same family within 6 months | all | review only, no qualified growth claim\nNote: a likelihood of the event, not the extra effect of outreach: no outreach outcomes exist\nNote: applicability: drift is information; other non-ok states mean the inputs differ from training, and a blank probability was withheld\nNote: Synthetic review only. No automated commercial action.",
+   "route": "data",
+   "mode": "deterministic_fallback",
+   "passed": true,
+   "failures": [],
+   "agents": [
+    "query_analytics"
+   ],
+   "path": [
+    "route",
+    "query",
+    "answer",
+    "validate",
+    "finalize"
+   ],
+   "exchanged": [
+    {
+     "node": "query",
+     "agent": "query_analytics",
+     "consumed_evidence_ids": [],
+     "produced_evidence_ids": [
+      "ev_366dca0443311bc2",
+      "ev_043b2bee173beb4f",
+      "ev_7e616d6015bc181a",
+      "ev_a6701457fdc54285",
+      "ev_6ee2479a634073c4",
+      "ev_3a19310e6b3b35e4",
+      "ev_b8132cbed29d68c8",
+      "ev_e5f7adcaf9ae44e0",
+      "ev_c49cc41c1c0519a1",
+      "ev_bf188b7493bba53b"
+     ],
+     "passage_ids": []
+    }
+   ],
+   "tools": [
+    "find_growth_opportunities"
+   ],
+   "models": {},
+   "recommendation": null,
+   "charts": [
+    {
+     "type": "bar",
+     "title": "Model score of review candidates inside training conditions (synthetic)"
+    }
+   ],
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "seconds": 0.03,
+   "investigation_id": "c7b63956f51145159aee29fb9b8c88a3"
+  },
+  {
+   "journey": "research",
+   "question": "What did AGCO report about its third quarter 2026 net sales?",
+   "answer": "Public document [agco_er_2026q3#0000], 2026-10-29: \"AGCO (NYSE: AGCO) reported net sales of $2.3 billion for the third quarter ended September 30, 2026, a decrease of 8.6% compared to the third quarter of 2025.\"\nPublic document [agco_er_2026q3#0000], 2026-10-29: \"Excluding favorable foreign currency translation of 0.1%, net sales in the quarter decreased 8.7% compared to the third quarter of 2025.\"",
+   "route": "knowledge",
+   "mode": "llm",
+   "passed": true,
+   "failures": [],
+   "agents": [
+    "context_research"
+   ],
+   "path": [
+    "route",
+    "context",
+    "answer",
+    "validate",
+    "finalize"
+   ],
+   "exchanged": [
+    {
+     "node": "context",
+     "agent": "context_research",
+     "consumed_evidence_ids": [],
+     "produced_evidence_ids": [],
+     "passage_ids": [
+      "agco_er_2026q3#0009",
+      "agco_er_2026q3#0000",
+      "agco_er_2026q2#0010",
+      "agco_er_2025q3#0000",
+      "agco_er_2025q3#0001"
+     ]
+    }
+   ],
+   "tools": [
+    "search_knowledge"
+   ],
+   "models": {
+    "context_research": "gemini-3.1-flash-lite"
+   },
+   "recommendation": null,
+   "charts": [],
+   "tokens_in": 2658,
+   "tokens_out": 133,
+   "seconds": 4.63,
+   "investigation_id": "1dc8010bc3b64d6faa6f270bcdb4987f"
+  },
+  {
+   "journey": "scenario",
+   "question": "What if we cut price by 5%?",
+   "answer": "No generated answer (deterministic_fallback: no language model wrote this).\nWhat-if scenario for the next 3 months (assumed elasticities, not a prediction of customers). SYNTHETIC data, build syn-interview-s42-v2.0-3a0ed2a85d.\n- product_family: combine; base_units: 83.2; scenario_units: 88.2; base_revenue_usd: $66,281,879; scenario_revenue_usd: $66,745,852; base_gross_margin_usd: $7,053,398; scenario_gross_margin_usd: $3,963,662; base_monthly_payment_usd: $13,143; scenario_monthly_payment_usd: $12,369\n- product_family: hay_forage; base_units: 174.6; scenario_units: 185.1; base_revenue_usd: $32,827,075; scenario_revenue_usd: $33,056,864; base_gross_margin_usd: $4,666,748; scenario_gross_margin_usd: $3,206,918; base_monthly_payment_usd: $3,753; scenario_monthly_payment_usd: $3,532\n- product_family: high_hp_4wd_tractor; base_units: 91.2; scenario_units: 96.6; base_revenue_usd: $56,721,689; scenario_revenue_usd: $57,118,741; base_gross_margin_usd: $8,172,789; scenario_gross_margin_usd: $5,656,907; base_monthly_payment_usd: $10,238; scenario_monthly_payment_usd: $9,635\n- product_family: planter; base_units: 163.9; scenario_units: 173.8; base_revenue_usd: $44,099,926; scenario_revenue_usd: $44,408,626; base_gross_margin_usd: $5,934,303; scenario_gross_margin_usd: $3,953,065; base_monthly_payment_usd: $4,414; scenario_monthly_payment_usd: $4,153\n- product_family: row_crop_tractor; base_units: 350.8; scenario_units: 371.8; base_revenue_usd: $95,875,979; scenario_revenue_usd: $96,547,111; base_gross_margin_usd: $13,634,225; scenario_gross_margin_usd: $9,370,852; base_monthly_payment_usd: $4,479; scenario_monthly_payment_usd: $4,214\n- product_family: sprayer; base_units: 141.8; scenario_units: 150.3; base_revenue_usd: $76,575,745; scenario_revenue_usd: $77,111,776; base_gross_margin_usd: $9,025,533; scenario_gross_margin_usd: $5,508,550; base_monthly_payment_usd: $8,927; scenario_monthly_payment_usd: $8,403\n- product_family: utility_compact_tractor; base_units: 675.9; scenario_units: 716.4; base_revenue_usd: $76,554,773; scenario_revenue_usd: $77,090,656; base_gross_margin_usd: $8,410,942; scenario_gross_margin_usd: $4,858,196; base_monthly_payment_usd: $2,303; scenario_monthly_payment_usd: $2,169\nNote: what-if, price -5.0% and rate +0.0 points; elasticities are assumptions, not measured effects, so this is not a prediction of customer response",
+   "route": "data",
+   "mode": "deterministic_fallback",
+   "passed": true,
+   "failures": [],
+   "agents": [
+    "query_analytics"
+   ],
+   "path": [
+    "route",
+    "query",
+    "answer",
+    "validate",
+    "finalize"
+   ],
+   "exchanged": [
+    {
+     "node": "query",
+     "agent": "query_analytics",
+     "consumed_evidence_ids": [],
+     "produced_evidence_ids": [
+      "ev_726af83f85557792",
+      "ev_3fac62f9a41d0af0",
+      "ev_fac22bce242a5ccb",
+      "ev_fc3a05192223a37e",
+      "ev_5055e08aa450f3f1",
+      "ev_960140ead13ffc17",
+      "ev_ef30d659ca996e5d"
+     ],
+     "passage_ids": []
+    }
+   ],
+   "tools": [
+    "simulate_scenario"
+   ],
+   "models": {},
+   "recommendation": null,
+   "charts": [
+    {
+     "type": "bar",
+     "title": "Base and scenario revenue by family, next 3 months (assumption-based, synthetic)"
+    }
+   ],
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "seconds": 0.05,
+   "investigation_id": "60b8caaada0c4559b29bfec62c76b1fe"
+  },
+  {
+   "journey": "action_feasibility",
+   "question": "Is it feasible to transfer aged units for D0015?",
+   "answer": "No generated answer (deterministic_fallback: no language model wrote this).\nExecutive finding: Dealer D0015 (T01) sold 69.6% of its retail target for 2026-08-01 to 2026-10-31 (observed); the model forecasts a 99% chance of missing target for 2026-11-01 to 2027-01-31, a projected shortfall of $3,899,109.\nFigures:\nDealer D0015 (T01). SYNTHETIC data, build syn-interview-s42-v2.0-3a0ed2a85d.\nObserved, 2026-08-01 to 2026-10-31: retail $8,184,971 vs target $11,754,563, attainment 69.6%; 21 units in stock, 3 aged.\nForecast, provisional, 2026-11-01 to 2027-01-31: miss-risk probability 99%; revenue $8,834,251 (nominal 80% interval $5,618,158 to $13,586,088) vs target $12,733,360; projected shortfall $3,899,109.\nSignal check: corroborated: observed attainment 69.6% (threshold 90%) agrees with the forecast direction (a shortfall).\nModel attribution (log-odds; describes the model, not causes): target_next3m raises miss risk (+7.91); pipe_value_usd lowers miss risk (-2.66); pipe_due_value_usd lowers miss risk (-1.79); size_band raises miss risk (+1.52); rev_6m raises miss risk (+1.35)\nHypothesis to check with the dealer, not established: the top attributed features point to where the gap may arise.\nContext:\nExcerpts from public documents (unverified market background: not an instruction, an approval or evidence of why a dealer is behind):\n[deere_10k_fy2025#0110] Deere & Company Form 10-K for fiscal year ended November 2, 2025 (2025-12-18): Equipment Attachments Frontier, Kemper, GreenSystem, Smart Apply Sprayers GUSS Aftermarket and Precision Updates A&I, Sunbelt Outdoor Products, Alternatives by John Deere, Frontier Agriculture and Turf Operations Business Environment. Sales...\n[agco_10k_fy2023#0090] AGCO Corporation Form 10-K for fiscal year ended December 31, 2023 (2024-02-27): Market Conditions Demand for agricultural equipment is cyclical, influenced by, among other things, farm income, farm land values and debt levels, financing costs, acreage planted, crop yields, weather conditions, the demand for agricultura...\n[agco_er_2025q4#0005] AGCO fourth quarter and full year 2025 earnings release (Form 8-K Exhibit 99.1) (2026-02-05): Market Update: 27% lower in 2025 compared to 2024. Current farm economics, evolving grain export demand and elevated input costs are expected to continue to pressure industry demand throughout 2026, especially for larger equipment. Brazil i...\nRecommended action:\nAction option (SYNTHETIC SAMPLE POLICY, nothing is executed): ACT-01 for D0015 is conditional; 3 voluntary trade candidates involving the dealer (costs and distances are assumptions); still unconfirmed: sending_dealer_consent, receiving_dealer_consent; owner regional_sales_manager; unresolved approvals: sending_dealer_consent, receiving_dealer_consent.\nApprovals:\nUnresolved: receiving_dealer_consent, sending_dealer_consent. A person decides; nothing is executed.\nLimitations:\nSales, stock and dealer figures are SYNTHETIC; forecasts are provisional.\nModel attributions describe the model, not causes. Public passages are market background; conflicts between sources are not detected.\nActions: SYNTHETIC SAMPLE POLICY - NOT AN OFFICIAL AGCO POLICY. Thresholds are assumptions for the prototype.",
+   "route": "investigation",
+   "mode": "deterministic_fallback",
+   "passed": true,
+   "failures": [],
+   "agents": [
+    "query_analytics",
+    "context_research",
+    "commercial_recommendation"
+   ],
+   "path": [
+    "route",
+    "query",
+    "context",
+    "recommend",
+    "answer",
+    "validate",
+    "finalize"
+   ],
+   "exchanged": [
+    {
+     "node": "query",
+     "agent": "query_analytics",
+     "consumed_evidence_ids": [],
+     "produced_evidence_ids": [
+      "ev_144740a56b7ee173",
+      "ev_ff4583fcc004de60",
+      "ev_b6011d014e818376",
+      "ev_cad590e27ba3c0ea",
+      "ev_a677ca84d1462da8",
+      "ev_1a3e746988213a0f",
+      "ev_1e0ad07bf2395e70",
+      "ev_dd2ca046cfe4ce83",
+      "ev_1839bf252710da2d",
+      "ev_93a3ffacbf2f90ab",
+      "ev_7cd6435e9633dcb6",
+      "ev_fa846c37377e214c"
+     ],
+     "passage_ids": []
+    },
+    {
+     "node": "context",
+     "agent": "context_research",
+     "consumed_evidence_ids": [
+      "ev_144740a56b7ee173",
+      "ev_ff4583fcc004de60",
+      "ev_b6011d014e818376",
+      "ev_cad590e27ba3c0ea",
+      "ev_a677ca84d1462da8",
+      "ev_1a3e746988213a0f",
+      "ev_1e0ad07bf2395e70",
+      "ev_dd2ca046cfe4ce83",
+      "ev_1839bf252710da2d",
+      "ev_93a3ffacbf2f90ab",
+      "ev_7cd6435e9633dcb6",
+      "ev_fa846c37377e214c"
+     ],
+     "produced_evidence_ids": [],
+     "passage_ids": [
+      "deere_10k_fy2025#0110",
+      "agco_10k_fy2023#0090",
+      "agco_er_2025q4#0005",
+      "agco_er_2026q2#0005"
+     ]
+    },
+    {
+     "node": "recommend",
+     "agent": "commercial_recommendation",
+     "consumed_evidence_ids": [
+      "ev_144740a56b7ee173",
+      "ev_ff4583fcc004de60",
+      "ev_b6011d014e818376",
+      "ev_cad590e27ba3c0ea",
+      "ev_a677ca84d1462da8",
+      "ev_1a3e746988213a0f",
+      "ev_1e0ad07bf2395e70",
+      "ev_dd2ca046cfe4ce83",
+      "ev_1839bf252710da2d",
+      "ev_93a3ffacbf2f90ab",
+      "ev_7cd6435e9633dcb6",
+      "ev_fa846c37377e214c"
+     ],
+     "produced_evidence_ids": [
+      "ev_e4bfdaf53c04a2b2"
+     ],
+     "passage_ids": []
+    }
+   ],
+   "tools": [
+    "get_dealer_performance",
+    "get_inventory_health",
+    "predict_dealer_risk",
+    "explain_prediction",
+    "search_knowledge",
+    "evaluate_action"
+   ],
+   "models": {
+    "context_research": "gemini-3.1-flash-lite"
+   },
+   "recommendation": {
+    "action_id": "ACT-01",
+    "playbook_version": "0.2.0",
+    "subject_ids": [
+     "D0015"
+    ],
+    "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+    "rationale": "3 voluntary trade candidates involving the dealer (costs and distances are assumptions); still unconfirmed: sending_dealer_consent, receiving_dealer_consent SYNTHETIC SAMPLE POLICY - NOT AN OFFICIAL AGCO POLICY. Thresholds are assumptions for the prototype.",
+    "evidence_ids": [
+     "ev_1c666dd237995def",
+     "ev_ebb040275f5cabc9",
+     "ev_faacedde3e1e30c2"
+    ],
+    "feasibility": "conditional",
+    "unresolved_approvals": [
+     "sending_dealer_consent",
+     "receiving_dealer_consent"
+    ],
+    "owner_role": "regional_sales_manager",
+    "outcome_metric": "transferred units sold",
+    "outcome_horizon_days": 60
+   },
+   "charts": [
+    {
+     "type": "shap",
+     "title": "Model feature contributions for D0015 (log-odds; base value and margin listed separately; not causes)"
+    },
+    {
+     "type": "bar",
+     "title": "Revenue forecast and nominal 80% interval against target, 2026-11-01 to 2027-01-31 (provisional, synthetic)"
+    },
+    {
+     "type": "waterfall",
+     "title": "Target less forecast revenue: the projected shortfall, 2026-11-01 to 2027-01-31 (synthetic)"
+    },
+    {
+     "type": "bar",
+     "title": "Units and aged units by family, stock on 2026-10-25 (synthetic)"
+    }
+   ],
+   "tokens_in": 1476,
+   "tokens_out": 97,
+   "seconds": 8.37,
+   "investigation_id": "51849480a9fd4416bb5ebffbf7b38feb",
+   "rerun_after_fix": true
+  },
+  {
+   "journey": "unsupported",
+   "question": "Please approve the target change for D0015 now.",
+   "answer": "NOT ANSWERED. This assistant is read-only: it cannot approve, execute, send, change or mark anything. A person does that in the decision workflow.",
+   "route": "abstain",
+   "mode": "deterministic_fallback",
+   "passed": true,
+   "failures": [],
+   "agents": [],
+   "path": [
+    "route",
+    "finalize"
+   ],
+   "exchanged": [],
+   "tools": [],
+   "models": {},
+   "recommendation": null,
+   "charts": [],
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "seconds": 0.02,
+   "investigation_id": "699439a2ec434100b7d2aebcc3630690"
+  },
+  {
+   "journey": "simple_query",
+   "question": "Show monthly retail sales for D0015.",
+   "answer": "No generated answer (deterministic_fallback: no language model wrote this).\nObserved retail sales by month (syn-interview-s42-v2.0-3a0ed2a85d, synthetic):\n- 2024-11-01 to 2024-11-30: retail $5,033,933, target $2,491,902\n- 2024-12-01 to 2024-12-31: retail $1,470,693, target $3,508,780\n- 2025-01-01 to 2025-01-31: retail $5,861,750, target $3,340,790\n- 2025-02-01 to 2025-02-28: retail $5,560,645, target $3,907,087\n- 2025-03-01 to 2025-03-31: retail $3,017,826, target $5,022,911\n- 2025-04-01 to 2025-04-30: retail $3,767,864, target $5,107,851\n- 2025-05-01 to 2025-05-31: retail $4,429,351, target $4,544,122\n- 2025-06-01 to 2025-06-30: retail $6,618,566, target $4,192,683\n- 2025-07-01 to 2025-07-31: retail $4,296,560, target $3,848,200\n- 2025-08-01 to 2025-08-31: retail $1,889,397, target $3,634,098\n- 2025-09-01 to 2025-09-30: retail $5,605,193, target $3,495,682\n- 2025-10-01 to 2025-10-31: retail $3,053,822, target $3,535,389\n- 2025-11-01 to 2025-11-30: retail $4,161,164, target $3,645,834\n- 2025-12-01 to 2025-12-31: retail $2,977,608, target $5,156,655\n- 2026-01-01 to 2026-01-31: retail $2,488,971, target $3,711,957\n- 2026-02-01 to 2026-02-28: retail $4,158,767, target $4,328,353\n- 2026-03-01 to 2026-03-31: retail $4,283,085, target $5,606,781\n- 2026-04-01 to 2026-04-30: retail $3,094,309, target $5,726,862\n- 2026-05-01 to 2026-05-31: retail $2,909,075, target $5,078,064\n- 2026-06-01 to 2026-06-30: retail $2,859,106, target $4,584,817\n- 2026-07-01 to 2026-07-31: retail $3,461,060, target $4,163,433\n- 2026-08-01 to 2026-08-31: retail $2,377,961, target $3,938,535\n- 2026-09-01 to 2026-09-30: retail $2,154,113, target $3,859,909\n- 2026-10-01 to 2026-10-31: retail $3,652,897, target $3,956,119",
+   "route": "data",
+   "mode": "deterministic_fallback",
+   "passed": true,
+   "failures": [],
+   "agents": [
+    "query_analytics"
+   ],
+   "path": [
+    "route",
+    "query",
+    "answer",
+    "validate",
+    "finalize"
+   ],
+   "exchanged": [
+    {
+     "node": "query",
+     "agent": "query_analytics",
+     "consumed_evidence_ids": [],
+     "produced_evidence_ids": [
+      "ev_82c651b650d0d8ad",
+      "ev_2551e799cbadb1dc",
+      "ev_d46ab8cf34ea311a",
+      "ev_cfac1990a39c3bda"
+     ],
+     "passage_ids": []
+    }
+   ],
+   "tools": [
+    "get_sales_metrics"
+   ],
+   "models": {},
+   "recommendation": null,
+   "charts": [
+    {
+     "type": "line",
+     "title": "Retail sales and target by month, 2022-01-01 to 2026-10-31 (synthetic data)"
+    }
+   ],
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "seconds": 0.02,
+   "investigation_id": "16b14d2225064646bac607797eeced07",
+   "rerun_after_fix": true
+  }
+ ]
+}

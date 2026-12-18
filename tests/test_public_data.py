@@ -68,7 +68,7 @@ class Documents(unittest.TestCase):
     def test_corpus_size_and_metadata(self):
         rows = list(csv.DictReader(DOCS.open()))
         ok = [r for r in rows if r["status"] == "ok"]
-        self.assertTrue(15 <= len(ok) <= 25, len(ok))
+        self.assertEqual(len(ok), 27, len(ok))  # 21 original + 3 Deere + 3 CNH (2026-12-15)
         for r in ok:
             for f in ("url", "title", "publisher", "retrieved_utc", "sha256", "license_notes"):
                 self.assertTrue(r[f], (r["source_id"], f))

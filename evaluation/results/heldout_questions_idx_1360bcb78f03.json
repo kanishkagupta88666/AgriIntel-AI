@@ -1,0 +1,734 @@
+{
+  "index_id": "idx_1360bcb78f03",
+  "chunks": 2065,
+  "evaluated_on": "2026-12-15",
+  "index_load_seconds": 0.2,
+  "first_search_ms_after_load": 123.8,
+  "policies": {
+    "allow": {
+      "modes": {
+        "bm25": {
+          "recall_at_5": 0.8,
+          "mrr": 0.597,
+          "misses": [
+            "h04",
+            "h05",
+            "h14"
+          ],
+          "latency_ms": {
+            "n": 75,
+            "median": 1.6,
+            "p95": 2.6
+          },
+          "per_question_rank": [
+            {
+              "id": "h01",
+              "rank": 1
+            },
+            {
+              "id": "h02",
+              "rank": 1
+            },
+            {
+              "id": "h03",
+              "rank": 1
+            },
+            {
+              "id": "h04",
+              "rank": null
+            },
+            {
+              "id": "h05",
+              "rank": null
+            },
+            {
+              "id": "h06",
+              "rank": 2
+            },
+            {
+              "id": "h07",
+              "rank": 1
+            },
+            {
+              "id": "h08",
+              "rank": 1
+            },
+            {
+              "id": "h09",
+              "rank": 1
+            },
+            {
+              "id": "h10",
+              "rank": 2
+            },
+            {
+              "id": "h11",
+              "rank": 5
+            },
+            {
+              "id": "h12",
+              "rank": 4
+            },
+            {
+              "id": "h13",
+              "rank": 2
+            },
+            {
+              "id": "h14",
+              "rank": null
+            },
+            {
+              "id": "h15",
+              "rank": 1
+            }
+          ]
+        },
+        "vector": {
+          "recall_at_5": 0.533,
+          "mrr": 0.38,
+          "misses": [
+            "h01",
+            "h03",
+            "h04",
+            "h05",
+            "h06",
+            "h10",
+            "h14"
+          ],
+          "latency_ms": {
+            "n": 75,
+            "median": 11.0,
+            "p95": 12.4
+          },
+          "per_question_rank": [
+            {
+              "id": "h01",
+              "rank": null
+            },
+            {
+              "id": "h02",
+              "rank": 5
+            },
+            {
+              "id": "h03",
+              "rank": null
+            },
+            {
+              "id": "h04",
+              "rank": 6
+            },
+            {
+              "id": "h05",
+              "rank": null
+            },
+            {
+              "id": "h06",
+              "rank": null
+            },
+            {
+              "id": "h07",
+              "rank": 2
+            },
+            {
+              "id": "h08",
+              "rank": 1
+            },
+            {
+              "id": "h09",
+              "rank": 3
+            },
+            {
+              "id": "h10",
+              "rank": null
+            },
+            {
+              "id": "h11",
+              "rank": 1
+            },
+            {
+              "id": "h12",
+              "rank": 2
+            },
+            {
+              "id": "h13",
+              "rank": 1
+            },
+            {
+              "id": "h14",
+              "rank": null
+            },
+            {
+              "id": "h15",
+              "rank": 1
+            }
+          ]
+        },
+        "hybrid": {
+          "recall_at_5": 0.733,
+          "mrr": 0.546,
+          "misses": [
+            "h01",
+            "h05",
+            "h06",
+            "h14"
+          ],
+          "latency_ms": {
+            "n": 75,
+            "median": 13.4,
+            "p95": 16.2
+          },
+          "per_question_rank": [
+            {
+              "id": "h01",
+              "rank": null
+            },
+            {
+              "id": "h02",
+              "rank": 1
+            },
+            {
+              "id": "h03",
+              "rank": 2
+            },
+            {
+              "id": "h04",
+              "rank": 2
+            },
+            {
+              "id": "h05",
+              "rank": null
+            },
+            {
+              "id": "h06",
+              "rank": 9
+            },
+            {
+              "id": "h07",
+              "rank": 1
+            },
+            {
+              "id": "h08",
+              "rank": 1
+            },
+            {
+              "id": "h09",
+              "rank": 1
+            },
+            {
+              "id": "h10",
+              "rank": 2
+            },
+            {
+              "id": "h11",
+              "rank": 4
+            },
+            {
+              "id": "h12",
+              "rank": 3
+            },
+            {
+              "id": "h13",
+              "rank": 1
+            },
+            {
+              "id": "h14",
+              "rank": null
+            },
+            {
+              "id": "h15",
+              "rank": 1
+            }
+          ]
+        }
+      },
+      "n_answerable": 15,
+      "n_unanswerable": 8,
+      "abstention_signals": {
+        "answerable": [
+          {
+            "id": "h01",
+            "top_cosine": 0.724,
+            "top_bm25": 12.31
+          },
+          {
+            "id": "h02",
+            "top_cosine": 0.719,
+            "top_bm25": 31.18
+          },
+          {
+            "id": "h03",
+            "top_cosine": 0.761,
+            "top_bm25": 16.79
+          },
+          {
+            "id": "h04",
+            "top_cosine": 0.777,
+            "top_bm25": 18.77
+          },
+          {
+            "id": "h05",
+            "top_cosine": 0.745,
+            "top_bm25": 14.41
+          },
+          {
+            "id": "h06",
+            "top_cosine": 0.787,
+            "top_bm25": 20.68
+          },
+          {
+            "id": "h07",
+            "top_cosine": 0.777,
+            "top_bm25": 34.65
+          },
+          {
+            "id": "h08",
+            "top_cosine": 0.705,
+            "top_bm25": 26.85
+          },
+          {
+            "id": "h09",
+            "top_cosine": 0.789,
+            "top_bm25": 23.2
+          },
+          {
+            "id": "h10",
+            "top_cosine": 0.838,
+            "top_bm25": 33.92
+          },
+          {
+            "id": "h11",
+            "top_cosine": 0.723,
+            "top_bm25": 9.57
+          },
+          {
+            "id": "h12",
+            "top_cosine": 0.821,
+            "top_bm25": 36.8
+          },
+          {
+            "id": "h13",
+            "top_cosine": 0.662,
+            "top_bm25": 26.92
+          },
+          {
+            "id": "h14",
+            "top_cosine": 0.747,
+            "top_bm25": 29.8
+          },
+          {
+            "id": "h15",
+            "top_cosine": 0.808,
+            "top_bm25": 49.7
+          }
+        ],
+        "unanswerable": [
+          {
+            "id": "ha01",
+            "top_cosine": 0.618,
+            "top_bm25": 9.6
+          },
+          {
+            "id": "ha02",
+            "top_cosine": 0.8,
+            "top_bm25": 17.43
+          },
+          {
+            "id": "ha03",
+            "top_cosine": 0.599,
+            "top_bm25": 21.9
+          },
+          {
+            "id": "ha04",
+            "top_cosine": 0.625,
+            "top_bm25": 12.66
+          },
+          {
+            "id": "ha05",
+            "top_cosine": 0.832,
+            "top_bm25": 17.92
+          },
+          {
+            "id": "ha06",
+            "top_cosine": 0.778,
+            "top_bm25": 36.56
+          },
+          {
+            "id": "ha07",
+            "top_cosine": 0.608,
+            "top_bm25": 15.07
+          },
+          {
+            "id": "ha08",
+            "top_cosine": 0.717,
+            "top_bm25": 13.56
+          }
+        ]
+      },
+      "documents_after_as_of_returned": 41,
+      "undated_policy": "allow"
+    },
+    "strict": {
+      "modes": {
+        "bm25": {
+          "recall_at_5": 0.8,
+          "mrr": 0.597,
+          "misses": [
+            "h04",
+            "h05",
+            "h14"
+          ],
+          "latency_ms": {
+            "n": 75,
+            "median": 1.6,
+            "p95": 2.5
+          },
+          "per_question_rank": [
+            {
+              "id": "h01",
+              "rank": 1
+            },
+            {
+              "id": "h02",
+              "rank": 1
+            },
+            {
+              "id": "h03",
+              "rank": 1
+            },
+            {
+              "id": "h04",
+              "rank": null
+            },
+            {
+              "id": "h05",
+              "rank": null
+            },
+            {
+              "id": "h06",
+              "rank": 2
+            },
+            {
+              "id": "h07",
+              "rank": 1
+            },
+            {
+              "id": "h08",
+              "rank": 1
+            },
+            {
+              "id": "h09",
+              "rank": 1
+            },
+            {
+              "id": "h10",
+              "rank": 2
+            },
+            {
+              "id": "h11",
+              "rank": 5
+            },
+            {
+              "id": "h12",
+              "rank": 4
+            },
+            {
+              "id": "h13",
+              "rank": 2
+            },
+            {
+              "id": "h14",
+              "rank": null
+            },
+            {
+              "id": "h15",
+              "rank": 1
+            }
+          ]
+        },
+        "vector": {
+          "recall_at_5": 0.533,
+          "mrr": 0.38,
+          "misses": [
+            "h01",
+            "h03",
+            "h04",
+            "h05",
+            "h06",
+            "h10",
+            "h14"
+          ],
+          "latency_ms": {
+            "n": 75,
+            "median": 10.7,
+            "p95": 12.4
+          },
+          "per_question_rank": [
+            {
+              "id": "h01",
+              "rank": null
+            },
+            {
+              "id": "h02",
+              "rank": 5
+            },
+            {
+              "id": "h03",
+              "rank": null
+            },
+            {
+              "id": "h04",
+              "rank": 6
+            },
+            {
+              "id": "h05",
+              "rank": null
+            },
+            {
+              "id": "h06",
+              "rank": null
+            },
+            {
+              "id": "h07",
+              "rank": 2
+            },
+            {
+              "id": "h08",
+              "rank": 1
+            },
+            {
+              "id": "h09",
+              "rank": 3
+            },
+            {
+              "id": "h10",
+              "rank": null
+            },
+            {
+              "id": "h11",
+              "rank": 1
+            },
+            {
+              "id": "h12",
+              "rank": 2
+            },
+            {
+              "id": "h13",
+              "rank": 1
+            },
+            {
+              "id": "h14",
+              "rank": null
+            },
+            {
+              "id": "h15",
+              "rank": 1
+            }
+          ]
+        },
+        "hybrid": {
+          "recall_at_5": 0.733,
+          "mrr": 0.546,
+          "misses": [
+            "h01",
+            "h05",
+            "h06",
+            "h14"
+          ],
+          "latency_ms": {
+            "n": 75,
+            "median": 13.4,
+            "p95": 15.9
+          },
+          "per_question_rank": [
+            {
+              "id": "h01",
+              "rank": null
+            },
+            {
+              "id": "h02",
+              "rank": 1
+            },
+            {
+              "id": "h03",
+              "rank": 2
+            },
+            {
+              "id": "h04",
+              "rank": 2
+            },
+            {
+              "id": "h05",
+              "rank": null
+            },
+            {
+              "id": "h06",
+              "rank": 9
+            },
+            {
+              "id": "h07",
+              "rank": 1
+            },
+            {
+              "id": "h08",
+              "rank": 1
+            },
+            {
+              "id": "h09",
+              "rank": 1
+            },
+            {
+              "id": "h10",
+              "rank": 2
+            },
+            {
+              "id": "h11",
+              "rank": 4
+            },
+            {
+              "id": "h12",
+              "rank": 3
+            },
+            {
+              "id": "h13",
+              "rank": 1
+            },
+            {
+              "id": "h14",
+              "rank": null
+            },
+            {
+              "id": "h15",
+              "rank": 1
+            }
+          ]
+        }
+      },
+      "n_answerable": 15,
+      "n_unanswerable": 8,
+      "abstention_signals": {
+        "answerable": [
+          {
+            "id": "h01",
+            "top_cosine": 0.724,
+            "top_bm25": 12.31
+          },
+          {
+            "id": "h02",
+            "top_cosine": 0.719,
+            "top_bm25": 31.18
+          },
+          {
+            "id": "h03",
+            "top_cosine": 0.761,
+            "top_bm25": 16.79
+          },
+          {
+            "id": "h04",
+            "top_cosine": 0.777,
+            "top_bm25": 18.77
+          },
+          {
+            "id": "h05",
+            "top_cosine": 0.745,
+            "top_bm25": 14.41
+          },
+          {
+            "id": "h06",
+            "top_cosine": 0.787,
+            "top_bm25": 20.68
+          },
+          {
+            "id": "h07",
+            "top_cosine": 0.777,
+            "top_bm25": 34.36
+          },
+          {
+            "id": "h08",
+            "top_cosine": 0.705,
+            "top_bm25": 26.98
+          },
+          {
+            "id": "h09",
+            "top_cosine": 0.789,
+            "top_bm25": 22.97
+          },
+          {
+            "id": "h10",
+            "top_cosine": 0.838,
+            "top_bm25": 33.92
+          },
+          {
+            "id": "h11",
+            "top_cosine": 0.723,
+            "top_bm25": 9.57
+          },
+          {
+            "id": "h12",
+            "top_cosine": 0.821,
+            "top_bm25": 36.8
+          },
+          {
+            "id": "h13",
+            "top_cosine": 0.662,
+            "top_bm25": 26.92
+          },
+          {
+            "id": "h14",
+            "top_cosine": 0.747,
+            "top_bm25": 29.8
+          },
+          {
+            "id": "h15",
+            "top_cosine": 0.808,
+            "top_bm25": 49.51
+          }
+        ],
+        "unanswerable": [
+          {
+            "id": "ha01",
+            "top_cosine": 0.618,
+            "top_bm25": 9.44
+          },
+          {
+            "id": "ha02",
+            "top_cosine": 0.8,
+            "top_bm25": 17.43
+          },
+          {
+            "id": "ha03",
+            "top_cosine": 0.599,
+            "top_bm25": 15.01
+          },
+          {
+            "id": "ha04",
+            "top_cosine": 0.625,
+            "top_bm25": 12.73
+          },
+          {
+            "id": "ha05",
+            "top_cosine": 0.832,
+            "top_bm25": 17.61
+          },
+          {
+            "id": "ha06",
+            "top_cosine": 0.585,
+            "top_bm25": 8.63
+          },
+          {
+            "id": "ha07",
+            "top_cosine": 0.608,
+            "top_bm25": 15.05
+          },
+          {
+            "id": "ha08",
+            "top_cosine": 0.717,
+            "top_bm25": 13.56
+          }
+        ]
+      },
+      "documents_after_as_of_returned": 0,
+      "undated_policy": "strict"
+    }
+  },
+  "question_set": "heldout_questions"
+}

@@ -1,0 +1,18 @@
+{
+  "measured_on": "2026-12-15T09:17:48+00:00",
+  "server_startup_ms": 3690.0,
+  "first_call_ms": 265.7,
+  "search_knowledge_via_mcp": {
+    "n": 63,
+    "median_ms": 13.0,
+    "p95_ms": 24.6,
+    "max_ms": 228.3
+  },
+  "search_direct_in_process": {
+    "n": 64,
+    "median_ms": 11.4,
+    "p95_ms": 25.1,
+    "max_ms": 31.4
+  },
+  "note": "via-MCP time includes JSON serialisation and stdio; direct time is retriever only"
+}
