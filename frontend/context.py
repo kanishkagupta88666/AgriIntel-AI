@@ -1570,7 +1570,7 @@ def _priority_one(plan, d, load, r):
     risk = (rows(d, "risks") or [{}])[0]
     who = place(plan.filters, d)
     brief = (f"{who} is {'number ' + str(rank) + ' of ' + str(len(order)) + ' on' if rank else 'on'} the review list" + (
-        f", marked {words(r['gate_status'])}" if r.get("gate_status") else "") + ". ")
+        ", ready for a manager's review" if r.get("gate_status") == "actionable" else "") + ". ")
     if risk.get("projected_shortfall_usd"):
         brief += (f"The model forecasts {usd(risk['forecast_revenue_usd'])} against a {usd(risk['target_usd'])} target for "
                   f"{span(risk['window_start'], risk['window_end'])}, a projected shortfall of {usd(risk['projected_shortfall_usd'])} with a "
@@ -1578,7 +1578,9 @@ def _priority_one(plan, d, load, r):
     if perf.get("retail_attainment") is not None:
         brief += f"Measured: it sold {pct(perf['retail_attainment'])} of target in {span(perf['period_start'], perf['period_end'])}. "
     if r.get("review_reasons"):
-        brief += f"Review notes: {r['review_reasons'].replace('urgency', 'urgency score')}. "
+        notes = [n.strip() for n in r["review_reasons"].split(";") if n.strip() and not n.strip().startswith("urgency")]
+        if notes:
+            brief += f"Also noted: {'; '.join(notes)}. "
     brief += "The list orders dealers by a provisional risk score; a person decides what happens."
     exact = (f"Review list rank {rank} of {len(order)}, status {r.get('gate_status')}, provisional score {r.get('expected_shortfall_score')}; "
              f"projected shortfall {money(risk.get('projected_shortfall_usd'))}; observed attainment {perf.get('retail_attainment')}.")
@@ -1594,7 +1596,7 @@ def _dealer_summary(plan, d, load):
     if not parts:
         return past
     head = "Measured: " + parts[0].brief if isinstance(past, Fact) else past["brief"]
-    tail = (" Forecast for the next three complete months: " + ahead.brief) if isinstance(ahead, Fact) else " " + ahead["brief"]
+    tail = (" Forecast (provisional): " + ahead.brief) if isinstance(ahead, Fact) else " " + ahead["brief"]
     return Fact(head + tail, " ".join(x.answer for x in parts), ("dealers", "risks"), [r for x in parts for r in x.records],
                 "Sales against target and forecast", plan.filters.dealer, forecast=isinstance(ahead, Fact),
                 limitations=[w for x in parts for w in x.limitations])
