@@ -205,7 +205,7 @@ def test_browser(sample):
             button("Open full Copilot").click()
             page.get_by_text("Fixture answer", exact=False).wait_for()
             capture("copilot")
-            button("Send for decision review").click()
+            button("Review recommendation").click()
             page.get_by_text("Sent for review.").wait_for()
             button("Open Decision Center").click()
             button("Approve").click()
@@ -504,8 +504,16 @@ def test_recommendation_blocked_states(sample):
         assert _button(page, "Review recommendation").is_disabled()
 
 
+def _legacy(body):
+    """What a server from before the review contract returned: no explanation or review gating fields."""
+    rec = body.get("recommendation") or {}
+    for key in ("explanation", "reviewable", "review_blockers"):
+        rec.pop(key, None)
+        body.pop(key, None)
+
+
 def test_recommendation_without_new_fields_keeps_legacy_button(sample):
-    with _app(sample) as (page, calls):
+    with _app(sample, edit_ask=_legacy) as (page, calls):
         _button(page, "Chat").click()
         _ask(page, "Why is D0000 at risk?")
         page.get_by_text("Fixture answer", exact=False).wait_for()
