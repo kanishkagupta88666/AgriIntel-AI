@@ -213,7 +213,8 @@ for name, question in JOURNEYS:
     r = investigate(question, Scope(as_of_date=date(2026, 10, 31)))
     assert r.validation.passed, (name, r.validation.failures)
     for spec in r.chart_specs:
-        render(spec, r.results[spec.result_ref])
+        render(spec, r.results[spec.result_ref], total=(r.results["predict_dealer_risk"].rows[0]["projected_shortfall_usd"]
+                if spec.chart_type == "waterfall" else None))
         kinds.add(spec.chart_type)
     if name == "dealer_risk":
         order = summarize(r).execution_order
@@ -230,4 +231,5 @@ class PresentationTests(unittest.TestCase):
         types = {c.chart_type for c in r.chart_specs}
         self.assertLessEqual({"shap", "bar"} - types, {"shap"})  # no model for the dev snapshot means no shap
         for spec in r.chart_specs:
-            render(spec, r.results[spec.result_ref])
+            render(spec, r.results[spec.result_ref], total=(r.results["predict_dealer_risk"].rows[0]["projected_shortfall_usd"]
+                if spec.chart_type == "waterfall" else None))

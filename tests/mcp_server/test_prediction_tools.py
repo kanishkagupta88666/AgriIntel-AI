@@ -46,10 +46,10 @@ class PredictionToolTests(unittest.TestCase):
         self.assertEqual({e.evidence_class for e in v_exp.evidence}, {"attribution"})
         self.assertTrue(all(e.model_id for e in v_rank.evidence + v_exp.evidence))
 
-    def test_ranking_is_by_projected_shortfall_not_by_risk_probability(self):
+    def test_ranking_by_provisional_score_preserves_projected_shortfall(self):
         rows = run(lambda s: s.metric("rank_risks", SCOPE, limit=10)).rows
-        sf = [r["projected_shortfall_usd"] for r in rows]
-        self.assertEqual(sf, sorted(sf, reverse=True))
+        order = [(-r["expected_shortfall_usd"], -r["projected_shortfall_usd"], r["dealer_id"]) for r in rows]
+        self.assertEqual(order, sorted(order))
         for r in rows:  # the contract's definition, recomputed
             self.assertAlmostEqual(r["projected_shortfall_usd"], max(r["target_usd"] - r["forecast_revenue_usd"], 0), 1)
 
