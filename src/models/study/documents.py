@@ -124,7 +124,7 @@ def feature_dictionary(T) -> str:
     missing = sorted(set(used) - set(FEATURES))
     if missing:
         raise SystemExit(f"undocumented features: {missing}")
-    return ("# Feature dictionary (schema v2)\n\n" + BANNER + "\nEvery value is as known at the end of the origin day. Visibility rules and builders: [ml/FEATURES.md](ml/FEATURES.md). "
+    return ("# Feature dictionary (schema v2)\n\n" + BANNER + "\nEvery value is as known at the end of the origin day. Visibility rules and builders: [ml/FEATURES.md](../ml/FEATURES.md). "
             "Unlaunched products are invisible; `product_id` (the product finally sold) and final financing or order status are never read.\n\n"
             + md(["feature", "meaning", "used by"], [[c, FEATURES[c], ", ".join(used[c])] for c in sorted(used)])
             + "\n## Territory and family demand\n\n" + md(["feature", "meaning"], list(DEMAND_FEATURES.items())))
@@ -148,7 +148,7 @@ def applicability_section() -> list[str]:
             rows.append([task, s, f"{x['rows']:,}", f"{act.get('warn', 0):,}", f"{act.get('withhold', 0) + act.get('fallback', 0):,}", f"{x['covered_share']:.1%}", metric("ok_or_drift"), metric("flagged"), metric("flagged_fallback")])
     w = r["winback"]["inference"]
     held = w["action"].get("withhold", 0)
-    return ["## Applicability: coverage against performance", "", "Policy and reasons: [ADR 0005](adr/0005-dealer-ranking-and-applicability.md). Thresholds come from validation; test rows are previously inspected and shown for description only.", "",
+    return ["## Applicability: coverage against performance", "", "Policy and reasons: [ADR 0005](../architecture/adr/0005-dealer-ranking-and-applicability.md). Thresholds come from validation; test rows are previously inspected and shown for description only.", "",
             md(["model", "split", "rows", "warned", "withheld or fallback", "covered", "ok or drift", "flagged", "fallback on flagged"], rows),
             f"**Commercial implication.** At the current origin {held:,} of {w['rows']:,} eligible win-back customers ({held / w['rows']:.0%}, {w['value_36m_usd_share_withheld']:.0%} of their 36-month spend) are listed without a likelihood: "
             "they have been quiet longer than anything in training, because history starts in 2022 and inactivity can only grow. Review them by value, not by score. Elsewhere coverage is unchanged and flagged rows carry a warning. "
@@ -183,7 +183,7 @@ def main():
     d = dispositions(T, F, O)
     (E / "dispositions.json").write_text(json.dumps(d, indent=2))
     head = ["capability", "disposition", "champion or method", "challenger", "evidence", "reason"]
-    (DOCS / "MODEL_SELECTION_REPORT.md").write_text("# Model selection report\n\n" + BANNER + "\n" + RULE + "\n\nDispositions are the implementer's recommendation, not approval.\n\n"
+    (DOCS / "ml" / "MODEL_SELECTION_REPORT.md").write_text("# Model selection report\n\n" + BANNER + "\n" + RULE + "\n\nDispositions are the implementer's recommendation, not approval.\n\n"
         + md(head, d["rows"]) + "\n" + PROPENSITY + "\n\nDemand is forecast by territory and product family. That is the supported alternative to the rejected dealer-family model and is not a dealer-family forecast.\n\n## Methods not run\n\n" + md(["method", "why"], EXCLUDED) + "\n## Rejected models and failed experiments\n\n" + md(["experiment", "outcome"], d["failed"]) + "\n## Limitations and open items\n\n" + "".join(f"- {x}\n" for x in d["limitations"]))
     body = ["# ML evaluation report", "", BANNER, "Interactive version (all plots, trials and thresholds): `$AGRIINTEL_DATA_ROOT/reports/ml_evaluation_v2.html`, built by `python -m models.study.report`.", "",
             "## Business framing", "", md(catalog.COLUMNS, catalog.TASKS)]
@@ -211,16 +211,15 @@ def main():
              "At 0.5 alerts per month.", "", "## Priority ranking (validation)", "",
              md(["method", "capture@3", "capture@10", "capture@20"], [[n, f(v["top3"]["shortfall_capture"]), f(v["top10"]["shortfall_capture"]), f(v["top20"]["shortfall_capture"])] for n, v in O["ranking"]["validation"].items() if n != "origins"]),
              "## Trade optimisation", "", md(["method", "objective USD (assumption-based)", "moves", "violations", "seconds"], [[n, f"{v['objective_usd']:,.0f}", v["moves"], v["constraint_violations"], v["seconds"]] for n, v in m.items()])]
-    (DOCS / "ML_EVALUATION_REPORT.md").write_text("\n".join(body) + "\n")
-    (DOCS / "FEATURE_DICTIONARY.md").write_text(feature_dictionary(T))
-    (DOCS / "model_cards").mkdir(exist_ok=True)
+    (DOCS / "ml" / "ML_EVALUATION_REPORT.md").write_text("\n".join(body) + "\n")
+    (DOCS / "data" / "FEATURE_DICTIONARY.md").write_text(feature_dictionary(T))
+    (DOCS / "ml" / "model_cards").mkdir(exist_ok=True)
     names = {"risk": "Dealer target-miss risk", "conversion": "CRM conversion", "aftermarket": "Parts purchase", "replacement": "Equipment replacement", "ptx": "PTx cross-sell", "winback": "Win-back"}
     for n, r in T.items():
-        (DOCS / "model_cards" / f"{n}.md").write_text(card(n, r, names[n]))
+        (DOCS / "ml" / "model_cards" / f"{n}.md").write_text(card(n, r, names[n]))
     other = [x for x in d["rows"] if x[0] not in ("Dealer target-miss risk", "CRM conversion risk", "Parts and service", "Equipment replacement", "PTx cross-sell", "Customer win-back")]
-    (DOCS / "model_cards" / "forecasts_and_methods.md").write_text("# Cards: forecasts and analytical methods\n\n" + BANNER + "\n" + "".join(
+    (DOCS / "ml" / "model_cards" / "forecasts_and_methods.md").write_text("# Cards: forecasts and analytical methods\n\n" + BANNER + "\n" + "".join(
         f"## {x[0]}\n\n- Disposition: {x[1]}\n- Method: {x[2]}; challenger: {x[3]}\n- Evidence: {x[4]}\n- Note: {x[5]}\n\n" for x in other))
-    (DOCS / "ML_METHODOLOGY.md").write_text("# ML methodology\n\nThe methodology lives in [ml/ML_METHODOLOGY.md](ml/ML_METHODOLOGY.md) (sections 1 to 13). Results: [ML_EVALUATION_REPORT.md](ML_EVALUATION_REPORT.md); choices: [MODEL_SELECTION_REPORT.md](MODEL_SELECTION_REPORT.md).\n")
     print("documents written")
 
 

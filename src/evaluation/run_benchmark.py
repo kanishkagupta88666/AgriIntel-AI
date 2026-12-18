@@ -17,7 +17,7 @@ from datetime import date
 from pathlib import Path
 
 HERE = Path(__file__).parent
-MATRIX = HERE.parent / "docs" / "DATA_QUESTION_COVERAGE.md"
+MATRIX = HERE.parents[1] / "docs" / "data" / "DATA_QUESTION_COVERAGE.md"
 PRICES = json.loads((HERE / "llm_prices.json").read_text())["models"]
 
 
@@ -120,7 +120,7 @@ def main() -> None:
         if name == "single" and not live:  # without a model the baseline answers nothing, so these mean nothing
             metrics.update(abstention_accuracy=None, deterministic_check_pass_rate=None)
         report["systems"][name] = {"metrics": metrics, "rows": rows}
-    out = Path(args.out or HERE.parent / "logs" / f"benchmark_{args.set}.json")
+    out = Path(args.out or HERE.parents[1] / "logs" / f"benchmark_{args.set}.json")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=1, default=str))
     print(json.dumps({k: v["metrics"] for k, v in report["systems"].items()}, indent=1), f"\n-> {out}")
