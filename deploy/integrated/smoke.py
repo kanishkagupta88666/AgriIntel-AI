@@ -1,6 +1,5 @@
 """Inside a disposable test container only. No secrets or raw traces in output."""
 
-import base64
 import json
 from pathlib import Path
 from time import monotonic
@@ -13,14 +12,13 @@ assert os.environ["AGRI_HTTPS_HOST"] == "check.invalid"
 host = "check.invalid"
 build = "syn-interview-s42-v2.0-3a0ed2a85d"
 keys = Path("/run/keys")
-auth = base64.b64encode(b"review:" + (keys / "viewer").read_bytes().strip()).decode()
 
 
 def call(
     path,
     body=None,
     expected=200,
-    authorized=True,
+    authorized=False,
     role=None,
     origin="https://check.invalid",
 ):
@@ -30,8 +28,6 @@ def call(
         "X-AgriIntel": "product",
         "Content-Type": "application/json",
     }
-    if authorized:
-        headers["Authorization"] = "Basic " + auth
     if role:
         headers["X-Review-Key"] = (keys / role).read_text().strip()
     data = json.dumps({"build": build, **body}).encode() if body is not None else None
@@ -63,12 +59,14 @@ def ask(question):
 
 
 def main():
-    call("/healthz", authorized=False)
-    call("/", expected=401, authorized=False)
+    # Public mode: no sign-in anywhere. Privileged actions are refused by the role key, below.
+    call("/healthz")
     assert b'id="root"' in call("/")
-    call("/api/dashboard", {}, 401, False)
     call("/api/dashboard", {}, 403, origin="https://other.invalid")
     d = call("/api/dashboard", {})
+    bs = d["briefing_status"]
+    assert bs["timezone"] == "America/Chicago" and bs["schedule"] and bs["next_scheduled_text"]
+    assert bs["delivered_to_slack"] is None  # no live Slack in this container
     assert d["build"] == build and not d["sample"] and d["available"] and d["briefing"]
     assert (
         abs(d["feeds"]["kpis"]["rows"][0]["retail_revenue_usd"] - 480583753.58) < 0.005
@@ -92,6 +90,7 @@ def main():
     call("/api/submit", dict(ticket=r["ticket"]))
     pid = call("/api/dashboard", {})["queue"][0]["proposal_id"]
     for event, role, status in [
+        ("approve", None, 409),
         ("approve", "finance", 409),
         ("approve", "manager", 200),
         ("assign_owner", "manager", 200),

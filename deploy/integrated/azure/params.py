@@ -59,11 +59,9 @@ def main(out, location, registry, storage):
             values[name] = os.environ[var] if name == "artifactSha" else "sha256:" + os.environ[var].removeprefix("sha256:")
     if os.environ.get("GEMINI_FREE_CONFIRMED") == "yes":
         values.update(geminiKey=private(KEYS / "gemini-api-key"), geminiFreeConfirmed=True)
-    if os.environ.get("SLACK_ALERTS"):
-        values.update(
-            slackWebhook=private(KEYS / "slack-webhook"),
-            slackAlerts=os.environ["SLACK_ALERTS"],
-        )
+    # SLACK_BRIEFING=1 passes the webhook for the owner-authorized weekday briefing (bicep default slackBriefing=true).
+    if os.environ.get("SLACK_ALERTS") or os.environ.get("SLACK_BRIEFING") == "1":
+        values.update(slackWebhook=private(KEYS / "slack-webhook"), slackAlerts=os.environ.get("SLACK_ALERTS", ""))
     write(
         out,
         json.dumps(

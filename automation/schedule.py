@@ -4,19 +4,97 @@ import fcntl
 import json
 import os
 import uuid
+from pathlib import Path
 from datetime import datetime, timezone
 from tempfile import NamedTemporaryFile
 from zoneinfo import ZoneInfo
 
 from automation.alerts import dispatch, from_performance, record_monitoring
 from ui import data
+from automation import alerts as _alerts, briefing
 from automation.briefing import morning_brief
 from contracts.models import Scope
 from services.ops_store import OpsStore, default_path
 from ui.snapshot import load_active
 
 
-def tick(now, zone="America/Chicago", hour=8, send=False):
+class Briefing:
+    """Slack briefing settings. Set `schedule.BRIEFING` only when the owner enabled it (AGRI_SLACK_BRIEFING=1)."""
+
+    def __init__(self, webhook, url="", transport=None):
+        self.webhook, self.url, self.transport = webhook, url, transport
+
+
+BRIEFING = None
+
+
+def _log(folder, record):
+    with (folder / "runs.jsonl").open("a", encoding="utf8") as log:
+        log.write(json.dumps(dict(record, logged_at=datetime.now(timezone.utc).isoformat())) + "\n")
+
+
+def send_briefing(now, feeds=None):
+    """Called every minute while the replica is up. Cheap checks first; at most one Slack post per Central date."""
+    cfg = BRIEFING
+    if not cfg:
+        return "disabled"
+    if not briefing.due(now):
+        return "skipped_not_due"
+    store = OpsStore(default_path())
+    if briefing.delivered_for(store, now):
+        return "duplicate"
+    active = load_active()
+    if not active:
+        raise RuntimeError("No snapshot published")
+    try:
+        extra = feeds() if feeds else {}
+    except Exception:  # noqa: BLE001 - the brief then states what is unavailable
+        extra = {}
+    facts = briefing.summary(Scope(as_of_date=active.as_of_date), expected_build=active.data_build_id, feeds=extra)
+    message = briefing.slack_message(facts, cfg.url)
+    briefing.check_blocks(message)
+    status = briefing.deliver(store, message, now, active.data_build_id, webhook=cfg.webhook,
+                              transport=cfg.transport or _alerts._post, url=cfg.url)
+    _log(store.path.parent, {"kind": "briefing", "started": now.isoformat(), "status": status, "build": active.data_build_id})
+    return status
+
+
+def briefing_status(root, store=None):
+    """What the app shows about the morning briefing. Built from the ledger, runs.jsonl and brief files only."""
+    ops = Path(root) / "ops"
+    out = {"timezone": briefing.ZONE, "schedule": briefing.SCHEDULE, "last_run": None, "last_status": None,
+           "delivered_to_slack": None, "delivery_detail": "", "latest_brief": ""}
+    try:
+        runs = [json.loads(x) for x in (ops / "runs.jsonl").read_text(encoding="utf8").splitlines() if x.strip()]
+        done = [r for r in runs if r.get("kind") != "briefing" and r.get("status") in ("complete", "failed")]
+        if done:
+            out.update(last_run=done[-1].get("started"), last_status=done[-1]["status"])
+    except (OSError, ValueError):
+        pass
+    try:
+        files = sorted(ops.glob("brief-????-??-??.txt"))
+        if files and not files[-1].is_symlink():
+            out["latest_brief"] = files[-1].read_text(encoding="utf8")[:1500]
+    except OSError:
+        pass
+    try:
+        store = store or OpsStore(ops / "ops.sqlite")
+        sent = store.notifications(briefing.SUBJECT)
+    except Exception:  # noqa: BLE001 - status must never break the dashboard
+        sent = []
+    if sent:
+        n = sent[-1]
+        out.update(delivered_to_slack=n["status"] == "sent", delivery_recorded=n["recorded_at"],
+                   delivery_detail=f"{n['idempotency_key'].removeprefix('brief:')}: {n['status']} ({n['detail']})")
+    elif BRIEFING is None:
+        out["delivery_detail"] = "Slack delivery is not enabled. The briefing is prepared in the app only."
+    else:
+        out["delivery_detail"] = "Slack delivery is enabled. No briefing has been sent yet."
+    out["next_scheduled"], out["next_scheduled_text"] = briefing.next_scheduled(datetime.now(timezone.utc))
+    return out
+
+
+def tick(now, zone="America/Chicago", hour=8, send=False, feeds=None):
     if now.utcoffset() is None or not 0 <= hour < 24:
         raise ValueError("Supply an aware time and a valid local hour")
     folder = default_path().parent
@@ -34,7 +112,7 @@ def tick(now, zone="America/Chicago", hour=8, send=False):
             active = load_active()
             if active:
                 entry["build"] = active.data_build_id
-            result = _run(now.astimezone(ZoneInfo(zone)), active, hour, send)
+            result = _run(now.astimezone(ZoneInfo(zone)), active, hour, send, feeds)
         except Exception as exc:
             entry["error"] = type(exc).__name__
             record("failed")
@@ -44,7 +122,7 @@ def tick(now, zone="America/Chicago", hour=8, send=False):
         return entry
 
 
-def _run(local, active, hour, send):
+def _run(local, active, hour, send, feeds=None):
     if not active:
         raise RuntimeError("No snapshot published")
     scope = Scope(as_of_date=active.as_of_date)
@@ -52,7 +130,11 @@ def _run(local, active, hour, send):
     target = store.path.parent / f"brief-{local.date()}.txt"
     brief = None
     if local.hour >= hour and not target.exists():
-        brief = morning_brief(scope, expected_build=active.data_build_id)
+        try:
+            extra = feeds() if feeds else None
+        except Exception:  # noqa: BLE001 - the brief is then the observed summary only
+            extra = {} if feeds else None
+        brief = morning_brief(scope, expected_build=active.data_build_id, feeds=extra)
     performance = data.dealers(scope)
     alerts = from_performance(performance)
     if load_active() != active or performance.data_build_id != active.data_build_id:
