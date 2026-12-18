@@ -18,7 +18,29 @@ export type Scope = {
   dealer: string;
   family: string;
 };
+export type Approval = string | { name: string; status?: string };
+export type Explanation = {
+  why?: string;
+  evidence?: {
+    label: string;
+    value?: string | number | null;
+    source?: string;
+  }[];
+  benefit?: {
+    text?: string;
+    projected?: boolean | string;
+    amount_usd?: number | null;
+  } | null;
+  feasibility?: { status?: string; detail?: string };
+  approvals?: Approval[];
+  limitations?: string[];
+};
 export type Rec = {
+  // Optional fields of the review contract. A server that predates it omits them.
+  action_name?: string;
+  explanation?: Explanation;
+  reviewable?: boolean;
+  review_blockers?: string[];
   action_id: string;
   rationale: string;
   owner_role: string;
@@ -29,6 +51,20 @@ export type Rec = {
   playbook_version: string;
 };
 export type Proposal = {
+  // Optional queue fields of the review contract. Older servers send only the rest.
+  dealer_id?: string;
+  dealer_name?: string;
+  issue?: string;
+  action_id?: string;
+  action_name?: string;
+  explanation?: Explanation;
+  priority?: string | number;
+  estimated_impact?: { amount_usd?: number | null; label?: string } | null;
+  status?: string;
+  approvals?: { name: string; status?: string }[];
+  outcome?: Record<string, unknown> | null;
+  sandbox?: boolean;
+  allowed_events?: string[];
   proposal_id: string;
   to_state: string;
   recommendation: Rec;
@@ -38,8 +74,21 @@ export type Proposal = {
   feedback: Row[];
   chart?: Chart;
 };
+export type BriefingStatus = {
+  timezone?: string;
+  schedule?: string;
+  last_run?: string | null;
+  last_status?: string | null;
+  delivered_to_slack?: boolean | null;
+  delivery_detail?: string | null;
+  latest_brief?: string | { text?: string; summary?: string } | null;
+  next_scheduled?: string | null;
+  next_scheduled_text?: string | null;
+};
 export type Dashboard = {
   briefing?: string;
+  briefing_status?: BriefingStatus | null;
+  decision_mode?: string;
   actions?: Record<string, string>;
   ends: string[];
   build: string;
@@ -110,6 +159,9 @@ export type Answer = {
     published_on: string;
   }[];
   recommendation?: Rec;
+  explanation?: Explanation;
+  reviewable?: boolean;
+  review_blockers?: string[];
   ticket?: string;
   charts: Chart[];
 };
@@ -123,6 +175,7 @@ export async function api<T>(
   action: string,
   args: object,
   credential = "",
+  signal?: AbortSignal,
 ): Promise<T> {
   if (review) {
     if (action !== "dashboard")
@@ -137,7 +190,12 @@ export async function api<T>(
   }
   const res = await fetch("/api/" + action, {
     method: "POST",
-    signal: AbortSignal.timeout(action === "cancel" ? 5000 : 100000),
+    signal: signal
+      ? AbortSignal.any([
+          signal,
+          AbortSignal.timeout(action === "cancel" ? 5000 : 100000),
+        ])
+      : AbortSignal.timeout(action === "cancel" ? 5000 : 100000),
     headers: {
       "Content-Type": "application/json",
       "X-AgriIntel": "product",
@@ -208,3 +266,23 @@ export const chartTitle = (c: Chart) =>
   chartTitles[c.key || ""] ||
   c.label ||
   String((c.layout.title as { text?: string } | undefined)?.text || "Chart");
+
+/** Option lists only narrow when a filter is applied, so every load adds to what is remembered. */
+export const known = {
+  dealers: new Set<string>(),
+  families: new Set<string>(),
+  dealerTerritory: {} as Record<string, string>,
+};
+export function learnOptions(d: Dashboard) {
+  d.options.dealer.forEach((x) => known.dealers.add(x));
+  d.options.family.forEach((x) => known.families.add(x));
+  for (const r of d.feeds.dealers?.rows || [])
+    if (typeof r.dealer_id === "string" && typeof r.territory_id === "string")
+      known.dealerTerritory[r.dealer_id] = r.territory_id;
+}
+/** Dealers a territory contains, decided locally. Without a known mapping all dealers stay listed. */
+export function dealersFor(territory: string, listed: string[]) {
+  const all = [...new Set([...listed, ...known.dealers])].sort();
+  if (!territory || !Object.keys(known.dealerTerritory).length) return all;
+  return all.filter((x) => known.dealerTerritory[x] === territory);
+}

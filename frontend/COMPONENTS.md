@@ -10,3 +10,5 @@ Reviewed the official [shadcn Vite setup](https://ui.shadcn.com/docs/installatio
 | [Inter](https://fontsource.org/fonts/inter), [Lucide](https://lucide.dev), [Plotly.js](https://github.com/plotly/plotly.js) | Locally served variable Latin font, SVG icons and interactive figures. Production build copies the pinned Plotly distribution to ignored public/ and dist/. | [OFL](licenses/inter.txt), [ISC and MIT](licenses/lucide.txt), [MIT](licenses/plotly.txt) |
 
 [Vite prerequisites](https://vite.dev/guide/) and the [Tailwind Vite plugin](https://tailwindcss.com/docs/installation/using-vite) informed the pinned setup. Node 24.22.3, npm 11.19.1, React 19.3.1, Vite 8.4.4, TypeScript 5.9.3, Tailwind 4.3.5 and Radix UI 1.8.4 were exercised together. package.json holds exact direct versions. package-lock.json includes transitive integrity values.
+
+The chat history, recommendation card, apply-filters and briefing work (`src/store.ts`, `src/recommendation.tsx`, `src/briefing.tsx`) adds no dependency and no third-party component.

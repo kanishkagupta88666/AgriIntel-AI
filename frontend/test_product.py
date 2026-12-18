@@ -2,6 +2,7 @@
 
 import os
 import threading
+from contextlib import contextmanager
 from datetime import date, timedelta
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -159,10 +160,13 @@ def test_browser(sample):
             button("Toggle sidebar").click()
             button("Commercial Command Center").click()
             page.get_by_label("Through", exact=True).select_option("2026-09-30")
+            button("Apply filters").click()
             page.get_by_text("Jul 1 – Sep 30, 2026 · US dollars").first.wait_for()
             page.get_by_label("Territory", exact=True).select_option("T02")
+            button("Apply filters").click()
             expect(page.locator(".kpis strong").first).to_have_text("$330.0K")
             page.get_by_label("Product family", exact=True).select_option("combine")
+            button("Apply filters").click()
             expect(page.locator(".kpis strong").first).to_have_text("$300.0K")
             button("Reset filters").click()
             expect(page.locator(".kpis strong").first).to_have_text("$850.0K")
@@ -202,6 +206,8 @@ def test_browser(sample):
             page.get_by_text("Fixture answer", exact=False).wait_for()
             capture("copilot")
             button("Send for decision review").click()
+            page.get_by_text("Sent for review.").wait_for()
+            button("Open Decision Center").click()
             button("Approve").click()
             page.get_by_role("textbox").fill("Verified with manager")
             page.get_by_role("checkbox").check()
@@ -234,6 +240,7 @@ def test_browser(sample):
                 page.locator(f'input[name="{k}"]').fill(v)
             page.locator("textarea").fill("Test observation")
             button("Confirm outcome").click()
+            page.get_by_text("History, impact and feedback").click()
             page.get_by_role("tab", name="Impact").click()
             page.locator(".js-plotly-plot").wait_for()
             capture("impact")
@@ -242,7 +249,7 @@ def test_browser(sample):
             page.locator("textarea").fill("Check evidence")
             button("Confirm feedback").click()
             page.get_by_role("tab", name="Feedback").click()
-            page.get_by_text("Pending review").wait_for()
+            page.get_by_text("Pending review").first.wait_for()
             for name in [
                 "Risk and forecasts",
                 "CRM conversion",
@@ -257,6 +264,10 @@ def test_browser(sample):
             page.get_by_role(
                 "button", name="Ask about this chart: Sales vs. Target"
             ).click()
+            # The reloaded page restored the earlier conversation. A new chat starts clean.
+            page.get_by_text("Why is D0000 at risk?").wait_for()
+            button("New Chat").click()
+            page.get_by_text("Hi! How can I help you today?").wait_for()
             page.get_by_label("Question", exact=True).fill("Explain this chart")
             button("Ask").click()
             expect(page.locator(".bubble > .answer").last).to_contain_text("101.2%")
@@ -277,6 +288,340 @@ def test_browser(sample):
     finally:
         server.shutdown()
         server.server_close()
+
+
+@contextmanager
+def _app(sample, edit_dashboard=None, edit_ask=None):
+    """The built app on a disposable server. Optional hooks reshape responses to try newer server fields."""
+    from playwright.sync_api import sync_playwright
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server.product = sample
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    calls = {"dashboard": [], "ask": [], "submit": []}
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(
+                executable_path=os.getenv("PLAYWRIGHT_CHROMIUM_EXECUTABLE")
+            )
+            page = browser.new_page(viewport={"width": 1440, "height": 900})
+            page.set_default_timeout(7500)
+
+            def intercept(route):
+                name = route.request.url.rsplit("/", 1)[1]
+                if name in calls:
+                    calls[name].append(route.request.post_data_json)
+                hook = {"dashboard": edit_dashboard, "ask": edit_ask}.get(name)
+                if not hook:
+                    return route.continue_()
+                response = route.fetch()
+                body = response.json()
+                hook(body)
+                route.fulfill(response=response, json=body)
+
+            page.route("**/api/*", intercept)
+            page.goto(f"http://127.0.0.1:{server.server_port}")
+            page.locator(".js-plotly-plot").first.wait_for()
+            yield page, calls
+            browser.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def _button(page, name):
+    return page.get_by_role("button", name=name, exact=True).first
+
+
+def _ask(page, question):
+    page.get_by_label("Question", exact=True).fill(question)
+    _button(page, "Ask").click()
+
+
+def test_new_chat_history_and_persistence(sample):
+    from playwright.sync_api import expect  # noqa: F401
+
+    with _app(sample) as (page, calls):
+        _button(page, "Chat").click()
+        _ask(page, "Why is D0000 at risk?")
+        page.get_by_text("Fixture answer", exact=False).wait_for()
+        _button(page, "Open full Copilot").click()
+        history = page.get_by_role("navigation", name="Conversation history")
+        history.get_by_role("button", name="Why is D0000 at risk?").wait_for()
+        first_server = calls["ask"][-1].get("conversation", "")
+        _button(page, "New Chat").click()
+        page.get_by_text("Hi! How can I help you today?").wait_for()
+        assert page.locator(".bubble").count() == 0
+        _ask(page, "Which dealers are behind target?")
+        page.locator(".bubble > .answer").first.wait_for()
+        # The second conversation is independent: it did not send the first one's token.
+        assert calls["ask"][-1].get("conversation", "") != first_server or not first_server
+        assert history.get_by_role("button").count() == 2
+        history.get_by_role("button", name="Why is D0000 at risk?").click()
+        page.get_by_text("Fixture answer", exact=False).wait_for()
+        assert page.locator(".mine").count() == 1
+        # Survives navigation to another page and a reload.
+        _button(page, "Inventory health").click()
+        _button(page, "AI Copilot").click()
+        page.get_by_text("Fixture answer", exact=False).wait_for()
+        page.reload()
+        page.locator(".js-plotly-plot").first.wait_for()
+        _button(page, "AI Copilot").click()
+        page.get_by_role("navigation", name="Conversation history").get_by_role(
+            "button"
+        ).first.wait_for()
+        assert (
+            page.get_by_role("navigation", name="Conversation history")
+            .get_by_role("button")
+            .count()
+            == 2
+        )
+        stored = page.evaluate("localStorage.getItem('agri-conversations-v1')")
+        assert "ticket" not in stored and "X-Review-Key" not in stored
+
+
+def test_unknown_server_conversation_continues(sample):
+    seen = []
+
+    def restarted(body):
+        seen.append(body.get("conversation"))
+        if len(seen) > 1:
+            body["conversation"] = "fresh-token"
+
+    with _app(sample, edit_ask=restarted) as (page, calls):
+        _button(page, "Chat").click()
+        _ask(page, "Why is D0000 at risk?")
+        page.locator(".bubble > .answer").first.wait_for()
+        _ask(page, "And the next one?")
+        page.get_by_text("no longer had the earlier context", exact=False).wait_for()
+        assert page.locator(".mine").count() == 2
+
+
+def test_apply_filters_makes_one_request(sample):
+    from playwright.sync_api import expect
+
+    with _app(sample) as (page, calls):
+        loaded = len(calls["dashboard"])
+        apply = _button(page, "Apply filters")
+        assert apply.is_disabled()
+        page.get_by_label("Territory", exact=True).select_option("T02")
+        page.get_by_label("Product family", exact=True).select_option("combine")
+        page.get_by_label("Reporting window", exact=True).select_option("6")
+        page.wait_for_timeout(600)
+        assert len(calls["dashboard"]) == loaded, "dropdowns must not fetch"
+        page.get_by_text("Changes not applied yet").wait_for()
+        expect_total = page.locator(".kpis strong").first.inner_text()
+        # The question uses the applied scope, never the unapplied draft.
+        _button(page, "Chat").click()
+        _ask(page, "Why is D0000 at risk?")
+        page.get_by_text("Fixture answer", exact=False).wait_for()
+        assert calls["ask"][-1]["scope"]["territory"] == ""
+        page.keyboard.press("Escape")
+        apply.click()
+        expect(page.locator(".applied")).to_contain_text("T02")
+        assert len(calls["dashboard"]) == loaded + 1
+        assert apply.is_disabled()
+        assert page.locator(".kpis strong").first.inner_text() != expect_total
+        _button(page, "Reset filters").click()
+        expect(page.locator(".applied")).to_contain_text("All territories")
+        # Back to a scope already fetched: served from the client cache.
+        assert len(calls["dashboard"]) == loaded + 1
+
+
+def test_dealer_options_follow_territory_without_fetching(sample):
+    with _app(sample) as (page, calls):
+        loaded = len(calls["dashboard"])
+        everyone = page.get_by_label("Dealer", exact=True).locator("option").count()
+        page.get_by_label("Territory", exact=True).select_option("T02")
+        narrowed = page.get_by_label("Dealer", exact=True).locator("option").count()
+        assert 1 < narrowed < everyone
+        assert len(calls["dashboard"]) == loaded
+
+
+def _recommendation(body, **extra):
+    body["recommendation"] = {
+        **body["recommendation"],
+        "explanation": {
+            "why": "Retail sales trail target for three months.",
+            "evidence": [
+                {"label": "Attainment", "value": "74.5%", "source": "dealers feed"}
+            ],
+            "benefit": {"text": "Close part of the gap", "projected": True, "amount_usd": 42000},
+            "feasibility": {"status": "verified", "detail": "Stock is available."},
+            "approvals": ["regional_manager"],
+            "limitations": ["Simulated records."],
+        },
+        **extra,
+    }
+
+
+def test_recommendation_card_with_review_fields(sample):
+    with _app(sample, edit_ask=_recommendation) as (page, calls):
+        _button(page, "Chat").click()
+        _ask(page, "Why is D0000 at risk?")
+        page.get_by_text("Why this was suggested").wait_for()
+        for text in [
+            "Expected benefit (projected)",
+            "Required approvals",
+            "Feasibility",
+            "Stock is available.",
+        ]:
+            page.get_by_text(text).first.wait_for()
+        page.get_by_text("Evidence (1)").click()
+        page.get_by_text("dealers feed", exact=False).wait_for()
+        _button(page, "Review recommendation").click()
+        page.get_by_text("Sent for review.").wait_for()
+        assert len(calls["submit"]) == 1
+        _button(page, "Open Decision Center").click()
+        page.get_by_role("heading", name="Pending review").wait_for()
+        page.get_by_text("Recommendations sent from the Copilot are reviewed here").wait_for()
+        page.get_by_text("Evidence and explanation").first.wait_for()
+
+
+def test_recommendation_blocked_states(sample):
+    def blocked(body):
+        _recommendation(
+            body,
+            reviewable=False,
+            review_blockers=["Finance approval is still missing."],
+        )
+
+    with _app(sample, edit_ask=blocked) as (page, calls):
+        _button(page, "Chat").click()
+        _ask(page, "Why is D0000 at risk?")
+        page.get_by_text("Finance approval is still missing.").wait_for()
+        assert _button(page, "Review recommendation").is_disabled()
+        assert not calls["submit"]
+
+    def hosted(body):
+        _recommendation(body, reviewable=True)
+        body.pop("ticket", None)  # what the hosted demo does
+
+    with _app(sample, edit_ask=hosted) as (page, calls):
+        _button(page, "Chat").click()
+        _ask(page, "Why is D0000 at risk?")
+        page.get_by_text("Hosted previews are read-only", exact=False).wait_for()
+        assert _button(page, "Review recommendation").is_disabled()
+
+
+def test_recommendation_without_new_fields_keeps_legacy_button(sample):
+    with _app(sample) as (page, calls):
+        _button(page, "Chat").click()
+        _ask(page, "Why is D0000 at risk?")
+        page.get_by_text("Fixture answer", exact=False).wait_for()
+        assert page.get_by_text("Why this was suggested").count() == 1
+        assert not _button(page, "Send for decision review").is_disabled()
+
+
+def test_decision_center_empty_state(sample):
+    with _app(sample) as (page, calls):
+        _button(page, "Decision and Impact Center").click()
+        page.get_by_text("Recommendations sent from the Copilot are reviewed here").wait_for()
+        page.get_by_text("No recommendations yet").wait_for()
+        page.get_by_text("choose Review recommendation", exact=False).wait_for()
+        assert page.get_by_text("Your private practice workspace").count() == 0
+
+
+def _queue(body):
+    body["decision_mode"] = "sandbox"
+    body["sample"] = False
+    body["queue"] = [
+        {
+            "proposal_id": "P1",
+            "to_state": "Proposed",
+            "recommendation": None,
+            "needs_revalidation": False,
+            "history": [],
+            "outcomes": [],
+            "feedback": [],
+            "dealer_id": "D0000",
+            "dealer_name": "Prairie Equipment",
+            "issue": "Retail sales are 25% below target.",
+            "action_id": "ACT-01",
+            "action_name": "Dealer outreach plan",
+            "explanation": {"why": "Three months behind.", "evidence": [{"label": "Attainment", "value": "74.5%"}]},
+            "priority": "High",
+            "estimated_impact": {"amount_usd": 42000, "label": "Projected"},
+            "status": "Pending review",
+            "approvals": [{"name": "regional_manager", "status": "pending"}],
+            "outcome": None,
+            "sandbox": True,
+            "allowed_events": ["approve", "reject", "defer"],
+        },
+        {
+            "proposal_id": "P2",
+            "to_state": "OutcomeReview",
+            "recommendation": None,
+            "needs_revalidation": False,
+            "history": [],
+            "outcomes": [],
+            "feedback": [],
+            "dealer_id": "D0001",
+            "issue": "Aged stock.",
+            "action_id": "ACT-02",
+            "action_name": "Transfer stock",
+            "status": "Outcome review",
+            "approvals": [],
+            "outcome": {"metric": "Units", "baseline": 2, "follow_up": 3},
+            "allowed_events": ["outcome"],
+        },
+    ]
+
+
+def test_decision_center_items_and_sandbox(sample):
+    with _app(sample, edit_dashboard=_queue) as (page, calls):
+        _button(page, "Decision and Impact Center").click()
+        page.get_by_text("Your private practice workspace", exact=False).wait_for()
+        page.get_by_text("Estimated impact (Projected)", exact=False).wait_for()
+        page.get_by_text("Simulated outcome (entered by reviewer)").wait_for()
+        for section in ["Pending review", "Decisions made", "Outcomes"]:
+            page.get_by_role("heading", name=section).wait_for()
+        assert page.get_by_role("button", name="Assign owner").count() == 0
+        _button(page, "Approve").click()
+        assert page.get_by_label("Manager review key").count() == 0
+        page.keyboard.press("Escape")
+        _button(page, "Outcome").click()
+        for label in ["Metric", "Baseline", "Follow up", "Unit", "Observed date", "Horizon (days)"]:
+            page.get_by_label(label, exact=True).wait_for()
+
+
+def test_decision_keys_asked_outside_sandbox(sample):
+    def queue(body):
+        _queue(body)
+        body.pop("decision_mode")
+
+    with _app(sample, edit_dashboard=queue) as (page, calls):
+        _button(page, "Decision and Impact Center").click()
+        _button(page, "Approve").click()
+        page.get_by_label("Manager review key").wait_for()
+
+
+def test_briefing_status_in_notifications(sample):
+    def status(body):
+        body["briefing_status"] = {
+            "timezone": "America/Chicago",
+            "schedule": "Weekdays 08:00",
+            "last_run": "2026-12-18T14:00:00+00:00",
+            "last_status": "delivered",
+            "delivered_to_slack": False,
+            "delivery_detail": "Slack returned an error.",
+            "latest_brief": "Retail sales are on plan.",
+            "next_scheduled_text": "Mon 22 Dec, 08:00 CST",
+        }
+
+    with _app(sample, edit_dashboard=status) as (page, calls):
+        _button(page, "Notifications").click()
+        page.get_by_text("Not delivered to Slack.", exact=False).wait_for()
+        page.get_by_text("Slack returned an error.", exact=False).wait_for()
+        page.get_by_text("Next briefing: Mon 22 Dec, 08:00 CST (US Central)").wait_for()
+        page.get_by_text("Retail sales are on plan.").wait_for()
+
+    def never(body):
+        body["briefing_status"] = {"last_run": None, "schedule": "Weekdays 08:00"}
+
+    with _app(sample, edit_dashboard=never) as (page, calls):
+        _button(page, "Notifications").click()
+        page.get_by_text("No briefing has run yet").wait_for()
 
 
 def test_demo_boundary(sample):

@@ -43,11 +43,15 @@ import {
   type Dashboard,
   type Scope,
   learnTerritories,
+  learnOptions,
+  dealersFor,
+  known,
   territoryLabel,
 } from "./types";
 import { Command } from "./command";
 import { Decisions } from "./workspaces";
 import { ChatView, useChat, scopeLine, type Focus } from "./chat";
+import { BriefingPanel } from "./briefing";
 import "./style.css";
 import palette from "./palette.json";
 for (const [name, value] of Object.entries(palette))
@@ -88,10 +92,21 @@ function App() {
   const [selected, attach] = useState<Chart>(),
     [focus, setFocus] = useState<Focus>();
   const [page, go] = useState<Page>("Overview"),
-    [scope, filter] = useState(initial),
-    [d, update] = useState<Dashboard>(),
+    // The scope a request is made for, the unapplied choices in the dropdowns, and the dashboard on screen.
+    [requested, request] = useState(initial),
+    [draft, setDraft] = useState(initial),
+    [view, setView] = useState<{ d: Dashboard; scope: Scope }>(),
+    [loading, setLoading] = useState(false),
     [error, setError] = useState(""),
     [version, reload] = useState(0);
+  const cache = useRef(new Map<string, { d: Dashboard; at: number }>());
+  const d = view?.d,
+    scope = view?.scope ?? requested;
+  // Programmatic moves (a dealer link, search, reset) apply at once. Dropdowns only edit the draft.
+  const filter = (s: Scope) => {
+    setDraft(s);
+    request(s);
+  };
   const [dialog, show] = useState(""),
     [q, search] = useState(""),
     [compact, collapse] = useState(false),
@@ -123,41 +138,61 @@ function App() {
     },
     () => matchMedia("(min-width: 1100px)").matches,
   );
-  const refresh = () => reload((v) => v + 1);
+  const refresh = () => {
+    cache.current.clear();
+    reload((v) => v + 1);
+  };
   useEffect(() => {
-    let ok = true;
+    const key = JSON.stringify(requested);
+    const hit = cache.current.get(key);
     setError("");
-    update(undefined);
-    attach(undefined);
-    api<Dashboard>("dashboard", { scope })
-      .then((data) => {
-        if (ok) {
-          learnTerritories(data.feeds.market?.rows);
-          update(data);
-        }
-      })
-      .catch((e) => {
-        if (ok) setError(e.message);
-      });
-    return () => {
-      ok = false;
-    };
-  }, [version, scope]);
-  const first = useRef(true);
-  useEffect(() => {
-    // Keep the conversation, say plainly that the filters moved, and drop the old focus.
-    if (first.current) {
-      first.current = false;
+    if (hit && Date.now() - hit.at < 300000) {
+      setView({ d: hit.d, scope: requested });
+      setLoading(false);
       return;
     }
+    // Only the newest request counts. Leaving an older one running would be wasted work.
+    const ctl = new AbortController();
+    setLoading(true);
+    api<Dashboard>("dashboard", { scope: requested }, "", ctl.signal)
+      .then((data) => {
+        learnTerritories(data.feeds.market?.rows);
+        learnOptions(data);
+        cache.current.set(key, { d: data, at: Date.now() });
+        while (cache.current.size > 12)
+          cache.current.delete(cache.current.keys().next().value!);
+        setView({ d: data, scope: requested });
+        setLoading(false);
+      })
+      .catch((e) => {
+        if (ctl.signal.aborted) return;
+        setError(e.message);
+        setLoading(false);
+      });
+    return () => ctl.abort();
+  }, [version, requested]);
+  const shown = view && JSON.stringify(view.scope);
+  const previous = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    attach(undefined);
+  }, [view]);
+  useEffect(() => {
+    // Keep the conversation, say plainly that the filters moved, and drop the old focus.
+    if (!shown || !view) return;
+    if (previous.current === undefined) {
+      previous.current = shown;
+      return;
+    }
+    if (previous.current === shown) return;
+    previous.current = shown;
     setFocus(undefined);
     chat.scopeChanged(
       "Filters changed to " +
-        scopeLine(scope) +
+        scopeLine(view.scope) +
         ". Answers above used the earlier filters.",
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scope]);
+  }, [shown]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key === "k") {
@@ -175,6 +210,7 @@ function App() {
     window.scrollTo(0, 0);
   }
   const ws = d && { d, scope, go: visit, filter, refresh };
+  const pending = JSON.stringify(draft) !== JSON.stringify(requested);
   const chatView = (embedded?: boolean) =>
     ws && (
       <ChatView
@@ -344,7 +380,7 @@ function App() {
                 </button>
               )}
             </div>
-            {error ? (
+            {error && !ws ? (
               <Empty>
                 {error}
                 <Button onClick={refresh}>Retry</Button>
@@ -358,115 +394,181 @@ function App() {
               </div>
             ) : (
               <>
-                {page !== "Decisions" && (
-                  <div className="filters">
-                    <label>
-                      Through
-                      <select
-                        aria-label="Through"
-                        value={scope.through}
-                        onChange={(e) =>
-                          filter({ ...scope, through: e.target.value })
-                        }
-                      >
-                        {ws.d.ends.map((v, i) => (
-                          <option key={v} value={i ? v : ""}>
-                            {monthYear(v)}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    {(["months", "territory", "dealer", "family"] as const).map(
-                      (k, i) => (
-                        <label key={k}>
-                          {
-                            [
-                              "Reporting window",
-                              "Territory",
-                              "Dealer",
-                              "Product family",
-                            ][i]
-                          }
-                          <select
-                            aria-label={
-                              [
-                                "Reporting window",
-                                "Territory",
-                                "Dealer",
-                                "Product family",
-                              ][i]
-                            }
-                            value={scope[k]}
-                            onChange={(e) =>
-                              filter({
-                                ...scope,
-                                ...(k === "territory" ? { dealer: "" } : {}),
-                                [k]: i
-                                  ? e.target.value
-                                  : Number(e.target.value),
-                              })
-                            }
-                          >
-                            {i ? (
-                              <>
-                                <option value="">
-                                  All{" "}
-                                  {
-                                    ["", "territories", "dealers", "families"][
-                                      i
-                                    ]
-                                  }
-                                </option>
-                                {ws.d.options[k as "dealer"].map((o) => (
-                                  <option key={o} value={o}>
-                                    {k === "territory"
-                                      ? territoryLabel(o)
-                                      : o.replaceAll("_", " ")}
-                                  </option>
-                                ))}
-                              </>
-                            ) : (
-                              [1, 3, 6, 12].map((n) => (
-                                <option key={n} value={n}>
-                                  Last {n} month{n > 1 ? "s" : ""}
-                                </option>
-                              ))
-                            )}
-                          </select>
-                        </label>
-                      ),
-                    )}
-                    <Button
-                      variant="outline"
-                      title="Reset filters"
-                      aria-label="Reset filters"
-                      onClick={() => filter(initial)}
-                    >
-                      <RotateCcw />
-                      <span className="reset-label">Reset</span>
+                {error && (
+                  <p role="alert" className="notice">
+                    {error} Still showing the last filters that loaded.{" "}
+                    <Button size="xs" variant="outline" onClick={refresh}>
+                      Retry
                     </Button>
-                  </div>
+                  </p>
                 )}
-                {page === "Copilot" ? (
-                  <Panel
-                    name="Ask AgriIntel"
-                    note="Uses the filters above. The same conversation is available from the Chat button."
-                  >
-                    <ChatView
-                      ws={ws}
-                      chat={chat}
-                      selected={selected}
-                      attach={attach}
-                      focus={focus}
-                      setFocus={setFocus}
-                      page={page}
-                    />
-                  </Panel>
-                ) : page === "Decisions" ? (
-                  <Decisions {...ws} />
-                ) : (
-                  <Command key={page} {...ws} page={page} />
+                {page !== "Decisions" && (
+                  <>
+                    <form
+                      className="filters"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (pending && !loading) request(draft);
+                      }}
+                    >
+                      <label>
+                        Through
+                        <select
+                          aria-label="Through"
+                          value={draft.through}
+                          onChange={(e) =>
+                            setDraft({ ...draft, through: e.target.value })
+                          }
+                        >
+                          {ws.d.ends.map((v, i) => (
+                            <option key={v} value={i ? v : ""}>
+                              {monthYear(v)}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      {(
+                        ["months", "territory", "dealer", "family"] as const
+                      ).map((k, i) => {
+                        const name = [
+                          "Reporting window",
+                          "Territory",
+                          "Dealer",
+                          "Product family",
+                        ][i];
+                        const options =
+                          k === "dealer"
+                            ? dealersFor(draft.territory, ws.d.options.dealer)
+                            : k === "family"
+                              ? [
+                                  ...new Set([
+                                    ...ws.d.options.family,
+                                    ...known.families,
+                                  ]),
+                                ].sort()
+                              : k === "territory"
+                                ? ws.d.options.territory
+                                : [];
+                        return (
+                          <label key={k}>
+                            {name}
+                            <select
+                              aria-label={name}
+                              value={draft[k]}
+                              onChange={(e) => {
+                                const next = {
+                                  ...draft,
+                                  [k]: i
+                                    ? e.target.value
+                                    : Number(e.target.value),
+                                } as Scope;
+                                // Narrow the dealer list locally. A dealer outside the territory is dropped.
+                                if (
+                                  k === "territory" &&
+                                  next.dealer &&
+                                  !dealersFor(
+                                    next.territory,
+                                    ws.d.options.dealer,
+                                  ).includes(next.dealer)
+                                )
+                                  next.dealer = "";
+                                setDraft(next);
+                              }}
+                            >
+                              {i ? (
+                                <>
+                                  <option value="">
+                                    All{" "}
+                                    {
+                                      [
+                                        "",
+                                        "territories",
+                                        "dealers",
+                                        "families",
+                                      ][i]
+                                    }
+                                  </option>
+                                  {options.map((o) => (
+                                    <option key={o} value={o}>
+                                      {k === "territory"
+                                        ? territoryLabel(o)
+                                        : o.replaceAll("_", " ")}
+                                    </option>
+                                  ))}
+                                </>
+                              ) : (
+                                [1, 3, 6, 12].map((n) => (
+                                  <option key={n} value={n}>
+                                    Last {n} month{n > 1 ? "s" : ""}
+                                  </option>
+                                ))
+                              )}
+                            </select>
+                          </label>
+                        );
+                      })}
+                      <div className="filter-actions">
+                        <Button
+                          type="submit"
+                          aria-label="Apply filters"
+                          disabled={!pending || loading}
+                        >
+                          Apply Filters
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          title="Reset filters"
+                          aria-label="Reset filters"
+                          onClick={() => filter(initial)}
+                        >
+                          <RotateCcw />
+                          <span className="reset-label">Reset</span>
+                        </Button>
+                      </div>
+                    </form>
+                    <p className="applied" aria-live="polite">
+                      <strong>Showing:</strong>{" "}
+                      {scopeLine(ws.scope, ws.d.period)}
+                      {loading ? (
+                        <span role="status" className="pending-note">
+                          <LoadingIndicator label="Applying filters" />
+                        </span>
+                      ) : (
+                        pending && (
+                          <span className="pending-note">
+                            Changes not applied yet. Choose Apply Filters.
+                          </span>
+                        )
+                      )}
+                    </p>
+                  </>
                 )}
+                <div
+                  className={loading ? "scope-loading" : undefined}
+                  aria-busy={loading}
+                >
+                  {page === "Copilot" ? (
+                    <Panel
+                      name="Ask AgriIntel"
+                      note="Uses the filters above. The same conversation is available from the Chat button."
+                    >
+                      <ChatView
+                        ws={ws}
+                        chat={chat}
+                        selected={selected}
+                        attach={attach}
+                        focus={focus}
+                        setFocus={setFocus}
+                        page={page}
+                      />
+                    </Panel>
+                  ) : page === "Decisions" ? (
+                    <Decisions {...ws} />
+                  ) : (
+                    <Command key={page} {...ws} page={page} />
+                  )}
+                </div>
               </>
             )}
             <footer>
@@ -591,6 +693,7 @@ function App() {
               </>
             ) : !d ? null : dialog === "Notifications" ? (
               <>
+                <BriefingPanel status={d.briefing_status} />
                 {d.briefing && (
                   <details>
                     <summary>Daily briefing · synthetic snapshot</summary>
