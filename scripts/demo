@@ -1,0 +1,63 @@
+#!/bin/sh
+# Local, deterministic, single-user synthetic workspace. No publication or outbound delivery.
+set -eu
+umask 077
+cd "$(dirname "$0")/.."
+A="$PWD"
+SOURCE="$(cd ../AgriIntel-RAG && pwd)"  # holds the original preview root and the shared environment
+D="$(cd ../AgriIntel-Approved-Runtime && pwd)"
+R="$PWD/logs/demo"
+PY="$SOURCE/.venv/bin/python"
+unset GEMINI_API_KEY GOOGLE_API_KEY SLACK_WEBHOOK_URL AGRIINTEL_INVESTIGATE_ENTRY PYTHONPATH
+unset AGRIINTEL_ENABLE_GEMINI GOOGLE_GENAI_USE_VERTEXAI GOOGLE_GEMINI_BASE_URL
+if [ "${1:-start}" = start-live ]; then
+  export AGRIINTEL_ENABLE_GEMINI=1
+fi
+export AGRIINTEL_DATA_ROOT="$R" AGRIINTEL_RUNTIME="$D" PYTHON_DOTENV_DISABLED=1 HF_HUB_OFFLINE=1
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false
+case "${1:-start}" in
+  prepare)
+    if [ -L logs ] || [ -L "$R" ]; then echo "Expected a private local directory" >&2; exit 1; fi
+    mkdir -p logs
+    if [ ! -e "$R" ]; then
+      staging=$(mktemp -d "$PWD/logs/demo.prepare.XXXXXX")
+      for folder in gold models marts index; do
+        cp -R "$SOURCE/logs/p04-v2-root/$folder" "$staging/"
+      done
+      "$PY" -c 'from pathlib import Path as P; from frontend.preview import validate; import sys; validate(P(sys.argv[1]),P(sys.argv[2]))' "$staging" "$D"
+      mv "$staging" "$R"
+    fi
+    npm --prefix frontend ci --prefer-offline --no-audit --no-fund
+    npm --prefix frontend run build
+    ;;
+  start|start-live)
+    if [ -L logs ] || [ -L "$R" ] || [ -L "$R/ops" ]; then echo "Unsafe ledger directory" >&2; exit 1; fi
+    chmod 700 "$R"
+    exec "$PY" -m frontend.server --root "$R" --data-repo "$D" --agent-repo "$A" --daily
+    ;;
+  stop)
+    pid=$(lsof -nP -t -a -u "$(id -un)" -iTCP:3000 -sTCP:LISTEN || true)
+    case "$pid" in
+      "") echo "No local demo listening"; exit 0 ;;
+      *[!0-9]*) echo "Ambiguous listener" >&2; exit 1 ;;
+    esac
+    case "$(ps -p "$pid" -o command=)" in
+      *" -m frontend.server --root $R --data-repo $D --agent-repo $A --daily") kill -TERM "$pid" ;;
+      *) echo "Port 3000 belongs to another process" >&2; exit 1 ;;
+    esac
+    for i in $(seq 1 30); do
+      if ! kill -0 "$pid" 2>/dev/null; then exit 0; fi
+      sleep 1
+    done
+    echo "Shutdown is still draining requests. Check before restarting." >&2
+    exit 1
+    ;;
+  health) exec curl --fail --silent --show-error --max-time 5 -o /dev/null -w 'HTTP %{http_code}\n' http://127.0.0.1:3000/healthz ;;
+  manager|finance)
+    role=regional_manager
+    if [ "$1" = finance ]; then role=sales_finance; fi
+    pbcopy < "$R/ops/access/$role"
+    echo "Simulation credential copied. Paste only into the matching local decision dialog."
+    ;;
+  *) echo "Usage: scripts/demo [prepare|start|start-live|stop|health|manager|finance]" >&2; exit 2 ;;
+esac

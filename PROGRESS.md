@@ -1,4 +1,35 @@
 # Progress
+
+## 18 December 2026 · Hosted demo ready for personal review
+
+[Open AgriIntel AI](https://agriintel.calmsky-2767d913.northcentralus.azurecontainerapps.io). Revision `agriintel--0000007` runs r5 on Azure. The [release report](docs/sessions/2026-12-18_codex_integrate-final-demo_release.md) records hosted latency, cancellation, two investigations, recommendation review, session isolation and test results. The first scheduled Slack delivery remains unconfirmed. Data are synthetic, forecasts provisional and decisions simulated. No shared publication changed.
+
+## Earlier checkpoints
+
+## 2026-12-18 · Azure preparation, not deployed
+
+The unchanged approved image now runs with a [mounted hosted wrapper](deploy/integrated/README.md#check-the-hosted-additions). In an offline container check a completed decision survived container replacement and one allowlisted alert reached a fake Slack transport exactly once. Two Azure templates compile. The portal shows an allowed region and unused registry and storage allowances. Gemini tier, native Azure startup and real Slack delivery are unverified. [Evidence](docs/sessions/2026-12-18_claude_integrate-final-demo_azure-preparation.md). Next: owner approval.
+
+## 2026-12-18 · Linux amd64 packaging
+
+The [integrated container](deploy/integrated/README.md) ran on Docker Desktop with networking disabled, the isolated v2 bundle, offline retrieval, all 15 MCP tools registered and a disposable simulated ledger. [Focused results and release boundaries](docs/sessions/2026-12-18_codex_integrate-final-demo_linux-amd64.md). No Azure resource changes, uploads, model activation or independent approval. Confirm region, access, costs and ephemeral storage before release review.
+
+## 2026-12-17 · Final demo integration
+
+The integration branch connects the approved React product to isolated v2 analytics and the pinned P0.4 remediation graph. All ten local demonstration journeys produced the expected route, including one refusal. Real MCP calls reached the product, manager and finance credentials were enforced and a disposable ledger exercised simulated decisions through outcome review and feedback. The operating demo has its own ledger.
+
+The next gate is consolidated independent verification against the frozen questions, labels and safety criteria. Live model and judge calls, external Slack, a protected remote sample, production identity and activation remain outside this checkpoint. [Launch and boundaries](docs/handover/FINAL_DEMO.md) · [Session evidence](docs/sessions/2026-12-17_codex_integrate-final-demo_application.md). Earlier status entries describe their own checkpoints.
+
+**P0.3 · 16 December 2026 · APPROVED FOR RAG AND MCP INTEGRATION — SUBJECT TO DOCUMENTED CAPABILITY LIMITATIONS.** [Independent decision](docs/ML_READINESS_INDEPENDENT.md) · [Verification and isolated preview](docs/sessions/2026-12-16_independent-ml-closure.md). Runtime 5972952 with s42-v2-a3ef88e10f7e only. Shared 1a.2 remains active. No production or activation approval. Earlier entries are historical.
+
+## 2026-12-16 · Data and ML workstream consolidation
+
+The implementation branch now verifies existing mart identity, manifest, database, schema and counts before reuse. It rejects invalid or nonfinite scenario changes before calculation. The unmodified 7721325 probe exited 0 with the corrected implementation. Implementation evidence includes 25 focused passes, 347 full-suite passes with four public-file skips and seven passes during isolated rollback rehearsal. The three existing interview packages passed strict checks and reconciliation. The integration suite separately passed 268 tests with four skips in 32.37 s. Both environments passed dependency checks for 140 packages. No model refit or data refresh for the sealed candidate.
+
+Read the branch handover with `git show ac5770c:docs/handover/CONTEXT.md`. The same directory contains DATA_ENGINEERING_HANDOVER.md and ML_ENGINEERING_HANDOVER.md. See `git show ac5770c:docs/sessions/2026-12-16_data_ml_consolidation.md` for commands and provenance. The feature register retains all 72 original rows, including both legacy DQ-17 descriptions.
+
+The subsequent R5 review closed these two findings. No downstream work was started.
+
 Blueprint v1 prepared. No code, data, models, or environment have been validated yet. Next gate: Phase 0 + Phase 1A (bootstrap and dev-scale synthetic simulator). Public data acquisition follows separately. Record actual commands, tests, data counts, assumptions and blockers here.
 
 ## 2026-12-13 — Engineering configuration (integration lead, main)
@@ -157,3 +188,61 @@ Configuration only. **P0.1 is not started, and no application feature is complet
 - **Tests:** 236 passed, 4 skipped (public data absent in this worktree). Against the RAG worktree's downloaded data: 4 market tests pass; the document-count test fails (27 documents, test allows 15 to 25). That is open on Agent 2's branch.
 - Validator 208/0 and reconciliation pass on the active snapshot's build. Report: `docs/sessions/2026-12-15_integration-lead_docs-data-quality-audit_pr13-merge-review.md`.
 
+## 2026-12-15 — Independent generator 1a.4 readiness gate (integration lead)
+**Publication decision: not approved.** Candidate commit `532f7fd` is structurally reproducible but does not satisfy the mandatory data-readiness gaps.
+
+- Clean worktree: 242 tests passed, 4 skipped.
+- Three independent interview builds pass 208 validator checks with 0 failures and reconcile successfully.
+- Seed 42: 2,061,960 rows, 15.759 MB; seed 7: 2,088,600 rows, 15.742 MB; seed 2026: 2,068,191 rows, 15.764 MB.
+- Independent temporal suites: 48 passed; targeted audit/reconciliation suite: 21 passed.
+- Robustness dev builds S1, S2, S3 and S8 pass structural validator and reconciliation checks.
+- Remaining blockers: G-01, G-03, G-04, G-06, G-07, G-09, G-15, G-17 and G-23; CRM expected-close revisions and quoted/purchased product remain missing.
+
+## 2026-12-16 — Schema v2 handoff (integration lead)
+**Status:** implemented and pushed on a feature integration branch for Claude data-generator remediation.
+
+- Added optional v2 tables and compatibility fields for G-01, G-05, G-06, G-09, G-15 and G-17.
+- Existing v1 snapshots remain readable; present extension data is validated independently.
+- Temporal truncation classifies and bounds every new dated table.
+- Added typed chart, provenance, index publication and governed-query contracts.
+- Established a versioned independent 50-question benchmark and private release verification mechanism.
+- No bulk dataset, generated 1a.4 artifact or snapshot was uploaded or activated.
+- Targeted contract suite: 82 passed.
+
+## 2026-12-16 — Final schema reconciliation and strict readiness (integration lead)
+- PR #19: reviewed against `main`, mergeable; exact Claude handoff posted. Commit `e06ee42` adds strict v2 readiness and private-release download verification.
+- PR #18: conflict reconciliation pushed at `029d123`; `CHANGELOG.md` and `PROGRESS.md` preserve both sides. Reconciled checkout: 236 passed, 4 skipped.
+- PR #16 and PR #17: coordinated independently; PR #16 remains the functional product checkpoint and PR #17 remains the separate visual redesign.
+- Strict v2/release tests: 36 passed; full suite: 254 passed, 4 skipped; 140 dependencies compatible.
+- PR #19 and PR #18 require authorized external merge approval. No merge was performed by this session.
+- Claude 1a.5 commit `186cbe9` is delivered on the data branch, but its readiness report remains explicitly 1a.4/not approved and no final candidate bundle was verified by the independent gate. Publication stays blocked.
+
+## 2026-12-16 — Independent generator 2.0 final data gate (integration lead)
+**Decision: APPROVED FOR ML DEVELOPMENT.** This is data-level approval only.
+
+- Candidate commit `ac4a02a`; seeds 42, 7 and 2026 packages pass independent package checksums.
+- Strict v2 validator: 312 pass, 0 fail, 0 warn, 2 optional public-data skips per seed.
+- Independent reconciliation passes all three seeds.
+- Seed-42 temporal integrity passes feature invariance and every event-history rule.
+- Nullable integer handling accepts nulls and whole-valued floats, rejects fractional terms.
+- Candidate remains inactive and unpublished.
+- Downstream blockers: S5 consumer handling, S7 ML remediation, public vintages/regional sources, county geography, benchmark G-08, outcome store G-18 and RAG integration.
+
+## 2026-12-16 — P0.3 independent implementation review (integration lead)
+**ML Readiness Gate: NOT APPROVED.**
+
+- P0.3 commits `7416517` and `8f46391` are present on `feat/data-engineering`.
+- P0.3 branch test suite: 312 passed, 4 skipped.
+- Integration suite: 267 passed, 4 skipped.
+- Existing evidence covers core risk/revenue/demand, ranking, opportunities and cache, but no ML approval is inferred from aggregate accuracy.
+- Product-launch defect: 33,082 / 33,153 / 33,395 units manufactured before launch across seeds 42 / 7 / 2026; 31,384 / 31,453 / 31,680 owned-before-launch. P0.3 filters owned units; additional quoted-pipeline safeguards and a data-repair decision remain.
+- Artifact-integrity implementation and negative/tamper tests are prepared; Claude must coordinate a revised package format without rewriting original candidate provenance.
+- S5, S7, public vintages and the independent RAG stage remain open.
+
+## 2026-12-15 · Connect shell on design/connect-product
+
+The design branch now uses full-width navigation, scoped dealer history and tabbed decision evidence. The [visual review](docs/UI_DESIGN_SYSTEM.md#connect-shell-review) distinguishes public reference measurements from design choices. The previous design images and functional PR #16 remain available. Commercial figures in new browser captures are invented for isolated tests. Published readiness, official logo permission and exact reference approval remain open.
+
+## 2026-12-17 · Approved React product and v2 analytical preview
+
+The user approved `1062dbc` as the Product visual baseline. The integration checkpoint reuses `5972952`, `s42-v2-a3ef88e10f7e` and `marts-3a0ed2a85d-3dbd6594` with the frozen seed-42 v2 warehouse. Preview data and writes are isolated. See the [Product handover](docs/handover/PRODUCT_ENGINEERING_HANDOVER.md) for browser evidence and the remaining workstream dependencies.

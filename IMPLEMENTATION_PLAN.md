@@ -1,5 +1,5 @@
 # Implementation plan
-Status: aligned with README v2.0 on 2026-12-13. The gates are README section 25 (P0.1 to P0.8, then P1 and P2). Owners, briefs and daily targets: `docs/plans/2026-12-13_parallel-launch.md`.
+Historical delivery plan. Section numbers refer to the [original scope and numbered requirements](https://github.com/kanishkagupta88666/AgriIntel-AI/blob/c78c98f/README.md). Current status is in [PROGRESS.md](PROGRESS.md).
 
 | Gate | Earlier phase | State on 2026-12-13 |
 |---|---|---|

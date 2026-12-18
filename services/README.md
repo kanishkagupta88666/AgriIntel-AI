@@ -5,7 +5,11 @@
 | File | Responsibility |
 |---|---|
 | `metrics.py` | `get_sales_metrics`, `get_dealer_performance`, `get_inventory_health`; `ScopeError`, `SnapshotUnavailable` |
-| `cache.py` | Not built yet (task after the first slice) |
+| `predictions.py` | `predict_dealer_risk`, `rank_risks`, `explain_prediction` from immutable model folders |
+| `commercial.py` | `rank_priorities` (actionable queue, priority-2.0: queue status then provisional expected shortfall; urgency and actionability shown, not multiplied), `explain_forecast`, `forecast_demand`, `compare_dealers`, `get_crm_stage_metrics` |
+| `opportunities.py` | rankers, win-back, `explain_score` (stored or on demand, else `explanation_unavailable`), anomalies, trades, allocation, scenario; every ranked row carries its applicability status |
+| `opportunities.py` | `list_scores`, `list_growth_opportunities`, `list_inactive_customers`, `list_anomalies`, `find_trade_candidates`, `review_allocation`, `get_market_summary`, `simulate_scenario` from the immutable opportunity bundle |
+| `cache.py` | `QueryCache`: key includes function, scope, arguments, build ID, model IDs and metric version; bounded, TTL, invalidates on a new `active.json`, warming, hit/miss and p50/p95. Errors are never cached |
 
 **Input.** The published snapshot, opened with `read_only=True`: `$AGRIINTEL_DATA_ROOT/gold/active.json` and `<build>/warehouse.duckdb`. Every call uses one build ID. Optional keyword `root=` overrides the data root (tests).
 **Output.** `contracts.models.ToolResult`: typed `columns` with units, `rows`, derived-ID `evidence`, `warnings`.

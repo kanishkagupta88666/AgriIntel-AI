@@ -1,0 +1,413 @@
+{
+  "syn-interview-s42-v1a.4-242b51db2f": {
+    "opportunities": 156567,
+    "final_stage_share": {
+      "lost": 0.6666,
+      "won": 0.2691,
+      "negotiation": 0.0235,
+      "quote": 0.0222,
+      "lead": 0.0186
+    },
+    "days_to_won": {
+      "0.05": 28.0,
+      "0.5": 74.0,
+      "0.95": 165.0
+    },
+    "days_to_lost": {
+      "0.05": 26.0,
+      "0.5": 134.0,
+      "0.95": 367.0
+    },
+    "share_open_over_180_days_at_end": 0.26102502979737785,
+    "origins": [
+      {
+        "origin": "2022-09-30",
+        "open_opportunities": 14331,
+        "next_quarter_sales": 2400,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.6666666666666666,
+        "share_of_open_won_within_quarter": 0.11164608192031261
+      },
+      {
+        "origin": "2022-12-31",
+        "open_opportunities": 13519,
+        "next_quarter_sales": 2636,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.6430197268588771,
+        "share_of_open_won_within_quarter": 0.1253790960869887
+      },
+      {
+        "origin": "2023-03-31",
+        "open_opportunities": 14821,
+        "next_quarter_sales": 2880,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.7590277777777777,
+        "share_of_open_won_within_quarter": 0.1474934214965252
+      },
+      {
+        "origin": "2023-06-30",
+        "open_opportunities": 12224,
+        "next_quarter_sales": 1984,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.7313508064516129,
+        "share_of_open_won_within_quarter": 0.1187009162303665
+      },
+      {
+        "origin": "2023-09-30",
+        "open_opportunities": 10760,
+        "next_quarter_sales": 1935,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.654780361757106,
+        "share_of_open_won_within_quarter": 0.11775092936802974
+      },
+      {
+        "origin": "2023-12-31",
+        "open_opportunities": 10630,
+        "next_quarter_sales": 2214,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.6341463414634146,
+        "share_of_open_won_within_quarter": 0.13207902163687676
+      },
+      {
+        "origin": "2024-03-31",
+        "open_opportunities": 12610,
+        "next_quarter_sales": 2580,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.7375968992248062,
+        "share_of_open_won_within_quarter": 0.15091197462331482
+      },
+      {
+        "origin": "2024-06-30",
+        "open_opportunities": 11002,
+        "next_quarter_sales": 1905,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.7469816272965879,
+        "share_of_open_won_within_quarter": 0.12934011997818579
+      },
+      {
+        "origin": "2024-09-30",
+        "open_opportunities": 9921,
+        "next_quarter_sales": 1735,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.6668587896253603,
+        "share_of_open_won_within_quarter": 0.11662130833585324
+      },
+      {
+        "origin": "2024-12-31",
+        "open_opportunities": 9920,
+        "next_quarter_sales": 2024,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.6210474308300395,
+        "share_of_open_won_within_quarter": 0.12671370967741935
+      },
+      {
+        "origin": "2025-03-31",
+        "open_opportunities": 11666,
+        "next_quarter_sales": 2398,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.719349457881568,
+        "share_of_open_won_within_quarter": 0.14786559231956112
+      },
+      {
+        "origin": "2025-06-30",
+        "open_opportunities": 10365,
+        "next_quarter_sales": 1769,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.7348784624081401,
+        "share_of_open_won_within_quarter": 0.12542209358417752
+      },
+      {
+        "origin": "2025-09-30",
+        "open_opportunities": 9564,
+        "next_quarter_sales": 1809,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.6865671641791045,
+        "share_of_open_won_within_quarter": 0.12986198243412797
+      },
+      {
+        "origin": "2025-12-31",
+        "open_opportunities": 9707,
+        "next_quarter_sales": 2073,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.622286541244573,
+        "share_of_open_won_within_quarter": 0.13289378798804985
+      },
+      {
+        "origin": "2026-03-31",
+        "open_opportunities": 11954,
+        "next_quarter_sales": 2466,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.7335766423357665,
+        "share_of_open_won_within_quarter": 0.15133009871172828
+      },
+      {
+        "origin": "2026-06-30",
+        "open_opportunities": 10775,
+        "next_quarter_sales": 1920,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.709375,
+        "share_of_open_won_within_quarter": 0.12640371229698377
+      }
+    ],
+    "mean_share_of_next_quarter_sales_in_open_pipeline": 0.6917193560000876,
+    "mean_share_of_open_won_within_quarter": 0.13065086541803134
+  },
+  "syn-interview-s7-v1a.4-fdf3af744b": {
+    "opportunities": 155780,
+    "final_stage_share": {
+      "lost": 0.6614,
+      "won": 0.2725,
+      "negotiation": 0.0236,
+      "quote": 0.0234,
+      "lead": 0.0192
+    },
+    "days_to_won": {
+      "0.05": 28.0,
+      "0.5": 73.0,
+      "0.95": 164.0
+    },
+    "days_to_lost": {
+      "0.05": 26.0,
+      "0.5": 134.0,
+      "0.95": 366.0
+    },
+    "share_open_over_180_days_at_end": 0.26642087901426215,
+    "origins": [
+      {
+        "origin": "2022-09-30",
+        "open_opportunities": 14309,
+        "next_quarter_sales": 2346,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.6534526854219949,
+        "share_of_open_won_within_quarter": 0.10713536934796282
+      },
+      {
+        "origin": "2022-12-31",
+        "open_opportunities": 13424,
+        "next_quarter_sales": 2683,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.6641818859485651,
+        "share_of_open_won_within_quarter": 0.13274731823599523
+      },
+      {
+        "origin": "2023-03-31",
+        "open_opportunities": 14582,
+        "next_quarter_sales": 2856,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.7363445378151261,
+        "share_of_open_won_within_quarter": 0.14421890001371554
+      },
+      {
+        "origin": "2023-06-30",
+        "open_opportunities": 12395,
+        "next_quarter_sales": 2089,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.7304930588798468,
+        "share_of_open_won_within_quarter": 0.12311415893505445
+      },
+      {
+        "origin": "2023-09-30",
+        "open_opportunities": 10718,
+        "next_quarter_sales": 1876,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.664179104477612,
+        "share_of_open_won_within_quarter": 0.11625303228214219
+      },
+      {
+        "origin": "2023-12-31",
+        "open_opportunities": 10275,
+        "next_quarter_sales": 2128,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.6296992481203008,
+        "share_of_open_won_within_quarter": 0.13041362530413625
+      },
+      {
+        "origin": "2024-03-31",
+        "open_opportunities": 11699,
+        "next_quarter_sales": 2326,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.733877901977644,
+        "share_of_open_won_within_quarter": 0.14590990682964355
+      },
+      {
+        "origin": "2024-06-30",
+        "open_opportunities": 10162,
+        "next_quarter_sales": 1805,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.7091412742382271,
+        "share_of_open_won_within_quarter": 0.12595945679984255
+      },
+      {
+        "origin": "2024-09-30",
+        "open_opportunities": 9170,
+        "next_quarter_sales": 1704,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.6431924882629108,
+        "share_of_open_won_within_quarter": 0.11952017448200654
+      },
+      {
+        "origin": "2024-12-31",
+        "open_opportunities": 9352,
+        "next_quarter_sales": 2029,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.6190241498275012,
+        "share_of_open_won_within_quarter": 0.1343028229255774
+      },
+      {
+        "origin": "2025-03-31",
+        "open_opportunities": 11661,
+        "next_quarter_sales": 2448,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.7242647058823529,
+        "share_of_open_won_within_quarter": 0.15204527913558014
+      },
+      {
+        "origin": "2025-06-30",
+        "open_opportunities": 10537,
+        "next_quarter_sales": 1894,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.7101372756071805,
+        "share_of_open_won_within_quarter": 0.1276454398785233
+      },
+      {
+        "origin": "2025-09-30",
+        "open_opportunities": 9921,
+        "next_quarter_sales": 1871,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.6515232495991449,
+        "share_of_open_won_within_quarter": 0.12287067835903638
+      },
+      {
+        "origin": "2025-12-31",
+        "open_opportunities": 10118,
+        "next_quarter_sales": 2130,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.612206572769953,
+        "share_of_open_won_within_quarter": 0.12887922514330896
+      },
+      {
+        "origin": "2026-03-31",
+        "open_opportunities": 12704,
+        "next_quarter_sales": 2730,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.7289377289377289,
+        "share_of_open_won_within_quarter": 0.15664357682619648
+      },
+      {
+        "origin": "2026-06-30",
+        "open_opportunities": 11453,
+        "next_quarter_sales": 2117,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.7463391591875296,
+        "share_of_open_won_within_quarter": 0.13795512092901424
+      }
+    ],
+    "mean_share_of_next_quarter_sales_in_open_pipeline": 0.6848121891846011,
+    "mean_share_of_open_won_within_quarter": 0.1316008803392335
+  },
+  "syn-interview-s2026-v1a.4-54a80dc4fb": {
+    "opportunities": 156641,
+    "final_stage_share": {
+      "lost": 0.6664,
+      "won": 0.2696,
+      "negotiation": 0.0231,
+      "quote": 0.0223,
+      "lead": 0.0186
+    },
+    "days_to_won": {
+      "0.05": 28.0,
+      "0.5": 74.0,
+      "0.95": 165.0
+    },
+    "days_to_lost": {
+      "0.05": 26.0,
+      "0.5": 134.0,
+      "0.95": 367.0
+    },
+    "share_open_over_180_days_at_end": 0.2770964203808954,
+    "origins": [
+      {
+        "origin": "2022-09-30",
+        "open_opportunities": 14100,
+        "next_quarter_sales": 2296,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.6702961672473867,
+        "share_of_open_won_within_quarter": 0.10914893617021276
+      },
+      {
+        "origin": "2022-12-31",
+        "open_opportunities": 12668,
+        "next_quarter_sales": 2389,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.6433654248639599,
+        "share_of_open_won_within_quarter": 0.12132933375434164
+      },
+      {
+        "origin": "2023-03-31",
+        "open_opportunities": 13856,
+        "next_quarter_sales": 2763,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.7499095186391603,
+        "share_of_open_won_within_quarter": 0.14953810623556582
+      },
+      {
+        "origin": "2023-06-30",
+        "open_opportunities": 11873,
+        "next_quarter_sales": 1951,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.7544848795489493,
+        "share_of_open_won_within_quarter": 0.12397877537269435
+      },
+      {
+        "origin": "2023-09-30",
+        "open_opportunities": 10251,
+        "next_quarter_sales": 1768,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.6595022624434389,
+        "share_of_open_won_within_quarter": 0.11374500048775729
+      },
+      {
+        "origin": "2023-12-31",
+        "open_opportunities": 10015,
+        "next_quarter_sales": 2091,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.6202773792443806,
+        "share_of_open_won_within_quarter": 0.12950574138791812
+      },
+      {
+        "origin": "2024-03-31",
+        "open_opportunities": 11690,
+        "next_quarter_sales": 2367,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.7389100126742713,
+        "share_of_open_won_within_quarter": 0.14961505560307956
+      },
+      {
+        "origin": "2024-06-30",
+        "open_opportunities": 10404,
+        "next_quarter_sales": 1795,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.7454038997214485,
+        "share_of_open_won_within_quarter": 0.12860438292964244
+      },
+      {
+        "origin": "2024-09-30",
+        "open_opportunities": 9636,
+        "next_quarter_sales": 1817,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.6439185470555862,
+        "share_of_open_won_within_quarter": 0.12141967621419676
+      },
+      {
+        "origin": "2024-12-31",
+        "open_opportunities": 10255,
+        "next_quarter_sales": 2271,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.6059004843681197,
+        "share_of_open_won_within_quarter": 0.13417844953681132
+      },
+      {
+        "origin": "2025-03-31",
+        "open_opportunities": 12631,
+        "next_quarter_sales": 2691,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.7094017094017094,
+        "share_of_open_won_within_quarter": 0.15113609373762965
+      },
+      {
+        "origin": "2025-06-30",
+        "open_opportunities": 11488,
+        "next_quarter_sales": 2003,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.7294058911632552,
+        "share_of_open_won_within_quarter": 0.12717618384401114
+      },
+      {
+        "origin": "2025-09-30",
+        "open_opportunities": 10708,
+        "next_quarter_sales": 1992,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.6641566265060241,
+        "share_of_open_won_within_quarter": 0.12355248412401942
+      },
+      {
+        "origin": "2025-12-31",
+        "open_opportunities": 11016,
+        "next_quarter_sales": 2345,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.6494669509594883,
+        "share_of_open_won_within_quarter": 0.13825344952795934
+      },
+      {
+        "origin": "2026-03-31",
+        "open_opportunities": 12831,
+        "next_quarter_sales": 2659,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.7171869123730726,
+        "share_of_open_won_within_quarter": 0.14862442522016991
+      },
+      {
+        "origin": "2026-06-30",
+        "open_opportunities": 11466,
+        "next_quarter_sales": 1947,
+        "share_of_next_quarter_sales_in_open_pipeline": 0.7293271700051361,
+        "share_of_open_won_within_quarter": 0.12384440955869527
+      }
+    ],
+    "mean_share_of_next_quarter_sales_in_open_pipeline": 0.6894321147634617,
+    "mean_share_of_open_won_within_quarter": 0.13085315648154405
+  }
+}

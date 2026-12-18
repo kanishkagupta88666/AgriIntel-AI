@@ -208,5 +208,77 @@
   "doc_id": "precision_planting_deltaforce",
   "title": "Precision Planting DeltaForce hydraulic downforce product page",
   "url": "https://www.precisionplanting.com/products/deltaforce"
+ },
+ {
+  "doc_id": "deere_10q_fy2026q3",
+  "category": "competitor_deere_filing",
+  "title": "Deere & Company Form 10-Q for the quarter ended August 2, 2026",
+  "publisher": "Deere & Company (SEC EDGAR)",
+  "publication_date": "2026-08-27",
+  "coverage_start": "2026-05-04",
+  "coverage_end": "2026-08-02",
+  "geography": "Global (Deere segments incl. US and Canada)",
+  "url": "https://www.sec.gov/Archives/edgar/data/315189/000110465926102213/de-20260802x10q.htm",
+  "license_notes": "Public SEC filing; quotation with citation. Fiscal year ends on the Sunday nearest 31 October, so quarters end about a month later than AGCO's calendar quarters."
+ },
+ {
+  "doc_id": "deere_10q_fy2026q2",
+  "category": "competitor_deere_filing",
+  "title": "Deere & Company Form 10-Q for the quarter ended May 3, 2026",
+  "publisher": "Deere & Company (SEC EDGAR)",
+  "publication_date": "2026-05-28",
+  "coverage_start": "2026-02-02",
+  "coverage_end": "2026-05-03",
+  "geography": "Global (Deere segments incl. US and Canada)",
+  "url": "https://www.sec.gov/Archives/edgar/data/315189/000110465926067311/de-20260503x10q.htm",
+  "license_notes": "Public SEC filing; quotation with citation. Fiscal year ends on the Sunday nearest 31 October, so quarters end about a month later than AGCO's calendar quarters."
+ },
+ {
+  "doc_id": "deere_10k_fy2025",
+  "category": "competitor_deere_filing",
+  "title": "Deere & Company Form 10-K for fiscal year ended November 2, 2025",
+  "publisher": "Deere & Company (SEC EDGAR)",
+  "publication_date": "2025-12-18",
+  "coverage_start": "2024-10-28",
+  "coverage_end": "2025-11-02",
+  "geography": "Global (Deere segments incl. US and Canada)",
+  "url": "https://www.sec.gov/Archives/edgar/data/315189/000110465925122321/de-20251102x10k.htm",
+  "license_notes": "Public SEC filing; quotation with citation. Fiscal year ends on the Sunday nearest 31 October, so quarters end about a month later than AGCO's calendar quarters."
+ },
+ {
+  "doc_id": "cnh_10q_2026q3",
+  "category": "competitor_cnh_filing",
+  "title": "CNH Industrial N.V. Form 10-Q for the quarter ended September 30, 2026",
+  "publisher": "CNH Industrial N.V. (SEC EDGAR)",
+  "publication_date": "2026-11-09",
+  "coverage_start": "2026-07-01",
+  "coverage_end": "2026-09-30",
+  "geography": "Global (CNH segments incl. North America)",
+  "url": "https://www.sec.gov/Archives/edgar/data/1567094/000156709426000022/cnhi-20260930.htm",
+  "license_notes": "Public SEC filing; quotation with citation. Calendar fiscal year, quarters end 31 March, 30 June, 30 September: directly comparable with AGCO."
+ },
+ {
+  "doc_id": "cnh_10q_2026q2",
+  "category": "competitor_cnh_filing",
+  "title": "CNH Industrial N.V. Form 10-Q for the quarter ended June 30, 2026",
+  "publisher": "CNH Industrial N.V. (SEC EDGAR)",
+  "publication_date": "2026-08-03",
+  "coverage_start": "2026-04-01",
+  "coverage_end": "2026-06-30",
+  "geography": "Global (CNH segments incl. North America)",
+  "url": "https://www.sec.gov/Archives/edgar/data/1567094/000156709426000018/cnhi-20260630.htm",
+  "license_notes": "Public SEC filing; quotation with citation. Calendar fiscal year, quarters end 31 March, 30 June, 30 September: directly comparable with AGCO."
+ },
+ {
+  "doc_id": "cnh_10k_fy2025",
+  "category": "competitor_cnh_filing",
+  "title": "CNH Industrial N.V. Form 10-K for fiscal year ended December 31, 2025",
+  "publisher": "CNH Industrial N.V. (SEC EDGAR)",
+  "publication_date": "2026-02-26",
+  "coverage_start": "2025-01-01",
+  "coverage_end": "2025-12-31",
+  "geography": "Global (CNH segments incl. North America)",
+  "url": "https://www.sec.gov/Archives/edgar/data/1567094/000156709426000006/cnhi-20251231.htm",
+  "license_notes": "Public SEC filing; quotation with citation. Calendar fiscal year, quarters end 31 March, 30 June, 30 September: directly comparable with AGCO."
  }
 ]

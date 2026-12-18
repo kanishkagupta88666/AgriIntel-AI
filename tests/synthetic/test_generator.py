@@ -209,3 +209,31 @@ def test_other_seeds_build_and_pass_internal_validation(seed):
     t = generate.build(cfg)
     assert validation.validate(t, cfg) == []
     assert t["inventory_movement"]["event_date"].max() <= d(cfg["end_date"])
+
+
+def test_generator_is_v2_and_crm_is_created_before_outcomes(tables):
+    from pipelines.synthetic.generate import GENERATOR_VERSION
+    assert GENERATOR_VERSION == "2.0"
+    ev = tables["crm_stage_event"].sort_values(["opportunity_id", "sequence"])
+    last = ev.groupby("opportunity_id").tail(1)
+    mix = last.stage.value_counts(normalize=True)
+    # won is a minority; lost, stale and still-open opportunities all exist
+    assert 0.05 < mix.get("won", 0) < 0.5 and mix.get("lost", 0) > 0.1
+    assert mix.get("lead", 0) + mix.get("quote", 0) + mix.get("negotiation", 0) > 0.02   # still open at the end of history (censored)
+    paths = ev.groupby("opportunity_id").stage.agg("->".join)
+    assert paths[paths.str.endswith("won")].nunique() >= 2            # won paths vary (G-05)
+    assert tables["retail_sale"].opportunity_id.isna().mean() < 0.4   # walk-ins and nothing more than that stay unlinked
+
+
+def test_open_pipeline_does_not_reveal_which_opportunities_will_be_won(tables):
+    """At an origin, opportunities that will later be won and ones that will never close are both open and look alike
+    in age and stage: the outcome must not be readable from what is known at the origin."""
+    ev, opp = tables["crm_stage_event"], tables["crm_opportunity"]
+    origin = (opp.created_on.min() + (opp.created_on.max() - opp.created_on.min()) * 0.5)
+    known = ev[ev.event_date <= origin]
+    top = known.sort_values(["opportunity_id", "sequence"]).groupby("opportunity_id").tail(1)
+    still_open = top[~top.stage.isin(["won", "lost"])]
+    final = ev.sort_values(["opportunity_id", "sequence"]).groupby("opportunity_id").tail(1).set_index("opportunity_id").stage
+    outcome = still_open.opportunity_id.map(final)
+    assert outcome.eq("won").mean() < 0.6                              # not all open pipeline converts
+    assert outcome.isin(["lost", "lead", "quote", "negotiation"]).mean() > 0.3

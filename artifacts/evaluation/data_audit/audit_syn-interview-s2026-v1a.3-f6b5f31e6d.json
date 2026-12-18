@@ -1,0 +1,1910 @@
+{
+ "build_id": "syn-interview-s2026-v1a.3-f6b5f31e6d",
+ "profile": "interview",
+ "seed": 2026,
+ "generator_version": "1a.3",
+ "history": [
+  "2022-01-01",
+  "2026-10-31"
+ ],
+ "total_rows": 2012450,
+ "inventory": {
+  "crm_opportunity": {
+   "rows": 155169,
+   "bytes": 1866599,
+   "row_groups": 1,
+   "primary_key": [
+    "opportunity_id"
+   ],
+   "pk_duplicates": 0,
+   "duplicate_rows_excluding_pk": 0,
+   "columns": {
+    "opportunity_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 155169,
+     "null_meaning": null
+    },
+    "customer_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 14094,
+     "null_meaning": null
+    },
+    "dealer_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 120,
+     "null_meaning": null
+    },
+    "product_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 150,
+     "null_meaning": null
+    },
+    "created_on": {
+     "type": "date32[day]",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 1765,
+     "null_meaning": null,
+     "range": [
+      "2022-01-01",
+      "2026-10-31"
+     ]
+    },
+    "quoted_value_usd": {
+     "type": "decimal128(18, 2)",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 154878,
+     "null_meaning": null
+    }
+   }
+  },
+  "crm_stage_event": {
+   "rows": 464566,
+   "bytes": 1727282,
+   "row_groups": 1,
+   "primary_key": [
+    "stage_event_id"
+   ],
+   "pk_duplicates": 0,
+   "duplicate_rows_excluding_pk": 0,
+   "columns": {
+    "stage_event_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 464566,
+     "null_meaning": null
+    },
+    "opportunity_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 155169,
+     "null_meaning": null
+    },
+    "event_date": {
+     "type": "date32[day]",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 1765,
+     "null_meaning": null,
+     "range": [
+      "2022-01-01",
+      "2026-10-31"
+     ]
+    },
+    "stage": {
+     "type": "large_string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 5,
+     "null_meaning": null
+    },
+    "sequence": {
+     "type": "int64",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 4,
+     "null_meaning": null
+    }
+   }
+  },
+  "customer": {
+   "rows": 15000,
+   "bytes": 162662,
+   "row_groups": 1,
+   "primary_key": [
+    "customer_id"
+   ],
+   "pk_duplicates": 0,
+   "duplicate_rows_excluding_pk": 0,
+   "columns": {
+    "customer_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 15000,
+     "null_meaning": null
+    },
+    "home_dealer_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 120,
+     "null_meaning": null
+    },
+    "county_fips": {
+     "type": "large_string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 1595,
+     "null_meaning": null
+    },
+    "state": {
+     "type": "large_string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 21,
+     "null_meaning": null
+    },
+    "crop_segment": {
+     "type": "large_string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 5,
+     "null_meaning": null
+    },
+    "acres": {
+     "type": "int64",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 3731,
+     "null_meaning": null
+    },
+    "registered_on": {
+     "type": "date32[day]",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 8850,
+     "null_meaning": null,
+     "range": [
+      "1985-01-01",
+      "2026-05-03"
+     ]
+    }
+   }
+  },
+  "dealer": {
+   "rows": 120,
+   "bytes": 3692,
+   "row_groups": 1,
+   "primary_key": [
+    "dealer_id"
+   ],
+   "pk_duplicates": 0,
+   "duplicate_rows_excluding_pk": 0,
+   "columns": {
+    "dealer_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 120,
+     "null_meaning": null
+    },
+    "territory_id": {
+     "type": "large_string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 5,
+     "null_meaning": null
+    },
+    "state": {
+     "type": "large_string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 21,
+     "null_meaning": null
+    },
+    "county_fips": {
+     "type": "large_string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 116,
+     "null_meaning": null
+    },
+    "capacity_units": {
+     "type": "int64",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 49,
+     "null_meaning": null
+    },
+    "size_band": {
+     "type": "large_string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 3,
+     "null_meaning": null
+    },
+    "opened_on": {
+     "type": "date32[day]",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 119,
+     "null_meaning": null,
+     "range": [
+      "1972-01-18",
+      "2014-08-31"
+     ]
+    }
+   }
+  },
+  "dealer_brand": {
+   "rows": 206,
+   "bytes": 1125,
+   "row_groups": 1,
+   "primary_key": [
+    "dealer_id",
+    "brand"
+   ],
+   "pk_duplicates": 0,
+   "duplicate_rows_excluding_pk": 0,
+   "columns": {
+    "dealer_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 120,
+     "null_meaning": null
+    },
+    "brand": {
+     "type": "large_string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 4,
+     "null_meaning": null
+    }
+   }
+  },
+  "equipment_unit": {
+   "rows": 90133,
+   "bytes": 422677,
+   "row_groups": 1,
+   "primary_key": [
+    "unit_id"
+   ],
+   "pk_duplicates": 0,
+   "duplicate_rows_excluding_pk": 8990,
+   "columns": {
+    "unit_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 90133,
+     "null_meaning": null
+    },
+    "product_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 150,
+     "null_meaning": null
+    },
+    "manufactured_on": {
+     "type": "date32[day]",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 8305,
+     "null_meaning": null,
+     "range": [
+      "2004-01-01",
+      "2026-10-22"
+     ]
+    },
+    "origin": {
+     "type": "large_string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 3,
+     "null_meaning": null
+    }
+   }
+  },
+  "fleet_ownership": {
+   "rows": 88645,
+   "bytes": 831910,
+   "row_groups": 1,
+   "primary_key": [
+    "ownership_id"
+   ],
+   "pk_duplicates": 0,
+   "duplicate_rows_excluding_pk": 0,
+   "columns": {
+    "ownership_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 88645,
+     "null_meaning": null
+    },
+    "unit_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 88645,
+     "null_meaning": null
+    },
+    "customer_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 13478,
+     "null_meaning": null
+    },
+    "start_date": {
+     "type": "date32[day]",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 8212,
+     "null_meaning": null,
+     "range": [
+      "2004-02-03",
+      "2026-10-31"
+     ]
+    },
+    "end_date": {
+     "type": "date32[day]",
+     "nulls": 72396,
+     "null_pct": 81.67,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 1759,
+     "null_meaning": "open ownership interval (still owned)",
+     "range": [
+      "2022-01-02",
+      "2026-10-31"
+     ]
+    },
+    "acquisition_type": {
+     "type": "large_string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 2,
+     "null_meaning": null
+    }
+   }
+  },
+  "inventory_movement": {
+   "rows": 96042,
+   "bytes": 851952,
+   "row_groups": 1,
+   "primary_key": [
+    "movement_id"
+   ],
+   "pk_duplicates": 0,
+   "duplicate_rows_excluding_pk": 0,
+   "columns": {
+    "movement_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 96042,
+     "null_meaning": null
+    },
+    "unit_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 46978,
+     "null_meaning": null
+    },
+    "event_date": {
+     "type": "date32[day]",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 1765,
+     "null_meaning": null,
+     "range": [
+      "2022-01-01",
+      "2026-10-31"
+     ]
+    },
+    "event_type": {
+     "type": "large_string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 5,
+     "null_meaning": null
+    },
+    "from_dealer_id": {
+     "type": "string",
+     "nulls": 46978,
+     "null_pct": 48.91,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 120,
+     "null_meaning": "opening and receipt movements have no source dealer"
+    },
+    "to_dealer_id": {
+     "type": "string",
+     "nulls": 45530,
+     "null_pct": 47.41,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 120,
+     "null_meaning": "retail and adjustment movements leave dealer stock"
+    },
+    "source_event_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 96042,
+     "null_meaning": null
+    }
+   }
+  },
+  "inventory_snapshot": {
+   "rows": 470384,
+   "bytes": 1174836,
+   "row_groups": 1,
+   "primary_key": [
+    "snapshot_date",
+    "unit_id"
+   ],
+   "pk_duplicates": 0,
+   "duplicate_rows_excluding_pk": 0,
+   "columns": {
+    "snapshot_date": {
+     "type": "date32[day]",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 252,
+     "null_meaning": null,
+     "range": [
+      "2022-01-02",
+      "2026-10-25"
+     ]
+    },
+    "unit_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 45857,
+     "null_meaning": null
+    },
+    "dealer_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 120,
+     "null_meaning": null
+    },
+    "product_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 150,
+     "null_meaning": null
+    },
+    "days_in_stock": {
+     "type": "int64",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 791,
+     "null_meaning": null
+    },
+    "days_at_dealer": {
+     "type": "int64",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 733,
+     "null_meaning": null
+    },
+    "floorplan_expiry_on": {
+     "type": "date32[day]",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 2213,
+     "null_meaning": null,
+     "range": [
+      "2021-09-28",
+      "2027-10-25"
+     ]
+    }
+   }
+  },
+  "parts_transaction": {
+   "rows": 346356,
+   "bytes": 4218752,
+   "row_groups": 1,
+   "primary_key": [
+    "parts_id"
+   ],
+   "pk_duplicates": 0,
+   "duplicate_rows_excluding_pk": 0,
+   "columns": {
+    "parts_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 346356,
+     "null_meaning": null
+    },
+    "service_id": {
+     "type": "string",
+     "nulls": 119572,
+     "null_pct": 34.52,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 113129,
+     "null_meaning": "counter or shop-supply sale, not a work order"
+    },
+    "customer_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 14285,
+     "null_meaning": null
+    },
+    "dealer_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 120,
+     "null_meaning": null
+    },
+    "unit_id": {
+     "type": "string",
+     "nulls": 25822,
+     "null_pct": 7.46,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 69739,
+     "null_meaning": "shop supplies are not tied to a unit"
+    },
+    "transaction_date": {
+     "type": "date32[day]",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 1765,
+     "null_meaning": null,
+     "range": [
+      "2022-01-01",
+      "2026-10-31"
+     ]
+    },
+    "category": {
+     "type": "large_string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 7,
+     "null_meaning": null
+    },
+    "quantity": {
+     "type": "int64",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 6,
+     "null_meaning": null
+    },
+    "net_usd": {
+     "type": "decimal128(18, 2)",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 221437,
+     "null_meaning": null
+    }
+   }
+  },
+  "product": {
+   "rows": 158,
+   "bytes": 4502,
+   "row_groups": 1,
+   "primary_key": [
+    "product_id"
+   ],
+   "pk_duplicates": 0,
+   "duplicate_rows_excluding_pk": 0,
+   "columns": {
+    "product_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 158,
+     "null_meaning": null
+    },
+    "brand": {
+     "type": "large_string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 5,
+     "null_meaning": null
+    },
+    "product_family": {
+     "type": "large_string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 8,
+     "null_meaning": null
+    },
+    "hp_band": {
+     "type": "large_string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 6,
+     "null_meaning": null
+    },
+    "horsepower": {
+     "type": "int64",
+     "nulls": 51,
+     "null_pct": 32.28,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 97,
+     "null_meaning": "no HP for hay/forage, planter and upgrades"
+    },
+    "simulated_list_price_usd": {
+     "type": "decimal128(18, 2)",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 157,
+     "null_meaning": null
+    },
+    "is_serialized_whole_good": {
+     "type": "bool",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 2,
+     "null_meaning": null
+    },
+    "upgrade_name": {
+     "type": "large_string",
+     "nulls": 150,
+     "null_pct": 94.94,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 8,
+     "null_meaning": "whole goods are not upgrades"
+    }
+   }
+  },
+  "product_compatibility": {
+   "rows": 1200,
+   "bytes": 4761,
+   "row_groups": 1,
+   "primary_key": [
+    "base_product_id",
+    "upgrade_product_id"
+   ],
+   "pk_duplicates": 0,
+   "duplicate_rows_excluding_pk": 0,
+   "columns": {
+    "base_product_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 150,
+     "null_meaning": null
+    },
+    "upgrade_product_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 8,
+     "null_meaning": null
+    },
+    "status": {
+     "type": "large_string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 3,
+     "null_meaning": null
+    },
+    "evidence_id": {
+     "type": "large_string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 1200,
+     "null_meaning": null
+    },
+    "source_kind": {
+     "type": "large_string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 1,
+     "null_meaning": null
+    }
+   }
+  },
+  "retail_sale": {
+   "rows": 45490,
+   "bytes": 1271142,
+   "row_groups": 1,
+   "primary_key": [
+    "sale_id"
+   ],
+   "pk_duplicates": 0,
+   "duplicate_rows_excluding_pk": 0,
+   "columns": {
+    "sale_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 45490,
+     "null_meaning": null
+    },
+    "unit_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 45490,
+     "null_meaning": null
+    },
+    "dealer_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 120,
+     "null_meaning": null
+    },
+    "customer_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 11404,
+     "null_meaning": null
+    },
+    "sale_date": {
+     "type": "date32[day]",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 1764,
+     "null_meaning": null,
+     "range": [
+      "2022-01-01",
+      "2026-10-31"
+     ]
+    },
+    "retail_usd": {
+     "type": "decimal128(18, 2)",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 45472,
+     "null_meaning": null
+    },
+    "discount_usd": {
+     "type": "decimal128(18, 2)",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 45094,
+     "null_meaning": null
+    },
+    "finance_flag": {
+     "type": "bool",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 2,
+     "null_meaning": null
+    },
+    "opportunity_id": {
+     "type": "string",
+     "nulls": 3470,
+     "null_pct": 7.63,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 42020,
+     "null_meaning": "walk-in sale without a CRM opportunity"
+    }
+   }
+  },
+  "sales_target": {
+   "rows": 42761,
+   "bytes": 204733,
+   "row_groups": 1,
+   "primary_key": [
+    "dealer_id",
+    "product_family",
+    "month"
+   ],
+   "pk_duplicates": 0,
+   "duplicate_rows_excluding_pk": 0,
+   "columns": {
+    "dealer_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 120,
+     "null_meaning": null
+    },
+    "product_family": {
+     "type": "large_string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 7,
+     "null_meaning": null
+    },
+    "month": {
+     "type": "date32[day]",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 61,
+     "null_meaning": null,
+     "range": [
+      "2022-01-01",
+      "2027-01-01"
+     ]
+    },
+    "target_retail_usd": {
+     "type": "decimal128(18, 2)",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 27166,
+     "null_meaning": null
+    },
+    "target_retail_units": {
+     "type": "int64",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 20,
+     "null_meaning": null
+    },
+    "planned_on": {
+     "type": "date32[day]",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 6,
+     "null_meaning": null,
+     "range": [
+      "2021-10-15",
+      "2026-10-15"
+     ]
+    }
+   }
+  },
+  "service_record": {
+   "rows": 141625,
+   "bytes": 1947101,
+   "row_groups": 1,
+   "primary_key": [
+    "service_id"
+   ],
+   "pk_duplicates": 0,
+   "duplicate_rows_excluding_pk": 0,
+   "columns": {
+    "service_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 141625,
+     "null_meaning": null
+    },
+    "unit_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 62070,
+     "null_meaning": null
+    },
+    "customer_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 12624,
+     "null_meaning": null
+    },
+    "dealer_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 120,
+     "null_meaning": null
+    },
+    "service_date": {
+     "type": "date32[day]",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 1765,
+     "null_meaning": null,
+     "range": [
+      "2022-01-01",
+      "2026-10-31"
+     ]
+    },
+    "engine_hours": {
+     "type": "int64",
+     "nulls": 30283,
+     "null_pct": 21.38,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 10216,
+     "null_meaning": "families without an hour meter (hay/forage, planter)"
+    },
+    "service_type": {
+     "type": "large_string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 4,
+     "null_meaning": null
+    },
+    "labor_usd": {
+     "type": "decimal128(18, 2)",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 106809,
+     "null_meaning": null
+    }
+   }
+  },
+  "synthetic_macro_scenario": {
+   "rows": 150,
+   "bytes": 3363,
+   "row_groups": 1,
+   "primary_key": [
+    "month",
+    "series_id"
+   ],
+   "pk_duplicates": 0,
+   "duplicate_rows_excluding_pk": 0,
+   "columns": {
+    "month": {
+     "type": "date32[day]",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 75,
+     "null_meaning": null,
+     "range": [
+      "2021-10-01",
+      "2027-12-01"
+     ]
+    },
+    "series_id": {
+     "type": "large_string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 2,
+     "null_meaning": null
+    },
+    "value": {
+     "type": "double",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 147,
+     "null_meaning": null
+    },
+    "unit": {
+     "type": "large_string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 2,
+     "null_meaning": null
+    },
+    "source_kind": {
+     "type": "large_string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 1,
+     "null_meaning": null
+    }
+   }
+  },
+  "territory": {
+   "rows": 5,
+   "bytes": 803,
+   "row_groups": 1,
+   "primary_key": [
+    "territory_id"
+   ],
+   "pk_duplicates": 0,
+   "duplicate_rows_excluding_pk": 0,
+   "columns": {
+    "territory_id": {
+     "type": "large_string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 5,
+     "null_meaning": null
+    },
+    "name": {
+     "type": "large_string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 5,
+     "null_meaning": null
+    }
+   }
+  },
+  "upgrade_purchase": {
+   "rows": 7462,
+   "bytes": 135870,
+   "row_groups": 1,
+   "primary_key": [
+    "upgrade_id"
+   ],
+   "pk_duplicates": 0,
+   "duplicate_rows_excluding_pk": 0,
+   "columns": {
+    "upgrade_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 7462,
+     "null_meaning": null
+    },
+    "customer_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 5094,
+     "null_meaning": null
+    },
+    "dealer_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 120,
+     "null_meaning": null
+    },
+    "unit_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 7462,
+     "null_meaning": null
+    },
+    "upgrade_product_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 8,
+     "null_meaning": null
+    },
+    "purchase_date": {
+     "type": "date32[day]",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 1733,
+     "null_meaning": null,
+     "range": [
+      "2022-01-01",
+      "2026-10-30"
+     ]
+    },
+    "net_usd": {
+     "type": "decimal128(18, 2)",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 7375,
+     "null_meaning": null
+    }
+   }
+  },
+  "wholesale_shipment": {
+   "rows": 46978,
+   "bytes": 735007,
+   "row_groups": 1,
+   "primary_key": [
+    "shipment_id"
+   ],
+   "pk_duplicates": 0,
+   "duplicate_rows_excluding_pk": 0,
+   "columns": {
+    "shipment_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 46978,
+     "null_meaning": null
+    },
+    "unit_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 46978,
+     "null_meaning": null
+    },
+    "dealer_id": {
+     "type": "string",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 120,
+     "null_meaning": null
+    },
+    "shipped_on": {
+     "type": "date32[day]",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 2122,
+     "null_meaning": null,
+     "range": [
+      "2020-12-23",
+      "2026-10-29"
+     ]
+    },
+    "received_on": {
+     "type": "date32[day]",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 2119,
+     "null_meaning": null,
+     "range": [
+      "2021-01-01",
+      "2026-10-31"
+     ]
+    },
+    "invoice_usd": {
+     "type": "decimal128(18, 2)",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 46941,
+     "null_meaning": null
+    },
+    "floorplan_expiry_on": {
+     "type": "date32[day]",
+     "nulls": 0,
+     "null_pct": 0.0,
+     "empty_strings": 0,
+     "negatives": 0,
+     "distinct": 2219,
+     "null_meaning": null,
+     "range": [
+      "2021-09-28",
+      "2027-10-31"
+     ]
+    }
+   }
+  }
+ },
+ "coverage": {
+  "dealer_months": 6960,
+  "dealer_months_zero_retail": 118,
+  "dealer_months_zero_retail_pct": 1.7,
+  "dealer_family_pairs_carried": 701,
+  "dealer_family_pairs_possible": 840,
+  "dealer_family_month_cells": 40658,
+  "dealer_family_month_zero_retail": 18413,
+  "target_cells_history": 40658,
+  "target_cells_expected_history": 40658,
+  "targets_zero_usd": 379,
+  "targets_zero_units": 13546,
+  "target_month_range": [
+   "2022-01",
+   "2027-01"
+  ],
+  "retail_sales_without_matching_target_pair": 0,
+  "snapshot_weeks_present": 252,
+  "snapshot_weeks_expected": 252,
+  "customers_never_purchased_in_history": 3596,
+  "customers_without_owned_unit": 1522,
+  "units_never_serviced_while_owned": 26575
+ },
+ "target_miss_3m": {
+  "by_split": {
+   "test": {
+    "windows": 960,
+    "missed": 492,
+    "miss_rate": 0.5125,
+    "median_attainment": 0.9867
+   },
+   "train": {
+    "windows": 2280,
+    "missed": 1710,
+    "miss_rate": 0.75,
+    "median_attainment": 0.7622
+   },
+   "validation": {
+    "windows": 1200,
+    "missed": 516,
+    "miss_rate": 0.43,
+    "median_attainment": 1.0663
+   }
+  },
+  "first_origin": "2023-03-31",
+  "by_split_all_origins": {
+   "test": {
+    "windows": 960,
+    "missed": 492,
+    "miss_rate": 0.5125,
+    "median_attainment": 0.9867
+   },
+   "train": {
+    "windows": 3960,
+    "missed": 2713,
+    "miss_rate": 0.6851,
+    "median_attainment": 0.821
+   },
+   "validation": {
+    "windows": 1200,
+    "missed": 516,
+    "miss_rate": 0.43,
+    "median_attainment": 1.0663
+   }
+  },
+  "miss_rate_by_origin_year_all": {
+   "2022": 0.5437,
+   "2023": 0.8417,
+   "2024": 0.6475,
+   "2025": 0.4308,
+   "2026": 0.5143
+  },
+  "annual_attainment": {
+   "2022": 1.0315,
+   "2023": 0.6581,
+   "2024": 0.8527,
+   "2025": 1.069,
+   "2026": 1.0252
+  },
+  "split_counts": {
+   "train": 3960,
+   "validation": 1200,
+   "test": 960,
+   "purged": 480,
+   "unlabeled": 240,
+   "inference": 120
+  },
+  "dealer_miss_rate_range": [
+   0.3243,
+   0.9459
+  ]
+ },
+ "realism": {
+  "retail_price_by_family": {
+   "combine": {
+    "n": 1757,
+    "mean": 704065.56,
+    "p5": 456384.81,
+    "p25": 583483.19,
+    "p50": 684857.13,
+    "p75": 828650.48,
+    "p95": 971084.07
+   },
+   "hay_forage": {
+    "n": 5200,
+    "mean": 134194.66,
+    "p5": 57853.81,
+    "p25": 84248.44,
+    "p50": 107560.11,
+    "p75": 192832.55,
+    "p95": 272150.01
+   },
+   "high_hp_4wd_tractor": {
+    "n": 2108,
+    "mean": 637865.33,
+    "p5": 438178.8,
+    "p25": 556950.61,
+    "p50": 635054.86,
+    "p75": 718064.84,
+    "p95": 843145.7
+   },
+   "planter": {
+    "n": 3928,
+    "mean": 326124.02,
+    "p5": 94896.8,
+    "p25": 207733.21,
+    "p50": 344244.01,
+    "p75": 435933.4,
+    "p95": 513800.03
+   },
+   "row_crop_tractor": {
+    "n": 8081,
+    "mean": 315137.88,
+    "p5": 186271.59,
+    "p25": 289587.51,
+    "p50": 322164.41,
+    "p75": 354403.36,
+    "p95": 400596.04
+   },
+   "sprayer": {
+    "n": 3811,
+    "mean": 487502.18,
+    "p5": 350986.52,
+    "p25": 428982.86,
+    "p50": 491798.25,
+    "p75": 549361.74,
+    "p95": 617390.08
+   },
+   "utility_compact_tractor": {
+    "n": 20605,
+    "mean": 90208.05,
+    "p5": 29088.62,
+    "p25": 48827.91,
+    "p50": 97862.97,
+    "p75": 123878.02,
+    "p95": 164094.45
+   }
+  },
+  "discount_pct": {
+   "n": 45490,
+   "mean": 5.56,
+   "p5": 2.79,
+   "p25": 4.13,
+   "p50": 5.5,
+   "p75": 6.81,
+   "p95": 8.64
+  },
+  "corr_discount_pct_vs_days_to_sell": 0.623,
+  "days_to_sell": {
+   "n": 45490,
+   "mean": 77.19,
+   "p5": 7.0,
+   "p25": 21.0,
+   "p50": 50.0,
+   "p75": 101.0,
+   "p95": 251.0
+  },
+  "finance_share": 0.5283,
+  "corr_monthly_finance_share_vs_synthetic_rate": -0.9628,
+  "corr_monthly_units_vs_synthetic_rate": -0.578,
+  "corr_monthly_units_vs_synthetic_crop_index": 0.5559,
+  "corr_finance_flag_vs_customer_acres": 0.0012,
+  "finance_share_by_discount_quartile": {
+   "0": 0.529,
+   "1": 0.5189,
+   "2": 0.5262,
+   "3": 0.5393
+  },
+  "retail_units_by_calendar_month_index": {
+   "1": 0.812,
+   "2": 1.039,
+   "3": 1.322,
+   "4": 1.351,
+   "5": 1.305,
+   "6": 1.13,
+   "7": 1.013,
+   "8": 0.917,
+   "9": 0.832,
+   "10": 0.86,
+   "11": 0.671,
+   "12": 0.747
+  },
+  "territory_retail_usd_per_dealer_year": {
+   "T01": 20197259.0,
+   "T02": 19871457.0,
+   "T03": 17700914.0,
+   "T04": 17794781.0,
+   "T05": 16901597.0
+  },
+  "dealer_annual_retail_usd_by_size_band": {
+   "large": {
+    "n": 23,
+    "mean": 36078739.82,
+    "p5": 23284681.32,
+    "p25": 29345129.42,
+    "p50": 36799348.18,
+    "p75": 43321041.39,
+    "p95": 47620237.0
+   },
+   "medium": {
+    "n": 46,
+    "mean": 19623035.73,
+    "p5": 12959180.34,
+    "p25": 16844907.63,
+    "p50": 19758686.3,
+    "p75": 21480094.12,
+    "p95": 27979806.9
+   },
+   "small": {
+    "n": 51,
+    "mean": 9973858.38,
+    "p5": 6673604.54,
+    "p25": 8263876.19,
+    "p50": 9876081.14,
+    "p75": 11068258.97,
+    "p95": 13842918.32
+   }
+  },
+  "dealer_annual_retail_usd_gini": 0.3048,
+  "dealer_monthly_revenue_cv_median": 0.5987,
+  "customer_acres_by_segment": {
+   "corn_soy": {
+    "n": 6187,
+    "mean": 1320.86,
+    "p5": 210.0,
+    "p25": 484.0,
+    "p50": 893.0,
+    "p75": 1658.0,
+    "p95": 3865.7
+   },
+   "cotton_rice": {
+    "n": 883,
+    "mean": 1645.6,
+    "p5": 250.3,
+    "p25": 615.5,
+    "p50": 1118.0,
+    "p75": 2064.0,
+    "p95": 4689.5
+   },
+   "livestock_hay": {
+    "n": 3693,
+    "mean": 687.48,
+    "p5": 98.6,
+    "p25": 247.0,
+    "p50": 469.0,
+    "p75": 854.0,
+    "p95": 1993.8
+   },
+   "specialty_fruit_veg": {
+    "n": 1277,
+    "mean": 372.37,
+    "p5": 54.0,
+    "p25": 136.0,
+    "p50": 255.0,
+    "p75": 458.0,
+    "p95": 1052.8
+   },
+   "wheat_small_grains": {
+    "n": 2960,
+    "mean": 2042.88,
+    "p5": 312.9,
+    "p25": 731.75,
+    "p50": 1389.0,
+    "p75": 2462.0,
+    "p95": 6032.6
+   }
+  },
+  "engine_hours_per_year_by_family": {
+   "combine": {
+    "n": 8221,
+    "mean": 299.61,
+    "p5": 217.89,
+    "p25": 254.91,
+    "p50": 299.66,
+    "p75": 343.96,
+    "p95": 381.91
+   },
+   "high_hp_4wd_tractor": {
+    "n": 10001,
+    "mean": 449.61,
+    "p5": 326.51,
+    "p25": 380.88,
+    "p50": 451.37,
+    "p75": 518.36,
+    "p95": 572.25
+   },
+   "row_crop_tractor": {
+    "n": 26373,
+    "mean": 498.99,
+    "p5": 363.73,
+    "p25": 423.01,
+    "p50": 497.84,
+    "p75": 576.08,
+    "p95": 636.65
+   },
+   "sprayer": {
+    "n": 13413,
+    "mean": 349.33,
+    "p5": 255.69,
+    "p25": 295.85,
+    "p50": 349.64,
+    "p75": 401.25,
+    "p95": 444.58
+   },
+   "utility_compact_tractor": {
+    "n": 53334,
+    "mean": 248.88,
+    "p5": 181.6,
+    "p25": 211.72,
+    "p50": 249.07,
+    "p75": 287.05,
+    "p95": 317.1
+   }
+  },
+  "engine_hours_within_unit_rate_cv_median": 0.000135,
+  "engine_hours_units_with_3plus_readings": 17213,
+  "service_visits_per_unit_year": 0.4969,
+  "corr_service_rate_vs_unit_age": 0.0065,
+  "service_type_share_by_age_band": {
+   "(0, 3]": {
+    "scheduled_maintenance": 0.503,
+    "repair": 0.298,
+    "inspection": 0.119,
+    "warranty": 0.08
+   },
+   "(3, 8]": {
+    "scheduled_maintenance": 0.5,
+    "repair": 0.381,
+    "inspection": 0.119
+   },
+   "(8, 15]": {
+    "scheduled_maintenance": 0.5,
+    "repair": 0.379,
+    "inspection": 0.121
+   },
+   "(15, 40]": {
+    "scheduled_maintenance": 0.505,
+    "repair": 0.377,
+    "inspection": 0.118
+   }
+  },
+  "installed_fleet_age_at_history_end": {
+   "n": 72396,
+   "mean": 7.19,
+   "p5": 0.69,
+   "p25": 2.48,
+   "p50": 4.65,
+   "p75": 11.26,
+   "p95": 19.7
+  },
+  "parts_lines_per_service_linked": 1.6013,
+  "parts_net_usd_by_category": {
+   "electrical": {
+    "n": 38217,
+    "mean": 1731.19,
+    "p5": 364.75,
+    "p25": 834.57,
+    "p50": 1500.37,
+    "p75": 2343.56,
+    "p95": 3915.5
+   },
+   "engine": {
+    "n": 25828,
+    "mean": 6195.43,
+    "p5": 1320.54,
+    "p25": 3002.44,
+    "p50": 5330.09,
+    "p75": 8358.78,
+    "p95": 14236.19
+   },
+   "filters_fluids": {
+    "n": 111963,
+    "mean": 492.71,
+    "p5": 103.57,
+    "p25": 238.16,
+    "p50": 425.11,
+    "p75": 666.27,
+    "p95": 1122.82
+   },
+   "hydraulics": {
+    "n": 38346,
+    "mean": 2687.28,
+    "p5": 562.24,
+    "p25": 1292.4,
+    "p50": 2316.24,
+    "p75": 3627.53,
+    "p95": 6124.32
+   },
+   "shop_supplies": {
+    "n": 25822,
+    "mean": 246.23,
+    "p5": 52.08,
+    "p25": 118.44,
+    "p50": 211.15,
+    "p75": 332.24,
+    "p95": 563.32
+   },
+   "tires_tracks": {
+    "n": 26072,
+    "mean": 9048.17,
+    "p5": 1909.19,
+    "p25": 4387.71,
+    "p50": 7793.57,
+    "p75": 12214.04,
+    "p95": 20711.38
+   },
+   "wear_parts": {
+    "n": 80108,
+    "mean": 1563.85,
+    "p5": 328.07,
+    "p25": 759.73,
+    "p50": 1345.14,
+    "p75": 2113.1,
+    "p95": 3568.39
+   }
+  },
+  "traded_in_units": 16249,
+  "trade_in_unit_age_years": {
+   "n": 16249,
+   "mean": 8.3,
+   "p5": 0.64,
+   "p25": 2.7,
+   "p50": 7.52,
+   "p75": 13.36,
+   "p95": 18.51
+  },
+  "repeat_purchase_interval_days": {
+   "n": 34086,
+   "mean": 237.63,
+   "p5": 8.0,
+   "p25": 49.0,
+   "p50": 136.0,
+   "p75": 326.0,
+   "p95": 836.0
+  },
+  "customers_with_2plus_purchases": 8164,
+  "legacy_fleet_age_at_2022": {
+   "n": 43155,
+   "mean": 8.29,
+   "p5": 1.25,
+   "p25": 4.13,
+   "p50": 7.8,
+   "p75": 12.2,
+   "p95": 16.69
+  },
+  "crm_terminal_won_share": 0.4324,
+  "crm_open_at_history_end": 57997,
+  "crm_won_path_shares": {
+   "lead->quote->negotiation->won": 0.8515,
+   "lead->quote->won": 0.1485
+  },
+  "crm_cycle_days_won": {
+   "n": 42020,
+   "mean": 83.05,
+   "p5": 28.0,
+   "p25": 49.0,
+   "p50": 75.0,
+   "p75": 110.0,
+   "p95": 165.0
+  },
+  "crm_cycle_days_lost": {
+   "n": 55152,
+   "mean": 81.01,
+   "p5": 20.0,
+   "p25": 47.0,
+   "p50": 80.0,
+   "p75": 115.0,
+   "p95": 143.0
+  },
+  "upgrade_buyer_share_by_acres_quartile": {
+   "0": 0.143,
+   "1": 0.2551,
+   "2": 0.3738,
+   "3": 0.5868
+  },
+  "upgrade_buyer_share_by_segment": {
+   "corn_soy": 0.3601,
+   "cotton_rice": 0.3896,
+   "livestock_hay": 0.2656,
+   "specialty_fruit_veg": 0.1911,
+   "wheat_small_grains": 0.4382
+  },
+  "inventory_last_snapshot": {
+   "date": "2026-10-25",
+   "units": 1509,
+   "days_in_stock": {
+    "n": 1509,
+    "mean": 96.49,
+    "p5": 7.0,
+    "p25": 29.0,
+    "p50": 61.0,
+    "p75": 143.0,
+    "p95": 272.4
+   },
+   "over_180": 252,
+   "over_365": 27
+  },
+  "stock_turn_per_year": 5.05,
+  "transfers": 3534,
+  "transfer_days_to_sale": {
+   "n": 3239,
+   "mean": 103.85,
+   "p5": 13.0,
+   "p25": 36.0,
+   "p50": 77.0,
+   "p75": 144.0,
+   "p95": 285.0
+  },
+  "transfer_sold_within_60d_share": 0.3763
+ }
+}

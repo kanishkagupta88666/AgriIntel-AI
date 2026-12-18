@@ -1,0 +1,2222 @@
+{
+ "build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+ "generator_version": "2.0",
+ "schema_version": "data-contract-v2",
+ "source_kind": "synthetic",
+ "tables": {
+  "territory": {
+   "type": "Dimension",
+   "purpose": "Five sales territories; the top of the dealer hierarchy used for regional roll-ups.",
+   "rows": 5,
+   "primary_key": [
+    "territory_id"
+   ],
+   "foreign_keys": [],
+   "optional_in_contract": false,
+   "compatibility_columns": [],
+   "columns": [
+    {
+     "column": "territory_id",
+     "arrow_type": "large_string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 5,
+     "description": "Territory key"
+    },
+    {
+     "column": "name",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 5,
+     "description": "Name"
+    }
+   ]
+  },
+  "dealer": {
+   "type": "Dimension",
+   "purpose": "Dealers with territory, state, capacity (units of stock they can hold) and size band; the unit of target-miss analysis.",
+   "rows": 120,
+   "primary_key": [
+    "dealer_id"
+   ],
+   "foreign_keys": [
+    {
+     "column": "territory_id",
+     "references": "territory.territory_id"
+    }
+   ],
+   "optional_in_contract": false,
+   "compatibility_columns": [],
+   "columns": [
+    {
+     "column": "dealer_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 120,
+     "description": "Dealer key"
+    },
+    {
+     "column": "territory_id",
+     "arrow_type": "large_string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 5,
+     "description": "Territory key"
+    },
+    {
+     "column": "state",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 21,
+     "description": "US state code"
+    },
+    {
+     "column": "county_fips",
+     "arrow_type": "large_string",
+     "contract_kind": "fips",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 118,
+     "description": "County FIPS code (synthetic, not validated against real counties)"
+    },
+    {
+     "column": "capacity_units",
+     "arrow_type": "int64",
+     "contract_kind": "int",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 49,
+     "description": "Units of stock the dealer can hold"
+    },
+    {
+     "column": "size_band",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 3,
+     "description": "Dealer size class derived from sales share"
+    },
+    {
+     "column": "opened_on",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 119,
+     "description": "Dealer opening date"
+    }
+   ]
+  },
+  "dealer_brand": {
+   "type": "Dimension bridge",
+   "purpose": "Which brands each dealer carries; limits which product families a dealer can sell.",
+   "rows": 207,
+   "primary_key": [
+    "dealer_id",
+    "brand"
+   ],
+   "foreign_keys": [
+    {
+     "column": "dealer_id",
+     "references": "dealer.dealer_id"
+    }
+   ],
+   "optional_in_contract": false,
+   "compatibility_columns": [],
+   "columns": [
+    {
+     "column": "dealer_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 120,
+     "description": "Dealer key"
+    },
+    {
+     "column": "brand",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 4,
+     "description": "Brand name"
+    }
+   ]
+  },
+  "customer": {
+   "type": "Dimension",
+   "purpose": "Farm customers with home dealer, location, crop segment and acres; drives demand, service and parts volume.",
+   "rows": 15000,
+   "primary_key": [
+    "customer_id"
+   ],
+   "foreign_keys": [
+    {
+     "column": "home_dealer_id",
+     "references": "dealer.dealer_id"
+    }
+   ],
+   "optional_in_contract": false,
+   "compatibility_columns": [],
+   "columns": [
+    {
+     "column": "customer_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 15000,
+     "description": "Customer key"
+    },
+    {
+     "column": "home_dealer_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 120,
+     "description": "Customer's home dealer"
+    },
+    {
+     "column": "county_fips",
+     "arrow_type": "large_string",
+     "contract_kind": "fips",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 1724,
+     "description": "County FIPS code (synthetic, not validated against real counties)"
+    },
+    {
+     "column": "state",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 21,
+     "description": "US state code"
+    },
+    {
+     "column": "crop_segment",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 5,
+     "description": "Main crop of the farm"
+    },
+    {
+     "column": "acres",
+     "arrow_type": "int64",
+     "contract_kind": "num",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 3794,
+     "description": "Farm size in acres"
+    },
+    {
+     "column": "registered_on",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 8887,
+     "description": "Date the customer record starts"
+    }
+   ]
+  },
+  "product": {
+   "type": "Dimension",
+   "purpose": "Products (whole goods and PTx upgrades) with family, horsepower band and simulated list price.",
+   "rows": 158,
+   "primary_key": [
+    "product_id"
+   ],
+   "foreign_keys": [],
+   "optional_in_contract": false,
+   "compatibility_columns": [
+    "launched_on"
+   ],
+   "columns": [
+    {
+     "column": "product_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 158,
+     "description": "Product key"
+    },
+    {
+     "column": "brand",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 5,
+     "description": "Brand name"
+    },
+    {
+     "column": "product_family",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 8,
+     "description": "Product family (row-crop tractor, combine, planter ...)"
+    },
+    {
+     "column": "hp_band",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 6,
+     "description": "Horsepower band"
+    },
+    {
+     "column": "horsepower",
+     "arrow_type": "int64",
+     "contract_kind": "num",
+     "nullable_in_contract": true,
+     "null_share": 0.3101,
+     "distinct": 105,
+     "description": "Rated horsepower"
+    },
+    {
+     "column": "simulated_list_price_usd",
+     "arrow_type": "decimal128(18, 2)",
+     "contract_kind": "money",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 155,
+     "description": "Simulated list price in USD (not a real AGCO price)"
+    },
+    {
+     "column": "is_serialized_whole_good",
+     "arrow_type": "bool",
+     "contract_kind": null,
+     "nullable_in_contract": null,
+     "null_share": 0.0,
+     "distinct": 2,
+     "description": "True for machines, false for upgrades"
+    },
+    {
+     "column": "upgrade_name",
+     "arrow_type": "large_string",
+     "contract_kind": null,
+     "nullable_in_contract": null,
+     "null_share": 0.9494,
+     "distinct": 8,
+     "description": "PTx upgrade name"
+    },
+    {
+     "column": "launched_on",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": true,
+     "null_share": 0.0,
+     "distinct": 148,
+     "description": "Product launch date (synthetic; pre-history products carry 2015 to 2020 dates)"
+    }
+   ]
+  },
+  "product_compatibility": {
+   "type": "Dimension bridge",
+   "purpose": "Which upgrade (PTx) products fit which base products; evidence_id points at a source record.",
+   "rows": 1200,
+   "primary_key": [
+    "base_product_id",
+    "upgrade_product_id"
+   ],
+   "foreign_keys": [
+    {
+     "column": "base_product_id",
+     "references": "product.product_id"
+    },
+    {
+     "column": "upgrade_product_id",
+     "references": "product.product_id"
+    }
+   ],
+   "optional_in_contract": true,
+   "compatibility_columns": [],
+   "columns": [
+    {
+     "column": "base_product_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 150,
+     "description": "Base machine product"
+    },
+    {
+     "column": "upgrade_product_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 8,
+     "description": "Compatible upgrade product"
+    },
+    {
+     "column": "status",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 3,
+     "description": "Compatibility status"
+    },
+    {
+     "column": "evidence_id",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 1200,
+     "description": "Evidence record id"
+    },
+    {
+     "column": "source_kind",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 1,
+     "description": "synthetic, public or assumption"
+    }
+   ]
+  },
+  "equipment_unit": {
+   "type": "Fact (unit master)",
+   "purpose": "One row per serialised machine ever in the simulation: product, manufacture date, origin (new, opening stock, legacy fleet).",
+   "rows": 88753,
+   "primary_key": [
+    "unit_id"
+   ],
+   "foreign_keys": [
+    {
+     "column": "product_id",
+     "references": "product.product_id"
+    }
+   ],
+   "optional_in_contract": false,
+   "compatibility_columns": [],
+   "columns": [
+    {
+     "column": "unit_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 88753,
+     "description": "Serialised machine key"
+    },
+    {
+     "column": "product_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 150,
+     "description": "Product key"
+    },
+    {
+     "column": "manufactured_on",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 8238,
+     "description": "Machine manufacture date"
+    },
+    {
+     "column": "origin",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 3,
+     "description": "How the unit entered the simulation (new, opening stock, legacy fleet)"
+    }
+   ]
+  },
+  "fleet_ownership": {
+   "type": "Fact (history)",
+   "purpose": "Who owned which unit and when; includes the legacy installed fleet and trade-ins.",
+   "rows": 87322,
+   "primary_key": [
+    "ownership_id"
+   ],
+   "foreign_keys": [
+    {
+     "column": "unit_id",
+     "references": "equipment_unit.unit_id"
+    },
+    {
+     "column": "customer_id",
+     "references": "customer.customer_id"
+    }
+   ],
+   "optional_in_contract": false,
+   "compatibility_columns": [],
+   "columns": [
+    {
+     "column": "ownership_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 87322,
+     "description": "Ownership record key"
+    },
+    {
+     "column": "unit_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 87322,
+     "description": "Serialised machine key"
+    },
+    {
+     "column": "customer_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 12686,
+     "description": "Customer key"
+    },
+    {
+     "column": "start_date",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 8208,
+     "description": "Ownership start"
+    },
+    {
+     "column": "end_date",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": true,
+     "null_share": 0.7762,
+     "distinct": 1753,
+     "description": "Ownership end (null = still owned)"
+    },
+    {
+     "column": "acquisition_type",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 2,
+     "description": "How the customer got the unit"
+    }
+   ]
+  },
+  "wholesale_shipment": {
+   "type": "Fact",
+   "purpose": "Manufacturer-to-dealer shipments (wholesale). Receipts dated before history start are opening stock, not in-period wholesale.",
+   "rows": 45340,
+   "primary_key": [
+    "shipment_id"
+   ],
+   "foreign_keys": [
+    {
+     "column": "unit_id",
+     "references": "equipment_unit.unit_id"
+    },
+    {
+     "column": "dealer_id",
+     "references": "dealer.dealer_id"
+    }
+   ],
+   "optional_in_contract": false,
+   "compatibility_columns": [],
+   "columns": [
+    {
+     "column": "shipment_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 45340,
+     "description": "Shipment key"
+    },
+    {
+     "column": "unit_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 45340,
+     "description": "Serialised machine key"
+    },
+    {
+     "column": "dealer_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 120,
+     "description": "Dealer key"
+    },
+    {
+     "column": "shipped_on",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 2028,
+     "description": "Date shipped by the manufacturer"
+    },
+    {
+     "column": "received_on",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 2031,
+     "description": "Date received by the dealer"
+    },
+    {
+     "column": "invoice_usd",
+     "arrow_type": "decimal128(18, 2)",
+     "contract_kind": "money",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 45309,
+     "description": "Wholesale invoice (USD)"
+    },
+    {
+     "column": "floorplan_expiry_on",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": true,
+     "null_share": 0.0,
+     "distinct": 2212,
+     "description": "Date the dealer's interest-free floorplan period ends"
+    }
+   ]
+  },
+  "retail_sale": {
+   "type": "Fact",
+   "purpose": "Retail sales of units to customers: net price after discount, discount, finance flag, optional link to the won CRM opportunity.",
+   "rows": 43909,
+   "primary_key": [
+    "sale_id"
+   ],
+   "foreign_keys": [
+    {
+     "column": "unit_id",
+     "references": "equipment_unit.unit_id"
+    },
+    {
+     "column": "dealer_id",
+     "references": "dealer.dealer_id"
+    },
+    {
+     "column": "customer_id",
+     "references": "customer.customer_id"
+    },
+    {
+     "column": "opportunity_id",
+     "references": "crm_opportunity.opportunity_id"
+    },
+    {
+     "column": "finance_offer_id",
+     "references": "financing_offer.offer_id"
+    }
+   ],
+   "optional_in_contract": false,
+   "compatibility_columns": [
+    "finance_offer_id",
+    "finance_rate_pct",
+    "finance_term_months",
+    "finance_down_payment_usd",
+    "finance_effective_on"
+   ],
+   "columns": [
+    {
+     "column": "sale_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 43909,
+     "description": "Retail sale key"
+    },
+    {
+     "column": "unit_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 43909,
+     "description": "Serialised machine key"
+    },
+    {
+     "column": "dealer_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 120,
+     "description": "Dealer key"
+    },
+    {
+     "column": "customer_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 9970,
+     "description": "Customer key"
+    },
+    {
+     "column": "sale_date",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 1762,
+     "description": "Retail sale date"
+    },
+    {
+     "column": "retail_usd",
+     "arrow_type": "decimal128(18, 2)",
+     "contract_kind": "money",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 43881,
+     "description": "Net retail price after discount (USD)"
+    },
+    {
+     "column": "discount_usd",
+     "arrow_type": "decimal128(18, 2)",
+     "contract_kind": "money",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 43548,
+     "description": "Discount given (USD)"
+    },
+    {
+     "column": "finance_flag",
+     "arrow_type": "bool",
+     "contract_kind": "bool",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 2,
+     "description": "True if the sale was financed (terms are in the finance_* columns and financing_offer)"
+    },
+    {
+     "column": "opportunity_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": true,
+     "null_share": 0.0753,
+     "distinct": 40603,
+     "description": "CRM opportunity key"
+    },
+    {
+     "column": "finance_offer_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": true,
+     "null_share": 0.4662,
+     "distinct": 23438,
+     "description": "Accepted financing offer behind a financed sale (null for cash sales)"
+    },
+    {
+     "column": "finance_rate_pct",
+     "arrow_type": "double",
+     "contract_kind": "num",
+     "nullable_in_contract": true,
+     "null_share": 0.4662,
+     "distinct": 838,
+     "description": "Executed annual rate in percent"
+    },
+    {
+     "column": "finance_term_months",
+     "arrow_type": "int64",
+     "contract_kind": "int",
+     "nullable_in_contract": true,
+     "null_share": 0.4662,
+     "distinct": 4,
+     "description": "Executed financing term in months"
+    },
+    {
+     "column": "finance_down_payment_usd",
+     "arrow_type": "decimal128(18, 2)",
+     "contract_kind": "money",
+     "nullable_in_contract": true,
+     "null_share": 0.4662,
+     "distinct": 23399,
+     "description": "Executed down payment (USD)"
+    },
+    {
+     "column": "finance_effective_on",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": true,
+     "null_share": 0.4662,
+     "distinct": 1757,
+     "description": "Date the executed terms took effect (the sale date)"
+    }
+   ]
+  },
+  "inventory_movement": {
+   "type": "Fact (ledger)",
+   "purpose": "Dealer stock ledger: receipt, transfer, retail, adjustment events. Weekly snapshots are derived from it.",
+   "rows": 92843,
+   "primary_key": [
+    "movement_id"
+   ],
+   "foreign_keys": [
+    {
+     "column": "unit_id",
+     "references": "equipment_unit.unit_id"
+    },
+    {
+     "column": "from_dealer_id",
+     "references": "dealer.dealer_id"
+    },
+    {
+     "column": "to_dealer_id",
+     "references": "dealer.dealer_id"
+    }
+   ],
+   "optional_in_contract": false,
+   "compatibility_columns": [],
+   "columns": [
+    {
+     "column": "movement_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 92843,
+     "description": "Ledger event key"
+    },
+    {
+     "column": "unit_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 45340,
+     "description": "Serialised machine key"
+    },
+    {
+     "column": "event_date",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 1764,
+     "description": "Event date"
+    },
+    {
+     "column": "event_type",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 5,
+     "description": "Ledger event: receipt, transfer, retail, adjustment, opening"
+    },
+    {
+     "column": "from_dealer_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": true,
+     "null_share": 0.4884,
+     "distinct": 120,
+     "description": "Source dealer of a transfer or sale"
+    },
+    {
+     "column": "to_dealer_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": true,
+     "null_share": 0.4734,
+     "distinct": 120,
+     "description": "Destination dealer of a receipt or transfer"
+    },
+    {
+     "column": "source_event_id",
+     "arrow_type": "string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 92843,
+     "description": "Id of the originating shipment, transfer or sale"
+    }
+   ]
+  },
+  "inventory_snapshot": {
+   "type": "Fact (periodic snapshot)",
+   "purpose": "Weekly dealer stock by unit with total age (days_in_stock) and age at the current dealer (days_at_dealer).",
+   "rows": 446260,
+   "primary_key": [
+    "snapshot_date",
+    "unit_id"
+   ],
+   "foreign_keys": [
+    {
+     "column": "unit_id",
+     "references": "equipment_unit.unit_id"
+    },
+    {
+     "column": "dealer_id",
+     "references": "dealer.dealer_id"
+    },
+    {
+     "column": "product_id",
+     "references": "product.product_id"
+    }
+   ],
+   "optional_in_contract": false,
+   "compatibility_columns": [],
+   "columns": [
+    {
+     "column": "snapshot_date",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 252,
+     "description": "Week-end date of the stock snapshot"
+    },
+    {
+     "column": "unit_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 44246,
+     "description": "Serialised machine key"
+    },
+    {
+     "column": "dealer_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 120,
+     "description": "Dealer key"
+    },
+    {
+     "column": "product_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 150,
+     "description": "Product key"
+    },
+    {
+     "column": "days_in_stock",
+     "arrow_type": "int64",
+     "contract_kind": "int",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 795,
+     "description": "Total days since first receipt"
+    },
+    {
+     "column": "days_at_dealer",
+     "arrow_type": "int64",
+     "contract_kind": null,
+     "nullable_in_contract": null,
+     "null_share": 0.0,
+     "distinct": 699,
+     "description": "Days at the current dealer (restarts on transfer)"
+    },
+    {
+     "column": "floorplan_expiry_on",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": true,
+     "null_share": 0.0,
+     "distinct": 2206,
+     "description": "Date the dealer's interest-free floorplan period ends"
+    }
+   ]
+  },
+  "crm_opportunity": {
+   "type": "Fact",
+   "purpose": "Sales opportunities, created going forward (generator 1a.3+): customer, dealer, product quoted and value.",
+   "rows": 156567,
+   "primary_key": [
+    "opportunity_id"
+   ],
+   "foreign_keys": [
+    {
+     "column": "customer_id",
+     "references": "customer.customer_id"
+    },
+    {
+     "column": "dealer_id",
+     "references": "dealer.dealer_id"
+    },
+    {
+     "column": "product_id",
+     "references": "product.product_id"
+    },
+    {
+     "column": "quoted_product_id",
+     "references": "product.product_id"
+    }
+   ],
+   "optional_in_contract": false,
+   "compatibility_columns": [
+    "quoted_product_id"
+   ],
+   "columns": [
+    {
+     "column": "opportunity_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 156567,
+     "description": "CRM opportunity key"
+    },
+    {
+     "column": "customer_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 12850,
+     "description": "Customer key"
+    },
+    {
+     "column": "dealer_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 120,
+     "description": "Dealer key"
+    },
+    {
+     "column": "product_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 150,
+     "description": "Product key"
+    },
+    {
+     "column": "created_on",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 1765,
+     "description": "Opportunity creation date"
+    },
+    {
+     "column": "quoted_value_usd",
+     "arrow_type": "decimal128(18, 2)",
+     "contract_kind": "money",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 156239,
+     "description": "Value quoted at opportunity creation (USD)"
+    },
+    {
+     "column": "quoted_product_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": true,
+     "null_share": 0.0,
+     "distinct": 150,
+     "description": "Product quoted when the opportunity was created (product_id is the product finally sold)"
+    }
+   ]
+  },
+  "crm_stage_event": {
+   "type": "Fact (events)",
+   "purpose": "Stage history of each opportunity: lead, quote, negotiation, won, lost. Absence of a terminal stage means open.",
+   "rows": 517395,
+   "primary_key": [
+    "stage_event_id"
+   ],
+   "foreign_keys": [
+    {
+     "column": "opportunity_id",
+     "references": "crm_opportunity.opportunity_id"
+    }
+   ],
+   "optional_in_contract": false,
+   "compatibility_columns": [],
+   "columns": [
+    {
+     "column": "stage_event_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 517395,
+     "description": "Stage event key"
+    },
+    {
+     "column": "opportunity_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 156567,
+     "description": "CRM opportunity key"
+    },
+    {
+     "column": "event_date",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 1765,
+     "description": "Event date"
+    },
+    {
+     "column": "stage",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 5,
+     "description": "CRM stage"
+    },
+    {
+     "column": "sequence",
+     "arrow_type": "int64",
+     "contract_kind": "int",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 4,
+     "description": "Order of the event within the opportunity"
+    }
+   ]
+  },
+  "service_record": {
+   "type": "Fact",
+   "purpose": "Service visits per unit with engine hours reading, type and labor revenue.",
+   "rows": 131623,
+   "primary_key": [
+    "service_id"
+   ],
+   "foreign_keys": [
+    {
+     "column": "unit_id",
+     "references": "equipment_unit.unit_id"
+    },
+    {
+     "column": "customer_id",
+     "references": "customer.customer_id"
+    },
+    {
+     "column": "dealer_id",
+     "references": "dealer.dealer_id"
+    }
+   ],
+   "optional_in_contract": false,
+   "compatibility_columns": [],
+   "columns": [
+    {
+     "column": "service_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 131623,
+     "description": "Service visit key (null for counter parts)"
+    },
+    {
+     "column": "unit_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 54176,
+     "description": "Serialised machine key"
+    },
+    {
+     "column": "customer_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 11730,
+     "description": "Customer key"
+    },
+    {
+     "column": "dealer_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 120,
+     "description": "Dealer key"
+    },
+    {
+     "column": "service_date",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 1765,
+     "description": "Service visit date"
+    },
+    {
+     "column": "engine_hours",
+     "arrow_type": "int64",
+     "contract_kind": "num",
+     "nullable_in_contract": true,
+     "null_share": 0.2219,
+     "distinct": 9410,
+     "description": "Engine hour meter at the visit"
+    },
+    {
+     "column": "service_type",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 4,
+     "description": "Maintenance, repair, inspection or warranty"
+    },
+    {
+     "column": "labor_usd",
+     "arrow_type": "decimal128(18, 2)",
+     "contract_kind": "money",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 105438,
+     "description": "Labor revenue (USD)"
+    }
+   ]
+  },
+  "parts_transaction": {
+   "type": "Fact",
+   "purpose": "Parts lines attached to service or sold over the counter, with category and net revenue.",
+   "rows": 325752,
+   "primary_key": [
+    "parts_id"
+   ],
+   "foreign_keys": [
+    {
+     "column": "service_id",
+     "references": "service_record.service_id"
+    },
+    {
+     "column": "customer_id",
+     "references": "customer.customer_id"
+    },
+    {
+     "column": "dealer_id",
+     "references": "dealer.dealer_id"
+    },
+    {
+     "column": "unit_id",
+     "references": "equipment_unit.unit_id"
+    }
+   ],
+   "optional_in_contract": false,
+   "compatibility_columns": [],
+   "columns": [
+    {
+     "column": "parts_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 325752,
+     "description": "Parts line key"
+    },
+    {
+     "column": "service_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": true,
+     "null_share": 0.3531,
+     "distinct": 104838,
+     "description": "Service visit key (null for counter parts)"
+    },
+    {
+     "column": "customer_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 14031,
+     "description": "Customer key"
+    },
+    {
+     "column": "dealer_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 120,
+     "description": "Dealer key"
+    },
+    {
+     "column": "unit_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": true,
+     "null_share": 0.0788,
+     "distinct": 65444,
+     "description": "Serialised machine key"
+    },
+    {
+     "column": "transaction_date",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 1765,
+     "description": "Parts sale date"
+    },
+    {
+     "column": "category",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 7,
+     "description": "Parts category"
+    },
+    {
+     "column": "quantity",
+     "arrow_type": "int64",
+     "contract_kind": "int",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 6,
+     "description": "Parts quantity"
+    },
+    {
+     "column": "net_usd",
+     "arrow_type": "decimal128(18, 2)",
+     "contract_kind": "money",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 211481,
+     "description": "Net revenue in USD"
+    }
+   ]
+  },
+  "upgrade_purchase": {
+   "type": "Fact",
+   "purpose": "PTx upgrade purchases for existing units (cross-sell history).",
+   "rows": 6815,
+   "primary_key": [
+    "upgrade_id"
+   ],
+   "foreign_keys": [
+    {
+     "column": "customer_id",
+     "references": "customer.customer_id"
+    },
+    {
+     "column": "dealer_id",
+     "references": "dealer.dealer_id"
+    },
+    {
+     "column": "unit_id",
+     "references": "equipment_unit.unit_id"
+    },
+    {
+     "column": "upgrade_product_id",
+     "references": "product.product_id"
+    }
+   ],
+   "optional_in_contract": true,
+   "compatibility_columns": [],
+   "columns": [
+    {
+     "column": "upgrade_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 6815,
+     "description": "Upgrade purchase key"
+    },
+    {
+     "column": "customer_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 3993,
+     "description": "Customer key"
+    },
+    {
+     "column": "dealer_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 120,
+     "description": "Dealer key"
+    },
+    {
+     "column": "unit_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 6659,
+     "description": "Serialised machine key"
+    },
+    {
+     "column": "upgrade_product_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 8,
+     "description": "Compatible upgrade product"
+    },
+    {
+     "column": "purchase_date",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 1709,
+     "description": "Upgrade purchase date"
+    },
+    {
+     "column": "net_usd",
+     "arrow_type": "decimal128(18, 2)",
+     "contract_kind": "money",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 6745,
+     "description": "Net revenue in USD"
+    }
+   ]
+  },
+  "sales_target": {
+   "type": "Plan",
+   "purpose": "Monthly retail revenue and unit targets by dealer and family, with the date each target was planned (point-in-time).",
+   "rows": 42822,
+   "primary_key": [
+    "dealer_id",
+    "product_family",
+    "month"
+   ],
+   "foreign_keys": [
+    {
+     "column": "dealer_id",
+     "references": "dealer.dealer_id"
+    },
+    {
+     "column": "product_family",
+     "references": "product.product_family"
+    }
+   ],
+   "optional_in_contract": false,
+   "compatibility_columns": [],
+   "columns": [
+    {
+     "column": "dealer_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 120,
+     "description": "Dealer key"
+    },
+    {
+     "column": "product_family",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 7,
+     "description": "Product family (row-crop tractor, combine, planter ...)"
+    },
+    {
+     "column": "month",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 61,
+     "description": "Month (first day)"
+    },
+    {
+     "column": "target_retail_usd",
+     "arrow_type": "decimal128(18, 2)",
+     "contract_kind": "money",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 27199,
+     "description": "Planned retail revenue (USD)"
+    },
+    {
+     "column": "target_retail_units",
+     "arrow_type": "int64",
+     "contract_kind": "int",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 20,
+     "description": "Planned retail units"
+    },
+    {
+     "column": "planned_on",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 6,
+     "description": "Date the target was set (point-in-time guard)"
+    }
+   ]
+  },
+  "synthetic_macro_scenario": {
+   "type": "Scenario (synthetic)",
+   "purpose": "Monthly synthetic interest rate and crop price index. A scripted scenario, never a public observation.",
+   "rows": 150,
+   "primary_key": [
+    "month",
+    "series_id"
+   ],
+   "foreign_keys": [],
+   "optional_in_contract": true,
+   "compatibility_columns": [],
+   "columns": [
+    {
+     "column": "month",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 75,
+     "description": "Month (first day)"
+    },
+    {
+     "column": "series_id",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 2,
+     "description": "Macro series id"
+    },
+    {
+     "column": "value",
+     "arrow_type": "double",
+     "contract_kind": "num",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 148,
+     "description": "Series value"
+    },
+    {
+     "column": "unit",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 2,
+     "description": "Unit of measure"
+    },
+    {
+     "column": "source_kind",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 1,
+     "description": "synthetic, public or assumption"
+    }
+   ]
+  },
+  "crm_activity": {
+   "type": "Fact (events)",
+   "purpose": "Customer/dealer engagement events: visits, calls, demos, campaigns, service contacts. Optional link to an opportunity; outcome may be missing.",
+   "rows": 763302,
+   "primary_key": [
+    "activity_id"
+   ],
+   "foreign_keys": [
+    {
+     "column": "customer_id",
+     "references": "customer.customer_id"
+    },
+    {
+     "column": "dealer_id",
+     "references": "dealer.dealer_id"
+    },
+    {
+     "column": "opportunity_id",
+     "references": "crm_opportunity.opportunity_id"
+    }
+   ],
+   "optional_in_contract": true,
+   "compatibility_columns": [],
+   "columns": [
+    {
+     "column": "activity_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 763302,
+     "description": "Engagement event key"
+    },
+    {
+     "column": "customer_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 14477,
+     "description": "Customer key"
+    },
+    {
+     "column": "dealer_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 120,
+     "description": "Dealer key"
+    },
+    {
+     "column": "opportunity_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": true,
+     "null_share": 0.0628,
+     "distinct": 153879,
+     "description": "CRM opportunity key"
+    },
+    {
+     "column": "activity_date",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 1765,
+     "description": "Date the engagement was observed"
+    },
+    {
+     "column": "activity_type",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 5,
+     "description": "visit, call, campaign, demo or service_contact"
+    },
+    {
+     "column": "outcome",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": true,
+     "null_share": 0.1023,
+     "distinct": 11,
+     "description": "Recorded outcome text (null unless outcome_status is available)"
+    },
+    {
+     "column": "outcome_status",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 4,
+     "description": "available, missing, not_applicable or unknown"
+    }
+   ]
+  },
+  "crm_close_estimate": {
+   "type": "Fact (append-only)",
+   "purpose": "Revisions of an opportunity's expected close date. The estimate in force at an origin is the latest with effective_date on or before it.",
+   "rows": 350508,
+   "primary_key": [
+    "estimate_id"
+   ],
+   "foreign_keys": [
+    {
+     "column": "opportunity_id",
+     "references": "crm_opportunity.opportunity_id"
+    }
+   ],
+   "optional_in_contract": true,
+   "compatibility_columns": [],
+   "columns": [
+    {
+     "column": "estimate_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 350508,
+     "description": "Close-estimate revision key"
+    },
+    {
+     "column": "opportunity_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 156567,
+     "description": "CRM opportunity key"
+    },
+    {
+     "column": "effective_date",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 1765,
+     "description": "Date the revision (estimate or cost) takes effect; latest on or before an origin is the one in force"
+    },
+    {
+     "column": "expected_close_on",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": true,
+     "null_share": 0.0667,
+     "distinct": 1975,
+     "description": "Expected close date (null = estimate cleared)"
+    },
+    {
+     "column": "source_kind",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 1,
+     "description": "synthetic, public or assumption"
+    }
+   ]
+  },
+  "financing_offer": {
+   "type": "Fact",
+   "purpose": "Financing offers (rate, term, down payment) made on opportunities; the accepted offer is the executed financing of a retail sale.",
+   "rows": 37362,
+   "primary_key": [
+    "offer_id"
+   ],
+   "foreign_keys": [
+    {
+     "column": "opportunity_id",
+     "references": "crm_opportunity.opportunity_id"
+    },
+    {
+     "column": "customer_id",
+     "references": "customer.customer_id"
+    },
+    {
+     "column": "dealer_id",
+     "references": "dealer.dealer_id"
+    }
+   ],
+   "optional_in_contract": true,
+   "compatibility_columns": [],
+   "columns": [
+    {
+     "column": "offer_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 37362,
+     "description": "Financing offer key"
+    },
+    {
+     "column": "opportunity_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": true,
+     "null_share": 0.0472,
+     "distinct": 35598,
+     "description": "CRM opportunity key"
+    },
+    {
+     "column": "customer_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 9333,
+     "description": "Customer key"
+    },
+    {
+     "column": "dealer_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 120,
+     "description": "Dealer key"
+    },
+    {
+     "column": "effective_on",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 1765,
+     "description": "Offer start date"
+    },
+    {
+     "column": "expires_on",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": true,
+     "null_share": 0.0316,
+     "distinct": 1734,
+     "description": "Offer expiry (null when still open at the end of history)"
+    },
+    {
+     "column": "annual_rate_pct",
+     "arrow_type": "double",
+     "contract_kind": "num",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 855,
+     "description": "Offered annual rate in percent"
+    },
+    {
+     "column": "term_months",
+     "arrow_type": "int64",
+     "contract_kind": "int",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 4,
+     "description": "Offered term in months"
+    },
+    {
+     "column": "down_payment_usd",
+     "arrow_type": "decimal128(18, 2)",
+     "contract_kind": "money",
+     "nullable_in_contract": true,
+     "null_share": 0.0,
+     "distinct": 37251,
+     "description": "Offered down payment (USD)"
+    },
+    {
+     "column": "status",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 4,
+     "description": "Compatibility status"
+    },
+    {
+     "column": "source_kind",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 1,
+     "description": "synthetic, public or assumption"
+    }
+   ]
+  },
+  "product_cost": {
+   "type": "Fact (effective-dated)",
+   "purpose": "Manufacturer cost and dealer cost per product, effective-dated. Synthetic assumptions.",
+   "rows": 781,
+   "primary_key": [
+    "cost_id"
+   ],
+   "foreign_keys": [
+    {
+     "column": "product_id",
+     "references": "product.product_id"
+    }
+   ],
+   "optional_in_contract": true,
+   "compatibility_columns": [],
+   "columns": [
+    {
+     "column": "cost_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 781,
+     "description": "Product cost row key"
+    },
+    {
+     "column": "product_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 158,
+     "description": "Product key"
+    },
+    {
+     "column": "effective_date",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 11,
+     "description": "Date the revision (estimate or cost) takes effect; latest on or before an origin is the one in force"
+    },
+    {
+     "column": "manufacturer_cost_usd",
+     "arrow_type": "decimal128(18, 2)",
+     "contract_kind": "money",
+     "nullable_in_contract": true,
+     "null_share": 0.0,
+     "distinct": 781,
+     "description": "Manufacturer cost per unit (USD, synthetic assumption)"
+    },
+    {
+     "column": "dealer_cost_usd",
+     "arrow_type": "decimal128(18, 2)",
+     "contract_kind": "money",
+     "nullable_in_contract": true,
+     "null_share": 0.0,
+     "distinct": 766,
+     "description": "Dealer acquisition cost per unit (USD, synthetic assumption)"
+    },
+    {
+     "column": "source_kind",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 1,
+     "description": "synthetic, public or assumption"
+    }
+   ]
+  },
+  "dealer_cost_assumption": {
+   "type": "Plan / assumption",
+   "purpose": "Per-dealer yearly transport cost per mile, fixed operating cost and per-family incentive budget. Synthetic assumptions.",
+   "rows": 3994,
+   "primary_key": [
+    "assumption_id"
+   ],
+   "foreign_keys": [
+    {
+     "column": "dealer_id",
+     "references": "dealer.dealer_id"
+    }
+   ],
+   "optional_in_contract": true,
+   "compatibility_columns": [],
+   "columns": [
+    {
+     "column": "assumption_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 3994,
+     "description": "Dealer cost assumption key"
+    },
+    {
+     "column": "dealer_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": true,
+     "null_share": 0.0,
+     "distinct": 120,
+     "description": "Dealer key"
+    },
+    {
+     "column": "product_family",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": true,
+     "null_share": 0.3005,
+     "distinct": 7,
+     "description": "Product family (row-crop tractor, combine, planter ...)"
+    },
+    {
+     "column": "effective_start",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 5,
+     "description": "First day the assumption applies"
+    },
+    {
+     "column": "effective_end",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": true,
+     "null_share": 0.0,
+     "distinct": 5,
+     "description": "Last day the assumption applies"
+    },
+    {
+     "column": "cost_kind",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 3,
+     "description": "transport_per_mile, incentive_budget or fixed_operating_cost"
+    },
+    {
+     "column": "amount_usd",
+     "arrow_type": "decimal128(18, 2)",
+     "contract_kind": "money",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 3485,
+     "description": "Amount in the stated unit (USD)"
+    },
+    {
+     "column": "unit",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 2,
+     "description": "Unit of measure"
+    },
+    {
+     "column": "source_kind",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 1,
+     "description": "synthetic, public or assumption"
+    }
+   ]
+  },
+  "allocation_window": {
+   "type": "Plan",
+   "purpose": "Quarterly planned allocation of units per dealer and family, dated before the window; never revised.",
+   "rows": 14040,
+   "primary_key": [
+    "window_id"
+   ],
+   "foreign_keys": [
+    {
+     "column": "dealer_id",
+     "references": "dealer.dealer_id"
+    },
+    {
+     "column": "product_family",
+     "references": "product.product_family"
+    }
+   ],
+   "optional_in_contract": true,
+   "compatibility_columns": [],
+   "columns": [
+    {
+     "column": "window_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 14040,
+     "description": "Allocation window key"
+    },
+    {
+     "column": "dealer_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 120,
+     "description": "Dealer key"
+    },
+    {
+     "column": "product_family",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 7,
+     "description": "Product family (row-crop tractor, combine, planter ...)"
+    },
+    {
+     "column": "planned_on",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 20,
+     "description": "Date the target was set (point-in-time guard)"
+    },
+    {
+     "column": "window_start",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 20,
+     "description": "First day of the allocation window"
+    },
+    {
+     "column": "window_end",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 20,
+     "description": "Last day of the allocation window"
+    },
+    {
+     "column": "planned_units",
+     "arrow_type": "int64",
+     "contract_kind": "int",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 29,
+     "description": "Planned units for the window"
+    },
+    {
+     "column": "source_kind",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 1,
+     "description": "synthetic, public or assumption"
+    }
+   ]
+  },
+  "dealer_order": {
+   "type": "Fact (events)",
+   "purpose": "Dealer replenishment orders with requested, filled and cancelled quantity and the last fill date.",
+   "rows": 42546,
+   "primary_key": [
+    "order_id"
+   ],
+   "foreign_keys": [
+    {
+     "column": "dealer_id",
+     "references": "dealer.dealer_id"
+    },
+    {
+     "column": "product_id",
+     "references": "product.product_id"
+    }
+   ],
+   "optional_in_contract": true,
+   "compatibility_columns": [],
+   "columns": [
+    {
+     "column": "order_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 42546,
+     "description": "Dealer order key"
+    },
+    {
+     "column": "dealer_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 120,
+     "description": "Dealer key"
+    },
+    {
+     "column": "product_id",
+     "arrow_type": "string",
+     "contract_kind": "id",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 150,
+     "description": "Product key"
+    },
+    {
+     "column": "order_date",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 252,
+     "description": "Week the replenishment order was placed"
+    },
+    {
+     "column": "quantity",
+     "arrow_type": "int64",
+     "contract_kind": "int",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 22,
+     "description": "Parts quantity"
+    },
+    {
+     "column": "filled_quantity",
+     "arrow_type": "int64",
+     "contract_kind": "int",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 17,
+     "description": "Units shipped against the order"
+    },
+    {
+     "column": "cancelled_quantity",
+     "arrow_type": "int64",
+     "contract_kind": "int",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 23,
+     "description": "Units cancelled after the cancellation window"
+    },
+    {
+     "column": "status",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 4,
+     "description": "Compatibility status"
+    },
+    {
+     "column": "filled_on",
+     "arrow_type": "date32[day]",
+     "contract_kind": "date",
+     "nullable_in_contract": true,
+     "null_share": 0.2472,
+     "distinct": 1669,
+     "description": "Date of the last receipt against the order"
+    },
+    {
+     "column": "source_kind",
+     "arrow_type": "large_string",
+     "contract_kind": "str",
+     "nullable_in_contract": false,
+     "null_share": 0.0,
+     "distinct": 1,
+     "description": "synthetic, public or assumption"
+    }
+   ]
+  }
+ }
+}

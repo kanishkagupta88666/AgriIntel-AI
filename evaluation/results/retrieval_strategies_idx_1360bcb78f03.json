@@ -1,0 +1,212 @@
+{
+  "index_id": "idx_1360bcb78f03",
+  "sets": {
+    "retrieval_questions": {
+      "bm25": {
+        "recall_at_5": 0.8,
+        "mrr": 0.76,
+        "misses": [
+          "q02",
+          "q07",
+          "q10",
+          "q14",
+          "q23"
+        ]
+      },
+      "vector": {
+        "recall_at_5": 0.72,
+        "mrr": 0.583,
+        "misses": [
+          "q01",
+          "q02",
+          "q03",
+          "q04",
+          "q07",
+          "q14",
+          "q23"
+        ]
+      },
+      "rrf50": {
+        "recall_at_5": 0.84,
+        "mrr": 0.733,
+        "misses": [
+          "q02",
+          "q07",
+          "q14",
+          "q23"
+        ]
+      },
+      "rrf200": {
+        "recall_at_5": 0.84,
+        "mrr": 0.733,
+        "misses": [
+          "q02",
+          "q07",
+          "q14",
+          "q23"
+        ]
+      },
+      "rrf_k10": {
+        "recall_at_5": 0.84,
+        "mrr": 0.733,
+        "misses": [
+          "q02",
+          "q07",
+          "q14",
+          "q23"
+        ]
+      },
+      "weighted_0.7": {
+        "recall_at_5": 0.8,
+        "mrr": 0.78,
+        "misses": [
+          "q02",
+          "q07",
+          "q10",
+          "q14",
+          "q23"
+        ]
+      },
+      "doc_then_chunk": {
+        "recall_at_5": 0.84,
+        "mrr": 0.74,
+        "misses": [
+          "q02",
+          "q07",
+          "q14",
+          "q23"
+        ]
+      },
+      "entity_rrf": {
+        "recall_at_5": 0.84,
+        "mrr": 0.733,
+        "misses": [
+          "q02",
+          "q07",
+          "q14",
+          "q23"
+        ]
+      },
+      "entity_rrf_cap3": {
+        "recall_at_5": 0.84,
+        "mrr": 0.733,
+        "misses": [
+          "q02",
+          "q07",
+          "q14",
+          "q23"
+        ]
+      }
+    },
+    "heldout_questions": {
+      "bm25": {
+        "recall_at_5": 0.667,
+        "mrr": 0.483,
+        "misses": [
+          "h03",
+          "h04",
+          "h05",
+          "h11",
+          "h14"
+        ]
+      },
+      "vector": {
+        "recall_at_5": 0.6,
+        "mrr": 0.382,
+        "misses": [
+          "h01",
+          "h03",
+          "h05",
+          "h06",
+          "h10",
+          "h14"
+        ]
+      },
+      "rrf50": {
+        "recall_at_5": 0.533,
+        "mrr": 0.447,
+        "misses": [
+          "h01",
+          "h03",
+          "h04",
+          "h05",
+          "h06",
+          "h10",
+          "h14"
+        ]
+      },
+      "rrf200": {
+        "recall_at_5": 0.6,
+        "mrr": 0.467,
+        "misses": [
+          "h01",
+          "h03",
+          "h05",
+          "h06",
+          "h10",
+          "h14"
+        ]
+      },
+      "rrf_k10": {
+        "recall_at_5": 0.533,
+        "mrr": 0.489,
+        "misses": [
+          "h01",
+          "h03",
+          "h04",
+          "h05",
+          "h06",
+          "h10",
+          "h14"
+        ]
+      },
+      "weighted_0.7": {
+        "recall_at_5": 0.6,
+        "mrr": 0.453,
+        "misses": [
+          "h01",
+          "h03",
+          "h04",
+          "h05",
+          "h11",
+          "h14"
+        ]
+      },
+      "doc_then_chunk": {
+        "recall_at_5": 0.467,
+        "mrr": 0.422,
+        "misses": [
+          "h01",
+          "h03",
+          "h04",
+          "h05",
+          "h06",
+          "h10",
+          "h11",
+          "h14"
+        ]
+      },
+      "entity_rrf": {
+        "recall_at_5": 0.667,
+        "mrr": 0.5,
+        "misses": [
+          "h01",
+          "h05",
+          "h06",
+          "h10",
+          "h14"
+        ]
+      },
+      "entity_rrf_cap3": {
+        "recall_at_5": 0.733,
+        "mrr": 0.53,
+        "misses": [
+          "h01",
+          "h05",
+          "h06",
+          "h14"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "_comment": "ML configuration. Candidate datasets are named explicitly; the active snapshot is never used. Paths are relative to AGRIINTEL_DATA_ROOT.",
+  "schema_version": "data-contract-v2",
+  "candidates_dir": "candidates/schema-v2",
+  "primary": {
+    "seed": 42,
+    "build_id": "syn-interview-s42-v2.0-3a0ed2a85d"
+  },
+  "robustness": [
+    {
+      "seed": 7,
+      "build_id": "syn-interview-s7-v2.0-61868c870f"
+    },
+    {
+      "seed": 2026,
+      "build_id": "syn-interview-s2026-v2.0-dffae65623"
+    }
+  ],
+  "model_candidates_dir": "model_candidates",
+  "bundle": "s42-v2",
+  "seed": 42,
+  "splits": "validation.leakage.DEFAULT_PARTITIONS (train 2022-2024, validation 2025, test 2026-01..history end); crossing windows purged",
+  "assumptions": {
+    "_comment": "Not observed in the data. Every output that uses one says so.",
+    "trade": {
+      "aged_days": 180,
+      "miles_same_territory": 120,
+      "miles_cross_territory": 450,
+      "carrying_rate_annual": 0.08
+    },
+    "scenario": {
+      "price_elasticity": -1.2,
+      "rate_elasticity_per_point": -0.05,
+      "max_price_change_pct": 15,
+      "max_rate_change_points": 3
+    }
+  },
+  "serving": {
+    "_comment": "Where the served method differs from the study champion, with the validation evidence for it.",
+    "ptx": {
+      "use": "rule: popularity x prior upgrades",
+      "eligibility_only": true,
+      "why": "validation precision@100 of the best model is 0.03: no usable propensity"
+    }
+  },
+  "applicability": {
+    "_comment": "Envelope quantiles from training; threshold = validation quantile of the extremity score, not below min_threshold (a policy assumption: about half an envelope width).",
+    "envelope": [
+      0.005,
+      0.995
+    ],
+    "quantile": 0.99,
+    "min_threshold": 0.5,
+    "actions": {
+      "_comment": "What serving does per status. Missing or impossible inputs never produce a number. Material shift warns, except where validation showed the ranking degrade (win-back: AP 0.19 on 40 flagged rows against 0.57).",
+      "hard": {
+        "default": "withhold",
+        "revenue": "fallback",
+        "demand": "fallback"
+      },
+      "unseen_category": {
+        "default": "warn",
+        "risk": "withhold",
+        "revenue": "fallback",
+        "demand": "fallback"
+      },
+      "material_ood": {
+        "default": "warn",
+        "winback": "withhold"
+      }
+    }
+  }
+}

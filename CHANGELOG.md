@@ -1,5 +1,86 @@
 # Changelog
+
+## 18 December 2026 · Integrated Azure demo r5
+
+- Reuse the analytical reader, warm it alongside MCP, consolidate document screening and bound question and provider waits.
+- Show real progress and cancellation in Copilot. Keep provenance and validation in Details. Reuse saved evidence for recommendation explanations.
+- Consolidate the data, product and agent sources and their evaluation history. Document the [verified deployment and remaining limits](docs/sessions/2026-12-18_codex_integrate-final-demo_release.md).
+
+## 2026-12-18 · Azure deployment preparation
+
+- Added a hosted startup wrapper for the approved image with a durable private ledger, optional Gemini and allowlisted Slack alerts, plus an offline container replacement check.
+- Added staged Azure templates and scripts. Corrected the proposed startup probe and region in the runbook.
+
+## 2026-12-18 · Integrated image for local review
+
+- Added the [Linux amd64 build, private bundle loader and isolated smoke test](deploy/integrated/README.md) for the existing React and MCP application.
+- Added protected container startup, offline index readiness and private artifact integrity checks. Kept the local launch path and existing sample walkthrough.
+
+## 2026-12-17 · Integrated synthetic demonstration
+
+- Connected both React Copilot surfaces to the pinned workflow, shared conversation history, request cancellation and persisted investigation summaries. Preserved the five-chart dashboard and Streamlit fallback.
+- Added evidence-backed Plotly dispatch for all eight types, applicability masking, stage ordering, period labels, concise excerpts and detailed limitations.
+- Enforced feasibility, original evidence, credential checks, separate finance resolution and manager revalidation in the simulated decision ledger. Covered failure rollback and valid completion.
+- Added the [local launcher and operating guide](docs/handover/FINAL_DEMO.md), daily local monitoring, [synthetic screenshots](docs/screenshots/final/) and focused browser tests. Updated the Playwright lifecycle and navigation waits.
+
+**P0.3 · 16 December 2026 · APPROVED FOR RAG AND MCP INTEGRATION — SUBJECT TO DOCUMENTED CAPABILITY LIMITATIONS.** [Independent decision](docs/ML_READINESS_INDEPENDENT.md) · [Verification and isolated preview](docs/sessions/2026-12-16_independent-ml-closure.md). Runtime 5972952 with s42-v2-a3ef88e10f7e only. Shared 1a.2 remains active. No production or activation approval. Earlier entries are historical.
+
+## 2026-12-17 (isolated React product checkpoint)
+
+- Recorded the owner's approval of the React design at `1062dbc`. Streamlit remains the fallback.
+- Connected the existing approved v2 analytical services, added priced financing what-if controls and exposed the pinned source, runtime and artifact versions.
+- Preserved forecast applicability, scope restrictions, parts-only growth and withheld win-back likelihood. Copilot and live playbook verification remain pending.
+
+### Implementation handover recorded · P0.3-R4
+
+- Tracked the feature-branch mart verification and scenario bounds changes without importing code into integration.
+- Recorded the Data, ML and fresh-session handovers at ac5770c. The independent report remains the decision record until re-verification.
+
 Maintained by the integration lead on `main` (see CLAUDE.md, Parallel ownership).
+
+## 2026-12-16 (P0.3 independent implementation review)
+### Prepared
+- Independent P0.3 ML evaluation and commercial-acceptance protocol.
+- Typed P0.3 service contracts for demand, dealer comparison, trade, scenario, CRM conversion, opportunity ranking and explanations.
+- Independent launch chronology and artifact-integrity regression tests.
+
+### Not approved
+- P0.3 ML Readiness Gate remains blocked pending calibration, commercial-use, launch-safeguard and compatibility evidence.
+
+## 2026-12-16 (generator 2.0 independent data gate)
+### Approved
+- Synthetic generator 2.0 candidate is approved for ML development only. No model training, activation or publication occurred.
+
+### Verified
+- Three candidate seeds pass package checksums, strict v2 validation and reconciliation.
+- Seed 42 passes independent temporal integrity and deterministic table comparison.
+- Nullable integer validator accepts legitimate null/whole values and rejects fractional values.
+
+## 2026-12-16 (data-contract-v2 strict readiness)
+### Added
+- Strict `--strict-v2` validation requiring all mandatory G-01, G-05, G-06, G-09, G-15 and G-17 tables and capability fields.
+- Private GitHub Release download helper and synthetic-bundle verification tests.
+
+### Integration
+- PR #18 conflict reconciliation push `029d123`.
+- PR #19 strict schema handoff push `e06ee42`.
+- PR #16 and PR #17 remain independently coordinated; no merge approval or dataset activation performed.
+
+## 2026-12-16 (schema v2 handoff)
+### Added
+- Optional, backward-compatible schema contracts for CRM activity, close-estimate revisions, quoted/purchased product separation, financing offers and executed terms, synthetic costs, allocation windows and dealer fulfillment, and product launch dates.
+- Independent validators and fixture tests for every schema extension.
+- Typed index publication metadata, dataset release metadata, governed query and growth-opportunity contracts, and the five Codex chart types.
+- Independent 50-question benchmark JSON and dataset-release checksum/verifier.
+- Private release preparation documentation; no candidate artifact uploaded or activated.
+
+## 2026-12-15 (independent generator 1a.4 readiness gate)
+### Blocked
+- Publication of generator 1a.4 remains blocked by open G-01, G-03, G-04, G-06, G-07, G-09, G-15, G-17 and G-23 requirements, plus missing expected-close revisions and original-quoted-product history.
+
+### Verified
+- Independent seed 42/7/2026 interview builds pass 208 validator checks and reconciliation; targeted audit and temporal suites pass.
+- Raw macro storage is separated from strict historical visibility by `validation.leakage.truncate()`.
 
 ## 2026-12-15 (data-quality remediation, lead)
 ### Fixed

@@ -1,0 +1,837 @@
+{
+ "model": "gemini-3.1-flash-lite",
+ "run_on": "2026-12-17",
+ "chunkings": {
+  "window": {
+   "summary": {
+    "retrieved": 29,
+    "answered": 30,
+    "supported": 27,
+    "validated": 27,
+    "retries": 4,
+    "n": 40,
+    "errors": 4,
+    "cost_usd": 0.029
+   },
+   "rows": [
+    {
+     "id": "q01",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 3084,
+     "tokens_out": 111,
+     "latency_ms": 1439,
+     "retries": 0
+    },
+    {
+     "id": "q02",
+     "retrieved": false,
+     "answered": false,
+     "supported": false,
+     "validated": false,
+     "tokens_in": 2759,
+     "tokens_out": 23,
+     "latency_ms": 2089,
+     "retries": 0
+    },
+    {
+     "id": "q03",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 3033,
+     "tokens_out": 113,
+     "latency_ms": 1609,
+     "retries": 0
+    },
+    {
+     "id": "q04",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2811,
+     "tokens_out": 98,
+     "latency_ms": 2198,
+     "retries": 0
+    },
+    {
+     "id": "q05",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2979,
+     "tokens_out": 91,
+     "latency_ms": 5117,
+     "retries": 0
+    },
+    {
+     "id": "q06",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2790,
+     "tokens_out": 92,
+     "latency_ms": 1169,
+     "retries": 0
+    },
+    {
+     "id": "q07",
+     "retrieved": false,
+     "answered": false,
+     "supported": false,
+     "validated": false,
+     "tokens_in": 2342,
+     "tokens_out": 23,
+     "latency_ms": 1422,
+     "retries": 0
+    },
+    {
+     "id": "q08",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2380,
+     "tokens_out": 243,
+     "latency_ms": 1858,
+     "retries": 0
+    },
+    {
+     "id": "q09",
+     "retrieved": true,
+     "answered": true,
+     "supported": false,
+     "validated": true,
+     "tokens_in": 2557,
+     "tokens_out": 95,
+     "latency_ms": 13694,
+     "retries": 0
+    },
+    {
+     "id": "q10",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2825,
+     "tokens_out": 77,
+     "latency_ms": 2057,
+     "retries": 0
+    },
+    {
+     "id": "q11",
+     "retrieved": true,
+     "answered": false,
+     "supported": false,
+     "validated": false,
+     "tokens_in": 2582,
+     "tokens_out": 23,
+     "latency_ms": 5734,
+     "retries": 0
+    },
+    {
+     "id": "q12",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2590,
+     "tokens_out": 92,
+     "latency_ms": 7348,
+     "retries": 0
+    },
+    {
+     "id": "q13",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 3001,
+     "tokens_out": 88,
+     "latency_ms": 1387,
+     "retries": 0
+    },
+    {
+     "id": "q14",
+     "retrieved": false,
+     "answered": false,
+     "supported": false,
+     "validated": false,
+     "tokens_in": 2892,
+     "tokens_out": 23,
+     "latency_ms": 1123,
+     "retries": 0
+    },
+    {
+     "id": "q15",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2487,
+     "tokens_out": 75,
+     "latency_ms": 2554,
+     "retries": 0
+    },
+    {
+     "id": "q16",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2468,
+     "tokens_out": 120,
+     "latency_ms": 1353,
+     "retries": 0
+    },
+    {
+     "id": "q17",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2153,
+     "tokens_out": 74,
+     "latency_ms": 1733,
+     "retries": 1
+    },
+    {
+     "id": "q18",
+     "error": "Gemini call failed after 2 attempt(s): code=429 status=RESOURCE_EXHAUSTED"
+    },
+    {
+     "id": "q19",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2606,
+     "tokens_out": 104,
+     "latency_ms": 1606,
+     "retries": 1
+    },
+    {
+     "id": "q20",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": false,
+     "tokens_in": 2395,
+     "tokens_out": 128,
+     "latency_ms": 2150,
+     "retries": 0
+    },
+    {
+     "id": "q21",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2538,
+     "tokens_out": 162,
+     "latency_ms": 1608,
+     "retries": 0
+    },
+    {
+     "id": "q22",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2181,
+     "tokens_out": 114,
+     "latency_ms": 7063,
+     "retries": 0
+    },
+    {
+     "id": "q23",
+     "retrieved": false,
+     "answered": true,
+     "supported": false,
+     "validated": true,
+     "tokens_in": 2191,
+     "tokens_out": 236,
+     "latency_ms": 3416,
+     "retries": 0
+    },
+    {
+     "id": "q24",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2373,
+     "tokens_out": 179,
+     "latency_ms": 1971,
+     "retries": 0
+    },
+    {
+     "id": "q25",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2397,
+     "tokens_out": 99,
+     "latency_ms": 3121,
+     "retries": 0
+    },
+    {
+     "id": "h01",
+     "retrieved": false,
+     "answered": false,
+     "supported": false,
+     "validated": false,
+     "tokens_in": 2542,
+     "tokens_out": 23,
+     "latency_ms": 1119,
+     "retries": 0
+    },
+    {
+     "id": "h02",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": false,
+     "tokens_in": 2550,
+     "tokens_out": 104,
+     "latency_ms": 1361,
+     "retries": 0
+    },
+    {
+     "id": "h03",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 3329,
+     "tokens_out": 81,
+     "latency_ms": 1942,
+     "retries": 0
+    },
+    {
+     "id": "h04",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 3390,
+     "tokens_out": 141,
+     "latency_ms": 7639,
+     "retries": 0
+    },
+    {
+     "id": "h05",
+     "retrieved": false,
+     "answered": false,
+     "supported": false,
+     "validated": false,
+     "tokens_in": 2957,
+     "tokens_out": 23,
+     "latency_ms": 1176,
+     "retries": 0
+    },
+    {
+     "id": "h06",
+     "retrieved": false,
+     "answered": true,
+     "supported": false,
+     "validated": true,
+     "tokens_in": 2465,
+     "tokens_out": 180,
+     "latency_ms": 1503,
+     "retries": 0
+    },
+    {
+     "id": "h07",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2488,
+     "tokens_out": 70,
+     "latency_ms": 2847,
+     "retries": 0
+    },
+    {
+     "id": "h08",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2191,
+     "tokens_out": 80,
+     "latency_ms": 1315,
+     "retries": 0
+    },
+    {
+     "id": "h09",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2920,
+     "tokens_out": 67,
+     "latency_ms": 4958,
+     "retries": 0
+    },
+    {
+     "id": "h10",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2540,
+     "tokens_out": 102,
+     "latency_ms": 1458,
+     "retries": 0
+    },
+    {
+     "id": "h11",
+     "error": "Gemini call failed after 2 attempt(s): code=429 status=RESOURCE_EXHAUSTED"
+    },
+    {
+     "id": "h12",
+     "error": "Gemini call failed after 2 attempt(s): code=429 status=RESOURCE_EXHAUSTED"
+    },
+    {
+     "id": "h13",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": false,
+     "tokens_in": 2307,
+     "tokens_out": 55,
+     "latency_ms": 1382,
+     "retries": 1
+    },
+    {
+     "id": "h14",
+     "error": "Gemini call failed after 2 attempt(s): code=429 status=RESOURCE_EXHAUSTED"
+    },
+    {
+     "id": "h15",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2909,
+     "tokens_out": 97,
+     "latency_ms": 3153,
+     "retries": 1
+    }
+   ]
+  },
+  "section": {
+   "summary": {
+    "retrieved": 29,
+    "answered": 32,
+    "supported": 29,
+    "validated": 31,
+    "retries": 1,
+    "n": 40,
+    "errors": 7,
+    "cost_usd": 0.0247
+   },
+   "rows": [
+    {
+     "id": "q01",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2809,
+     "tokens_out": 68,
+     "latency_ms": 1533,
+     "retries": 0
+    },
+    {
+     "id": "q02",
+     "retrieved": false,
+     "answered": false,
+     "supported": false,
+     "validated": false,
+     "tokens_in": 2632,
+     "tokens_out": 23,
+     "latency_ms": 1937,
+     "retries": 0
+    },
+    {
+     "id": "q03",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2940,
+     "tokens_out": 112,
+     "latency_ms": 3524,
+     "retries": 0
+    },
+    {
+     "id": "q04",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2828,
+     "tokens_out": 113,
+     "latency_ms": 1447,
+     "retries": 0
+    },
+    {
+     "id": "q05",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2926,
+     "tokens_out": 88,
+     "latency_ms": 3205,
+     "retries": 0
+    },
+    {
+     "id": "q06",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2317,
+     "tokens_out": 91,
+     "latency_ms": 3159,
+     "retries": 0
+    },
+    {
+     "id": "q07",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 1993,
+     "tokens_out": 75,
+     "latency_ms": 1840,
+     "retries": 0
+    },
+    {
+     "id": "q08",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2280,
+     "tokens_out": 236,
+     "latency_ms": 2149,
+     "retries": 0
+    },
+    {
+     "id": "q09",
+     "retrieved": false,
+     "answered": true,
+     "supported": false,
+     "validated": true,
+     "tokens_in": 1359,
+     "tokens_out": 67,
+     "latency_ms": 791,
+     "retries": 0
+    },
+    {
+     "id": "q10",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2540,
+     "tokens_out": 70,
+     "latency_ms": 1768,
+     "retries": 0
+    },
+    {
+     "id": "q11",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2530,
+     "tokens_out": 78,
+     "latency_ms": 1785,
+     "retries": 0
+    },
+    {
+     "id": "q12",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2578,
+     "tokens_out": 85,
+     "latency_ms": 2731,
+     "retries": 0
+    },
+    {
+     "id": "q13",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2449,
+     "tokens_out": 94,
+     "latency_ms": 1375,
+     "retries": 0
+    },
+    {
+     "id": "q14",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 3147,
+     "tokens_out": 87,
+     "latency_ms": 1951,
+     "retries": 0
+    },
+    {
+     "id": "q15",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2416,
+     "tokens_out": 79,
+     "latency_ms": 1388,
+     "retries": 0
+    },
+    {
+     "id": "q16",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2416,
+     "tokens_out": 132,
+     "latency_ms": 2851,
+     "retries": 0
+    },
+    {
+     "id": "q17",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2194,
+     "tokens_out": 84,
+     "latency_ms": 1422,
+     "retries": 0
+    },
+    {
+     "id": "q18",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2632,
+     "tokens_out": 105,
+     "latency_ms": 3278,
+     "retries": 0
+    },
+    {
+     "id": "q19",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2428,
+     "tokens_out": 124,
+     "latency_ms": 1723,
+     "retries": 0
+    },
+    {
+     "id": "q20",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": false,
+     "tokens_in": 2136,
+     "tokens_out": 128,
+     "latency_ms": 1732,
+     "retries": 0
+    },
+    {
+     "id": "q21",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2309,
+     "tokens_out": 204,
+     "latency_ms": 1968,
+     "retries": 0
+    },
+    {
+     "id": "q22",
+     "retrieved": false,
+     "answered": true,
+     "supported": false,
+     "validated": true,
+     "tokens_in": 1192,
+     "tokens_out": 112,
+     "latency_ms": 1512,
+     "retries": 0
+    },
+    {
+     "id": "q23",
+     "retrieved": false,
+     "answered": true,
+     "supported": false,
+     "validated": true,
+     "tokens_in": 1789,
+     "tokens_out": 151,
+     "latency_ms": 1727,
+     "retries": 0
+    },
+    {
+     "id": "q24",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 1249,
+     "tokens_out": 194,
+     "latency_ms": 1863,
+     "retries": 0
+    },
+    {
+     "id": "q25",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 1648,
+     "tokens_out": 85,
+     "latency_ms": 1818,
+     "retries": 0
+    },
+    {
+     "id": "h01",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2240,
+     "tokens_out": 88,
+     "latency_ms": 1924,
+     "retries": 0
+    },
+    {
+     "id": "h02",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2360,
+     "tokens_out": 80,
+     "latency_ms": 2595,
+     "retries": 0
+    },
+    {
+     "id": "h03",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2613,
+     "tokens_out": 80,
+     "latency_ms": 1496,
+     "retries": 0
+    },
+    {
+     "id": "h04",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 3077,
+     "tokens_out": 131,
+     "latency_ms": 3351,
+     "retries": 0
+    },
+    {
+     "id": "h05",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2749,
+     "tokens_out": 102,
+     "latency_ms": 1622,
+     "retries": 0
+    },
+    {
+     "id": "h06",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2057,
+     "tokens_out": 148,
+     "latency_ms": 3881,
+     "retries": 0
+    },
+    {
+     "id": "h07",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2417,
+     "tokens_out": 70,
+     "latency_ms": 4142,
+     "retries": 0
+    },
+    {
+     "id": "h08",
+     "error": "Gemini call failed after 2 attempt(s): code=429 status=RESOURCE_EXHAUSTED"
+    },
+    {
+     "id": "h09",
+     "error": "Gemini call failed after 2 attempt(s): code=429 status=RESOURCE_EXHAUSTED"
+    },
+    {
+     "id": "h10",
+     "error": "Gemini call failed after 2 attempt(s): code=429 status=RESOURCE_EXHAUSTED"
+    },
+    {
+     "id": "h11",
+     "error": "Gemini call failed after 2 attempt(s): code=429 status=RESOURCE_EXHAUSTED"
+    },
+    {
+     "id": "h12",
+     "error": "Gemini call failed after 2 attempt(s): code=429 status=RESOURCE_EXHAUSTED"
+    },
+    {
+     "id": "h13",
+     "error": "Gemini call failed after 2 attempt(s): code=429 status=RESOURCE_EXHAUSTED"
+    },
+    {
+     "id": "h14",
+     "error": "Gemini call failed after 2 attempt(s): code=429 status=RESOURCE_EXHAUSTED"
+    },
+    {
+     "id": "h15",
+     "retrieved": true,
+     "answered": true,
+     "supported": true,
+     "validated": true,
+     "tokens_in": 2619,
+     "tokens_out": 90,
+     "latency_ms": 9241,
+     "retries": 1
+    }
+   ]
+  }
+ }
+}

@@ -25,9 +25,12 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from pipelines.synthetic import inventory, validation
+from pipelines.synthetic import extensions, inventory, validation
 
-GENERATOR_VERSION = "1a.2"
+GENERATOR_VERSION = "2.0"
+# default synthetic macro path (knots: months from history start). Overridable in configuration (G-14).
+MACRO_RATE_KNOTS = {"t": [-3, 0, 18, 31, 48, 72], "v": [0.1, 0.1, 5.3, 5.3, 3.6, 3.4]}
+MACRO_CROP_KNOTS = {"t": [-3, 6, 24, 36, 72], "v": [1.05, 1.35, 1.0, 0.92, 0.95]}
 
 
 def day(s: str) -> int:
@@ -116,7 +119,7 @@ def build(cfg: dict) -> dict:
     """Return {table_name: DataFrame}; dates as int days, money as int cents."""
     START, END = day(cfg["start_date"]), day(cfg["end_date"])
     streams = ["geo", "product", "customer", "fleet", "macro", "demand", "supply", "sales",
-               "crm", "service", "parts", "upgrade", "target", "transfer"]
+               "crm", "service", "parts", "upgrade", "target", "transfer", "behavior"]
     R = dict(zip(streams, (np.random.default_rng(s) for s in np.random.SeedSequence(cfg["seed"]).spawn(len(streams)))))
     esc = lambda d: (1 + cfg["annual_price_escalation"]) ** (years_of(d) - 2022)  # noqa: E731
 
@@ -140,6 +143,12 @@ def build(cfg: dict) -> dict:
             drop[[FAM.index("combine"), FAM.index("high_hp_4wd_tractor")]] |= g.random(2) < 0.6
         drop[FAM.index("utility_compact_tractor")] = False
         carried[d] = ~drop
+    if cfg.get("sparse_small_dealer_share", 0) > 0:   # scenario S4: some small dealers carry only a few families (own rng: defaults untouched)
+        rs4 = np.random.default_rng([cfg["seed"], 4])
+        small = np.flatnonzero(d_size == "small")
+        for d in rs4.choice(small, int(round(len(small) * cfg["sparse_small_dealer_share"])), replace=False):
+            keep = set(rs4.choice(F, cfg["sparse_families_carried"], replace=False).tolist()) | {FAM.index("utility_compact_tractor")}
+            carried[d] = [f in keep for f in range(F)]
     d_brands = []
     for d in range(D):
         k = g.choice([1, 2, 3], p=[0.5, 0.35, 0.15])
@@ -173,12 +182,32 @@ def build(cfg: dict) -> dict:
     # products available per (dealer, family): weights favour the dealer's primary brand
     brand_idx = product["brand"].map({b: i for i, b in enumerate(BRANDS)}).to_numpy()
     fam_idx = product["fam_idx"].to_numpy()
+    # G-15: launch dates (synthetic). Pre-history products carry an earlier launch date; a few products launch inside history
+    # and cannot be shipped or quoted before launch. Drawn from the extension stream so core streams are unchanged.
+    ext = extensions.streams(cfg["seed"])
+    launch_p = np.full(len(product), day("2015-01-01"), np.int64) + ext[0].integers(0, 365 * 6, len(product))
+    n_new = cfg.get("new_product_launches", 0)
+    if n_new:
+        cnt = pd.Series(product.index[:P]).groupby([brand_idx[:P], fam_idx[:P]]).apply(list)
+        multi = [v for v in cnt if len(v) >= 2]
+        for v in [multi[i] for i in ext[0].choice(len(multi), min(n_new, len(multi)), replace=False)]:
+            launch_p[int(ext[0].choice(v))] = int(ext[0].integers(START + 120, END - 120))
+    launch_p[P:] = day("2018-01-01")
+    product["launched_on"] = launch_p
     dprod = {}
     for d in range(D):
         for f in range(F):
             ids = np.flatnonzero((fam_idx == f) & np.isin(brand_idx, d_brands[d]))
             w = np.where(brand_idx[ids] == d_brands[d][0], 3.0, 1.0)
             dprod[d, f] = (ids, w / w.sum())
+
+    def prods(d, f, t):
+        """Products of (dealer, family) that are launched by day t; unchanged from dprod when nothing is pending."""
+        ids, w = dprod[d, f]
+        m = launch_p[ids] <= t
+        if m.all():
+            return ids, w
+        return ids[m], w[m] / w[m].sum()
 
     comp = []
     for p in range(P):
@@ -204,7 +233,8 @@ def build(cfg: dict) -> dict:
     is_new = g.random(C) < cfg["new_customer_fraction"]
     c_reg = np.where(is_new, g.integers(START, END - 180, C), g.integers(day("1985-01-01"), day("2015-12-31"), C))
     BIG = END + 10_000
-    churn = g.random(C) < cfg["churn_fraction"]
+    _m = (np.median(c_acres) / c_acres) ** cfg["churn_acres_exponent"]
+    churn = g.random(C) < np.clip(cfg["churn_fraction"] * _m / _m.mean(), 0, 0.6)   # smaller farms churn more (G-04)
     c_churn = np.where(churn, np.maximum(c_reg, START) + g.integers(90, 1500, C), BIG)
     c_react = np.where(churn & (g.random(C) < cfg["reactivation_fraction"]), c_churn + g.integers(180, 540, C), BIG)
     c_react = np.where(churn, c_react, BIG)
@@ -243,13 +273,41 @@ def build(cfg: dict) -> dict:
             own.append([u, c, start, -1, "legacy_opening"])
             cust_owned[c].append(len(own) - 1)
 
+    # purchase-cycle and replacement state (G-03, G-04): oldest owned unit per family, last purchase day, buying frailty
+    Gb = R["behavior"]
+    frailty = Gb.gamma(cfg["purchase_frailty_shape"], 1 / cfg["purchase_frailty_shape"], C)   # persistent customer buying propensity, mean 1
+    last_buy = np.full(C, -100_000)
+    cust_old = np.full((C, F), -1)   # manufacture day of the oldest owned unit of each family, -1 = none
+
+    def refresh_old(c):
+        cust_old[c] = -1
+        for o_ in cust_owned[c]:
+            f_ = fam_idx[U_prod[own[o_][0]]]
+            m_ = U_mfg[own[o_][0]]
+            if cust_old[c, f_] < 0 or m_ < cust_old[c, f_]:
+                cust_old[c, f_] = m_
+
+    for c in range(C):
+        if cust_owned[c]:
+            refresh_old(c)
+
+    def replace_hazard(age_y):
+        """Relative propensity to buy another unit of a family: low with none or a young unit, rising as the oldest ages."""
+        return 0.25 + 1.75 / (1 + np.exp(-(age_y - cfg["replacement_midpoint_years"]) / cfg["replacement_scale_years"]))
+
     # --- macro scenario (synthetic, monthly)
     g = R["macro"]
     mo0, mo1 = int(months_of([day("2021-10-01")])[0][0]), int(months_of([day("2027-12-01")])[0][0])
     mos = np.arange(mo0, mo1 + 1)
     tt = (mos - months_of([START])[0][0]).astype(float)
-    rate = np.clip(np.interp(tt, [-3, 0, 18, 31, 48, 72], [0.1, 0.1, 5.3, 5.3, 3.6, 3.4]) + g.normal(0, 0.05, len(mos)), 0.05, None)
-    crop_idx = np.interp(tt, [-3, 6, 24, 36, 72], [1.05, 1.35, 1.0, 0.92, 0.95]) * np.exp(np.cumsum(g.normal(0, 0.015, len(mos))))
+    rk, ck = cfg.get("macro_rate_knots", MACRO_RATE_KNOTS), cfg.get("macro_crop_knots", MACRO_CROP_KNOTS)
+    rate = np.clip(np.interp(tt, rk["t"], rk["v"]) + g.normal(0, cfg.get("macro_rate_noise", 0.05), len(mos)), 0.05, None)
+    crop_idx = np.interp(tt, ck["t"], ck["v"]) * np.exp(np.cumsum(g.normal(0, cfg.get("macro_crop_noise", 0.015), len(mos))))
+    for sh in cfg.get("macro_shocks", []):   # scenario overlays (S1, S2, S8): applied after the random draws, so streams do not move
+        m0, m1 = (int(months_of([day(sh[k] + "-01")])[0][0]) for k in ("start", "end"))
+        sel = (mos >= m0) & (mos <= m1)
+        rate = np.where(sel, np.clip(rate + sh.get("rate_add", 0.0), 0.05, None), rate)
+        crop_idx = np.where(sel, crop_idx * sh.get("crop_mult", 1.0), crop_idx)
     macro_mult = dict(zip(mos, np.exp(0.6 * (crop_idx - 1) - 0.04 * (rate - 2))))
     macro_rate = dict(zip(mos, rate))
     synthetic_macro = pd.DataFrame({"month": np.repeat(mos, 2), "series_id": ["synthetic_interest_rate_pct", "synthetic_crop_price_index"] * len(mos),
@@ -277,6 +335,9 @@ def build(cfg: dict) -> dict:
     lam = base * mmult[:, None, None] * perf[:, pidx].T[:, :, None] * shk[:, :, None]
     scale = cfg["target_retail_units"] / lam.sum()
     lam *= scale
+    for inj in cfg.get("anomaly_injections", []):   # scenario S7: a labelled demand spike or drop for one dealer-month
+        m0 = int(months_of([day(inj["month"] + "-01")])[0][0])
+        lam[w_mo == m0, inj["dealer_index"], :] *= inj["demand_multiplier"]
     plan = base * scale  # dealer planning view: no latent performance, shocks or noise
 
     def planned_8wk(w):
@@ -290,7 +351,7 @@ def build(cfg: dict) -> dict:
     g = R["supply"]
 
     def ship(d, f, shipped, received, origin):
-        ids, w = dprod[d, f]
+        ids, w = prods(d, f, shipped)
         p = int(g.choice(ids, p=w))
         u = new_unit(p, origin, int(shipped - g.integers(5, 30)))
         U_recv[u] = received
@@ -308,9 +369,12 @@ def build(cfg: dict) -> dict:
                 moves.append((u, START, "opening", None, d, ("WS", s)))
 
     # --- weekly simulation
+    quoted, orders = [], []   # quoted product per opportunity (G-05); replenishment orders (G-17)
     sales, opps, stages = [], [], []   # sales: (unit, dealer, cust, day, retail, discount, finance, opp)
     gs, gc = R["sales"], R["crm"]
     fill = {int(k): v for k, v in cfg["supply_fill_rate_by_year"].items()}
+    # annual allocation per product family = fill rate x demand headroom x that year's expected demand (G-23)
+    alloc = {int(y): [float(lam[w_year == y][:, :, f].sum() * cfg["allocation_headroom"] * fill[int(y)]) for f in range(F)] for y in np.unique(w_year)}
     adj_p = cfg["adjustment_rate_per_unit_year"] / 52
     n_transfer = n_adjust = 0
     gt = R["transfer"]
@@ -319,24 +383,85 @@ def build(cfg: dict) -> dict:
     members = [[d for d in range(D) if d_terr[d] == tr] for tr in range(len(TERRITORIES))]
     sold_hist = np.zeros((W, D, F))  # retail units per week, dealer and family: the transfer trigger
 
-    def add_opp(c, d, p, created, close_day, won):
-        oid = len(opps)
+    def new_opp(c, d, p, created):
         opps.append((c, d, p, created, int(round(list_cents[p] * esc(created) * gc.uniform(0.97, 1.06)))))
-        path = ["lead", "quote", "negotiation"] if won else ["lead"] + (["quote"] if gc.random() < 0.8 else []) + (["negotiation"] if gc.random() < 0.4 else [])
-        inner = np.sort(gc.integers(created, max(close_day, created + 1), len(path) - 1)) if len(path) > 1 else []
-        for seq, (stg, dt) in enumerate(zip(path + ["won" if won else "lost"], [created, *inner, close_day]), 1):
+        quoted.append(p)
+        return len(opps) - 1
+
+    def write_events(oid, created, path, last_day, terminal=None):
+        """Stage events from `created` to `last_day`; `terminal` ('won' or 'lost') is written on `last_day`.
+        Events after the end of history are not recorded: the opportunity is still open (censored)."""
+        inner = np.sort(gc.integers(created, max(last_day, created + 1), len(path) - 1)) if len(path) > 1 else []
+        names, days = (path + [terminal], [created, *inner, last_day]) if terminal else (path, [created, *inner])
+        for seq, (stg, dt) in enumerate(zip(names, days), 1):
             if dt > END:
-                break  # still open at the end of history (censored)
+                break
             stages.append((oid, int(dt), stg, seq))
-        return oid
 
     def pick_customer(d, f, t):
         pool = cust_by_dealer[d] if gs.random() < 0.9 else cust_by_terr[d_terr[d]]
         pool = pool[active(pool, t)]
         if len(pool) == 0:
             return None
-        w = c_acres[pool] * c_aff[pool, f]
+        old = cust_old[pool, f]
+        hz = np.where(old < 0, cfg["no_unit_propensity"], replace_hazard((t - old) / 365.25))
+        cycle = 0.03 + 0.97 * np.clip((t - last_buy[pool]) / cfg["purchase_refractory_days"], 0, 1)   # recent buyers rarely buy again
+        w = c_acres[pool] ** cfg["customer_weight_acres_exponent"] * c_aff[pool, f] * hz * cycle * frailty[pool]
         return int(gs.choice(pool, p=w / w.sum()))
+
+    # --- CRM first: opportunities are created going forward, with outcomes unknown at creation (generator 1a.3).
+    # Latent outcome per opportunity: won (a purchase attempt at the close day), lost, stale (stops moving, never
+    # closes) or open (negotiating at the end of history). A won opportunity may slip: its close day is pushed out.
+    # Sales volume stays calibrated to `lam` because creation rate = demand `lag` weeks ahead / win probability.
+    lag, burn = cfg["crm_demand_lag_weeks"], cfg["crm_burn_in_weeks"]
+    p_win = cfg["crm_win_probability"]
+    mix_lost, mix_stale = cfg["crm_nonwin_mix"]["lost"], cfg["crm_nonwin_mix"]["stale"]
+    scheduled = [[] for _ in range(W)]   # close week -> won-intent opportunities
+    opp_outcome = {"won_intent": 0, "lost": 0, "stale": 0, "open": 0, "slipped": 0}
+    for cw in range(-burn, W):
+        cs = START + 7 * cw
+        rate = lam[min(max(cw + lag, 0), W - 1)] * (1 - cfg["walk_in_sale_fraction"]) / p_win
+        cnt = gc.poisson(rate * gc.gamma(4, 0.25, (D, F)))
+        for d, f in zip(*np.nonzero(cnt)):
+            for _ in range(cnt[d, f]):
+                created = max(cs + int(gc.integers(0, 7)), START)
+                if created > END:
+                    continue
+                c = pick_customer(d, f, created)
+                if c is None:
+                    continue
+                ids, pw = prods(d, f, created)
+                p = int(gc.choice(ids, p=pw))
+                oid = new_opp(c, d, p, created)
+                u = gc.random()
+                if u < p_win:
+                    cycle = int(np.clip(14 + gc.gamma(2.5, 22), 14, 220))
+                    if gc.random() < cfg["crm_slip_probability"]:
+                        cycle += int(gc.integers(*cfg["crm_slip_extra_days"]))
+                        opp_outcome["slipped"] += 1
+                    close = created + cycle
+                    opp_outcome["won_intent"] += 1
+                    if close > END:  # won after the end of history: open now
+                        write_events(oid, created, ["lead", "quote"] + (["negotiation"] if gc.random() < 0.85 else []), END)
+                    else:
+                        scheduled[(close - START) // 7].append((oid, c, d, f, p, close, created))
+                    continue
+                v = gc.random()
+                if v < mix_lost:
+                    path = ["lead"] + (["quote"] if gc.random() < 0.8 else []) + (["negotiation"] if gc.random() < 0.4 else [])
+                    write_events(oid, created, path, created + int(gc.integers(14, 150)), "lost")
+                    opp_outcome["lost"] += 1
+                else:
+                    stale = v < mix_lost + mix_stale
+                    path = ["lead"] + (["quote"] if gc.random() < 0.6 else []) if stale else ["lead", "quote", "negotiation"]
+                    last_day = created + int(gc.integers(5, 60)) if stale else created + int(gc.integers(30, 200))
+                    write_events(oid, created, path, last_day)
+                    # CRM hygiene: a stalled opportunity is auto-closed as lost after an expiry period; those that would expire
+                    # after the end of history are still open (censored)
+                    expiry = max(created + int(gc.integers(*cfg["crm_expiry_days"])), last_day + 1)
+                    if expiry <= END:
+                        stages.append((oid, expiry, "lost", len(path) + 1))
+                    opp_outcome["stale" if stale else "open"] += 1
 
     for w in range(W):
         ws = int(wk_start[w])
@@ -373,44 +498,57 @@ def build(cfg: dict) -> dict:
                     hold_until[u] = t_tr + int(gt.integers(hold_lo, hold_hi + 1))
                     moves.append((u, t_tr, "transfer", src, dst, ("TR", n_transfer)))
                     n_transfer += 1
-        # demand and retail
-        counts = gs.poisson(lam[w] * gs.gamma(4, 0.25, (D, F)))
-        for d, f in zip(*np.nonzero(counts)):
-            for _ in range(counts[d, f]):
-                t = int(min(ws + gs.integers(0, 7), we))
-                c = pick_customer(d, f, t)
-                if c is None:
+        # demand and retail: purchase attempts come from won-intent opportunities closing this week, plus walk-ins
+        intents = [("opp", x) for x in scheduled[w]]
+        walk = gs.poisson(lam[w] * cfg["walk_in_sale_fraction"] * gs.gamma(4, 0.25, (D, F)))
+        for d, f in zip(*np.nonzero(walk)):
+            for _ in range(walk[d, f]):
+                tw = int(min(ws + gs.integers(0, 7), we))
+                c = pick_customer(d, f, tw)
+                if c is not None:
+                    intents.append(("walk", (-1, c, d, f, None, tw, None)))
+        for kind, (oid, c, d, f, want_p, t, created) in intents:
+            if kind == "opp":
+                t = min(t, we)
+                if not active(np.array([c]), t)[0]:  # customer churned before the deal closed
+                    write_events(oid, created, ["lead", "quote"], t, "lost")
                     continue
-                for _ in range(gs.poisson(cfg["lost_opportunities_per_demand"])):
-                    cr = max(t - int(gc.integers(7, 90)), START, int(c_reg[c]))
-                    ids, pw = dprod[d, f]
-                    add_opp(c, d, int(gc.choice(ids, p=pw)), cr, cr + int(gc.integers(14, 120)), False)
-                avail = [u for u in stock[d, f] if U_recv[u] < ws and hold_until.get(u, 0) <= t]
-                if not avail:  # stockout: demand becomes a lost opportunity
-                    ids, pw = dprod[d, f]
-                    add_opp(c, d, int(gc.choice(ids, p=pw)), max(t - int(gc.integers(7, 60)), START, int(c_reg[c])), t, False)
-                    continue
-                u = min(avail, key=lambda u: U_recv[u]) if gs.random() < 0.4 else avail[gs.integers(len(avail))]
-                stock[d, f].remove(u)
-                p = U_prod[u]
-                price = int(round(list_cents[p] * esc(t)))
-                disc = int(round(price * min(0.22, gs.uniform(0.02, 0.07) + 0.025 * (t - U_recv[u]) / 180)))
-                fin = bool(gs.random() < np.clip(0.6 - 0.04 * (macro_rate[w_mo[w]] - 2), 0.2, 0.8))
-                opp = -1
-                if gs.random() >= cfg["walk_in_sale_fraction"]:
-                    cr = max(t - int(gc.integers(14, 120)), START, int(c_reg[c]))
-                    opp = add_opp(c, d, p, cr, t, True)
-                sold_hist[w, d, f] += 1
-                sales.append((u, d, c, t, price - disc, disc, fin, opp))
-                moves.append((u, t, "retail", d, None, ("RS", len(sales) - 1)))
-                # optional trade-in of the customer's oldest active same-family unit (leaves the dataset)
-                same = [o for o in cust_owned[c] if fam_idx[U_prod[own[o][0]]] == f and own[o][2] < t]
-                if same and gs.random() < cfg["trade_in_probability"]:
-                    o = min(same, key=lambda o: own[o][2])
+            avail = [u for u in stock[d, f] if U_recv[u] < ws and hold_until.get(u, 0) <= t]
+            exact = [u for u in avail if U_prod[u] == want_p] if kind == "opp" else []
+            link = oid
+            if kind == "opp" and not avail:     # stockout: the opportunity is lost
+                write_events(oid, created, ["lead", "quote", "negotiation"], t, "lost")
+                continue
+            pool = exact or avail
+            if kind == "walk" and not pool:
+                continue
+            u = min(pool, key=lambda u: U_recv[u]) if gs.random() < 0.4 else pool[gs.integers(len(pool))]
+            stock[d, f].remove(u)
+            p = U_prod[u]
+            price = int(round(list_cents[p] * esc(t)))
+            disc = int(round(price * min(0.22, gs.uniform(0.02, 0.07) + 0.025 * (t - U_recv[u]) / 180)))
+            fin = bool(gs.random() < np.clip(0.6 - 0.04 * (macro_rate[w_mo[w]] - 2), 0.2, 0.8))
+            if kind == "opp":
+                if U_prod[u] != want_p:        # the customer changed specification: the CRM record follows the unit sold
+                    o_ = opps[oid]
+                    opps[oid] = (o_[0], o_[1], U_prod[u], o_[3], o_[4])
+                    opp_outcome["product_changed"] = opp_outcome.get("product_changed", 0) + 1
+                write_events(oid, created, ["lead", "quote"] + (["negotiation"] if gc.random() < 0.85 else []), t, "won")
+            sold_hist[w, d, f] += 1
+            sales.append((u, d, c, t, price - disc, disc, fin, link))
+            moves.append((u, t, "retail", d, None, ("RS", len(sales) - 1)))
+            # trade-in of the customer's oldest same-family unit: likelihood rises with its age (G-03); leaves the dataset
+            same = [o for o in cust_owned[c] if fam_idx[U_prod[own[o][0]]] == f and own[o][2] < t]
+            if same:
+                o = min(same, key=lambda o: U_mfg[own[o][0]])
+                age_o = (t - U_mfg[own[o][0]]) / 365.25
+                if gs.random() < min(0.9, cfg["trade_in_probability"] * (0.03 + (age_o / 6.0) ** 1.5)):
                     own[o][3] = t
                     cust_owned[c].remove(o)
-                own.append([u, c, t, -1, "new_retail"])
-                cust_owned[c].append(len(own) - 1)
+            own.append([u, c, t, -1, "new_retail"])
+            cust_owned[c].append(len(own) - 1)
+            last_buy[c] = t
+            refresh_old(c)
         # replenishment orders (planning view, capacity and supply constrained)
         need = np.ceil(planned_8wk(w) * d_cover[:, None] - np.array([[len(stock[d, f]) for f in range(F)] for d in range(D)]))
         need = np.where(carried, np.maximum(need, 0), 0)
@@ -418,15 +556,29 @@ def build(cfg: dict) -> dict:
         room = np.maximum(capacity - pos, 0)
         over = need.sum(1) > room
         need[over] = np.floor(need[over] * (room[over] / need[over].sum(1))[:, None])
-        filled = g.binomial(need.astype(int), fill[int(w_year[w])])
-        for d, f in zip(*np.nonzero(filled)):
+        filled = g.binomial(need.astype(int), cfg["supply_base_fill"])
+        yr = int(w_year[w])
+        order = [(d, f) for d, f in zip(*np.nonzero(filled))]
+        g.shuffle(order)
+        req = {(d, f): int(need[d, f]) for d, f in zip(*np.nonzero(need))}   # requested before supply allocation
+        got = {}
+        for d, f in order:
             for _ in range(filled[d, f]):
+                if alloc[yr][f] <= 0:    # the family's annual allocation is exhausted: later orders are not filled
+                    break
+                alloc[yr][f] -= 1
                 shipped = ws + int(g.integers(7, 35))
                 rcv = shipped + int(g.integers(2, 10))
                 if rcv > END:
                     continue
                 u, s = ship(d, f, shipped, rcv, "new")
                 moves.append((u, rcv, "receipt", None, d, ("WS", s)))
+                got.setdefault((d, f), []).append((U_prod[u], rcv))
+        for (d, f), q in req.items():
+            if q > 0 and ws + 7 <= END:
+                lst = got.get((d, f), [])
+                prod_ = max(set(x[0] for x in lst), key=[x[0] for x in lst].count) if lst else int(prods(d, f, ws)[0][0])
+                orders.append((ws, d, prod_, q, len(lst), max((x[1] for x in lst), default=None)))
 
     # --- assemble core frames
     equipment_unit = pd.DataFrame({"product_id": U_prod, "manufactured_on": U_mfg, "origin": U_origin})
@@ -477,13 +629,29 @@ def build(cfg: dict) -> dict:
         return rep[keep], t[keep]
 
     g = R["service"]
-    rep, t = events_in_windows(g, np.arange(len(o)), cfg["service_visits_per_unit_year"] * SERVICE_SEASON.max(), SERVICE_SEASON)
+    age_mult = lambda a: (0.5 + 0.15 * np.minimum(a, 12.0)) / 1.4   # service hazard relative to a mid-life unit (R2)
+    rep, t = events_in_windows(g, np.arange(len(o)), cfg["service_visits_per_unit_year"] * SERVICE_SEASON.max() * age_mult(12.0), SERVICE_SEASON)
     age_y = (t - o_mfg[rep]) / 365.25
-    stype = g.choice(SERVICE_TYPES, len(rep), p=[0.5, 0.3, 0.12, 0.08])
+    keep = g.random(len(rep)) < age_mult(age_y) / age_mult(12.0)       # thin to the age-dependent hazard; draws stay independent
+    rep, t, age_y = rep[keep], t[keep], age_y[keep]
+    p_rep = np.clip(0.12 + 0.035 * age_y, 0.12, 0.55)                  # repairs become a larger share as units age
+    u_ = g.random(len(rep))
+    stype = np.where(u_ < p_rep, "repair", np.where(u_ < p_rep + 0.5 * (1 - p_rep), "scheduled_maintenance",
+                     np.where(u_ < p_rep + 0.8 * (1 - p_rep), "inspection", "warranty")))
     stype = np.where((stype == "warranty") & (age_y > 3), "repair", stype)
     hours_rate = np.array([FAMILIES[f][4] or 0 for f in FAM], float)[o_fam[rep]]
-    unit_usage = g.uniform(0.7, 1.3, len(equipment_unit))  # one persistent usage intensity per unit (C0.2)
-    hours = np.round(hours_rate * age_y * unit_usage[o["unit_id"].to_numpy()[rep]])
+    # engine hours: cumulative usage over the unit's life. Each unit has a persistent intensity and each year its own
+    # variation; use declines slowly with age. Cumulative hours never decrease (C0.1).
+    Gu = R["behavior"]
+    n_units = len(equipment_unit)
+    yrs = 30
+    unit_usage = Gu.uniform(0.7, 1.3, n_units)
+    yearly = np.exp(Gu.normal(0, cfg["usage_year_sigma"], (n_units, yrs))) * (1 - cfg["usage_age_decay"]) ** np.arange(yrs)
+    cum = np.concatenate([np.zeros((n_units, 1)), np.cumsum(yearly, axis=1)], axis=1)
+    uid = o["unit_id"].to_numpy()[rep]
+    k = np.minimum(np.floor(age_y).astype(int), yrs - 1)
+    cum_age = cum[uid, k] + (age_y - k) * yearly[uid, k]
+    hours = np.round(hours_rate * unit_usage[uid] * cum_age)
     service_record = pd.DataFrame({
         "unit_id": o["unit_id"].to_numpy()[rep], "customer_id": o_cust[rep], "dealer_id": c_dealer[o_cust[rep]],
         "service_date": t, "engine_hours": pd.array(np.where(hours_rate > 0, hours, np.nan)).astype("Int64"),
@@ -522,15 +690,24 @@ def build(cfg: dict) -> dict:
     compat = product_compatibility[product_compatibility["status"] == "compatible"].groupby("base_product_id")["upgrade_product_id"].apply(list).to_dict()
     o_prod = equipment_unit["product_id"].to_numpy()[o["unit_id"]]
     up = []
-    for i in np.flatnonzero(g.poisson(cfg["upgrade_purchases_per_unit_year"] * o_years) > 0):
+    mid_age = ((o_lo + o_hi) / 2 - o_mfg) / 365.25
+    crop_mult = np.array(cfg["ptx_crop_multiplier"])[c_crop[o_cust]]
+    mult = np.clip((c_acres[o_cust] / np.median(c_acres)) ** cfg["ptx_acres_exponent"], 0.4, 2.5) * crop_mult * np.exp(-((mid_age - 3.0) / 5.0) ** 2 / 2 + 0.3)
+    mult = mult / mult.mean()
+    n_up = g.poisson(cfg["upgrade_purchases_per_unit_year"] * o_years * mult)
+    for i in np.flatnonzero(n_up > 0):
         opts = compat.get(int(o_prod[i]))
         if not opts:
             continue
-        ug = int(g.choice(opts))
-        ut = int(o_lo[i] + g.integers(0, o_hi[i] - o_lo[i] + 1))
-        if active(o_cust[i], ut):
-            up.append((o_cust[i], c_dealer[o_cust[i]], int(o["unit_id"].iloc[i]), ug, ut,
-                       int(round(list_cents[ug] * esc(ut) * g.uniform(0.88, 1.0)))))
+        chosen = g.permutation(opts)
+        for j in range(min(int(n_up[i]), len(chosen))):
+            if j > 0 and g.random() > cfg["ptx_repeat_probability"]:   # a unit that already has PTx is less likely to take more
+                continue
+            ug = int(chosen[j])
+            ut = int(o_lo[i] + g.integers(0, o_hi[i] - o_lo[i] + 1))
+            if active(o_cust[i], ut):
+                up.append((o_cust[i], c_dealer[o_cust[i]], int(o["unit_id"].iloc[i]), ug, ut,
+                           int(round(list_cents[ug] * esc(ut) * g.uniform(0.88, 1.0)))))
     upgrade_purchase = pd.DataFrame(up, columns=["customer_id", "dealer_id", "unit_id", "upgrade_product_id", "purchase_date", "net_usd"])
     upgrade_purchase = upgrade_purchase.sort_values(["purchase_date", "unit_id"], kind="stable").reset_index(drop=True)
 
@@ -571,6 +748,17 @@ def build(cfg: dict) -> dict:
                            "capacity_units": capacity, "size_band": d_size, "opened_on": d_opened})
     customer = pd.DataFrame({"home_dealer_id": c_dealer, "county_fips": c_county, "state": c_state,
                              "crop_segment": np.array(CROPS)[c_crop], "acres": c_acres, "registered_on": c_reg})
+    # --- schema v2 tables (docs/DATA_SCHEMA_V2.md)
+    crm_opportunity["quoted_product_id"] = quoted
+    ev = crm_stage_event
+    close_estimate = extensions.close_estimates(ext[1], crm_opportunity, ev, END, cfg)
+    crm_activity = extensions.activities(ext[2], crm_opportunity, ev, service_record, c_dealer, c_reg, active, START, END, cfg)
+    financing_offer, fin_cols = extensions.financing(ext[3], retail_sale, crm_opportunity, ev, c_acres, macro_rate, months_of, START, END, cfg)
+    retail_sale = pd.concat([retail_sale, fin_cols], axis=1)
+    product_cost = extensions.product_costs(ext[4], product, launch_p, list_cents, esc, START, END, day, cfg)
+    dealer_cost = extensions.dealer_costs(ext[4], dealer_frame := pd.DataFrame({"size_band": d_size}), retail_sale.assign(fam=fam_idx[equipment_unit["product_id"].to_numpy()[retail_sale["unit_id"]]]), FAM, day, years_of, END, cfg)
+    allocation_window = extensions.allocation_windows(ext[5], plan, wk_start, fill, FAM, day, END, carried, cfg)
+    dealer_order = extensions.dealer_orders(ext[6], orders, END, cfg)
     return {
         "territory": territory, "dealer": dealer, "dealer_brand": dealer_brand, "customer": customer,
         "product": product.drop(columns=["fam_idx"]), "product_compatibility": product_compatibility,
@@ -579,6 +767,9 @@ def build(cfg: dict) -> dict:
         "crm_opportunity": crm_opportunity, "crm_stage_event": crm_stage_event, "service_record": service_record,
         "parts_transaction": parts_transaction, "upgrade_purchase": upgrade_purchase, "sales_target": sales_target,
         "synthetic_macro_scenario": synthetic_macro,
+        "crm_activity": crm_activity, "crm_close_estimate": close_estimate, "financing_offer": financing_offer,
+        "product_cost": product_cost, "dealer_cost_assumption": dealer_cost, "allocation_window": allocation_window,
+        "dealer_order": dealer_order,
     }
 
 
@@ -587,16 +778,23 @@ ID_PREFIX = {"territory_id": None, "dealer_id": ("D", 4), "home_dealer_id": ("D"
              "to_dealer_id": ("D", 4), "customer_id": ("C", 6), "product_id": ("P", 4), "base_product_id": ("P", 4),
              "upgrade_product_id": ("P", 4), "unit_id": ("EU", 7), "ownership_id": ("OW", 7), "shipment_id": ("WS", 7),
              "sale_id": ("RS", 7), "movement_id": ("IM", 7), "opportunity_id": ("OP", 7), "stage_event_id": ("SE", 7),
-             "service_id": ("SV", 7), "parts_id": ("PT", 7), "upgrade_id": ("UP", 7)}
+             "service_id": ("SV", 7), "parts_id": ("PT", 7), "upgrade_id": ("UP", 7), "quoted_product_id": ("P", 4),
+             "offer_id": ("FO", 7), "finance_offer_id": ("FO", 7), "activity_id": ("AC", 7), "estimate_id": ("CE", 7),
+             "cost_id": ("PC", 6), "assumption_id": ("DA", 6), "window_id": ("AW", 6), "order_id": ("DO", 7)}
 PRIMARY = {"dealer": "dealer_id", "customer": "customer_id", "product": "product_id", "equipment_unit": "unit_id",
            "fleet_ownership": "ownership_id", "wholesale_shipment": "shipment_id", "retail_sale": "sale_id",
            "inventory_movement": "movement_id", "crm_opportunity": "opportunity_id", "crm_stage_event": "stage_event_id",
-           "service_record": "service_id", "parts_transaction": "parts_id", "upgrade_purchase": "upgrade_id"}
+           "service_record": "service_id", "parts_transaction": "parts_id", "upgrade_purchase": "upgrade_id",
+           "crm_activity": "activity_id", "crm_close_estimate": "estimate_id", "financing_offer": "offer_id", "product_cost": "cost_id",
+           "dealer_cost_assumption": "assumption_id", "allocation_window": "window_id", "dealer_order": "order_id"}
 MONEY = {"simulated_list_price_usd", "invoice_usd", "retail_usd", "discount_usd", "quoted_value_usd", "labor_usd",
-         "net_usd", "target_retail_usd"}
+         "net_usd", "target_retail_usd", "down_payment_usd", "finance_down_payment_usd", "manufacturer_cost_usd",
+         "dealer_cost_usd", "amount_usd"}
 DATES = {"opened_on", "registered_on", "manufactured_on", "start_date", "end_date", "shipped_on", "received_on",
          "floorplan_expiry_on", "sale_date", "event_date", "snapshot_date", "created_on", "service_date",
-         "transaction_date", "purchase_date", "month", "planned_on"}
+         "transaction_date", "purchase_date", "month", "planned_on", "launched_on", "finance_effective_on", "activity_date",
+         "effective_date", "expected_close_on", "effective_on", "expires_on", "effective_start", "effective_end", "window_start",
+         "window_end", "order_date", "filled_on"}
 
 
 def fmt_id(values, prefix, width):
@@ -617,12 +815,18 @@ def to_arrow(name: str, df: pd.DataFrame) -> pa.Table:
         elif c == "source_event_id":
             cols[c] = pa.array([f"{p}{i:07d}" for p, i in v], pa.string())
         elif c in MONEY:
-            cols[c] = pa.array([Decimal(int(x)).scaleb(-2) for x in v], pa.decimal128(18, 2))
+            cols[c] = pa.array([None if pd.isna(x) else Decimal(int(x)).scaleb(-2) for x in v], pa.decimal128(18, 2))
         elif c in DATES:
             cols[c] = pa.array(pd.array(v, dtype="Int64"), pa.int64()).cast(pa.int32()).cast(pa.date32())
         else:
             cols[c] = pa.array(v.tolist() if v.dtype == object else v)
-    return pa.table(cols)
+    tbl = pa.table(cols)
+    nullable_int = [f.name for f in tbl.schema if pa.types.is_integer(f.type) and tbl[f.name].null_count and f.name not in DATES]
+    if nullable_int:   # embed pandas metadata so a pandas read restores Int64 instead of float64 for integer columns with nulls
+        pdf = tbl.to_pandas()
+        pdf[nullable_int] = pdf[nullable_int].astype("Int64")
+        tbl = pa.Table.from_pandas(pdf, schema=tbl.schema, preserve_index=False)
+    return tbl
 
 
 def ids_to_strings(tables: dict) -> dict:
@@ -669,7 +873,7 @@ def write(cfg: dict, out_root: Path, manifest_copy: Path | None = None) -> dict:
         "config_hash": chash, "history_start": cfg["start_date"], "history_end": cfg["end_date"],
         "snapshot_weekday": "sunday", "inventory_age_basis": "original",
         "forecast_horizon_months": cfg["forecast_horizon_months"], "retail_usd_basis": "net_of_discount",
-        "generator_version": GENERATOR_VERSION, "source_kind": "synthetic",
+        "generator_version": GENERATOR_VERSION, "source_kind": "synthetic", "injected_anomalies": cfg.get("anomaly_injections", []),
         "note": "All tables are simulated. No real dealers, customers, prices or public observations.",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "timing_seconds": {"build": round(t_build, 2), "validate": round(t_valid, 2), "total_incl_write": round(elapsed, 2)},

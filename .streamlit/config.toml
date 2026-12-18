@@ -1,0 +1,16 @@
+[theme]
+base = "light"
+baseRadius = "2px"
+baseFontSize = 14
+font = "Roboto, sans-serif"
+dataframeHeaderBackgroundColor = "#E5E5E5"
+primaryColor = "#AE132A"
+textColor = "#474747"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#E5E5E5"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"

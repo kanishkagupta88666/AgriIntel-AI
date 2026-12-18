@@ -1,0 +1,17 @@
+**
+!frontend/src/**
+!frontend/*.py
+!frontend/*.json
+!frontend/index.html
+!frontend/vite.config.ts
+!deploy/sample.lock
+!automation/*.py
+!database/*.py
+!contracts/*.py
+!services/*.py
+!ui/*.py
+!tests/**/__init__.py
+!tests/__init__.py
+!tests/e2e/fixture_entry.py
+!tests/ui/fixture_results.py
+!tests/services/fixture_snapshot.py

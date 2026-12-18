@@ -11,6 +11,7 @@ independent validator (audit gap G-10) and 96% of public rows have no release da
 import numpy as np
 import pandas as pd
 
+from pipelines.features.dealer import V2_COLUMNS, dealer_extras
 from validation.leakage import assign_split
 
 HORIZON = 3
@@ -22,6 +23,7 @@ NUMERIC = [
     "target_next3m_over_rev12", "pipe_lead", "pipe_quote", "pipe_negotiation", "pipe_value_usd", "conv_12m",
     "stock_units", "aged_180", "aged_365", "floorplan_60d", "mos_proxy", "service_labor_3m", "service_labor_12m",
     "parts_net_3m", "parts_net_12m", "capacity_units", "tenure_years", "brand_count", "month_of_origin"]
+NUMERIC += V2_COLUMNS   # schema v2 (pipelines/features/dealer.py); all missing on v1 snapshots
 CATEGORICAL = ["territory_id", "size_band"]
 FEATURE_COLUMNS = NUMERIC + CATEGORICAL
 LABELS = ["label_miss_3m", "label_revenue_next3m", "label_target_next3m", "label_realized_shortfall_usd"]
@@ -130,6 +132,7 @@ def build_features(t: dict, as_of) -> pd.DataFrame:
     for k in (3, 12):
         f[f"service_labor_{k}m"] = z(_win(sm, "v", m0 - k + 1, m0))
         f[f"parts_net_{k}m"] = z(_win(pm, "v", m0 - k + 1, m0))
+    f = f.join(dealer_extras(t, a, idx, f.units_3m))
     f.insert(0, "as_of", a)
     return f.reset_index()[["dealer_id", "as_of", *FEATURE_COLUMNS]]
 

@@ -1,0 +1,512 @@
+{
+  "build_id": "syn-dev_S8_boom_then_fall-s42-v1a.5-5ed08150c5",
+  "profile": "dev_S8_boom_then_fall",
+  "seed": 42,
+  "config_sha256": "5ed08150c588bf4b6f11e563ade459d4fd953e5085ff74770ed7cdfdea61d649",
+  "config": {
+    "profile": "dev_S8_boom_then_fall",
+    "seed": 42,
+    "start_date": "2022-01-01",
+    "end_date": "2026-10-31",
+    "n_dealers": 20,
+    "n_customers": 2500,
+    "n_products": 60,
+    "target_retail_units": 7500,
+    "legacy_units_per_1000_acres": 2.5,
+    "max_legacy_units_per_customer": 10,
+    "new_customer_fraction": 0.12,
+    "churn_fraction": 0.15,
+    "reactivation_fraction": 0.35,
+    "stock_cover_range": [
+      0.9,
+      1.6
+    ],
+    "supply_fill_rate_by_year": {
+      "2022": 0.65,
+      "2023": 0.85,
+      "2024": 0.97,
+      "2025": 0.97,
+      "2026": 0.97
+    },
+    "transfer_probability": 0.3,
+    "transfer_hold_days": [
+      4,
+      21
+    ],
+    "transfer_dest_cover_weeks": 6,
+    "transfer_target_cover_weeks": 10,
+    "transfer_source_cover_weeks": 20,
+    "transfer_min_source_surplus": 2,
+    "transfer_max_units_per_event": 3,
+    "adjustment_rate_per_unit_year": 0.004,
+    "trade_in_probability": 0.5,
+    "walk_in_sale_fraction": 0.08,
+    "service_visits_per_unit_year": 0.5,
+    "parts_lines_per_service": 1.6,
+    "counter_parts_per_unit_year": 0.35,
+    "shop_supply_purchases_per_customer_year": 0.4,
+    "upgrade_purchases_per_unit_year": 0.03,
+    "annual_price_escalation": 0.04,
+    "forecast_horizon_months": 3,
+    "crm_win_probability": 0.3,
+    "crm_demand_lag_weeks": 9,
+    "crm_burn_in_weeks": 24,
+    "crm_nonwin_mix": {
+      "lost": 0.5,
+      "stale": 0.3,
+      "open": 0.2
+    },
+    "crm_slip_probability": 0.25,
+    "crm_slip_extra_days": [
+      30,
+      90
+    ],
+    "crm_expiry_days": [
+      120,
+      400
+    ],
+    "churn_acres_exponent": 0.3,
+    "purchase_frailty_shape": 2.0,
+    "purchase_refractory_days": 540,
+    "no_unit_propensity": 0.35,
+    "replacement_midpoint_years": 9.0,
+    "replacement_scale_years": 2.5,
+    "supply_base_fill": 0.97,
+    "allocation_headroom": 1.25,
+    "usage_year_sigma": 0.55,
+    "usage_age_decay": 0.04,
+    "ptx_acres_exponent": 0.3,
+    "ptx_crop_multiplier": [
+      1.3,
+      1.1,
+      0.7,
+      1.0,
+      0.8
+    ],
+    "ptx_repeat_probability": 0.4,
+    "customer_weight_acres_exponent": 0.7,
+    "macro_shocks": [
+      {
+        "start": "2025-01",
+        "end": "2025-06",
+        "crop_mult": 1.3
+      },
+      {
+        "start": "2025-07",
+        "end": "2026-10",
+        "crop_mult": 0.75
+      }
+    ]
+  },
+  "config_hash": "5ed08150c588bf4b6f11e563ade459d4fd953e5085ff74770ed7cdfdea61d649",
+  "history_start": "2022-01-01",
+  "history_end": "2026-10-31",
+  "snapshot_weekday": "sunday",
+  "inventory_age_basis": "original",
+  "forecast_horizon_months": 3,
+  "retail_usd_basis": "net_of_discount",
+  "generator_version": "1a.5",
+  "source_kind": "synthetic",
+  "injected_anomalies": [],
+  "note": "All tables are simulated. No real dealers, customers, prices or public observations.",
+  "generated_at_utc": "2026-12-16T00:43:17+00:00",
+  "timing_seconds": {
+    "build": 1.47,
+    "validate": 0.04,
+    "total_incl_write": 1.68
+  },
+  "peak_rss_mb": 224.5,
+  "environment": {
+    "python": "3.11.15",
+    "platform": "macOS-26.6.2-arm64-arm-64bit",
+    "numpy": "2.4.6",
+    "pandas": "3.1.1",
+    "pyarrow": "26.0.1"
+  },
+  "total_rows": 323374,
+  "total_bytes": 2834975,
+  "validation": {
+    "status": "passed",
+    "checks": [
+      "composite primary keys unique",
+      "foreign keys resolve",
+      "enums valid",
+      "amounts and quantities nonnegative",
+      "event dates within history window (opening state exempt)",
+      "shipped <= received <= retail per unit",
+      "each new unit retailed at most once",
+      "unit movement sequences valid and match sales",
+      "ownership intervals valid and non-overlapping",
+      "service/parts/upgrades within ownership",
+      "CRM stages monotonic with at most one terminal, won opps match sales",
+      "targets planned before period",
+      "weekly snapshots equal ledger-derived stock (all dealer x product x week)"
+    ]
+  },
+  "tables": {
+    "territory": {
+      "rows": 5,
+      "bytes": 803,
+      "sha256": "625d99dbb15ac06f6a755cb2429ba8d8a12fb73038fa4d56210925f39ab50061",
+      "schema": {
+        "territory_id": "large_string",
+        "name": "large_string"
+      },
+      "date_ranges": {}
+    },
+    "dealer": {
+      "rows": 20,
+      "bytes": 2560,
+      "sha256": "b93bf8eece11f0b62e3a28a40601d10308924fcd4dd2b2cd38dd78cdf7332a47",
+      "schema": {
+        "dealer_id": "string",
+        "territory_id": "large_string",
+        "state": "large_string",
+        "county_fips": "large_string",
+        "capacity_units": "int64",
+        "size_band": "large_string",
+        "opened_on": "date32[day]"
+      },
+      "date_ranges": {
+        "opened_on": [
+          "1973-10-17",
+          "2015-04-07"
+        ]
+      }
+    },
+    "dealer_brand": {
+      "rows": 27,
+      "bytes": 868,
+      "sha256": "7e5bdcdaffbf2be7dd2278db761714a93428a5cca938dec1b0662334769fdd92",
+      "schema": {
+        "dealer_id": "string",
+        "brand": "large_string"
+      },
+      "date_ranges": {}
+    },
+    "customer": {
+      "rows": 2500,
+      "bytes": 30416,
+      "sha256": "18be3c2014f48a0b7adabb7421603edef03df6416dd5c4f727db533ea3556e74",
+      "schema": {
+        "customer_id": "string",
+        "home_dealer_id": "string",
+        "county_fips": "large_string",
+        "state": "large_string",
+        "crop_segment": "large_string",
+        "acres": "int64",
+        "registered_on": "date32[day]"
+      },
+      "date_ranges": {
+        "registered_on": [
+          "1985-01-01",
+          "2026-04-26"
+        ]
+      }
+    },
+    "product": {
+      "rows": 68,
+      "bytes": 3792,
+      "sha256": "ba3926d1e618ec74e0f80dc14908b21536acf0edd54c9bd42cc27d8c9e6ff2e6",
+      "schema": {
+        "product_id": "string",
+        "brand": "large_string",
+        "product_family": "large_string",
+        "hp_band": "large_string",
+        "horsepower": "int64",
+        "simulated_list_price_usd": "decimal128(18, 2)",
+        "is_serialized_whole_good": "bool",
+        "upgrade_name": "large_string"
+      },
+      "date_ranges": {}
+    },
+    "product_compatibility": {
+      "rows": 480,
+      "bytes": 2910,
+      "sha256": "64e081053ef36dbdaf4c3006f2156f3ae0df54421e34e003db8a567fd2d71a72",
+      "schema": {
+        "base_product_id": "string",
+        "upgrade_product_id": "string",
+        "status": "large_string",
+        "evidence_id": "large_string",
+        "source_kind": "large_string"
+      },
+      "date_ranges": {}
+    },
+    "equipment_unit": {
+      "rows": 14206,
+      "bytes": 81951,
+      "sha256": "d587219b3bfe5e828b6fb8cb82901f5110f18294df25b88dc5203fbca661bc45",
+      "schema": {
+        "unit_id": "string",
+        "product_id": "string",
+        "manufactured_on": "date32[day]",
+        "origin": "large_string"
+      },
+      "date_ranges": {
+        "manufactured_on": [
+          "2004-01-02",
+          "2026-10-19"
+        ]
+      }
+    },
+    "fleet_ownership": {
+      "rows": 14000,
+      "bytes": 146538,
+      "sha256": "a468148b5e896cb08eef7e770e2214bb6856f5dc5fdcbab84a356ff49c41b7c4",
+      "schema": {
+        "ownership_id": "string",
+        "unit_id": "string",
+        "customer_id": "string",
+        "start_date": "date32[day]",
+        "end_date": "date32[day]",
+        "acquisition_type": "large_string"
+      },
+      "date_ranges": {
+        "start_date": [
+          "2004-02-27",
+          "2026-10-31"
+        ],
+        "end_date": [
+          "2022-01-04",
+          "2026-10-31"
+        ]
+      }
+    },
+    "wholesale_shipment": {
+      "rows": 7154,
+      "bytes": 120537,
+      "sha256": "ee11f1412b0c0cf5c062be9ead5f1b1bf1ba6fd616948d1e1df8fbe4ce2f81d1",
+      "schema": {
+        "shipment_id": "string",
+        "unit_id": "string",
+        "dealer_id": "string",
+        "shipped_on": "date32[day]",
+        "received_on": "date32[day]",
+        "invoice_usd": "decimal128(18, 2)",
+        "floorplan_expiry_on": "date32[day]"
+      },
+      "date_ranges": {
+        "shipped_on": [
+          "2020-12-24",
+          "2026-10-26"
+        ],
+        "received_on": [
+          "2021-01-01",
+          "2026-10-31"
+        ],
+        "floorplan_expiry_on": [
+          "2021-09-28",
+          "2027-10-30"
+        ]
+      }
+    },
+    "retail_sale": {
+      "rows": 6948,
+      "bytes": 182926,
+      "sha256": "540e46710a44c29e5736c4a2835d3c1bafd4fcd0981e694483edaf18bb006a64",
+      "schema": {
+        "sale_id": "string",
+        "unit_id": "string",
+        "dealer_id": "string",
+        "customer_id": "string",
+        "sale_date": "date32[day]",
+        "retail_usd": "decimal128(18, 2)",
+        "discount_usd": "decimal128(18, 2)",
+        "finance_flag": "bool",
+        "opportunity_id": "string"
+      },
+      "date_ranges": {
+        "sale_date": [
+          "2022-01-04",
+          "2026-10-31"
+        ]
+      }
+    },
+    "inventory_movement": {
+      "rows": 14524,
+      "bytes": 143284,
+      "sha256": "5c6e25a65d9530bf3a08f576cb0a4e8aba5c2977b9dab8cdbf0198cc3aaa096a",
+      "schema": {
+        "movement_id": "string",
+        "unit_id": "string",
+        "event_date": "date32[day]",
+        "event_type": "large_string",
+        "from_dealer_id": "string",
+        "to_dealer_id": "string",
+        "source_event_id": "string"
+      },
+      "date_ranges": {
+        "event_date": [
+          "2022-01-01",
+          "2026-10-31"
+        ]
+      }
+    },
+    "inventory_snapshot": {
+      "rows": 72732,
+      "bytes": 194118,
+      "sha256": "f960c5ef186492655ac4c881529c957cc31db135ac202fece1ec46cbf04963b4",
+      "schema": {
+        "snapshot_date": "date32[day]",
+        "unit_id": "string",
+        "dealer_id": "string",
+        "product_id": "string",
+        "days_in_stock": "int64",
+        "days_at_dealer": "int64",
+        "floorplan_expiry_on": "date32[day]"
+      },
+      "date_ranges": {
+        "snapshot_date": [
+          "2022-01-02",
+          "2026-10-25"
+        ],
+        "floorplan_expiry_on": [
+          "2021-09-28",
+          "2027-10-24"
+        ]
+      }
+    },
+    "crm_opportunity": {
+      "rows": 24840,
+      "bytes": 304548,
+      "sha256": "975e7b05b6c8608698f8ca6150759758fb597d3cb44e72cc773d8b000d2316d0",
+      "schema": {
+        "opportunity_id": "string",
+        "customer_id": "string",
+        "dealer_id": "string",
+        "product_id": "string",
+        "created_on": "date32[day]",
+        "quoted_value_usd": "decimal128(18, 2)"
+      },
+      "date_ranges": {
+        "created_on": [
+          "2022-01-01",
+          "2026-10-31"
+        ]
+      }
+    },
+    "crm_stage_event": {
+      "rows": 82221,
+      "bytes": 497811,
+      "sha256": "d26c8ebb8c67455bf581422ab609d40a0091127615bf9b6ccfbea9dbe8ca984a",
+      "schema": {
+        "stage_event_id": "string",
+        "opportunity_id": "string",
+        "event_date": "date32[day]",
+        "stage": "large_string",
+        "sequence": "int64"
+      },
+      "date_ranges": {
+        "event_date": [
+          "2022-01-01",
+          "2026-10-31"
+        ]
+      }
+    },
+    "service_record": {
+      "rows": 21670,
+      "bytes": 317871,
+      "sha256": "33288a88cde2eaae015cc114ec119a04c894a5372b1b3f1dc3265d022aac6717",
+      "schema": {
+        "service_id": "string",
+        "unit_id": "string",
+        "customer_id": "string",
+        "dealer_id": "string",
+        "service_date": "date32[day]",
+        "engine_hours": "int64",
+        "service_type": "large_string",
+        "labor_usd": "decimal128(18, 2)"
+      },
+      "date_ranges": {
+        "service_date": [
+          "2022-01-01",
+          "2026-10-31"
+        ]
+      }
+    },
+    "parts_transaction": {
+      "rows": 53576,
+      "bytes": 744823,
+      "sha256": "f348e16ca5bca11e5d48cda01892eeaf3048e21e1716e87e1163288aed88715d",
+      "schema": {
+        "parts_id": "string",
+        "service_id": "string",
+        "customer_id": "string",
+        "dealer_id": "string",
+        "unit_id": "string",
+        "transaction_date": "date32[day]",
+        "category": "large_string",
+        "quantity": "int64",
+        "net_usd": "decimal128(18, 2)"
+      },
+      "date_ranges": {
+        "transaction_date": [
+          "2022-01-01",
+          "2026-10-31"
+        ]
+      }
+    },
+    "upgrade_purchase": {
+      "rows": 1055,
+      "bytes": 20315,
+      "sha256": "daec71b0547003558429ffe512c0cc6c86788976eb7b62b1996e247f0362f311",
+      "schema": {
+        "upgrade_id": "string",
+        "customer_id": "string",
+        "dealer_id": "string",
+        "unit_id": "string",
+        "upgrade_product_id": "string",
+        "purchase_date": "date32[day]",
+        "net_usd": "decimal128(18, 2)"
+      },
+      "date_ranges": {
+        "purchase_date": [
+          "2022-01-08",
+          "2026-10-31"
+        ]
+      }
+    },
+    "sales_target": {
+      "rows": 7198,
+      "bytes": 35523,
+      "sha256": "211a471c76f1ca4449b8761bc7c76576b545b97f5cc0cf243ad4271fd52ac734",
+      "schema": {
+        "dealer_id": "string",
+        "product_family": "large_string",
+        "month": "date32[day]",
+        "target_retail_usd": "decimal128(18, 2)",
+        "target_retail_units": "int64",
+        "planned_on": "date32[day]"
+      },
+      "date_ranges": {
+        "month": [
+          "2022-01-01",
+          "2027-01-01"
+        ],
+        "planned_on": [
+          "2021-10-15",
+          "2026-10-15"
+        ]
+      }
+    },
+    "synthetic_macro_scenario": {
+      "rows": 150,
+      "bytes": 3381,
+      "sha256": "4cc0a0cf0eb3197da25dafb19252a35258720fa6935f53ca02f277af8d9d26d2",
+      "schema": {
+        "month": "date32[day]",
+        "series_id": "large_string",
+        "value": "double",
+        "unit": "large_string",
+        "source_kind": "large_string"
+      },
+      "date_ranges": {
+        "month": [
+          "2021-10-01",
+          "2027-12-01"
+        ]
+      }
+    }
+  }
+}

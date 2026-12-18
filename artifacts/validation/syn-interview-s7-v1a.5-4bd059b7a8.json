@@ -1,0 +1,1507 @@
+{
+  "data_dir": "/private/tmp/claude-501/s/187082202900/scratchpad/v5/b7/interview",
+  "build_id": "syn-interview-s7-v1a.5-4bd059b7a8",
+  "manifest_found": true,
+  "row_counts": {
+    "territory": 5,
+    "dealer": 120,
+    "dealer_brand": 185,
+    "customer": 15000,
+    "product": 158,
+    "equipment_unit": 88736,
+    "fleet_ownership": 87286,
+    "wholesale_shipment": 45783,
+    "retail_sale": 44333,
+    "inventory_movement": 93302,
+    "inventory_snapshot": 472180,
+    "crm_opportunity": 155780,
+    "crm_stage_event": 514903,
+    "service_record": 130362,
+    "parts_transaction": 323152,
+    "sales_target": 43066,
+    "product_compatibility": 1200,
+    "upgrade_purchase": 7053,
+    "synthetic_macro_scenario": 150
+  },
+  "load_seconds": 0.184,
+  "total_seconds": 7.033,
+  "summary": {
+    "pass": 208,
+    "fail": 0,
+    "warn": 0,
+    "skip": 2
+  },
+  "passed": true,
+  "results": [
+    {
+      "check": "schema.columns.territory",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.not_null.territory",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.type.territory",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.enum.territory",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.nonneg.territory",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "pk.unique.territory",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.columns.dealer",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.not_null.dealer",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.type.dealer",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.enum.dealer",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.nonneg.dealer",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "pk.unique.dealer",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.columns.dealer_brand",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.not_null.dealer_brand",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.type.dealer_brand",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.enum.dealer_brand",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.nonneg.dealer_brand",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "pk.unique.dealer_brand",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.columns.customer",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.not_null.customer",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.type.customer",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.enum.customer",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.nonneg.customer",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "pk.unique.customer",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.columns.product",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.not_null.product",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.type.product",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.enum.product",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.nonneg.product",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "pk.unique.product",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.columns.equipment_unit",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.not_null.equipment_unit",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.type.equipment_unit",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.enum.equipment_unit",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.nonneg.equipment_unit",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "pk.unique.equipment_unit",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.columns.fleet_ownership",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.not_null.fleet_ownership",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.type.fleet_ownership",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.enum.fleet_ownership",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.nonneg.fleet_ownership",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "pk.unique.fleet_ownership",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.columns.wholesale_shipment",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.not_null.wholesale_shipment",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.type.wholesale_shipment",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.enum.wholesale_shipment",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.nonneg.wholesale_shipment",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "pk.unique.wholesale_shipment",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.columns.retail_sale",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.not_null.retail_sale",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.type.retail_sale",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.enum.retail_sale",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.nonneg.retail_sale",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "pk.unique.retail_sale",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.columns.inventory_movement",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.not_null.inventory_movement",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.type.inventory_movement",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.enum.inventory_movement",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.nonneg.inventory_movement",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "pk.unique.inventory_movement",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.columns.inventory_snapshot",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.not_null.inventory_snapshot",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.type.inventory_snapshot",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.enum.inventory_snapshot",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.nonneg.inventory_snapshot",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "pk.unique.inventory_snapshot",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.columns.crm_opportunity",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.not_null.crm_opportunity",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.type.crm_opportunity",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.enum.crm_opportunity",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.nonneg.crm_opportunity",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "pk.unique.crm_opportunity",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.columns.crm_stage_event",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.not_null.crm_stage_event",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.type.crm_stage_event",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.enum.crm_stage_event",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.nonneg.crm_stage_event",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "pk.unique.crm_stage_event",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.columns.service_record",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.not_null.service_record",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.type.service_record",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.enum.service_record",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.nonneg.service_record",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "pk.unique.service_record",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.columns.parts_transaction",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.not_null.parts_transaction",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.type.parts_transaction",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.enum.parts_transaction",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.nonneg.parts_transaction",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "pk.unique.parts_transaction",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.columns.sales_target",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.not_null.sales_target",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.type.sales_target",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.enum.sales_target",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.nonneg.sales_target",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "pk.unique.sales_target",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.table_present.market_observation",
+      "status": "skip",
+      "n_violations": 0,
+      "message": "optional table absent",
+      "sample": []
+    },
+    {
+      "check": "schema.columns.product_compatibility",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.not_null.product_compatibility",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.type.product_compatibility",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.enum.product_compatibility",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.nonneg.product_compatibility",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "pk.unique.product_compatibility",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.columns.upgrade_purchase",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.not_null.upgrade_purchase",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.type.upgrade_purchase",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.enum.upgrade_purchase",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.nonneg.upgrade_purchase",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "pk.unique.upgrade_purchase",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.columns.synthetic_macro_scenario",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.not_null.synthetic_macro_scenario",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.type.synthetic_macro_scenario",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.enum.synthetic_macro_scenario",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "schema.nonneg.synthetic_macro_scenario",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "pk.unique.synthetic_macro_scenario",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.dealer.territory_id->territory.territory_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.dealer_brand.dealer_id->dealer.dealer_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.customer.home_dealer_id->dealer.dealer_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.equipment_unit.product_id->product.product_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.fleet_ownership.unit_id->equipment_unit.unit_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.fleet_ownership.customer_id->customer.customer_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.wholesale_shipment.unit_id->equipment_unit.unit_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.wholesale_shipment.dealer_id->dealer.dealer_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.retail_sale.unit_id->equipment_unit.unit_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.retail_sale.dealer_id->dealer.dealer_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.retail_sale.customer_id->customer.customer_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.retail_sale.opportunity_id->crm_opportunity.opportunity_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.inventory_movement.unit_id->equipment_unit.unit_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.inventory_movement.from_dealer_id->dealer.dealer_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.inventory_movement.to_dealer_id->dealer.dealer_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.inventory_snapshot.unit_id->equipment_unit.unit_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.inventory_snapshot.dealer_id->dealer.dealer_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.inventory_snapshot.product_id->product.product_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.crm_opportunity.customer_id->customer.customer_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.crm_opportunity.dealer_id->dealer.dealer_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.crm_opportunity.product_id->product.product_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.crm_stage_event.opportunity_id->crm_opportunity.opportunity_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.service_record.unit_id->equipment_unit.unit_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.service_record.customer_id->customer.customer_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.service_record.dealer_id->dealer.dealer_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.parts_transaction.service_id->service_record.service_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.parts_transaction.customer_id->customer.customer_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.parts_transaction.dealer_id->dealer.dealer_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.parts_transaction.unit_id->equipment_unit.unit_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.sales_target.dealer_id->dealer.dealer_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.sales_target.product_family->product.product_family",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.product_compatibility.base_product_id->product.product_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.product_compatibility.upgrade_product_id->product.product_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.upgrade_purchase.customer_id->customer.customer_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.upgrade_purchase.dealer_id->dealer.dealer_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.upgrade_purchase.unit_id->equipment_unit.unit_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "fk.upgrade_purchase.upgrade_product_id->product.product_id",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "dates.range.dealer.opened_on",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "dates.range.customer.registered_on",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "dates.range.equipment_unit.manufactured_on",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "dates.range.fleet_ownership.start_date",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "dates.range.fleet_ownership.end_date",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "dates.range.wholesale_shipment.shipped_on",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "dates.range.retail_sale.sale_date",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "dates.range.inventory_movement.event_date",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "dates.range.inventory_snapshot.snapshot_date",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "dates.range.crm_opportunity.created_on",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "dates.range.crm_stage_event.event_date",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "dates.range.service_record.service_date",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "dates.range.parts_transaction.transaction_date",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "dates.range.upgrade_purchase.purchase_date",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "dates.range.sales_target.month",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "dates.range.sales_target.planned_on",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "dates.range.wholesale_shipment.received_on",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "dates.range.inventory_movement.opening",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "dates.range.fleet_ownership.pre_history",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "lifecycle.origin_consistency",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "lifecycle.shipment_chronology",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "lifecycle.retail_after_receipt",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "lifecycle.unique_retail_serial",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "lifecycle.ownership_intervals",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "lifecycle.retail_opens_ownership",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "lifecycle.no_ownership_before_retail",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "lifecycle.service_within_ownership",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "lifecycle.parts_within_ownership",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "lifecycle.upgrade_within_ownership",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "lifecycle.upgrade_compatible",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "lifecycle.engine_hours_monotonic",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "lifecycle.parts_match_service",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "inventory.movement_shape",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "inventory.unit_state_machine",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "inventory.opening_movement_link",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "inventory.receipt_movement_link",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "inventory.retail_movement_link",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "inventory.snapshot_weekly_grid",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "inventory.snapshot_grid_coverage",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "inventory.snapshot_exact_match",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "inventory.snapshot_product_matches_unit",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "inventory.days_in_stock",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "inventory.days_at_dealer",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "inventory.transfer_holding_period",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "inventory.snapshot_floorplan_matches_shipment",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "inventory.non_negative_ledger",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "inventory.ledger_matches_snapshot_counts",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "inventory.ledger_matches_snapshot_totals",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "crm.stage_chronology",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "crm.opportunity_has_events",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "crm.sale_links_won_opportunity",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "crm.one_sale_per_opportunity",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "crm.won_without_sale",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "targets.month_is_first_day",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "targets.planned_before_period",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "targets.horizon_coverage",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "targets.coverage_of_sales",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "market.availability",
+      "status": "skip",
+      "n_violations": 0,
+      "message": "market_observation absent",
+      "sample": []
+    }
+  ]
+}

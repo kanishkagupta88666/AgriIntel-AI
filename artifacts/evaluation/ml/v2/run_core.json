@@ -1,0 +1,12 @@
+{
+  "risk_model_id": "risk-logistic-3a0ed2a85d-016b4891",
+  "forecast_model_id": "forecast-xgboost-3a0ed2a85d-b93e9b6e",
+  "panel_rows": 5280,
+  "panel_seconds": 17.65,
+  "total_seconds": 35.3,
+  "shap_additivity_error": 8.43769498715119e-15,
+  "peak_rss_mb": 930.3,
+  "demand_model_id": "demand-xgboost-3a0ed2a85d-527b99d8",
+  "demand_train_seconds": 1.58,
+  "wall_seconds": 50.4
+}

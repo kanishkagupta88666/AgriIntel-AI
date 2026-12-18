@@ -398,3 +398,53 @@ Measured state of the metric column: C4 merged; question untested 48, Model not 
 | Next-best action and outcomes | NBA-01..07 | Outcome store (G-18) | A3 with A1 |
 
 **Gap G-21 (new):** none of the 11 README MCP tools lists growth opportunities (replacement, PTx, win-back, aftermarket candidates); 21 questions above say "*none*". Resolution: a governed `find_growth_opportunities` read tool over a Gold opportunity mart, or an explicit decision that these are dashboard-only. Owner: A2 with A1's service; the lead records the decision in an ADR because it changes the public tool contract.
+
+## Data-level re-verification on generator 2.0 (2026-12-16, Agent 1)
+
+Produced by `pipelines/gold/question_coverage.py` against `syn-interview-s42-v2.0-3a0ed2a85d`; machine-readable result `artifacts/evaluation/data_audit/question_coverage_v2.json`. Each gap named by a question was tested against the tables, never assumed. **This says whether the data can support an answer; no question is answerable in the application until the metric service, models, MCP tools and Copilot exist.** The 16 abstention (D) questions are unchanged and must still abstain. The status columns above are the lead's original proposal and are left as written.
+
+| Status | Before | After |
+|---|---:|---:|
+| A data ready | 66 | 68 |
+| B ready with limitation | 33 | 44 |
+| C data gap | 21 | 8 |
+| D abstain by design | 16 | 16 |
+
+Gap checks (all computed from the candidate):
+
+| Gap | Closed | Evidence |
+|---|---|---|
+| G-01 | yes | crm_activity 763,302 rows, 5 activity types; outcome_status available/missing/unknown present |
+| G-03 | yes | visit rate vs age corr 0.42; trade-ins under 1 year 0.35%; median trade-in age 11.18 y |
+| G-04 | yes | no-purchase customers 34%; same-family repeat interval p50 226.0 days |
+| G-05 | yes | crm_close_estimate 350,508 revisions for 156,567 opportunities; 16.0% substituted |
+| G-06 | yes | 23,438 financed sales all carry an offer id, rate, term, down payment |
+| G-07 | yes | PTx buyer share by acres quartile {'0': 0.0522, '1': 0.1416, '2': 0.2927, '3': 0.579} |
+| G-09 | yes | product_cost 781 rows; dealer_cost_assumption 3,994 rows (3 kinds). Distances between dealers are still synthetic county FIPS |
+| G-14 | yes | macro rate/crop knots, noise and shock overlays are configuration; scenarios S1, S2, S8 built and validated (artifacts/evaluation/scenarios) |
+| G-15 | yes | launched_on populated for all 158 products; 6 launch inside history |
+| G-16 | yes | EvidenceRecord.availability and ToolResult.freshness implemented in services/metrics.py (A1-DQ1), tests/services/test_states.py |
+| G-17 | yes | dealer_order 42,546 rows; allocation_window 14,040 rows |
+| G-23 | yes | supply fill 0.6 in 2025 lowers 2025 wholesale about 13% and retail about 3% (scenarios_v2.json S3); weak by design because dealers hold stock |
+
+Questions whose status changed:
+
+| ID | Before | After | Reason |
+|---|---|---|---|
+| SAL-06 | B | A | G-06: 23,438 financed sales all carry an offer id, rate, term, down payment |
+| INV-05 | C (G-09) | B | G-09: product_cost 781 rows; dealer_cost_assumption 3,994 rows (3 kinds). Distances between dealers are still synthetic county FIPS |
+| REP-03 | C (G-03) | B | G-03: visit rate vs age corr 0.42; trade-ins under 1 year 0.35%; median trade-in age 11.18 y |
+| REP-06 | C (G-01) | B | G-01: crm_activity 763,302 rows, 5 activity types; outcome_status available/missing/unknown present |
+| PTX-03 | C (G-07) | B | G-07: PTx buyer share by acres quartile {'0': 0.0522, '1': 0.1416, '2': 0.2927, '3': 0.579} |
+| WIN-03 | C (G-04) | B | G-04: no-purchase customers 34%; same-family repeat interval p50 226.0 days |
+| WIN-05 | C (G-01) | B | G-01: crm_activity 763,302 rows, 5 activity types; outcome_status available/missing/unknown present |
+| AFT-04 | C (G-03) | B | G-03: visit rate vs age corr 0.42; trade-ins under 1 year 0.35%; median trade-in age 11.18 y |
+| FIN-02 | C (G-06) | B | G-05: crm_close_estimate 350,508 revisions for 156,567 opportunities; 16.0% substituted; G-06: 23,438 financed sales all carry an offer id, rate, term, down payment |
+| FIN-03 | C (G-06) | B | G-06: 23,438 financed sales all carry an offer id, rate, term, down payment |
+| PRF-02 | C (G-09) | B | G-09: product_cost 781 rows; dealer_cost_assumption 3,994 rows (3 kinds). Distances between dealers are still synthetic county FIPS |
+| PRF-03 | C (G-09) | B | G-09: product_cost 781 rows; dealer_cost_assumption 3,994 rows (3 kinds). Distances between dealers are still synthetic county FIPS |
+| SCN-03 | C (G-14) | B | G-14: macro rate/crop knots, noise and shock overlays are configuration; scenarios S1, S2, S8 built and validated (artifacts/evaluation/scenarios) |
+| SCN-04 | B | A | G-09: product_cost 781 rows; dealer_cost_assumption 3,994 rows (3 kinds). Distances between dealers are still synthetic county FIPS |
+| EDG-10 | C (G-16) | B | G-16: EvidenceRecord.availability and ToolResult.freshness implemented in services/metrics.py (A1-DQ1), tests/services/test_states.py |
+
+Still C (data gaps owned elsewhere or needing schema work): FOR-06 (G-05), INV-09 (G-08), CMP-02 (G-12), CMP-05 (G-12), GEO-04 (G-19), GEO-06 (G-11), NBA-04 (G-18), NBA-06 (G-18).

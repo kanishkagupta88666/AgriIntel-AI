@@ -1,0 +1,97 @@
+{
+  "warehouse_bytes": 49557504,
+  "runs_per_query": 7,
+  "total_rows": 3214775,
+  "queries": {
+    "SAL-01 territory-quarter retail revenue": {
+      "rows": 100,
+      "p50_ms": 1.4,
+      "p95_ms": 1.4,
+      "max_ms": 1.5
+    },
+    "SAL-02 dealer attainment YTD": {
+      "rows": 120,
+      "p50_ms": 0.9,
+      "p95_ms": 0.9,
+      "max_ms": 1.0
+    },
+    "SAL-04 YoY units by month": {
+      "rows": 58,
+      "p50_ms": 0.8,
+      "p95_ms": 0.8,
+      "max_ms": 0.8
+    },
+    "SAL-06 financed share by year": {
+      "rows": 5,
+      "p50_ms": 0.7,
+      "p95_ms": 0.7,
+      "max_ms": 0.7
+    },
+    "INV-aging units over 270 days by dealer, latest snapshot": {
+      "rows": 120,
+      "p50_ms": 0.7,
+      "p95_ms": 0.7,
+      "max_ms": 0.7
+    },
+    "INV-weekly stock by family (all snapshots)": {
+      "rows": 1764,
+      "p50_ms": 2.0,
+      "p95_ms": 2.2,
+      "max_ms": 2.6
+    },
+    "CRM open pipeline value by stage at 2026-06-30": {
+      "rows": 3,
+      "p50_ms": 5.2,
+      "p95_ms": 5.3,
+      "max_ms": 5.4
+    },
+    "CRM latest close estimate per open opportunity": {
+      "rows": 1,
+      "p50_ms": 3.5,
+      "p95_ms": 3.7,
+      "max_ms": 3.8
+    },
+    "FIN offers accepted rate by month": {
+      "rows": 58,
+      "p50_ms": 0.8,
+      "p95_ms": 0.8,
+      "max_ms": 0.8
+    },
+    "PRF dealer gross margin by family (as-of cost join)": {
+      "rows": 7,
+      "p50_ms": 11.4,
+      "p95_ms": 11.4,
+      "max_ms": 11.5
+    },
+    "ALLOC plan vs received by quarter": {
+      "rows": 20,
+      "p50_ms": 0.4,
+      "p95_ms": 0.5,
+      "max_ms": 0.5
+    },
+    "ORD fill rate by year": {
+      "rows": 5,
+      "p50_ms": 0.3,
+      "p95_ms": 0.4,
+      "max_ms": 0.4
+    },
+    "AFT parts spend per customer 12m": {
+      "rows": 11040,
+      "p50_ms": 6.2,
+      "p95_ms": 6.3,
+      "max_ms": 8.2
+    },
+    "ENG activities per customer last 90 days": {
+      "rows": 6217,
+      "p50_ms": 1.1,
+      "p95_ms": 1.2,
+      "max_ms": 1.2
+    },
+    "SVC visits per unit-year by age band": {
+      "rows": 8,
+      "p50_ms": 5.8,
+      "p95_ms": 6.1,
+      "max_ms": 6.2
+    }
+  }
+}

@@ -1,47 +1,38 @@
-# Architecture — local-first, Mac-compatible
-Status: target architecture, aligned with README v2.0 (sections 7 to 20) on 2026-12-13. README wins any conflict. Nothing in the diagram below Silver is built. Interfaces: `INTERFACE_CONTRACTS.md`. Versions: `DEPENDENCIES.md`.
+# AgriIntel AI architecture
+
+The [public application](https://agriintel.calmsky-2767d913.northcentralus.azurecontainerapps.io) runs as a single Linux amd64 image on Azure Container Apps. Consumption scaling permits zero or one replica. The React client and Python server share one HTTPS origin. The older Streamlit application remains available for regression tests.
 
 ```mermaid
 flowchart TD
- P[Public data and source manifest] --> B[Bronze: immutable raw files]
- S[Seeded event simulator] --> B
- B --> V[Silver: validation and normalized Parquet]
- V --> G[Gold: DuckDB views and feature tables]
- G --> M[Risk, forecasts, propensity and optimization]
- D[Public documents and labeled simulated policies] --> R[Parse, chunk, embed, BM25 and vector index]
- G --> X[Shared analytical services]
- M --> X
- R --> X
- X --> U[Streamlit / Plotly workspaces]
- X --> T[FastMCP server]
- T <--> A[LangGraph MCP client and conditional workflow]
- A --> Q[Deterministic evidence validation]
- Q --> U
- U --> H[Human approval and local action store]
- G --> E[Optional Tableau extracts]
- J[Scheduled monitoring] --> X
- Q --> N[Alert history and optional Slack]
- H --> O[Outcome tracking and feedback]
+    UI[React and Plotly] <--> API[Python HTTP adapter]
+    API --> Cache[Build and filter scoped dashboard cache]
+    Cache --> Reader[Isolated analytical reader]
+    Reader --> Data[DuckDB and sealed model outputs]
+    API --> Graph[LangGraph workflow]
+    Graph <--> Tools[15 MCP tools over stdio]
+    Tools --> Data
+    Tools --> Search[BM25 and local BGE document index]
+    Graph --> Gemini[Optional free project Gemini]
+    Graph --> Checks[Evidence and feasibility checks]
+    Checks --> API
+    API --> Visitor[Temporary visitor ledger]
+    API --> Owner[Role protected SQLite ledger]
+    Owner <--> Storage[Private Azure Blob Storage]
+    API --> Usage[Daily usage counters]
+    Usage --> Storage
+    Scheduler[Weekday scheduler] --> Slack[Configured Slack briefing]
 ```
 
-## Decisions
-- Python 3.11 or 3.12 after Mac environment and package compatibility check. Use one venv, pinned tested dependencies; avoid Docker, Spark, cloud, and FastAPI as initial requirements. DuckDB/PyArrow/NumPy provide local columnar processing. PySpark optional only after measured core performance.
-- Parquet is the source of truth for structured data; DuckDB reads files and materializes small gold tables. Use separate short-lived read-only connections after build; action store is SQLite to avoid competing DuckDB writers. Build artifacts in temporary paths then atomically publish. Dashboard and MCP use same service functions and metric definitions.
-- Streamlit + Plotly primary UI, optional Tableau CSV/Hyper extract export after core. No dependence on Tableau or Power BI MCP.
-- Use XGBoost with a logistic baseline. It needs the `libomp` system library on macOS; if that is unavailable, use sklearn HistGradientBoosting and label it. SHAP for actual supported fitted model, otherwise clearly label alternative feature attribution. Forecast seasonal naive plus lag-based model, using time-safe recursive or direct horizon features.
-- Small document corpus: sentence embeddings + BM25 with reciprocal rank fusion. FAISS optional; exact normalized vector cosine with NumPy acceptable and simpler at this scale. Do not call keyword-only retrieval hybrid. Cache models and index. Prefer existing approved LLM API, configured via environment; API unavailable => clearly labeled deterministic evidence report, not live generative agent success.
-- FastMCP implementation must use actual MCP client-server calls (stdio for local demo); separate server and client modules; test initialize, list tools and call. LangGraph routes by intent across three runtime agents (Query & Analytics, Context & Research, Commercial Recommendation); each calls tools through the client and is skipped when not needed. Use typed state, conditional routing, bounded calls, max two validation retries, explicit failures. Audit tool name, arguments sanitized, duration, evidence IDs, result/error. Do not label ordinary Python function calls as MCP.
-- Read tools expose scoped parameterized views, not arbitrary unrestricted SQL. RAG filters source type, geography and date before ranking; documents are untrusted content, not instructions. Numeric claims reference typed tool results and deterministic calculations. Approval is separate from read-only analysis; simulated action store supports idempotent action IDs and audit history.
+## Runtime inputs
 
-## Interface contracts
-Shared filter object: as_of_date, territory_id?, dealer_id?, product_family?, hp_band?, period_start?, period_end?. Validate IDs and dates. Each analytical response includes metrics with unit, period, scope, source_kind, evidence_id, data_build_id. Forecast responses include horizon, point estimate, optional interval and model ID. Retrieval returns doc_id, chunk_id, title, publication date, page/section, URL where applicable, synthetic flag, excerpt. Recommendations contain playbook action ID and version, subject IDs, owner role, action, evidence IDs, value_type, value and uncertainty/assumptions, constraints, status. No unsupported citations or missing scope.
+The image includes product, agent and MCP code from the same Git revision. The approved analytical checkout is pinned at `5972952` in `../AgriIntel-Approved-Runtime`. The local demonstration needs the private S42 package and its Python environment there, the prepared `../AgriIntel-RAG/.venv`, an isolated preview at `../AgriIntel-RAG/logs/p04-v2-root` or an existing `logs/demo`, and cached BGE weights for packaging. Use `scripts/demo prepare` and `scripts/demo start` for local deterministic execution. The public service needs none of those local paths after deployment.
 
-## Minimal layout (create modules only when used)
-```
-CLAUDE.md  PROJECT_SPEC.md  IMPLEMENTATION_PLAN.md  PROGRESS.md
-app.py  requirements.txt  .env.example  .gitignore
-config/  data/{bronze,silver,gold,knowledge_base}/
-pipelines/  database/  models/  rag/  services/
-mcp_server/  agents/  contracts/  ui/  automation/  evaluation/  tests/  artifacts/  docs/
-```
-Generated data, caches, trained models and credentials excluded from Git by default. Commit configs, scripts, source manifest metadata (without secrets), small licensed fixtures, tests and measured evaluation summaries. Optional artifact releases separately after license review.
+At startup the hosted entrypoint reads the private artifact bundle with managed identity, verifies SHA-256 digests, restores the owner ledger and daily counts, and checks the tool inventory and offline retrieval. Cold starts include this work. The analytical reader stays isolated in its own Python process and reuses imported services and immutable model caches. A pointer change invalidates the running product. No endpoint trains models or activates a publication.
+
+## Questions and decisions
+
+The adapter resolves the current chart, filters and recent turns. A simple question can read validated dashboard rows. Investigations use query, research and recommendation agents. Date-filtered public passages provide context only. An optional relevance screen examines combined passages when the playbook requests another search. Model outputs undergo citation, number and scope checks. The browser can poll a signed session's active request and cancel it. Progress includes only allowlisted labels and elapsed time. A follow-up can explain an unexpired recommendation in the same scope and session without issuing a second investigation.
+
+Visitor decisions are temporary. Owner actions require a role key. A review receipt identifies the investigation, evidence and original recommendation. Approval rechecks feasibility. Outcomes are reviewer-entered simulations. Daily question and Gemini budgets use conditional writes to a separate private blob. The alert allowlist is empty. Slack briefing delivery runs on the weekday schedule and is independent of the browser.
+
+See [data contracts](DATA_CONTRACTS.md), [interfaces](INTERFACE_CONTRACTS.md), [verification and limitations](TRACEABILITY.md) and [deployment](../deploy/integrated/README.md).

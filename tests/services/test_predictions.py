@@ -58,11 +58,11 @@ def test_models_not_published_is_an_explicit_error(tmp_path):
         predict_dealer_risk(sc(), root=root)
 
 
-def test_rank_risks_orders_by_projected_shortfall_and_shows_probability_beside_it(dev_models_root):
+def test_rank_risks_orders_by_provisional_expected_shortfall_and_shows_probability_beside_it(dev_models_root):
     root, _ = dev_models_root
     res = rank_risks(sc(), limit=5, root=root)
     assert len(res.rows) == 5 and [x["rank"] for x in res.rows] == [1, 2, 3, 4, 5]
-    s = [x["projected_shortfall_usd"] for x in res.rows]
+    s = [x["expected_shortfall_usd"] for x in res.rows]
     assert s == sorted(s, reverse=True) and all(x["risk_probability"] is not None for x in res.rows)
     full = rank_risks(sc(), limit=100, root=root)
     assert all(x["projected_shortfall_usd"] is not None for x in full.rows)

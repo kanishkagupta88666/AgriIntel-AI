@@ -1,5 +1,5 @@
 # AgriIntel AI — project specification
-Status: v2.0, aligned with README.md on 2026-12-13. **README.md is the confirmed specification and wins any conflict.** This file keeps the capability contracts and metric definitions in short form. Implementation status: see README, "Implementation status".
+This document summarizes the [original scope and numbered requirements](https://github.com/kanishkagupta88666/AgriIntel-AI/blob/c78c98f/README.md). See [traceability](docs/TRACEABILITY.md) for implementation evidence.
 
 ## Purpose and boundaries
 Independent proof of concept for agricultural equipment commercial intelligence, inspired by the AGCO North America Sales Risk & Opportunity Intelligence internship. Not an AGCO product; no access to AGCO private datasets, programs, dealer identities, or architecture. Use US territories as the initial geographic scope; USD throughout. Explicitly distinguish synthetic commercial data, real public evidence, and assumptions. No real CRM writes, email, financing decisions or outreach. The only external message allowed is an optional Slack briefing to a channel the user has authorized.

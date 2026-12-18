@@ -1,0 +1,166 @@
+{
+  "bundle": "opportunity-bundle-3a0ed2a85d-7fee7a10",
+  "seeds": {
+    "42": {
+      "build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+      "trades": {
+        "moves": 140,
+        "unit_moved_twice": 0,
+        "unit_not_held_by_donor": 0,
+        "receiver_over_forecast_shortfall": 0,
+        "donor_left_below_forecast_need": 0,
+        "brand_not_carried": 0,
+        "non_positive_benefit": 0
+      },
+      "ptx_eligibility": {
+        "as_of": "2026-06-30",
+        "scored_pairs": 141152,
+        "not_compatible": 0,
+        "already_bought": 0,
+        "later_purchases_on_scored_units": 490,
+        "later_purchases_that_were_eligible": 490
+      }
+    },
+    "7": {
+      "build_id": "syn-interview-s7-v2.0-61868c870f",
+      "replacement": {
+        "champion": "random_forest",
+        "prevalence": 0.09747606614447346,
+        "pr_auc_champion": 0.43547707142908576,
+        "precision_at_k_champion": 0.87,
+        "lift_at_k_champion": 8.927610082897086,
+        "pr_auc_rule": 0.35304324895641503,
+        "precision_at_k_rule": 0.8600000000000001,
+        "lift_at_k_rule": 8.826169454969204
+      },
+      "aftermarket": {
+        "champion": "hist_gbm",
+        "prevalence": 0.5214211632050634,
+        "pr_auc_champion": 0.8026245537317371,
+        "precision_at_k_champion": 0.9733333333333333,
+        "lift_at_k_champion": 1.8679411860528445,
+        "pr_auc_rule": 0.7277628683806322,
+        "precision_at_k_rule": 0.9133333333333334,
+        "lift_at_k_rule": 1.7536808681787797
+      },
+      "ptx": {
+        "champion": "rule: popularity x prior upgrades",
+        "prevalence": 0.003307808816609742,
+        "pr_auc_champion": 0.005355158901736698,
+        "precision_at_k_champion": 0.013333333333333334,
+        "lift_at_k_champion": 4.037017111240343,
+        "pr_auc_rule": 0.005355158901736698,
+        "precision_at_k_rule": 0.013333333333333334,
+        "lift_at_k_rule": 4.037017111240343
+      },
+      "conversion": {
+        "champion": "random_forest",
+        "prevalence": 0.14182348650619986,
+        "pr_auc_champion": 0.42988097093036204,
+        "precision_at_k_champion": 0.8300000000000001,
+        "lift_at_k_champion": 5.927517824735358,
+        "pr_auc_rule": 0.25530988130160637,
+        "precision_at_k_rule": 0.42333333333333334,
+        "lift_at_k_rule": 3.0339557911135517
+      },
+      "winback": {
+        "champion": "xgboost",
+        "prevalence": 0.2481366459627329,
+        "pr_auc_champion": 0.5291152242193584,
+        "precision_at_k_champion": 0.72,
+        "lift_at_k_champion": 2.9083407967687718,
+        "pr_auc_rule": 0.3385556667227375,
+        "precision_at_k_rule": 0.36,
+        "lift_at_k_rule": 1.455202390808058
+      },
+      "trades": {
+        "moves": 116,
+        "unit_moved_twice": 0,
+        "unit_not_held_by_donor": 0,
+        "receiver_over_forecast_shortfall": 0,
+        "donor_left_below_forecast_need": 0,
+        "brand_not_carried": 0,
+        "non_positive_benefit": 0
+      },
+      "ptx_eligibility": {
+        "as_of": "2026-06-30",
+        "scored_pairs": 145256,
+        "not_compatible": 0,
+        "already_bought": 0,
+        "later_purchases_on_scored_units": 503,
+        "later_purchases_that_were_eligible": 503
+      }
+    },
+    "2026": {
+      "build_id": "syn-interview-s2026-v2.0-dffae65623",
+      "replacement": {
+        "champion": "random_forest",
+        "prevalence": 0.09599076436298334,
+        "pr_auc_champion": 0.4368460257089152,
+        "precision_at_k_champion": 0.84,
+        "lift_at_k_champion": 8.758204899282688,
+        "pr_auc_rule": 0.3593628194678855,
+        "precision_at_k_rule": 0.79,
+        "lift_at_k_rule": 8.246242643496863
+      },
+      "aftermarket": {
+        "champion": "hist_gbm",
+        "prevalence": 0.5153730437307013,
+        "pr_auc_champion": 0.80086792166233,
+        "precision_at_k_champion": 0.9683333333333334,
+        "lift_at_k_champion": 1.8800507350742868,
+        "pr_auc_rule": 0.725280228323701,
+        "precision_at_k_rule": 0.9116666666666667,
+        "lift_at_k_rule": 1.7697389105465309
+      },
+      "ptx": {
+        "champion": "rule: popularity x prior upgrades",
+        "prevalence": 0.0032541778711115688,
+        "pr_auc_champion": 0.0051401765373836825,
+        "precision_at_k_champion": 0.01,
+        "lift_at_k_champion": 3.179934805489772,
+        "pr_auc_rule": 0.0051401765373836825,
+        "precision_at_k_rule": 0.01,
+        "lift_at_k_rule": 3.179934805489772
+      },
+      "conversion": {
+        "champion": "random_forest",
+        "prevalence": 0.1378529153569507,
+        "pr_auc_champion": 0.42924344861569014,
+        "precision_at_k_champion": 0.7933333333333333,
+        "lift_at_k_champion": 5.793930969889622,
+        "pr_auc_rule": 0.2587717925995246,
+        "precision_at_k_rule": 0.49333333333333335,
+        "lift_at_k_rule": 3.6099131114209624
+      },
+      "winback": {
+        "champion": "xgboost",
+        "prevalence": 0.25962399283795884,
+        "pr_auc_champion": 0.5396489008352683,
+        "precision_at_k_champion": 0.715,
+        "lift_at_k_champion": 2.753093607305936,
+        "pr_auc_rule": 0.37534206937098136,
+        "precision_at_k_rule": 0.39,
+        "lift_at_k_rule": 1.506408231861999
+      },
+      "trades": {
+        "moves": 151,
+        "unit_moved_twice": 0,
+        "unit_not_held_by_donor": 0,
+        "receiver_over_forecast_shortfall": 0,
+        "donor_left_below_forecast_need": 0,
+        "brand_not_carried": 0,
+        "non_positive_benefit": 0
+      },
+      "ptx_eligibility": {
+        "as_of": "2026-06-30",
+        "scored_pairs": 142125,
+        "not_compatible": 0,
+        "already_bought": 0,
+        "later_purchases_on_scored_units": 452,
+        "later_purchases_that_were_eligible": 452
+      }
+    }
+  },
+  "peak_rss_mb": 1625.4
+}

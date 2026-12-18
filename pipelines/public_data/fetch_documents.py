@@ -7,6 +7,7 @@ Outputs: data/bronze/public/documents/<doc_id>.<ext> (raw, git-ignored)
 Documents are untrusted content; text is stored, never executed or followed.
 A document is status=ok only if extraction yields >= MIN_CHARS characters.
 """
+import csv
 import json
 import re
 import time
@@ -15,7 +16,7 @@ from pathlib import Path
 
 from pypdf import PdfReader
 
-from .common import BRONZE, ROOT, fetch, rel, utc_now, write_manifest
+from .common import BRONZE, MANIFEST_DIR, ROOT, fetch, rel, utc_now, write_manifest
 
 KB = ROOT / "data" / "knowledge_base" / "public"
 MIN_CHARS = 1500
@@ -67,8 +68,14 @@ def published_from_meta(meta: dict) -> str:
     return ""
 
 
-def main():
+def main(only: list[str] | None = None):
+    """Fetch every source, or only the listed doc_ids, merging into the existing manifest (other rows kept)."""
     sources = json.loads((Path(__file__).parent / "document_sources.json").read_text())
+    if only:
+        unknown = set(only) - {s["doc_id"] for s in sources}
+        if unknown:
+            raise SystemExit(f"unknown doc_id(s): {sorted(unknown)}")
+        sources = [s for s in sources if s["doc_id"] in only]
     KB.mkdir(parents=True, exist_ok=True)
     rows = []
     for s in sources:
@@ -77,7 +84,8 @@ def main():
         row = dict(source_id=s["doc_id"], kind=s["category"], title=s["title"], publisher=s["publisher"],
                    url=s["url"], publication_date=s["publication_date"], retrieved_utc=utc_now(),
                    geography=s["geography"], license_notes=s["license_notes"], commit_raw="no",
-                   local_path=rel(raw_path), unit="characters")
+                   local_path=rel(raw_path), unit="characters",
+                   coverage_start=s.get("coverage_start", ""), coverage_end=s.get("coverage_end", ""))
         try:
             row["bytes"], row["sha256"] = fetch(s["url"], raw_path, timeout=120)
             if ext == "pdf":
@@ -98,8 +106,14 @@ def main():
               f"pub={row['publication_date']}")
         time.sleep(0.5)  # polite rate limit (SEC asks <= 10 req/s)
     print("ok:", sum(r["status"] == "ok" for r in rows), "of", len(rows))
-    print("manifest:", rel(write_manifest("public_documents.csv", rows)))
+    if only:
+        path = MANIFEST_DIR / "public_documents.csv"
+        with open(path, newline="") as fh:
+            kept = [r for r in csv.DictReader(fh) if r["source_id"] not in only]
+        rows = kept + rows
+    print("manifest:", rel(write_manifest("public_documents.csv", rows)), f"({len(rows)} rows)")
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    main(sys.argv[1:] or None)
