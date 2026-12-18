@@ -1,4 +1,4 @@
-import { dollars } from "./finance";
+import { dollars, pct, day } from "./finance";
 export type Cell = string | number | null | boolean;
 export type Row = Record<string, Cell>;
 export type Chart = {
@@ -40,6 +40,7 @@ export type Proposal = {
 };
 export type Dashboard = {
   briefing?: string;
+  actions?: Record<string, string>;
   ends: string[];
   build: string;
   date: string;
@@ -58,7 +59,33 @@ export type Dashboard = {
   queue: Proposal[];
   issues: Record<string, string>;
 };
+export type AnswerContext = Partial<
+  Record<
+    | "page"
+    | "chart"
+    | "metric"
+    | "period"
+    | "territory"
+    | "dealer"
+    | "family"
+    | "forecast_window"
+    | "data_date",
+    string | null
+  >
+>;
 export type Answer = {
+  // Optional contract fields. Older responses and saved fixtures omit them.
+  conversation?: string;
+  context?: AnswerContext;
+  scope_changed?: boolean;
+  clarification?: { question: string; options: string[] } | null;
+  suggestions?: string[];
+  usage?: {
+    tokens_in: number | null;
+    tokens_out: number | null;
+    latency_ms: number | null;
+    estimated_cost_usd: number | null;
+  } | null;
   brief?: string;
   summary?: {
     agents_invoked: string[];
@@ -122,6 +149,15 @@ export async function api<T>(
   if (!res.ok) throw Error(obj.error || "Request failed");
   return obj;
 }
+/** Territory names, remembered from every unfiltered or filtered load, because a filter narrows the feed. */
+export const territoryNames: Record<string, string> = {};
+export function learnTerritories(rows: Row[] | undefined) {
+  for (const r of rows || [])
+    if (typeof r.territory_id === "string" && typeof r.name === "string")
+      territoryNames[r.territory_id] = r.name;
+}
+export const territoryLabel = (id: string) =>
+  territoryNames[id] ? `${territoryNames[id]} (${id})` : id;
 export const initial: Scope = {
   through: "",
   months: 3,
@@ -136,14 +172,39 @@ export const title = (s: string) =>
     .replace(/^./, (c) => c.toUpperCase());
 export function format(key: string, v: Cell | undefined) {
   if (v == null) return "—";
+  if (typeof v === "string" && /^T\d+$/.test(v) && /territory/.test(key))
+    return territoryLabel(v);
+  if (
+    typeof v === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(v) &&
+    /date|_on$|_at$|period|window|as_of|month/.test(key)
+  )
+    return day(v);
+  if (
+    typeof v === "string" &&
+    (/^[a-z][a-z0-9]*(_[a-z0-9]+)+$/.test(v) || /family$/.test(key))
+  )
+    return title(v);
   if (typeof v !== "number") return String(v);
   if (key === "expected_shortfall_usd" || key === "expected_shortfall_score")
     return v.toLocaleString("en-US", { maximumFractionDigits: 2 });
-  if (/attainment|probability|win_rate/.test(key))
-    return v.toLocaleString("en-US", {
-      style: "percent",
-      maximumFractionDigits: 1,
-    });
+  if (/attainment|probability|win_rate|change$/.test(key)) return pct(v);
   if (/_usd(?:_|$)/.test(key)) return dollars(v);
   return v.toLocaleString("en-US", { maximumFractionDigits: 2 });
 }
+export const chartTitles: Record<string, string> = {
+  Retail: "Sales vs. Target",
+  Wholesale: "Wholesale Sales",
+  regions: "Regional Sales Performance",
+  gaps: "Dealers Below Target",
+  outlook: "Revenue Outlook",
+  aging: "Ageing Inventory",
+  forecast: "Dealer Revenue Forecast",
+  bridge: "Projected Shortfall",
+  shap: "Key Drivers of Dealer Risk",
+  funnel: "Open Opportunities",
+};
+export const chartTitle = (c: Chart) =>
+  chartTitles[c.key || ""] ||
+  c.label ||
+  String((c.layout.title as { text?: string } | undefined)?.text || "Chart");

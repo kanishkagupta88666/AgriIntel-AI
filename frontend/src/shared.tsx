@@ -1,4 +1,4 @@
-import { moneyPlot } from "./finance";
+import { moneyPlot, relabel, dateRange, day } from "./finance";
 import {
   createContext,
   useContext,
@@ -14,6 +14,7 @@ import {
   Search,
   Inbox,
   Maximize2,
+  MessageCircleQuestion,
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -31,7 +32,14 @@ import {
   DialogTitle,
   DialogDescription,
 } from "./ui/dialog";
-import { format, title, type Row, type Chart } from "./types";
+import {
+  format,
+  title,
+  chartTitle,
+  territoryLabel,
+  type Row,
+  type Chart,
+} from "./types";
 
 export function Modal({
   name,
@@ -98,14 +106,130 @@ export function Panel({
 const names: Record<string, string> = {
   dealer_id: "Dealer",
   territory_id: "Territory",
+  customer_id: "Customer",
+  opportunity_id: "Opportunity",
+  product_family: "Product family",
   retail_revenue_usd: "Retail sales",
+  wholesale_revenue_usd: "Wholesale sales",
   target_retail_usd: "Target",
+  target_usd: "Target",
   realized_gap_usd: "Observed gap",
   retail_attainment: "Attainment",
-  expected_shortfall_usd: "Provisional order score",
-  expected_shortfall_score: "Provisional order score",
-  projected_shortfall_usd: "Projected shortfall (USD)",
+  retail_units: "Retail units",
+  risk_probability: "Chance of missing target",
+  forecast_revenue_usd: "Forecast revenue",
+  forecast_low_80_usd: "Low estimate (80% range)",
+  forecast_high_80_usd: "High estimate (80% range)",
+  projected_shortfall_usd: "Projected shortfall",
+  expected_shortfall_usd: "Review order score",
+  expected_shortfall_score: "Review order score",
+  review_status: "Review status",
+  review_reasons: "Why it is queued",
+  window_start: "Forecast starts",
+  window_end: "Forecast ends",
+  urgency: "Urgency",
+  actionability: "Actionability",
+  forecast_units: "Expected units",
+  low_80_units: "Low estimate",
+  high_80_units: "High estimate",
+  seasonal_naive_units: "Simple baseline",
+  realized_units: "Actual units",
+  horizon: "Months ahead",
+  month: "Month",
+  units_on_hand: "Units on hand",
+  aged_units: "Aged units (over 180 days)",
+  avg_days_in_stock: "Average days in stock",
+  avg_days_at_dealer: "Average days at dealer",
+  months_of_supply: "Months of supply",
+  floorplan_expiring_units: "Floor-plan expiring",
+  units_sold_trailing_3m: "Sold, last 3 months",
+  snapshot_date: "Snapshot date",
+  probability: "Likelihood",
+  applicability: "Eligibility",
+  applicability_reason: "Eligibility note",
+  value_usd: "Potential value",
+  expected_value_usd: "Expected value",
+  quoted_value_usd: "Quoted value",
+  value_36m_usd: "Spend, last 36 months",
+  months_inactive: "Months inactive",
+  inactivity_ratio: "Inactivity ratio",
+  retail_usd_12m: "Retail sales, 12 months",
+  retail_units_12m: "Units sold, 12 months",
+  yoy_change: "Change on last year",
+  forecast_units_3m: "Forecast units, 3 months",
+  units_per_1000_acres: "Units per 1,000 acres",
+  customer_acres: "Customer acres",
+  contribution_logodds: "Effect on risk",
+  feature_value: "Value",
+  feature: "Factor",
 };
+// Columns kept out of the main view of a plain table. They stay in "All columns" and in the CSV.
+const technical = new Set([
+  "rank",
+  "prediction_id",
+  "as_of",
+  "window_start",
+  "window_end",
+  "forecast_low_80_usd",
+  "forecast_high_80_usd",
+  "expected_shortfall_usd",
+  "expected_shortfall_score",
+  "realized_revenue_usd",
+  "realized_shortfall_usd",
+  "evaluation_role",
+  "urgency",
+  "actionability",
+  "review_reasons",
+  "horizon",
+  "seasonal_naive_units",
+  "applicability_reason",
+  "ranker",
+  "family_open_quotes",
+  "open_opps",
+  "unit_id",
+  "upgrade_product_id",
+  "kind",
+  "avg_days_at_dealer",
+  "floorplan_expiring_units",
+  "units_sold_trailing_3m",
+  "inactivity_ratio",
+  "size_band",
+  "period_start",
+  "period_end",
+  "is_complete",
+  "name",
+  "units_per_1000_acres",
+  "customer_acres",
+]);
+/** A table for a manager: plain headers and the useful columns, with every column one click away. */
+export function PlainGrid({
+  rows,
+  build,
+  open,
+  main,
+  hide = technical,
+}: {
+  rows: Row[];
+  build: string;
+  open?: (id: string) => void;
+  main?: string[];
+  hide?: Set<string>;
+}) {
+  if (!rows.length) return <Empty>No records for this selection.</Empty>;
+  const keys = Object.keys(rows[0]);
+  const shown = main || keys.filter((k) => !hide.has(k));
+  return (
+    <>
+      <Grid rows={rows} build={build} open={open} columns={shown} />
+      {shown.length < keys.length && (
+        <details>
+          <summary>All columns</summary>
+          <Grid rows={rows} build={build} open={open} />
+        </details>
+      )}
+    </>
+  );
+}
 export function Grid({
   rows,
   build,
@@ -257,32 +381,64 @@ declare global {
     };
   }
 }
-export const AskChart = createContext<(chart: Chart) => void>(() => {});
+export type FocusPick = { id: string; kind: "dealer" | "territory" };
+export const AskChart = createContext<
+  (chart: Chart, focus?: FocusPick) => void
+>(() => {});
+const classes: Record<string, string> = {
+  outlook: "Observed history · Provisional forecast",
+};
+function moneyAxes(layout: Chart["layout"]) {
+  // Charts are read, not explored: no zoom or drag, so ticks stay as designed.
+  layout.dragmode = false;
+  for (const key of Object.keys(layout))
+    if (/^[xy]axis\d*$/.test(key))
+      (layout[key] as Record<string, unknown>).fixedrange = true;
+}
 export function Figure({
   chart,
   build,
   large = false,
+  bare = false,
+  empty = "Chart unavailable for these records.",
 }: {
   chart?: Chart;
   build: string;
   large?: boolean;
+  bare?: boolean;
+  empty?: string;
 }) {
   const ask = useContext(AskChart);
   const ref = useRef<HTMLDivElement>(null),
     [wide, set] = useState(false),
-    [failed, fail] = useState(false);
+    [failed, fail] = useState(false),
+    [picked, pick] = useState<FocusPick>();
+  const kind = (chart?.layout.meta as { focus?: FocusPick["kind"] } | undefined)
+    ?.focus;
   useEffect(() => {
     const el = ref.current;
     if (!el || !chart) return;
     const plot = window.Plotly;
     const figure = structuredClone(chart);
-    moneyPlot(figure);
+    relabel(figure, territoryLabel);
+    moneyPlot(figure, territoryLabel);
+    moneyAxes(figure.layout);
+    if (bare)
+      for (const k of ["xaxis", "yaxis"])
+        (figure.layout[k] as Record<string, unknown> | undefined) &&
+          ((figure.layout[k] as Record<string, unknown>).title = "");
+    delete figure.layout.title; // the panel header carries the business title
     plot
       .newPlot(el, figure.data, figure.layout, {
         displaylogo: false,
         responsive: true,
-        displayModeBar: "hover",
-        modeBarButtonsToRemove: ["lasso2d", "select2d"],
+        displayModeBar: false,
+      })
+      .then(() => {
+        (el as unknown as PlotlyEvents).on?.("plotly_click", (event) => {
+          const id = event.points?.[0]?.customdata?.[0];
+          if (kind && typeof id === "string") pick({ id, kind });
+        });
       })
       .catch(() => fail(true));
     const observer = new ResizeObserver(() => {
@@ -293,49 +449,140 @@ export function Figure({
       observer.disconnect();
       plot.purge(el);
     };
-  }, [chart]);
-  if (!chart?.data.length || failed)
-    return <Empty>Chart unavailable for these records.</Empty>;
+  }, [chart, kind, bare]);
+  useEffect(() => pick(undefined), [chart]);
+  if (!chart?.data.length || failed) return <Empty>{empty}</Empty>;
+  const name = chartTitle(chart);
+  const ids = kind
+    ? [
+        ...new Set(
+          chart.data.flatMap((t) =>
+            ((t.customdata as unknown[][] | undefined) || []).map((c) =>
+              String(c[0]),
+            ),
+          ),
+        ),
+      ]
+    : [];
+  const note = (chart.layout.meta as { note?: string } | undefined)?.note;
   return (
     <>
       <div
         ref={ref}
         className="figure"
+        data-key={chart.key}
         role="group"
-        aria-label={String(
-          (chart.layout.title as { text: string })?.text || "Analytical chart",
-        )}
+        aria-label={name}
       />
-      <div className="between">
-        <small title={build}>{chart.classification || "Source"}</small>
-        {chart.ref && (
+      {note && !bare && <p className="figure-note">{note}</p>}
+      {picked && !bare && (
+        <div className="pick" role="status">
+          <span>
+            {picked.kind === "dealer" ? "Dealer" : "Territory"}{" "}
+            <strong>{picked.id}</strong> selected
+          </span>
           <Button
-            variant="ghost"
-            size="sm"
+            size="xs"
             onClick={() => {
-              set(false);
-              ask(chart);
+              ask(chart, picked);
+              pick(undefined);
             }}
           >
-            Ask about this chart
+            Ask about {picked.id}
           </Button>
-        )}
-        {!large && (
-          <Button variant="ghost" size="sm" onClick={() => set(true)}>
-            <Maximize2 />
-            Expand
+          <Button size="xs" variant="ghost" onClick={() => pick(undefined)}>
+            Clear
           </Button>
-        )}
-      </div>
+        </div>
+      )}
+      {!bare && (
+        <div className="figure-foot">
+          <small title={build}>
+            {classes[chart.key || ""] || chart.classification || "Source"}
+          </small>
+          {!!ids.length && (
+            <select
+              aria-label={`Select a ${kind} in ${name}`}
+              value=""
+              onChange={(e) =>
+                e.target.value && kind && pick({ id: e.target.value, kind })
+              }
+            >
+              <option value="">Select a {kind}…</option>
+              {ids.map((id) => (
+                <option key={id}>{id}</option>
+              ))}
+            </select>
+          )}
+          {chart.ref && (
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label={`Ask about this chart: ${name}`}
+              onClick={() => {
+                set(false);
+                ask(chart);
+              }}
+            >
+              <MessageCircleQuestion /> Ask about this chart
+            </Button>
+          )}
+          {!large && (
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label={`Expand chart: ${name}`}
+              onClick={() => set(true)}
+            >
+              <Maximize2 />
+              Expand
+            </Button>
+          )}
+        </div>
+      )}
       {wide && (
         <Modal
-          name="Chart detail"
-          hint="Drag to zoom. Double-click to reset. Use the camera to download."
+          name={name}
+          hint="Hover over a bar or point for exact values."
           close={() => set(false)}
         >
           <Figure chart={chart} build={build} large />
         </Modal>
       )}
     </>
+  );
+}
+type PlotlyEvents = {
+  on?: (
+    name: string,
+    handler: (e: { points?: { customdata?: unknown[] }[] }) => void,
+  ) => void;
+};
+/** A panel with the chart's business title, its date range and its one unit. */
+export function ChartPanel({
+  chart,
+  name,
+  build,
+  period,
+  empty,
+}: {
+  chart?: Chart;
+  name: string;
+  build: string;
+  period: string;
+  empty?: string;
+}) {
+  const meta = (chart?.layout.meta || {}) as { period?: string; unit?: string };
+  const when = meta.period
+    ? meta.period
+    : chart?.period
+      ? /^\d{4}-\d{2}-\d{2}$/.test(chart.period)
+        ? "Snapshot " + day(chart.period)
+        : dateRange(chart.period)
+      : dateRange(period);
+  return (
+    <Panel name={name} note={[when, meta.unit].filter(Boolean).join(" · ")}>
+      <Figure chart={chart} build={build} empty={empty} />
+    </Panel>
   );
 }

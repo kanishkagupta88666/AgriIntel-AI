@@ -4,5 +4,7 @@
   "comparison": "#365c80",
   "muted-foreground": "#526173",
   "border": "#dfe4e9",
-  "chart-grid": "#e8edf2"
+  "chart-grid": "#e8edf2",
+  "target": "#526173",
+  "forecast": "#b45309"
 }

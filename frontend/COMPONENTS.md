@@ -1,6 +1,6 @@
 # Component source and license register
 
-Reviewed the official [shadcn Vite setup](https://ui.shadcn.com/docs/installation/vite), [dashboard example](https://ui.shadcn.com/examples/dashboard), [Untitled UI React examples](https://www.untitledui.com/react) and [introduction](https://www.untitledui.com/react/docs/introduction). All imports use free sources. No PRO assets or corporate logo are bundled. The application identifies itself as an independent prototype.
+Reviewed the official [shadcn Vite setup](https://ui.shadcn.com/docs/installation/vite), [dashboard example](https://ui.shadcn.com/examples/dashboard), [Untitled UI React examples](https://www.untitledui.com/react) and [introduction](https://www.untitledui.com/react/docs/introduction). All imports use free sources. No PRO assets or corporate logo are bundled. The application identifies itself as an independent project.
 
 | Source | Local usage and modifications | License |
 |---|---|---|

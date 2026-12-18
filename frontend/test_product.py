@@ -159,20 +159,19 @@ def test_browser(sample):
             button("Toggle sidebar").click()
             button("Commercial Command Center").click()
             page.get_by_label("Through", exact=True).select_option("2026-09-30")
-            page.get_by_text("2026-07-01 – 2026-09-30 · USD").wait_for()
+            page.get_by_text("Jul 1 – Sep 30, 2026 · US dollars").first.wait_for()
             page.get_by_label("Territory", exact=True).select_option("T02")
             expect(page.locator(".kpis strong").first).to_have_text("$330.0K")
             page.get_by_label("Product family", exact=True).select_option("combine")
             expect(page.locator(".kpis strong").first).to_have_text("$300.0K")
             button("Reset filters").click()
             expect(page.locator(".kpis strong").first).to_have_text("$850.0K")
-            page.get_by_role("tab", name="Wholesale").click()
-            page.locator(".legendtext", has_text="Wholesale").wait_for()
-            page.get_by_role("tab", name="Retail").click()
+            # The synthetic sample has no forecast feed, so the outlook is absent: four charts, no tabs.
             page.wait_for_timeout(400)
+            assert page.locator("main .js-plotly-plot").count() == 4
             page.locator(".scatterlayer .point").first.hover(force=True)
-            page.locator(".hoverlayer").get_by_text("USD", exact=False).first.wait_for()
-            button("Expand").click()
+            page.locator(".hoverlayer").get_by_text("Exact $", exact=False).first.wait_for()
+            page.get_by_role("button", name="Expand chart: Sales vs. Target").click()
             page.get_by_role("dialog").locator(".js-plotly-plot").wait_for()
             page.keyboard.press("Escape")
             page.get_by_label("Search table").last.fill("D0000")
@@ -240,7 +239,7 @@ def test_browser(sample):
             page.locator("textarea").fill("Check evidence")
             button("Confirm feedback").click()
             page.get_by_role("tab", name="Feedback").click()
-            page.get_by_text("pending_review").wait_for()
+            page.get_by_text("Pending review").wait_for()
             for name in [
                 "Risk and forecasts",
                 "CRM conversion",
@@ -252,17 +251,24 @@ def test_browser(sample):
                 page.get_by_role("heading", name=name, exact=True, level=1).wait_for()
                 assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
             button("Commercial Command Center").click()
-            button("Ask about this chart").click()
+            page.get_by_role(
+                "button", name="Ask about this chart: Sales vs. Target"
+            ).click()
             page.get_by_label("Question", exact=True).fill("Explain this chart")
             button("Ask").click()
-            expect(page.locator(".mini .answer").last).to_contain_text("101.2%")
+            expect(page.locator(".bubble > .answer").last).to_contain_text("101.2%")
             button("Open full Copilot").click()
             page.get_by_label("Question", exact=True).fill(
                 "Which dealers are behind target?"
             )
             button("Ask").click()
-            expect(page.locator("article .answer").first).to_contain_text("$120.0K")
-            assert not errors, errors
+            expect(page.locator(".bubble > .answer").last).to_contain_text("$120.0K")
+            # One conversation: earlier turns remain, newest at the bottom.
+            assert page.locator(".bubble > .answer").count() == 2
+            # Today's backend rejects the contract's new request fields once. The client then
+            # remembers that for the tab, so a single 409 is the expected total.
+            unexpected = [e for e in errors if "409" not in e]
+            assert not unexpected and len(errors) <= 2, errors
             browser.close()
     finally:
         server.shutdown()
@@ -333,23 +339,55 @@ def test_no_external_alert_transport():
 
 
 def test_service_chart_selection():
+    """Rows are ranked by the measure before the cut, whatever order the feed uses."""
     from contracts.models import Column, ToolResult
     from frontend.figures import VIEWS, service_charts
 
-    for name, (feed, x, y, _, predicted) in VIEWS.items():
+    for name, (feed, x, y, _, predicted, limit, complete, _focus) in VIEWS.items():
         result = ToolResult(
             data_build_id="fixture-build-001",
             columns=[Column(name=x, type="string"), Column(name=y, type="number")],
             rows=[{x: str(i), y: i} for i in range(11)],
         )
-        bars = dict(service_charts({feed: result}))[name]["data"][0]
-        assert len(bars["x"]) == 10
-        assert dict(service_charts({feed: result}))[name]["layout"]["xaxis"][
-            "categoryarray"
-        ] == [str(i) for i in range(10)]
-        assert bool(bars["marker"]["pattern"]["shape"]) == predicted
+        fig = dict(service_charts({feed: result}))[name]
+        bars = fig["data"][0]
+        assert bars["orientation"] == "h"
+        assert len(bars["x"]) == min(limit, 11)
+        assert bars["x"] == sorted(bars["x"], reverse=True)
+        assert bars["x"][0] == 10  # the largest, though it was the last row of the feed
+        assert fig["layout"]["yaxis"]["categoryarray"] == bars["y"]
+        assert bool(bars["marker"].get("pattern", {}).get("shape")) == predicted
+        note = fig["layout"]["meta"]["note"]
+        assert ("among the" in note) == (not complete)
         result.rows[1][x] = result.rows[0][x]
         assert name not in dict(service_charts({feed: result}))
+
+
+def test_risk_views_ignore_the_stored_rank():
+    from contracts.models import Column, ToolResult
+    from frontend.figures import service_charts
+
+    rows = [
+        {"rank": 1, "dealer_id": "D1", "projected_shortfall_usd": 3.9e6, "risk_probability": 0.60},
+        {"rank": 2, "dealer_id": "D2", "projected_shortfall_usd": 2.6e6, "risk_probability": 0.95},
+        {"rank": 3, "dealer_id": "D3", "projected_shortfall_usd": 3.03e6, "risk_probability": 0.80},
+    ] + [
+        {"rank": 4 + i, "dealer_id": f"E{i}", "projected_shortfall_usd": 1e5 + i, "risk_probability": 0.1}
+        for i in range(10)
+    ]
+    # The feed's own rank puts D2 second, yet D3 is larger in dollars.
+    cols = [Column(name="dealer_id", type="string")] + [
+        Column(name=n, type="number", unit=u)
+        for n, u in (("projected_shortfall_usd", "USD"), ("risk_probability", "probability"), ("rank", None))
+    ]
+    feed = ToolResult(data_build_id="b", columns=cols, rows=rows)
+    charts = dict(service_charts({"risks": feed}))
+    dollars = charts["risk"]["data"][0]
+    assert dollars["y"][:3] == ["D1", "D3", "D2"] and len(dollars["y"]) == 8
+    assert dollars["x"] == sorted(dollars["x"], reverse=True)
+    chance = charts["probability"]["data"][0]
+    assert chance["y"][:3] == ["D2", "D3", "D1"]
+    assert "top 8 of 13 dealers" in charts["risk"]["layout"]["meta"]["note"]
 
 
 def test_reject_unpinned_workflow(tmp_path, monkeypatch):
@@ -380,3 +418,64 @@ def test_chart_selection(sample):
         == "abstain"
     )
     assert not sample.pending
+
+
+def _overview(sample):
+    return sample.handle("dashboard", Input())
+
+
+def test_overview_chart_set_and_totals(sample):
+    """The five contract charts agree with the KPI totals. Heatmap and scatter are gone."""
+    d = _overview(sample)
+    charts = d["charts"]
+    assert {"Retail", "regions", "gaps", "aging"} <= set(charts)
+    assert "map" not in charts and "stock" not in charts
+    kpis = d["feeds"]["kpis"]["rows"][0]
+    actual, target = charts["regions"]["data"]
+    assert actual["name"] == "Actual sales" and target["name"] == "Target"
+    assert round(sum(actual["y"]), 2) == kpis["retail_revenue_usd"]
+    assert round(sum(v for v in target["y"] if v is not None), 2) == kpis["target_retail_usd"]
+    line = {t["name"]: t["y"] for t in charts["Retail"]["data"]}
+    assert round(sum(line["Actual sales"]), 2) == kpis["retail_revenue_usd"]
+    gaps = charts["gaps"]["data"][0]
+    assert gaps["orientation"] == "h" and len(gaps["x"]) <= 8
+    assert gaps["x"] == sorted(gaps["x"], reverse=True)
+    assert charts["regions"]["layout"]["meta"]["focus"] == "territory"
+    assert charts["gaps"]["layout"]["meta"]["focus"] == "dealer"
+    # No product-level history feed in the sample: the outlook is omitted rather than invented.
+    assert "outlook" not in charts
+
+
+def _feeds(forecasts):
+    from types import SimpleNamespace as NS
+
+    months = [
+        {"period_start": f"2025-{m:02d}-01", "period_end": f"2025-{m:02d}-28", "is_complete": True,
+         "retail_revenue_usd": 100.0 * m}
+        for m in range(1, 13)
+    ]
+    dealers = [{"dealer_id": f"D{i}"} for i in range(3)]
+    risks = [
+        {"dealer_id": f"D{i}", "forecast_revenue_usd": v, "window_start": "2026-01-01", "window_end": "2026-03-31"}
+        for i, v in enumerate(forecasts)
+    ]
+    return {"history": NS(rows=months), "risks": NS(rows=risks), "dealers": NS(rows=dealers)}
+
+
+def test_outlook_sums_equal_windows_and_omits_when_unsound():
+    from types import SimpleNamespace as NS
+
+    from frontend.figures import outlook_chart
+
+    scope = NS(product_family=None)
+    fig = outlook_chart(_feeds([10.5, 20.25, 30.0]), scope)
+    actual, forecast = fig["data"]
+    assert [v for v in actual["y"] if v is not None] == [600.0, 1500.0, 2400.0, 3300.0]
+    assert [v for v in forecast["y"] if v is not None] == [60.75]
+    assert "provisional" in forecast["name"].lower()
+    assert "3 of 3 dealers" in fig["layout"]["meta"]["note"]
+    assert "error_y" not in forecast
+    assert outlook_chart(_feeds([10.5, 20.25, 30.0]), NS(product_family="combine")) is None
+    assert outlook_chart(_feeds([10.5, 20.25, None]), scope) is None
+    short = _feeds([1.0, 2.0])
+    assert outlook_chart(short, scope) is None
