@@ -1,3 +1,42 @@
+# AgriIntel shutdown checkpoint · 18 December 2026 (latest; read this first)
+
+Full build notes (local, ignored): `~/Projects/AgriIntel-Final-Demo/logs/final/RESUME-2026-12-18.md`. Azure state below is from that note; this checkpoint did not query Azure.
+
+## Branches (all pushed to the private repository)
+| Worktree in ~/Projects | Branch | Commit |
+|---|---|---|
+| AgriIntel-Final-Demo (current build) | integrate/final-demo | 5aa419f |
+| AgriIntel-RAG-Final (agent path in the image) | feat/final-agents | 41c4a0d |
+| AgriIntel-RAG | fix/p04-remediation | this file's commit |
+| AgriIntel-Interview | integrate/interview-app | c84ec80 (WIP saved 18 Dec, untested) |
+
+`feat/public-access`, `feat/public-ui`, `feat/decision-flow`, `feat/final-ai` and `feat/final-ui` are contained in `origin/integrate/final-demo`. No local branch has a commit missing from the remote. Nothing merged in this checkpoint.
+
+## Live system, left unchanged
+Azure app `agriintel` (group `agriintel-demo`), revision `agriintel--0000004`, image `sha256:604c57c3...`. It does not contain 5aa419f. Gemini configuration and the weekday 08:00 America/Chicago Slack schedule were not touched.
+
+## Unfinished, only when the owner says to resume
+1. Build the r4 image from 5aa419f (`logs/final/r3.sh`, `r3b.sh`; new tag in `logs/final/tag4`).
+2. Deploy with `GEMINI_FREE_CONFIRMED=yes SLACK_BRIEFING=1` and without `SLACK_ALERTS`.
+3. Confirm the startup log lines listed in the RESUME note.
+4. Run the 11 hosted checks in a fresh browser, report each, stop.
+Also open: README, PROGRESS and CHANGELOG not reconciled; no merge to main.
+
+## Local only, on disk
+- Uncommitted and not source: Product (4 screenshot variants awaiting owner comparison), AgriIntel-AI `data/` (datasets and model candidates), generated manifests in three Copilot session worktrees, `.venv`/`node_modules` links.
+- `AgriIntel-Final-Demo/logs/` (2 GB: build logs, Azure CLI profile, checkpoint screenshots). The Azure CLI profile holds sign-in tokens: keep out of Git.
+- `AgriIntel-RAG/logs/shutdown-20261217/` and `shutdown-20261218/` (temporary session files, checksummed).
+
+## Resume
+```sh
+cd ~/Projects/AgriIntel-Final-Demo && git status -sb && git log --oneline -1
+cat logs/final/RESUME-2026-12-18.md
+claude
+```
+Prompt: "Read logs/final/RESUME-2026-12-18.md. Report the state and wait; do not build, deploy or rerun tests until I say so."
+
+---
+
 # AgriIntel shutdown checkpoint · 17 December 2026 (Agent 2: RAG, MCP, LangGraph)
 
 The 16 December checkpoint below is kept unchanged; this section covers only Agent 2's workstream since then.
