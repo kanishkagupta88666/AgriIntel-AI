@@ -12,6 +12,11 @@ import { Input } from "./ui/input";
 import { LoadingIndicator } from "./ui/loading";
 import { Figure, Grid } from "./shared";
 import { Recommendation } from "./workspaces";
+import {
+  RecommendationCard,
+  ReviewAction,
+  reviewState,
+} from "./recommendation";
 import { compactText, dateRange } from "./finance";
 import { createAsker, browserSend, AskError } from "./ask";
 import {
@@ -24,6 +29,13 @@ import {
   type Chart,
   type Scope,
 } from "./types";
+import {
+  load,
+  save,
+  titleOf,
+  MAX_CONVERSATIONS,
+  type Conversation,
+} from "./store";
 import type { Page, Workspace } from "./main";
 
 export type Focus = { id: string; kind: "dealer" | "territory" };
@@ -38,6 +50,7 @@ export type Msg =
       key: string;
       result?: Answer;
       error?: string;
+      submitted?: boolean;
     }
   | { id: string; role: "notice"; text: string };
 
@@ -66,19 +79,68 @@ export function scopeLine(scope: Scope, period?: string) {
   ].join(" · ");
 }
 
+const blank = (): Conversation => ({
+  id: id(),
+  server: "",
+  title: "New chat",
+  updated: Date.now(),
+  messages: [],
+});
 export type Chat = ReturnType<typeof useChat>;
 export function useChat(seed: Msg[] = []) {
-  const [messages, setMessages] = useState<Msg[]>(seed),
-    [conversation, setConversation] = useState(""),
-    [draft, setDraft] = useState(""),
+  const [state, setState] = useState(() => {
+    if (seed.length)
+      return {
+        convs: [
+          {
+            ...blank(),
+            title: titleOf(
+              (
+                seed.find((m) => m.role === "user") as
+                  { text: string } | undefined
+              )?.text ?? "",
+            ),
+            messages: seed,
+          },
+        ],
+        active: "",
+      };
+    const saved = load();
+    const fresh = blank();
+    const keep = saved.list.find((c) => c.id === saved.active);
+    return {
+      convs: keep ? saved.list : [fresh, ...saved.list],
+      active: keep ? keep.id : fresh.id,
+    };
+  });
+  const [draft, setDraft] = useState(""),
     cancelled = useRef(new Set<string>());
+  const { convs } = state;
+  const activeId = convs.some((c) => c.id === state.active)
+    ? state.active
+    : convs[0].id;
+  const current = convs.find((c) => c.id === activeId)!;
+  const messages = current.messages;
+  const conversation = current.server;
+  useEffect(() => {
+    if (!review) save(convs, activeId);
+  }, [convs, activeId]);
   const busy = messages.some(
     (m) => m.role === "assistant" && m.status === "pending",
   );
-  function patch(msgId: string, change: Partial<Msg>) {
-    setMessages((all) =>
-      all.map((m) => (m.id === msgId ? ({ ...m, ...change } as Msg) : m)),
-    );
+  function edit(cid: string, change: (c: Conversation) => Conversation) {
+    setState((s) => ({
+      ...s,
+      convs: s.convs.map((c) => (c.id === cid ? change(c) : c)),
+    }));
+  }
+  function patch(cid: string, msgId: string, change: Partial<Msg>) {
+    edit(cid, (c) => ({
+      ...c,
+      messages: c.messages.map((m) =>
+        m.id === msgId ? ({ ...m, ...change } as Msg) : m,
+      ),
+    }));
   }
   async function send(
     question: string,
@@ -87,33 +149,42 @@ export function useChat(seed: Msg[] = []) {
   ) {
     question = question.trim();
     if (!question || busy) return;
-    const request = id(),
+    const cid = activeId,
+      sent = conversation,
+      request = id(),
       assistant = id(),
       key = JSON.stringify(ws.scope);
     const users = messages.filter((m) => m.role === "user");
     const previous = opts.retry ? users.at(-2) : users.at(-1);
-    setMessages((all) => [
-      ...all.filter((m) => m.id !== opts.retry),
-      ...(opts.retry
-        ? []
-        : [
-            {
-              id: id(),
-              role: "user" as const,
-              text: question,
-              about: opts.chart && chartTitle(opts.chart),
-              focus: opts.focus?.id,
-            },
-          ]),
-      {
-        id: assistant,
-        role: "assistant",
-        status: "pending",
-        question,
-        request,
-        key,
-      },
-    ]);
+    edit(cid, (c) => ({
+      ...c,
+      updated: Date.now(),
+      title: c.messages.some((m) => m.role === "user")
+        ? c.title
+        : titleOf(question),
+      messages: [
+        ...c.messages.filter((m) => m.id !== opts.retry),
+        ...(opts.retry
+          ? []
+          : [
+              {
+                id: id(),
+                role: "user" as const,
+                text: question,
+                about: opts.chart && chartTitle(opts.chart),
+                focus: opts.focus?.id,
+              },
+            ]),
+        {
+          id: assistant,
+          role: "assistant" as const,
+          status: "pending" as const,
+          question,
+          request,
+          key,
+        },
+      ],
+    }));
     setDraft("");
     abort.controller = new AbortController();
     const timer = setTimeout(() => abort.controller.abort(), 100000);
@@ -128,18 +199,38 @@ export function useChat(seed: Msg[] = []) {
           request,
         },
         {
-          conversation,
+          conversation: sent,
           page: opts.page,
           focus: opts.focus?.id,
         },
       )) as unknown as Answer;
       if (cancelled.current.has(request)) return;
-      if (typeof result.conversation === "string")
-        setConversation(result.conversation);
-      patch(assistant, { status: "done", result });
+      const token =
+        typeof result.conversation === "string" ? result.conversation : sent;
+      // A different token for a token we sent means the server no longer knew it (it restarted).
+      const restarted = !!sent && !!token && token !== sent;
+      edit(cid, (c) => ({
+        ...c,
+        server: token,
+        updated: Date.now(),
+        messages: [
+          ...c.messages.map((m) =>
+            m.id === assistant ? ({ ...m, status: "done", result } as Msg) : m,
+          ),
+          ...(restarted
+            ? [
+                {
+                  id: id(),
+                  role: "notice" as const,
+                  text: "The server no longer had the earlier context, so this answer started fresh. Your history above is kept.",
+                },
+              ]
+            : []),
+        ],
+      }));
     } catch (e) {
       if (cancelled.current.has(request)) return;
-      patch(assistant, {
+      patch(cid, assistant, {
         status: "error",
         error:
           abort.controller.signal.aborted && !(e instanceof AskError)
@@ -156,30 +247,57 @@ export function useChat(seed: Msg[] = []) {
     cancelled.current.add(msg.request);
     abort.controller.abort();
     api("cancel", { build, request: msg.request }).catch(() => {});
-    patch(msg.id, { status: "cancelled" });
+    patch(activeId, msg.id, { status: "cancelled" });
   }
   return {
     messages,
     conversation,
+    conversations: [...convs]
+      .filter((c) => c.messages.length)
+      .sort((a, b) => b.updated - a.updated),
+    activeId,
     draft,
     setDraft,
     busy,
     send,
     cancel,
-    reset() {
-      setMessages([]);
-      setConversation("");
+    /** Starts a fresh conversation with its own server context. Earlier ones stay in the history. */
+    newChat() {
+      if (busy) return;
       setDraft("");
+      if (!messages.length) return;
+      const fresh = blank();
+      setState((s) => ({
+        convs: [
+          fresh,
+          ...s.convs
+            .filter((c) => c.messages.length)
+            .sort((x, y) => y.updated - x.updated)
+            .slice(0, MAX_CONVERSATIONS - 1),
+        ],
+        active: fresh.id,
+      }));
+    },
+    open(cid: string) {
+      if (busy || cid === activeId) return;
+      setDraft("");
+      setState((s) => ({ ...s, active: cid }));
+    },
+    markSent(msgId: string) {
+      patch(activeId, msgId, { submitted: true } as Partial<Msg>);
     },
     scopeChanged(text: string) {
-      setMessages((all) =>
-        !all.length
-          ? all
+      edit(activeId, (c) => ({
+        ...c,
+        messages: !c.messages.length
+          ? c.messages
           : [
-              ...(all.at(-1)?.role === "notice" ? all.slice(0, -1) : all),
+              ...(c.messages.at(-1)?.role === "notice"
+                ? c.messages.slice(0, -1)
+                : c.messages),
               { id: id(), role: "notice", text },
             ],
-      );
+      }));
     },
   };
 }
@@ -313,7 +431,7 @@ function Reply({
   ws: Workspace;
   last: boolean;
   ask: (q: string) => void;
-  review: (ticket: string) => void;
+  review: (ticket: string, msgId: string) => Promise<string | void>;
 }) {
   const r = m.result;
   if (m.status === "pending")
@@ -394,27 +512,43 @@ function Reply({
         </div>
       )}
       {chart && <Figure chart={chart} build={ws.d.build} bare />}
-      {r.recommendation && (
-        <>
-          <Recommendation
-            rec={r.recommendation}
-            names={ws.d.actions}
-            hideEvidence
-          />
-          <Button
-            size="sm"
-            disabled={
-              chat.busy ||
-              !r.ticket ||
-              !last ||
-              m.key !== JSON.stringify(ws.scope)
-            }
-            onClick={() => r.ticket && toReview(r.ticket)}
-          >
-            Send for decision review
-          </Button>
-        </>
-      )}
+      {r.recommendation &&
+        (() => {
+          const state = reviewState(r);
+          const context = !last
+            ? "Only the latest answer can be sent for review. Ask again."
+            : m.key !== JSON.stringify(ws.scope)
+              ? "Filters changed since this answer. Ask again with the current filters."
+              : "";
+          const send = async () =>
+            r.ticket ? toReview(r.ticket, m.id) : undefined;
+          return state.explanation ? (
+            <RecommendationCard
+              r={r}
+              names={ws.d.actions}
+              context={context}
+              sent={!!m.submitted}
+              send={send}
+              open={() => ws.go("Decisions")}
+            />
+          ) : (
+            <>
+              <Recommendation
+                rec={r.recommendation}
+                names={ws.d.actions}
+                hideEvidence
+              />
+              <ReviewAction
+                label="Send for decision review"
+                disabled={chat.busy || !state.can || !!context}
+                why={context || state.reason}
+                sent={!!m.submitted}
+                send={send}
+                open={() => ws.go("Decisions")}
+              />
+            </>
+          );
+        })()}
       {passages.length > 0 && (
         <details className="more">
           <summary>Sources ({passages.length})</summary>
@@ -462,8 +596,7 @@ export function ChatView({
 }) {
   const { d, scope } = ws;
   const list = useRef<HTMLDivElement>(null),
-    input = useRef<HTMLInputElement>(null),
-    [problem, fail] = useState("");
+    input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const box = list.current;
     // Start at the newest question, so a long answer is read from its first line.
@@ -481,22 +614,40 @@ export function ChatView({
   const lastAssistant = chat.messages
     .filter((m) => m.role === "assistant")
     .at(-1);
-  async function toReview(ticket: string) {
-    fail("");
+  async function toReview(ticket: string, msgId: string) {
     try {
       await api("submit", { build: d.build, scope, ticket });
-      ws.go("Decisions");
+      chat.markSent(msgId);
       ws.refresh();
     } catch (e) {
-      fail(e instanceof Error ? e.message : String(e));
+      return e instanceof Error ? e.message : String(e);
     }
   }
-  return (
+  const newChat = (
+    <Button
+      size="sm"
+      variant="outline"
+      className="new-chat"
+      disabled={chat.busy || !chat.messages.length}
+      title={
+        chat.busy
+          ? "Wait for the answer or cancel it first"
+          : "Start a new conversation. Earlier ones stay in your history."
+      }
+      onClick={() => chat.newChat()}
+    >
+      <Plus /> New Chat
+    </Button>
+  );
+  const panel = (
     <section className={"chat" + (embedded ? " embedded" : " page")}>
       <div className="chat-head">
-        <p className="scope-line" title={scopeLine(scope, d.period)}>
-          {scopeLine(scope, d.period)}
-        </p>
+        <div className="between">
+          <p className="scope-line" title={scopeLine(scope, d.period)}>
+            {scopeLine(scope, d.period)}
+          </p>
+          {newChat}
+        </div>
         {(selected || focus) && (
           <div className="chips">
             {selected && (
@@ -576,7 +727,6 @@ export function ChatView({
           ),
         )}
       </div>
-      {problem && <p role="alert">{problem}</p>}
       <form
         className="composer"
         onSubmit={(e) => {
@@ -603,14 +753,6 @@ export function ChatView({
         </Button>
       </form>
       <div className="chat-foot">
-        <Button
-          size="xs"
-          variant="ghost"
-          disabled={!chat.messages.length || chat.busy}
-          onClick={() => chat.reset()}
-        >
-          <Plus /> New conversation
-        </Button>
         {embedded && (
           <Button size="xs" variant="ghost" onClick={() => ws.go("Copilot")}>
             Open full Copilot
@@ -618,5 +760,32 @@ export function ChatView({
         )}
       </div>
     </section>
+  );
+  if (embedded) return panel;
+  return (
+    <div className="chat-layout">
+      <nav className="history" aria-label="Conversation history">
+        <h3>Conversations</h3>
+        {!chat.conversations.length && (
+          <p className="muted">Your conversations appear here.</p>
+        )}
+        <ul>
+          {chat.conversations.map((c) => (
+            <li key={c.id}>
+              <button
+                aria-current={c.id === chat.activeId ? "true" : undefined}
+                disabled={chat.busy && c.id !== chat.activeId}
+                title={c.title}
+                onClick={() => chat.open(c.id)}
+              >
+                <span>{c.title}</span>
+                <small>{new Date(c.updated).toLocaleDateString()}</small>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      {panel}
+    </div>
   );
 }
