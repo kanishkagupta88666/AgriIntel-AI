@@ -4,7 +4,7 @@ Codex on feat/product-engineering, starting at ef8cd52 in the existing cloud che
 
 ## Objective and implementation
 
-Continue the three Streamlit workspaces under P-01–11, using the existing services. See ui/README.md for ownership and automation/README.md for scheduler, deployment and recovery instructions. Updated the product rows and launch instructions in README.md and the product rows of docs/TRACEABILITY.md.
+Continue the three Streamlit workspaces under P-01–11, using the existing services. See ui/README.md for ownership and automation/README.md for scheduler, deployment and recovery instructions. Updated the product rows and launch instructions in README.md and the product rows of docs/architecture/TRACEABILITY.md.
 
 - c6e55e8 fixes fresh feasibility after modification, late deferral retries, forecast labelling, missing series groups and duplicate Slack transport. Five initial regression failures, then 97 passes and two snapshot skips. The evaluator runs outside the SQLite lock and its result must still match the most recent edit at append time. Reassessment alone cannot clear the lock.
 - app.py and ui/ add shared navigation and filter reset, responsive metrics, dealer detail, forecast drill-down, signed SHAP, reconciled shortfall, provenance, exports, observation replay, stale submission guards and storage recovery. The Copilot defaults to agents.workflow.investigate when installed. Browser responses are explicitly invented deterministic fallbacks.

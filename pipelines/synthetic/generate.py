@@ -748,7 +748,7 @@ def build(cfg: dict) -> dict:
                            "capacity_units": capacity, "size_band": d_size, "opened_on": d_opened})
     customer = pd.DataFrame({"home_dealer_id": c_dealer, "county_fips": c_county, "state": c_state,
                              "crop_segment": np.array(CROPS)[c_crop], "acres": c_acres, "registered_on": c_reg})
-    # --- schema v2 tables (docs/DATA_SCHEMA_V2.md)
+    # --- schema v2 tables (docs/data/DATA_SCHEMA_V2.md)
     crm_opportunity["quoted_product_id"] = quoted
     ev = crm_stage_event
     close_estimate = extensions.close_estimates(ext[1], crm_opportunity, ev, END, cfg)

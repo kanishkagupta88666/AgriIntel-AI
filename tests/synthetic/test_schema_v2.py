@@ -1,4 +1,4 @@
-"""Generator 2.0: schema v2 tables are populated and respect point-in-time rules (docs/DATA_SCHEMA_V2.md)."""
+"""Generator 2.0: schema v2 tables are populated and respect point-in-time rules (docs/data/DATA_SCHEMA_V2.md)."""
 import json
 from pathlib import Path
 

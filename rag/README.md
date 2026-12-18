@@ -1,5 +1,5 @@
 # rag/: hybrid retrieval over the public document corpus
-Contract: C6 in [docs/INTERFACE_CONTRACTS.md](../docs/INTERFACE_CONTRACTS.md). Data: **real public documents** (`source_kind=public`), never simulated records.
+Contract: C6 in [docs/architecture/INTERFACE_CONTRACTS.md](../docs/architecture/INTERFACE_CONTRACTS.md). Data: **real public documents** (`source_kind=public`), never simulated records.
 
 | File | Responsibility |
 |---|---|

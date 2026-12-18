@@ -39,4 +39,4 @@ Change Territory, Product family and Reporting window, then (new) Apply:
 - Not run: Playwright against the hosted `demo` mode, mobile layouts of the new history list beyond the existing width checks.
 
 ## README updates
-`frontend/README.md` new section "Chats, filters and decisions", `frontend/COMPONENTS.md` note (no new dependency). PROGRESS.md and CHANGELOG.md untouched.
+`frontend/README.md` new section "Chats, filters and decisions", `frontend/COMPONENTS.md` note (no new dependency). docs/project/PROGRESS.md and CHANGELOG.md untouched.

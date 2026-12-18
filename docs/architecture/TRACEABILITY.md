@@ -2,18 +2,18 @@
 
 ## Consolidated release · 18 December 2026
 
-The [release checks](sessions/2026-12-18_codex_integrate-final-demo_release.md) and [hosted browser results](sessions/2026-12-18_codex_integrate-final-demo_r4.md) supersede older implementation status for the demo. The per-phase tables below preserve the [original scope and numbered requirements](https://github.com/kanishkagupta88666/AgriIntel-AI/blob/c78c98f139e4acbaa52ccf5a977b2f74f8eaf9cc/README.md) and their original evidence.
+The [release checks](../sessions/2026-12-18_codex_integrate-final-demo_release.md) and [hosted browser results](../sessions/2026-12-18_codex_integrate-final-demo_r4.md) supersede older implementation status for the demo. The per-phase tables below preserve the [original scope and numbered requirements](https://github.com/kanishkagupta88666/AgriIntel-AI/blob/c78c98f139e4acbaa52ccf5a977b2f74f8eaf9cc/README.md) and their original evidence.
 
 | Requirements | Current demo implementation | Remaining limits |
 |---|---|---|
-| D-01–D-07, M-01–M-09 | [Approved synthetic S42 runtime](ML_READINESS_INDEPENDENT.md), scoped marts and model results | No external commercial validation |
+| D-01–D-07, M-01–M-09 | [Approved synthetic S42 runtime](../ml/ML_READINESS_INDEPENDENT.md), scoped marts and model results | No external commercial validation |
 | A-01–A-13 | In-tree RAG, 15 MCP tools, three LangGraph roles, optional free-project Gemini, bounded retries and validation | Public context cannot establish dealer-level causes |
 | P-01–P-07 | React dashboard, session-aware chat, live activity, simulated decisions and outcomes | Temporary anonymous sessions, no real execution |
 | P-08–P-10, O-01 | Azure deployment, private storage, usage caps and scheduled briefing | Check the notification panel for delivery evidence |
 
 ## Historical phase reports
 
-**P0.3 · 16 December 2026 · APPROVED FOR RAG AND MCP INTEGRATION — SUBJECT TO DOCUMENTED CAPABILITY LIMITATIONS.** [Independent decision](ML_READINESS_INDEPENDENT.md) · [Verification and isolated preview](sessions/2026-12-16_independent-ml-closure.md). Runtime 5972952 with s42-v2-a3ef88e10f7e only. Shared 1a.2 remains active. No production or activation approval. Earlier entries are historical.
+**P0.3 · 16 December 2026 · APPROVED FOR RAG AND MCP INTEGRATION — SUBJECT TO DOCUMENTED CAPABILITY LIMITATIONS.** [Independent decision](../ml/ML_READINESS_INDEPENDENT.md) · [Verification and isolated preview](../sessions/2026-12-16_independent-ml-closure.md). Runtime 5972952 with s42-v2-a3ef88e10f7e only. Shared 1a.2 remains active. No production or activation approval. Earlier entries are historical.
 Covers all of README v2.0. **Every row is mandatory.** The gate (P0.x, P1, P2) sets the order of work, not whether it gets done. Owner of this file: integration lead. Agents report changes in their session reports, and the lead updates the row at integration.
 
 **Status:** Verified · Partial · Missing · Blocked. Paths in *italics* don't exist yet. Owners: A1 Data and ML, A2 Agentic AI, A3 Product, Lead.
@@ -34,7 +34,7 @@ Covers all of README v2.0. **Every row is mandatory.** The gate (P0.x, P1, P2) s
 
 ## Integrated product update · 17 December 2026
 
-[Timing, tests and evidence](sessions/2026-12-17_codex_integrate-final-demo_application.md) · [Version pins and controls](handover/FINAL_DEMO.md). The effective implementation includes the pinned external checkouts. These observations apply to the local synthetic preview only. All original gate assignments and remaining requirements stand.
+[Timing, tests and evidence](../sessions/2026-12-17_codex_integrate-final-demo_application.md) · [Version pins and controls](../handover/FINAL_DEMO.md). The effective implementation includes the pinned external checkouts. These observations apply to the local synthetic preview only. All original gate assignments and remaining requirements stand.
 
 | Requirement | Product integration evidence | Outstanding |
 | --- | --- | --- |
@@ -103,7 +103,7 @@ Covers all of README v2.0. **Every row is mandatory.** The gate (P0.x, P1, P2) s
 | P-09 | Alerts: deduplication, escalation, history (19) | P0.7 | A3 | `automation/` | Local alerts, escalation and delivery ledger tested | Measured recovery tested, external delivery pending |
 | P-10 | Slack notifications (19) | P0.7 code, P1 live | A3 | `automation/` | At-most-once dispatch tested with transport doubles | Authorized test workspace and webhook |
 | P-11 | Chart and data export (15) | P0.5 | A3 | `ui/` | CSV download verified in Chromium, Plotly HTML generated | CRM result pending |
-| O-01 | Hosted deployment and durable storage (20) | P1 | Lead | [Azure Container Apps and private storage](sessions/2026-12-18_codex_integrate-final-demo_r4.md) | Hosted demo verified | Production resilience remains outside the demo |
+| O-01 | Hosted deployment and durable storage (20) | P1 | Lead | [Azure Container Apps and private storage](../sessions/2026-12-18_codex_integrate-final-demo_r4.md) | Hosted demo verified | Production resilience remains outside the demo |
 | O-02 | GitHub Actions CI (20, 23) | P0.8 | Lead | *`.github/workflows/`* | Gated private sample workflow exists | Manual budget control and CI run |
 | O-03 | Reliability: restart, failure and stale-data tests (20, 21.3) | P0.8 | All | *`tests/e2e/`* | Missing | P-01 |
 | O-04 | Performance benchmarks, cold and warm (9.3, 21.3) | P0.8, P1 | All | *`evaluation/`* | Cold and warm Mac observations in session report | Load study pending |
@@ -114,27 +114,27 @@ Covers all of README v2.0. **Every row is mandatory.** The gate (P0.x, P1, P2) s
 | O-09 | Documentation protocol, ADRs, insights (CLAUDE.md) | Every session | All | `docs/` | Verified for lead sessions to date | None |
 
 ## Data quality and answerability (added 2026-12-15)
-Details, gap IDs (G-xx) and pass criteria: [DATA_QUALITY_AUDIT.md](DATA_QUALITY_AUDIT.md) sections 11 and 12; questions: [DATA_QUESTION_COVERAGE.md](DATA_QUESTION_COVERAGE.md).
+Details, gap IDs (G-xx) and pass criteria: [DATA_QUALITY_AUDIT.md](../data/DATA_QUALITY_AUDIT.md) sections 11 and 12; questions: [DATA_QUESTION_COVERAGE.md](../data/DATA_QUESTION_COVERAGE.md).
 
 | ID | Requirement | Gate | Owner | Source | Status and evidence | Blocker |
 |---|---|---|---|---|---|---|
-| DQ-01 | Dataset inventory: tables, keys, grains, coverage, sizes, partitions | P0.2 | Lead | `docs/DATA_QUALITY_AUDIT.md` 1 | Verified for dev (3 seeds) and the lead's interview scratch build | Gold not yet inventoried (G-20) |
+| DQ-01 | Dataset inventory: tables, keys, grains, coverage, sizes, partitions | P0.2 | Lead | `docs/data/DATA_QUALITY_AUDIT.md` 1 | Verified for dev (3 seeds) and the lead's interview scratch build | Gold not yet inventoried (G-20) |
 | DQ-02 | Generation methodology and assumption register | P0.2 | Lead, A1 maintains | Audit 2 | Partial: written from `generate.py` 1a.2; no parameter has a cited benchmark | G-08 |
 | DQ-03 | Missingness report and missing-data policies | P0.2 | Lead | Audit 3, `validation/dataset_audit.py` | Verified: no unplanned nulls, empties, duplicate keys or orphans; policies defined | Policies not yet enforced in services (A1, A2, A3) |
 | DQ-04 | Structural validation and reconciliation, dev and interview on three seeds each | P0.2 | Lead | Audit 4, `validation/reconcile.py` | Verified for generator 1a.4: 208/0/2 on three independent interview seeds and reconciliation passes. Direct structural and SQL checks find no empty strings, duplicate retail serials or missing CRM products. | Publication blocked by realism gaps; 1a.4 is not activated |
 | DQ-05 | Statistical realism profile and charts | P0.3 | A1 (charts), Lead (audit) | Audit 5 | Partial: measured; charts not produced (Q-01) | None |
 | DQ-06 | Target-miss investigation | P0.3 | Lead, A1 acts | Audit 5.1 | Verified: regime shift explained by the scripted macro path and target rule; persists on all builds | M-11 |
 | DQ-07 | Realism fixes without tuning for ML (G-01, G-03 to G-07, G-09, G-14, G-17, G-23) | P0.6 | A1 | `pipelines/synthetic/` | Partial on 1a.4: forward CRM, expiry and configurable macro shocks are present; G-01, G-03, G-04, G-06, G-07, G-09, G-15, G-17 and G-23 remain open | Publication and affected models stay blocked |
-| DQ-17 | Implemented schema v2 for remaining data requirements | P0.6 | Lead | `validation/schema.py`, `contracts/models.py`, `docs/DATA_SCHEMA_V2.md` | Implemented and tested: G-01, G-05, G-06, G-09, G-15 and G-17 contracts; v1 snapshots remain compatibility-readable | Claude generator population and independent final build approval remain required |
+| DQ-17 | Implemented schema v2 for remaining data requirements | P0.6 | Lead | `validation/schema.py`, `contracts/models.py`, `docs/data/DATA_SCHEMA_V2.md` | Implemented and tested: G-01, G-05, G-06, G-09, G-15 and G-17 contracts; v1 snapshots remain compatibility-readable | Claude generator population and independent final build approval remain required |
 | DQ-18 | Strict final data-contract-v2 readiness gate | P0.6 | Lead | `validation/run.py`, `validation/checks.py` | Implemented: `--strict-v2` requires manifest schema, all mandatory tables and populated capability fields | Final independent candidate approval remains blocked |
 | DQ-19 | Generator 2.0 independent final candidate review | P0.2 | Lead | `data/candidates/schema-v2/`, strict validation and reconciliation | Approved for ML development only: all three seeds structurally pass; temporal, package, SQL and determinism checks pass | S5/S7 downstream limits, public regional/benchmark/county gaps and downstream RAG/product requirements remain |
-| DQ-20 | Independent ML evaluation protocol | P0.3 | Lead | `docs/ML_READINESS_INDEPENDENT_PROTOCOL.md` | Prepared, P0.3 implementation reviewed, no ML approval | Complete model/calibration/commercial-use review |
-| DQ-21 | Remaining eight commercial question gaps | P0.6 | Lead, A1-A3 | `docs/DATA_QUESTION_COVERAGE.md` | FOR-06, INV-09, CMP-02, CMP-05, GEO-04, GEO-06, NBA-04 and NBA-06 remain C status | G-05/G-08/G-12/G-19/G-11/G-18; preserve abstentions |
+| DQ-20 | Independent ML evaluation protocol | P0.3 | Lead | `docs/ml/ML_READINESS_INDEPENDENT_PROTOCOL.md` | Prepared, P0.3 implementation reviewed, no ML approval | Complete model/calibration/commercial-use review |
+| DQ-21 | Remaining eight commercial question gaps | P0.6 | Lead, A1-A3 | `docs/data/DATA_QUESTION_COVERAGE.md` | FOR-06, INV-09, CMP-02, CMP-05, GEO-04, GEO-06, NBA-04 and NBA-06 remain C status | G-05/G-08/G-12/G-19/G-11/G-18; preserve abstentions |
 | ML-01 | P0.3 Pushed implementation review | P0.3 | Lead | `7416517`, `8f46391` | 312 passed, 4 skipped on P0.3; implementation evidence reviewed, ML Readiness Gate not approved | Commercial usefulness, calibration, artifact compatibility and launch safeguards remain |
 | ML-02 | Product launch chronology | P0.3 | Lead, A1 | candidate SQL, P0.3 feature builders | 33,082/33,153/33,395 units predate launch across seeds; 31,384/31,453/31,680 owned-before-launch | P0.3 owned-unit filter exists; quoted-pipeline/release repair decision and negative fixtures remain |
 | ML-03 | Artifact integrity | P0.3 | Lead | `scripts/verify_artifact_integrity.py` | Tamper tests prepared for package, model and compatibility metadata | Revised package/model format requires Claude coordination |
 | ML-04 | Mart reuse and finite scenarios | P0.3 | Lead | `scripts/check_ml_reuse.py`, `scripts/check_ml_closure.py` | Independently passed on 5972952, sealed preview and rollback verified | Capability limits remain binding |
-| DQ-08 | Commercial question coverage matrix, 136 questions | P0.4 | Lead, A2 benchmark | `docs/DATA_QUESTION_COVERAGE.md` | Partial: matrix written; no question answerable in-app yet | A-03, D-07 |
+| DQ-08 | Commercial question coverage matrix, 136 questions | P0.4 | Lead, A2 benchmark | `docs/data/DATA_QUESTION_COVERAGE.md` | Partial: matrix written; no question answerable in-app yet | A-03, D-07 |
 | DQ-09 | ML suitability per model: samples, balance, maturity | P0.3 | A1 | Audit 6 | Partial: dealer risk measured; others M-12 | Feature tables |
 | DQ-10 | Public source inventory and point-in-time fitness | P0.4 | A2, Lead reviews | Audit 8 | Partial: 96% of rows lack release dates (G-11); undated documents retrievable at every as-of (G-13); no Deere or CNH documents (G-12) | A2 |
 | DQ-11 | Robustness scenarios S1 to S8 with fixed pass criteria | P0.8 | A1 builds, Lead validates | Audit 9.1 | Partial: S3 run and passed (found G-23); 7 blocked | G-14, G-15, M-05, consumers |
@@ -142,7 +142,7 @@ Details, gap IDs (G-xx) and pass criteria: [DATA_QUALITY_AUDIT.md](DATA_QUALITY_
 | DQ-13 | Leakage: truncate the synthetic macro table at `as_of` | P0.3 | Lead | `validation/leakage.py` | Verified: availability rules, table classification, regression tests; no affected feature exists yet | Features must pass truncation invariance before training (A1-DQ2) |
 | DQ-14 | Governed query and growth-opportunity tools (G-21) | P0.6 | A2 with A1, A3 | *`mcp_server/`* | Decided: ADR 0004 (11 tools kept, 3 added); implementation missing | A2-DQ6 |
 | DQ-15 | Public release dates, vintages and regional series (G-24) | P0.6 | A2 | `pipelines/public_data/` | Missing | Project lead: FRED and NASS API keys if needed |
-| DQ-16 | Readiness by dimension for all 136 questions | P0.8 | A2 benchmark, Lead numeric checks | `docs/DATA_QUESTION_COVERAGE.md` | Partial: matrix written; 0 questions verified end to end | A2-DQ7 |
+| DQ-16 | Readiness by dimension for all 136 questions | P0.8 | A2 benchmark, Lead numeric checks | `docs/data/DATA_QUESTION_COVERAGE.md` | Partial: matrix written; 0 questions verified end to end | A2-DQ7 |
 | DQ-17 | Forward-in-time CRM pipeline (retrospective generation confirmed in code, I-07) | P0.6 | A1 (Claude, Data) | `pipelines/synthetic/generate.py` | Missing; risk-model metrics are an upper bound until fixed | A1-DQ11 |
 
 ## The twelve commercial capabilities (README section 4)

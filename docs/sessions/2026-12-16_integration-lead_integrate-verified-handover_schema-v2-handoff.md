@@ -17,7 +17,7 @@ Implement the approved schema extensions and independent validators for Claude's
 
 ## Field definitions
 
-Canonical definitions are in [DATA_SCHEMA_V2.md](../DATA_SCHEMA_V2.md).
+Canonical definitions are in [DATA_SCHEMA_V2.md](../data/DATA_SCHEMA_V2.md).
 
 ## Commands executed
 

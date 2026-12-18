@@ -1,6 +1,6 @@
 # S42 remediation · 2026-12-16 · Codex · feat/data-engineering
 
-Session P0.3-R2 addressed the b458d09 rejection of a414950. Implementation eb6af9f. [Blocker matrix, measured results, model IDs and rehearsal](../ML_REMEDIATION.md). The local read-only handover directory is `~/Projects/AgriIntel-Data/data/models/s42-v2-a3ef88e10f7e`. Its 58 entries are bound by the committed remediation_digest.json. Original package s42-v2-a292bf340d1f remains unchanged.
+Session P0.3-R2 addressed the b458d09 rejection of a414950. Implementation eb6af9f. [Blocker matrix, measured results, model IDs and rehearsal](../ml/ML_REMEDIATION.md). The local read-only handover directory is `~/Projects/AgriIntel-Data/data/models/s42-v2-a3ef88e10f7e`. Its 58 entries are bound by the committed remediation_digest.json. Original package s42-v2-a292bf340d1f remains unchanged.
 
 The models/study replay and remediation modules reuse the reviewed estimators, rebuild validation Platt parameters for the opportunity bundle and package evidence. services/integrity.py checks the committed pin before serving. The Gold builder applies policy before writing prediction marts. README and historical cards direct readers to the new decision record. No dataset, partition or label changes. The validation prospect precision drop justified limiting replacement to review. S7 remains monitor-only.
 

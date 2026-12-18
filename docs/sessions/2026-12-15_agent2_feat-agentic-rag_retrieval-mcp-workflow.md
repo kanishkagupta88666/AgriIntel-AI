@@ -1,6 +1,6 @@
 # Session report: retrieval, MCP and LangGraph interfaces (Agent 2, tasks 1 to 3)
 - **Session ID / date:** agent2-rag, 2026-12-15 (UTC). **Agent:** Agent 2, Sonnet 5.5. **Branch:** `feat/agentic-rag`, baseline `5e8cf57`.
-- **Objective:** tasks 1 to 3 of the Agent 2 brief in `docs/plans/2026-12-13_parallel-launch.md`.
+- **Objective:** tasks 1 to 3 of the Agent 2 brief in `docs/project/plans/2026-12-13_parallel-launch.md`.
 
 ## Implementation changes
 | Task | Commit | Result |

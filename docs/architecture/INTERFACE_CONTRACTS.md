@@ -80,7 +80,7 @@ Definitions that must not be mixed:
 - **Projected shortfall** = max(target − point forecast, 0), in USD. Do not multiply it by the risk probability.
 
 ## C4.1 P0.3 model and opportunity contracts
-- [Independent re-verification](ML_READINESS_INDEPENDENT.md) permits limited integration of 5972952 with s42-v2-a3ef88e10f7e. Use the [isolated preview](sessions/2026-12-16_independent-ml-closure.md). Before reusing a mart, verify its trusted manifest and database digests plus build, origin, model, applicability and policy checksum identity. Reject missing or incompatible content even when the directory name matches.
+- [Independent re-verification](../ml/ML_READINESS_INDEPENDENT.md) permits limited integration of 5972952 with s42-v2-a3ef88e10f7e. Use the [isolated preview](../sessions/2026-12-16_independent-ml-closure.md). Before reusing a mart, verify its trusted manifest and database digests plus build, origin, model, applicability and policy checksum identity. Reject missing or incompatible content even when the directory name matches.
 - Accept finite real price changes within ±15% and rate changes within ±3 percentage points, inclusive. Reject booleans, invalid types, out-of-range and nonfinite price and rate inputs before scenario aggregation. Invalid inputs must produce no estimates or evidence.
 - Include applicability_id and policy_sha256 in cache and mart dependencies. A rejected version must never return a warm response. Preserve withheld nulls in serialized exports.
 - Replacement uses prediction evidence and ranker identity. The population argument accepts all, no_family or no_open. Limit counts customer-family rows. Deduplicate before a customer review budget. Exclude replacement from qualified growth. Parts propensity does not cover service.
@@ -131,7 +131,7 @@ Definitions that must not be mixed:
 - `record_decision(request_id, recommendation, decision, actor_role, reason, next_review_date?)`. The same `request_id` never creates a second action.
 - Decisions are append-only, and transitions follow README section 17.
 - Agent 2's code never writes to this store.
-- Integrated C9 links a proposal to its immutable investigation receipt. `approve`, `assign_owner` and `complete` require a trusted gate, authenticated context, verified feasibility and no open approvals. Only an authenticated finance event can resolve the target review prerequisite. `revalidate` is a separate manager event. Fresh tool checks and ledger writes share one transaction. See [simulation limits](handover/FINAL_DEMO.md).
+- Integrated C9 links a proposal to its immutable investigation receipt. `approve`, `assign_owner` and `complete` require a trusted gate, authenticated context, verified feasibility and no open approvals. Only an authenticated finance event can resolve the target review prerequisite. `revalidate` is a separate manager event. Fresh tool checks and ledger writes share one transaction. See [simulation limits](../handover/FINAL_DEMO.md).
 
 ## C10. Playbook (producer: Agent 2, `config/playbook.json`)
 - Versioned ACT-01 to ACT-10. First slice: ACT-03 (dealer performance discussion) and ACT-10 (review target or monitor). ACT-01 waits for `find_trade_candidates`.

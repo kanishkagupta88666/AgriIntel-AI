@@ -243,4 +243,4 @@ On the approved candidates it raises 0.26 to 0.52 flags per month. Precision is 
 
 ## 14. Ranking views and applicability (2026-12-16)
 
-Supersedes the priority rule described earlier in this document. Dealer ranking, the applicability statuses, thresholds, actions and their evidence are recorded in [ADR 0005](../adr/0005-dealer-ranking-and-applicability.md); measured coverage is in [the evaluation report](../ML_EVALUATION_REPORT.md). No model was retrained.
+Supersedes the priority rule described earlier in this document. Dealer ranking, the applicability statuses, thresholds, actions and their evidence are recorded in [ADR 0005](../architecture/adr/0005-dealer-ranking-and-applicability.md); measured coverage is in [the evaluation report](ML_EVALUATION_REPORT.md). No model was retrained.

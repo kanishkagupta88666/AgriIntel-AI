@@ -4,12 +4,12 @@ Codex, product owner on design/connect-product. Based on 62badf9, the unchanged 
 
 ## Delivery and rationale
 
-1. 3e40abd · Public Connect research and OFL fonts. Retrieved public HTML, CSS and JS with curl, measured styles on isolated Chromium elements, sampled pixels from public guides. See [design system](../UI_DESIGN_SYSTEM.md) for sources, uncertainties and screenshot comparison.
+1. 3e40abd · Public Connect research and OFL fonts. Retrieved public HTML, CSS and JS with curl, measured styles on isolated Chromium elements, sampled pixels from public guides. See [design system](../architecture/UI_DESIGN_SYSTEM.md) for sources, uncertainties and screenshot comparison.
 2. cc9333d · Masthead, workspace controls, filters, typography and optional authorized logo, absent by default. Component and app gate passed 24 tests.
 3. 6df49c6 · Executive overview, separate manufacturer wholesale, three observed dealer priorities at most, territory heatmap, forecast interval and chart themes. 101 UI tests passed, one skipped. Temporary C4 smoke with actual services.metrics from 613e7d7 and invented inputs passed. No published-model performance claim.
 4. 883d60e · Session questions and scoped answers, evidence cards, opt-in progress, decision counts and subject alerts. 30 focused tests passed. State machine and store untouched.
 5. e175e78 · Metadata version and build consistency, freshness, structural versus predictive validation and responsive fixes. 20 design, health and application checks passed.
-6. Browser verification · tests/e2e/test_design.py and screenshot routing preserve original files. Updated README status and tree, ui/README.md, P-01–04 in docs/TRACEABILITY.md and the browser evidence catalogue.
+6. Browser verification · tests/e2e/test_design.py and screenshot routing preserve original files. Updated README status and tree, ui/README.md, P-01–04 in docs/architecture/TRACEABILITY.md and the browser evidence catalogue.
 
 ## Validation
 

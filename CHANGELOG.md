@@ -23,7 +23,7 @@
 - Enforced feasibility, original evidence, credential checks, separate finance resolution and manager revalidation in the simulated decision ledger. Covered failure rollback and valid completion.
 - Added the [local launcher and operating guide](docs/handover/FINAL_DEMO.md), daily local monitoring, [synthetic screenshots](docs/screenshots/final/) and focused browser tests. Updated the Playwright lifecycle and navigation waits.
 
-**P0.3 · 16 December 2026 · APPROVED FOR RAG AND MCP INTEGRATION — SUBJECT TO DOCUMENTED CAPABILITY LIMITATIONS.** [Independent decision](docs/ML_READINESS_INDEPENDENT.md) · [Verification and isolated preview](docs/sessions/2026-12-16_independent-ml-closure.md). Runtime 5972952 with s42-v2-a3ef88e10f7e only. Shared 1a.2 remains active. No production or activation approval. Earlier entries are historical.
+**P0.3 · 16 December 2026 · APPROVED FOR RAG AND MCP INTEGRATION — SUBJECT TO DOCUMENTED CAPABILITY LIMITATIONS.** [Independent decision](docs/ml/ML_READINESS_INDEPENDENT.md) · [Verification and isolated preview](docs/sessions/2026-12-16_independent-ml-closure.md). Runtime 5972952 with s42-v2-a3ef88e10f7e only. Shared 1a.2 remains active. No production or activation approval. Earlier entries are historical.
 
 ## 2026-12-17 (isolated React product checkpoint)
 
@@ -107,8 +107,8 @@ Maintained by the integration lead on `main` (see CLAUDE.md, Parallel ownership)
 ## 2026-12-15 (data-quality audit)
 ### Added
 - `validation/dataset_audit.py`: read-only audit of inventory, missingness, coverage, realism and target-miss labels; 3 fixture tests.
-- `docs/DATA_QUALITY_AUDIT.md`: dataset inventory, generation methodology, missing-data policies, realism findings, target-miss cause, ML suitability, public source quality, robustness scenarios, gaps G-01 to G-21 and evaluation plan.
-- `docs/DATA_QUESTION_COVERAGE.md`: 136 commercial questions with data requirements and answerability status.
+- `docs/data/DATA_QUALITY_AUDIT.md`: dataset inventory, generation methodology, missing-data policies, realism findings, target-miss cause, ML suitability, public source quality, robustness scenarios, gaps G-01 to G-21 and evaluation plan.
+- `docs/data/DATA_QUESTION_COVERAGE.md`: 136 commercial questions with data requirements and answerability status.
 - Audit and validation reports for dev seeds 42, 7, 2026 and an interview seed-42 scratch build in `artifacts/evaluation/data_audit/`.
 
 ### Changed
@@ -145,21 +145,21 @@ Maintained by the integration lead on `main` (see CLAUDE.md, Parallel ownership)
 - `docs/sessions/` with the first session report.
 
 - `README.md`: the confirmed v2.0 specification, committed unmodified and then updated with audited status.
-- `docs/INTERFACE_CONTRACTS.md`, `docs/DEPENDENCIES.md`, `docs/INSIGHTS_REGISTER.md` and `docs/plans/2026-12-13_parallel-launch.md` (proposals awaiting approval, except the register).
+- `docs/architecture/INTERFACE_CONTRACTS.md`, `docs/architecture/DEPENDENCIES.md`, `docs/project/INSIGHTS_REGISTER.md` and `docs/project/plans/2026-12-13_parallel-launch.md` (proposals awaiting approval, except the register).
 
 - `requirements.txt`, `requirements-dev.txt`, `requirements.lock`: one dependency set for every worktree.
 - `contracts/models.py`: typed models shared by all workstreams, with 18 tests.
 - `.claude/skills/agriintel-gate/`, `scripts/gemini_smoke.py`, `.env.example`.
-- `docs/adr/` 0001 to 0003: data contract rulings, ownership and validator independence, dependencies and runtime LLM.
+- `docs/architecture/adr/` 0001 to 0003: data contract rulings, ownership and validator independence, dependencies and runtime LLM.
 
-- `docs/TRACEABILITY.md`: every README v2.0 requirement with owner, source, evidence and blocker.
+- `docs/architecture/TRACEABILITY.md`: every README v2.0 requirement with owner, source, evidence and blocker.
 
 ### Changed
 - Pull requests #1 to #4 merged to `main`. Worktree `AgriIntel-Product` created.
 - C0.3 (two stock ages, realistic transfers) and C0.4 (targets follow the forecast horizon) clarified by the project lead.
 - Contract rulings C0.1 to C0.5 decided.
 - `validation/` belongs to the integration lead, not Agent 1.
-- `PROJECT_SPEC.md`, `IMPLEMENTATION_PLAN.md`, `docs/ARCHITECTURE.md` and `docs/DATA_CONTRACTS.md` aligned with README v2.0.
+- `docs/project/PROJECT_SPEC.md`, `docs/project/IMPLEMENTATION_PLAN.md`, `docs/architecture/ARCHITECTURE.md` and `docs/data/DATA_CONTRACTS.md` aligned with README v2.0.
 
 ### Notes
 - No application features yet. The merged baseline is not validated: the synthetic dataset fails independent validation.

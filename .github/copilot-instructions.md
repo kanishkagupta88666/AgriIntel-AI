@@ -1,6 +1,6 @@
 # AgriIntel AI Copilot instructions
 
-- Follow `CLAUDE.md` and `AGENTS.md`. The implementation lead owns `validation/`, `docs/TRACEABILITY.md`, `PROGRESS.md` and `CHANGELOG.md` only when merging work.
+- Follow `CLAUDE.md` and `AGENTS.md`. The implementation lead owns `validation/`, `docs/architecture/TRACEABILITY.md`, `docs/project/PROGRESS.md` and `CHANGELOG.md` only when merging work.
 - Preserve the README's full project narrative and all mandatory requirements.
 - Use real commands and measured outputs. A skipped or unavailable check is not a pass.
 - Synthetic records, public sources and assumptions must remain explicitly labeled.

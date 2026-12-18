@@ -12,7 +12,7 @@ Status: **initial proposal, 2026-12-15.** Owner: integration lead; Agent 2 turns
 | **D** | Must abstain or refuse by design; the test is that it does | 16 |
 | | **Total** | **136** |
 
-Separately, **21 questions have no fitting MCP tool** (gap G-21, resolved by [ADR 0004](adr/0004-governed-commercial-query-coverage.md)). 7 questions are in both groups: FOR-06, REP-03, PTX-03, WIN-03, AFT-04, NBA-04 and NBA-06. Counts are kept separate.
+Separately, **21 questions have no fitting MCP tool** (gap G-21, resolved by [ADR 0004](../architecture/adr/0004-governed-commercial-query-coverage.md)). 7 questions are in both groups: FOR-06, REP-03, PTX-03, WIN-03, AFT-04, NBA-04 and NBA-06. Counts are kept separate.
 
 ## Conventions
 - **Tables and columns** are written `table.column`. `rs` = `retail_sale`, `st` = `sales_target`, `snap` = `inventory_snapshot`, `ws` = `wholesale_shipment`, `opp` = `crm_opportunity`, `stg` = `crm_stage_event`, `own` = `fleet_ownership`, `sv` = `service_record`, `pt` = `parts_transaction`, `up` = `upgrade_purchase`, `cmp` = `product_compatibility`, `mkt` = public `market_observation`, `docs` = public document index. Product family always comes through `equipment_unit.product_id → product.product_family`.

@@ -2,25 +2,25 @@
 
 ## 18 December 2026 · Hosted demo ready for personal review
 
-[Open AgriIntel AI](https://agriintel.calmsky-2767d913.northcentralus.azurecontainerapps.io). Revision `agriintel--0000007` runs r5 on Azure. The [release report](docs/sessions/2026-12-18_codex_integrate-final-demo_release.md) records hosted latency, cancellation, two investigations, recommendation review, session isolation and test results. The first scheduled Slack delivery remains unconfirmed. Data are synthetic, forecasts provisional and decisions simulated. No shared publication changed.
+[Open AgriIntel AI](https://agriintel.calmsky-2767d913.northcentralus.azurecontainerapps.io). Revision `agriintel--0000007` runs r5 on Azure. The [release report](../sessions/2026-12-18_codex_integrate-final-demo_release.md) records hosted latency, cancellation, two investigations, recommendation review, session isolation and test results. The first scheduled Slack delivery remains unconfirmed. Data are synthetic, forecasts provisional and decisions simulated. No shared publication changed.
 
 ## Earlier checkpoints
 
 ## 2026-12-18 · Azure preparation, not deployed
 
-The unchanged approved image now runs with a [mounted hosted wrapper](deploy/integrated/README.md#check-the-hosted-additions). In an offline container check a completed decision survived container replacement and one allowlisted alert reached a fake Slack transport exactly once. Two Azure templates compile. The portal shows an allowed region and unused registry and storage allowances. Gemini tier, native Azure startup and real Slack delivery are unverified. [Evidence](docs/sessions/2026-12-18_claude_integrate-final-demo_azure-preparation.md). Next: owner approval.
+The unchanged approved image now runs with a [mounted hosted wrapper](../../deploy/integrated/README.md#check-the-hosted-additions). In an offline container check a completed decision survived container replacement and one allowlisted alert reached a fake Slack transport exactly once. Two Azure templates compile. The portal shows an allowed region and unused registry and storage allowances. Gemini tier, native Azure startup and real Slack delivery are unverified. [Evidence](../sessions/2026-12-18_claude_integrate-final-demo_azure-preparation.md). Next: owner approval.
 
 ## 2026-12-18 · Linux amd64 packaging
 
-The [integrated container](deploy/integrated/README.md) ran on Docker Desktop with networking disabled, the isolated v2 bundle, offline retrieval, all 15 MCP tools registered and a disposable simulated ledger. [Focused results and release boundaries](docs/sessions/2026-12-18_codex_integrate-final-demo_linux-amd64.md). No Azure resource changes, uploads, model activation or independent approval. Confirm region, access, costs and ephemeral storage before release review.
+The [integrated container](../../deploy/integrated/README.md) ran on Docker Desktop with networking disabled, the isolated v2 bundle, offline retrieval, all 15 MCP tools registered and a disposable simulated ledger. [Focused results and release boundaries](../sessions/2026-12-18_codex_integrate-final-demo_linux-amd64.md). No Azure resource changes, uploads, model activation or independent approval. Confirm region, access, costs and ephemeral storage before release review.
 
 ## 2026-12-17 · Final demo integration
 
 The integration branch connects the approved React product to isolated v2 analytics and the pinned P0.4 remediation graph. All ten local demonstration journeys produced the expected route, including one refusal. Real MCP calls reached the product, manager and finance credentials were enforced and a disposable ledger exercised simulated decisions through outcome review and feedback. The operating demo has its own ledger.
 
-The next gate is consolidated independent verification against the frozen questions, labels and safety criteria. Live model and judge calls, external Slack, a protected remote sample, production identity and activation remain outside this checkpoint. [Launch and boundaries](docs/handover/FINAL_DEMO.md) · [Session evidence](docs/sessions/2026-12-17_codex_integrate-final-demo_application.md). Earlier status entries describe their own checkpoints.
+The next gate is consolidated independent verification against the frozen questions, labels and safety criteria. Live model and judge calls, external Slack, a protected remote sample, production identity and activation remain outside this checkpoint. [Launch and boundaries](../handover/FINAL_DEMO.md) · [Session evidence](../sessions/2026-12-17_codex_integrate-final-demo_application.md). Earlier status entries describe their own checkpoints.
 
-**P0.3 · 16 December 2026 · APPROVED FOR RAG AND MCP INTEGRATION — SUBJECT TO DOCUMENTED CAPABILITY LIMITATIONS.** [Independent decision](docs/ML_READINESS_INDEPENDENT.md) · [Verification and isolated preview](docs/sessions/2026-12-16_independent-ml-closure.md). Runtime 5972952 with s42-v2-a3ef88e10f7e only. Shared 1a.2 remains active. No production or activation approval. Earlier entries are historical.
+**P0.3 · 16 December 2026 · APPROVED FOR RAG AND MCP INTEGRATION — SUBJECT TO DOCUMENTED CAPABILITY LIMITATIONS.** [Independent decision](../ml/ML_READINESS_INDEPENDENT.md) · [Verification and isolated preview](../sessions/2026-12-16_independent-ml-closure.md). Runtime 5972952 with s42-v2-a3ef88e10f7e only. Shared 1a.2 remains active. No production or activation approval. Earlier entries are historical.
 
 ## 2026-12-16 · Data and ML workstream consolidation
 
@@ -63,7 +63,7 @@ Configuration only. **P0.1 is not started, and no application feature is complet
 - **Not built on any branch:** warehouse, metrics, models, search index, MCP, LangGraph, dashboard, decisions, monitoring, Slack.
 
 **Open blockers**
-1. Approval of contract rulings C0.1 to C0.5 (`docs/INTERFACE_CONTRACTS.md`).
+1. Approval of contract rulings C0.1 to C0.5 (`docs/architecture/INTERFACE_CONTRACTS.md`).
 2. `libomp` is not installed, so XGBoost can't run.
 3. No Gemini API key, so there are no live LLM answers.
 4. No off-machine copy of any feature branch until the push is approved.
@@ -88,7 +88,7 @@ Configuration only. **P0.1 is not started, and no application feature is complet
 - **Tests on `main`:** 119 passed, 4 skipped, 1 expected failure (engine hours). Where the downloaded files exist: 123 passed, 0 skipped, 1 expected failure.
 - **Rulings C0.1 to C0.5 approved.** C0.3 adds time-at-dealer and realistic transfers; C0.4 ties targets to the forecast horizon.
 - **Validator:** the checks for those clarifications are in PR #6, awaiting review. With them, the dev dataset fails 4 checks.
-- **Scope:** all of README v2.0 is mandatory. `docs/TRACEABILITY.md` tracks it.
+- **Scope:** all of README v2.0 is mandatory. `docs/architecture/TRACEABILITY.md` tracks it.
 
 **Open**
 1. Agent 1: make the dev dataset pass, then the warehouse and metric service.
@@ -211,7 +211,7 @@ Configuration only. **P0.1 is not started, and no application feature is complet
 
 ## 2026-12-16 — Final schema reconciliation and strict readiness (integration lead)
 - PR #19: reviewed against `main`, mergeable; exact Claude handoff posted. Commit `e06ee42` adds strict v2 readiness and private-release download verification.
-- PR #18: conflict reconciliation pushed at `029d123`; `CHANGELOG.md` and `PROGRESS.md` preserve both sides. Reconciled checkout: 236 passed, 4 skipped.
+- PR #18: conflict reconciliation pushed at `029d123`; `CHANGELOG.md` and `docs/project/PROGRESS.md` preserve both sides. Reconciled checkout: 236 passed, 4 skipped.
 - PR #16 and PR #17: coordinated independently; PR #16 remains the functional product checkpoint and PR #17 remains the separate visual redesign.
 - Strict v2/release tests: 36 passed; full suite: 254 passed, 4 skipped; 140 dependencies compatible.
 - PR #19 and PR #18 require authorized external merge approval. No merge was performed by this session.
@@ -241,8 +241,8 @@ Configuration only. **P0.1 is not started, and no application feature is complet
 
 ## 2026-12-15 · Connect shell on design/connect-product
 
-The design branch now uses full-width navigation, scoped dealer history and tabbed decision evidence. The [visual review](docs/UI_DESIGN_SYSTEM.md#connect-shell-review) distinguishes public reference measurements from design choices. The previous design images and functional PR #16 remain available. Commercial figures in new browser captures are invented for isolated tests. Published readiness, official logo permission and exact reference approval remain open.
+The design branch now uses full-width navigation, scoped dealer history and tabbed decision evidence. The [visual review](../architecture/UI_DESIGN_SYSTEM.md#connect-shell-review) distinguishes public reference measurements from design choices. The previous design images and functional PR #16 remain available. Commercial figures in new browser captures are invented for isolated tests. Published readiness, official logo permission and exact reference approval remain open.
 
 ## 2026-12-17 · Approved React product and v2 analytical preview
 
-The user approved `1062dbc` as the Product visual baseline. The integration checkpoint reuses `5972952`, `s42-v2-a3ef88e10f7e` and `marts-3a0ed2a85d-3dbd6594` with the frozen seed-42 v2 warehouse. Preview data and writes are isolated. See the [Product handover](docs/handover/PRODUCT_ENGINEERING_HANDOVER.md) for browser evidence and the remaining workstream dependencies.
+The user approved `1062dbc` as the Product visual baseline. The integration checkpoint reuses `5972952`, `s42-v2-a3ef88e10f7e` and `marts-3a0ed2a85d-3dbd6594` with the frozen seed-42 v2 warehouse. Preview data and writes are isolated. See the [Product handover](../handover/PRODUCT_ENGINEERING_HANDOVER.md) for browser evidence and the remaining workstream dependencies.

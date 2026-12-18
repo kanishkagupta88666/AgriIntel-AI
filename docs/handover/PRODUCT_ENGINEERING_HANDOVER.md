@@ -10,9 +10,9 @@ The three workspaces support local analysis and a simulated decision lifecycle. 
 
 ## Approved React and v2 preview · 2026-12-17
 
-The owner approved React commit `1062dbc` as the visual baseline. The isolated preview serves the frozen `syn-interview-s42-v2.0-3a0ed2a85d` warehouse using Data runtime `5972952`, ML package `s42-v2-a3ef88e10f7e` and mart `marts-3a0ed2a85d-3dbd6594`. The [independent ML limitations](../ML_READINESS_INDEPENDENT.md) apply. Production and the shared v1a.2 pointer stay outside the preview.
+The owner approved React commit `1062dbc` as the visual baseline. The isolated preview serves the frozen `syn-interview-s42-v2.0-3a0ed2a85d` warehouse using Data runtime `5972952`, ML package `s42-v2-a3ef88e10f7e` and mart `marts-3a0ed2a85d-3dbd6594`. The [independent ML limitations](../ml/ML_READINESS_INDEPENDENT.md) apply. Production and the shared v1a.2 pointer stay outside the preview.
 
-- [Launch](../../frontend/README.md) · [ADR](../adr/0004-react-product.md) · [Browser and integration evidence](../sessions/2026-12-17_codex_integrate-react-v2-preview_product.md).
+- [Launch](../../frontend/README.md) · [ADR](../architecture/adr/0004-react-product.md) · [Browser and integration evidence](../sessions/2026-12-17_codex_integrate-react-v2-preview_product.md).
 - All enterprise rows and model outputs are synthetic. Pricing and financing estimates use assumptions. Public competitor analysis, live Copilot, supplier trade approvals, authenticated roles and a complete recommendation-to-outcome workflow remain pending.
 - Keep the original Streamlit checkout, the four modified Product PNGs and the shutdown copies. The v2 screenshots are a separate capture set.
 
@@ -20,7 +20,7 @@ The remaining sections preserve the earlier product handover and its test result
 
 ## React branch addendum · 2026-12-16
 
-The owner authorized a parallel React implementation after the Streamlit checkpoint below. Start with [frontend/README](../../frontend/README.md), [ADR 0004](../adr/0004-react-product.md) and [verification](../sessions/2026-12-16_codex_feat-react-product.md). Branch feat/react-product starts at 4c21ee9, preserving PRs 16 and 17. The Mac screenshot variants in f95b3be remain separate. Keep them when reconciling.
+The owner authorized a parallel React implementation after the Streamlit checkpoint below. Start with [frontend/README](../../frontend/README.md), [ADR 0004](../architecture/adr/0004-react-product.md) and [verification](../sessions/2026-12-16_codex_feat-react-product.md). Branch feat/react-product starts at 4c21ee9, preserving PRs 16 and 17. The Mac screenshot variants in f95b3be remain separate. Keep them when reconciling.
 
 P-01–04 and P-11 now have a React shell, dated reporting filters, dealer views, Plotly figures, Copilot conversation and queue. P-05–06 reuse C9 with an additional verified-only and consent gate in this adapter. Streamlit is unchanged. P-07–10 retain the earlier fallback and worker. React exposes current-scoped alerts and logged notifications. It does not install or dispatch jobs. New evidence covers isolated browser fixtures only.
 
@@ -35,7 +35,7 @@ Agent 3 owns Streamlit, charts, operational persistence and automation in `/work
 | Reviewed code and evidence | `design/connect-product` at `5d0b402ae8373a6e230f53591b465f4597a94805`, [open PR 17](https://github.com/kanishkagupta88666/AgriIntel-AI/pull/17) into the functional branch |
 | Functional base | `feat/product-engineering` at `62badf938056407844cffa6cba4f9dfd4dfdf8b3`, [open PR 16](https://github.com/kanishkagupta88666/AgriIntel-AI/pull/16) into main |
 | Remote main observed | `fe6cf4bfde290777f87c6fcfc21186872036dd76` includes services/predictions.py. The product checkout lacks that file and C4 prediction functions. Local origin/main is older at `613e7d742e9c0c31cf9811ee8d164d4af5eabf71`. |
-| Original requirements | [README at fe777c4](https://github.com/kanishkagupta88666/AgriIntel-AI/blob/fe777c4c34ddbf6960396cd08ba03a4e68124321/README.md), current [README](../../README.md) §§4–6, 9–11, 15–22, 25–28, [spec](../../PROJECT_SPEC.md), [plan](../../IMPLEMENTATION_PLAN.md), [traceability](../TRACEABILITY.md), [interfaces](../INTERFACE_CONTRACTS.md). README governs. |
+| Original requirements | [README at fe777c4](https://github.com/kanishkagupta88666/AgriIntel-AI/blob/fe777c4c34ddbf6960396cd08ba03a4e68124321/README.md), current [README](../../README.md) §§4–6, 9–11, 15–22, 25–28, [spec](../project/PROJECT_SPEC.md), [plan](../project/IMPLEMENTATION_PLAN.md), [traceability](../architecture/TRACEABILITY.md), [interfaces](../architecture/INTERFACE_CONTRACTS.md). README governs. |
 | Runtime | Python 3.12.14 in /tmp/product, Streamlit 1.68.0, Plotly 7.2.0. requirements.lock blob `b489e184861b9ec2146853730eb4faa80a649a97` |
 | Git trees | ui `11294e2db97102c3a41b26ee60bf53e80f8f1570`, automation `b7f0f217b20f0566d0dde4968cc2acc226241939`, artifacts `0be18812889024e2548febfc663087ce8b78690f`, tests/e2e `cc4c8caaac73d9763ada2ab77d2c37bb73103435` |
 | Data and model identity | Tracked manifests and validation reports for `syn-dev-s42-v1a.2-7ed5833cc9` and `syn-interview-s42-v1a.2-00e438b8bd`. These metadata files do not establish an active warehouse. Browser fixture `fixture-build-001`, cutoff 2026-10-31, playbook `fixture_v1`. No live risk, revenue, index or playbook version verified here. |
@@ -73,7 +73,7 @@ docs/
 
 Read `$AGRIINTEL_DATA_ROOT/gold/active.json` (C2) and scope (C3). Dashboard calls C4 directly so an LLM outage leaves published observations available. The UI caches up to 64 results keyed by function, scope and build and rejects mismatched builds. C7 supplies typed investigation results from Agent 2's C5 MCP and C6 retrieval workflow. C8 renders returned data. C9 writes only operational state under `ops/ops.sqlite`. C10 supplies versioned actions. Preserve immutable Gold and separate writable operations. No Bronze, Silver, Gold partition or temporal split changes.
 
-**Design rationale.** [Measured Connect comparison](../UI_DESIGN_SYSTEM.md#connect-shell-review) explains the 54px viewport header, 230/52px rails, ten destinations, horizontal filters, compact KPIs and locally loaded OFL Roboto. The inset masthead and filter sidebar consumed navigation space. Keyed Streamlit containers retained Python contracts and native keyboard controls. React would require an API and repeat state and audit validation. Revisit only with owner approval if canvas tables, drawer behavior or rerun focus become unacceptable. Plotly shares interactive and exported figures. SQLite isolates transactional writes from read-only DuckDB. A separate host worker avoids one scheduler per browser session.
+**Design rationale.** [Measured Connect comparison](../architecture/UI_DESIGN_SYSTEM.md#connect-shell-review) explains the 54px viewport header, 230/52px rails, ten destinations, horizontal filters, compact KPIs and locally loaded OFL Roboto. The inset masthead and filter sidebar consumed navigation space. Keyed Streamlit containers retained Python contracts and native keyboard controls. React would require an API and repeat state and audit validation. Revisit only with owner approval if canvas tables, drawer behavior or rerun focus become unacceptable. Plotly shares interactive and exported figures. SQLite isolates transactional writes from read-only DuckDB. A separate host worker avoids one scheduler per browser session.
 
 ## Evidence and acceptance
 

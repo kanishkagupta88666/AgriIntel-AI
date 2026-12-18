@@ -3,7 +3,7 @@
     python -m pipelines.gold.query_latency --warehouse PATH --out artifacts/evaluation/data_audit/query_latency_<version>.json
 
 Each query is run once to warm the cache (excluded) and then N times; p50, p95 and max wall time and the row count are recorded.
-Read-only. The queries mirror the commercial questions in docs/DATA_QUESTION_COVERAGE.md; they are not tuned.
+Read-only. The queries mirror the commercial questions in docs/data/DATA_QUESTION_COVERAGE.md; they are not tuned.
 """
 import argparse
 import json

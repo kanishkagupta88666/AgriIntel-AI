@@ -1,6 +1,6 @@
 # Data contract review for modeling (Agent 2)
 
-Reviewed: `docs/DATA_CONTRACTS.md` v1, `PROJECT_SPEC.md`, `IMPLEMENTATION_PLAN.md`. Shared files are
+Reviewed: `docs/data/DATA_CONTRACTS.md` v1, `docs/project/PROJECT_SPEC.md`, `docs/project/IMPLEMENTATION_PLAN.md`. Shared files are
 **not modified**; each problem points to a requested change (R-ids in
 `AGENT1_INTERFACE_REQUIREMENTS.md`) or to a methodology decision (`ML_METHODOLOGY.md`).
 Severity: **High** = invalidates a model or metric if unaddressed; **Med** = biases results or blocks

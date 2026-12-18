@@ -1,5 +1,5 @@
 # AgriIntel AI — canonical .gitignore (identical on every branch/worktree)
-# Policy (docs/ARCHITECTURE.md): generated data, caches, trained models and
+# Policy (docs/architecture/ARCHITECTURE.md): generated data, caches, trained models and
 # credentials stay out of Git. Source, configs, schemas, data dictionaries,
 # manifests, small fixtures, tests and approved evaluation summaries are committed.
 #
@@ -71,7 +71,7 @@ data/gold/**
 # Knowledge base: downloaded documents and extracted text are regenerated
 # from data/manifests/ by the acquisition pipeline.
 data/knowledge_base/**
-# Shared data root publications (docs/INTERFACE_CONTRACTS.md C1): retrieval indexes,
+# Shared data root publications (docs/architecture/INTERFACE_CONTRACTS.md C1): retrieval indexes,
 # trained models and the operational store. Generated, never committed.
 data/index/
 data/models/

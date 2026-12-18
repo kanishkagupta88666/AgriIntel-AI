@@ -1,6 +1,6 @@
 # Independent validation framework (Agent 2)
 
-Validates Agent 1's synthetic Parquet output against `docs/DATA_CONTRACTS.md` **without using the
+Validates Agent 1's synthetic Parquet output against `docs/data/DATA_CONTRACTS.md` **without using the
 generator's code**, and provides point-in-time leakage checks for gold feature tables.
 Fail closed: any `fail` exits 1 and the build must not be promoted.
 
@@ -110,5 +110,5 @@ Fail closed: any `fail` exits 1 and the build must not be promoted.
 
 Reproducibility of two generator runs (needs Agent 1's CLI); raw vs derived count reconciliation
 across bronze/silver; manifest checksum verification; product compatibility semantics; gold
-feature tables (none exist). `PROGRESS.md` is shared and was intentionally not edited by Agent 2;
+feature tables (none exist). `docs/project/PROGRESS.md` is shared and was intentionally not edited by Agent 2;
 this log is the Agent 2 progress record for the integrator to merge.

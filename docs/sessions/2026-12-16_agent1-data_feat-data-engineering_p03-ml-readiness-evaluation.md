@@ -19,7 +19,7 @@ Champion = simplest candidate not significantly below the best validation AP (pa
 Approved builds only; none modified. Splits: train 2022-2024, validation 2025, test 2026, crossing outcome windows purged. Row counts per task and split are in the evaluation report and `study/<task>.json`. `active.json` unchanged.
 
 ## Insights
-T-48 to T-52 in the register. Results and dispositions: `docs/MODEL_SELECTION_REPORT.md`.
+T-48 to T-52 in the register. Results and dispositions: `docs/ml/MODEL_SELECTION_REPORT.md`.
 
 ## Incidents and failed experiments
 - First ranker run used units of not-yet-launched products (truncation invariance failed on three builders). Fixed; leaked bundle deleted; no number quoted. Guard tests in `tests/ml/test_launch_dates.py`.
@@ -36,7 +36,7 @@ Train to test PSI is large for some inputs (risk `fin_offer_rate_90d` 7.9, PTx `
 `pytest tests -q -rxs`: 321 passed, 4 skipped (public files not downloaded); one explainability test added afterwards, `tests/services` 45 passed. `uv pip check`: compatible. Report: 181 figures pass Plotly schema validation and the page script passes `node --check`. **Not visually rendered in a browser** (local files are blocked for the browser tool).
 
 ## Limitations and blockers
-See `docs/MODEL_SELECTION_REPORT.md` "Limitations and open items".
+See `docs/ml/MODEL_SELECTION_REPORT.md` "Limitations and open items".
 
 ## Requests for Copilot (integration lead)
 1. Independent review of dispositions, leakage and package (`python -m models.study.package --verify <dir>`; digest anchored in `artifacts/evaluation/ml/v2/package_digest.json`).
@@ -44,7 +44,7 @@ See `docs/MODEL_SELECTION_REPORT.md` "Limitations and open items".
 3. A sealed confirmation protocol: new, separately versioned stress builds (rate shock, supply constraint, weak demand, boom/downturn, launches, missing public data) with injected anomalies on unseen seeds, generated and held by the lead; frozen package scored once.
 4. Lock-file decision on `lightgbm`, `statsmodels`, `lifelines`.
 5. Generator fix for T-44 in a later data version; checksum `PACKAGE_MANIFEST.json` in the next data packages.
-6. PROGRESS.md and CHANGELOG.md reconciliation.
+6. docs/project/PROGRESS.md and CHANGELOG.md reconciliation.
 
 ## README updates
 Status table row; section 10 measured note.

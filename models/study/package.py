@@ -57,8 +57,8 @@ def build() -> Path:
         shutil.copytree(src, staging / "models" / active[k])
     shutil.copytree(preview / "study", staging / "study")
     shutil.copytree(candidate_run.REPORTS, staging / "evidence", ignore=shutil.ignore_patterns(ANCHOR.name))
-    shutil.copytree(ROOT / "docs" / "model_cards", staging / "docs" / "model_cards")
-    for f in ("ML_EVALUATION_REPORT.md", "MODEL_SELECTION_REPORT.md", "FEATURE_DICTIONARY.md", "ml/ML_METHODOLOGY.md", "ml/FEATURES.md"):
+    shutil.copytree(ROOT / "docs" / "ml" / "model_cards", staging / "docs" / "model_cards")
+    for f in ("ml/ML_EVALUATION_REPORT.md", "ml/MODEL_SELECTION_REPORT.md", "data/FEATURE_DICTIONARY.md", "ml/ML_METHODOLOGY.md", "ml/FEATURES.md"):
         shutil.copy2(ROOT / "docs" / f, staging / "docs" / Path(f).name)
     shutil.copy2(ROOT / "config" / "models.json", staging / "config.json")
     shutil.copy2(preview / "gold" / "active.json", staging / "preview_pointer.json")

@@ -17,7 +17,7 @@ Give all four worktrees the same security rules (`.gitignore`), the same shared 
 | `.gitignore` | all four (byte-identical) | Canonical ignore file reconciling main, Data and RAG rules. It is ordered as ignore rules, then exceptions, then never-track rules, so secrets, auth state and caches always win over the fixture and manifest exceptions. Adds the missing `.gitignore` on `feat/ml-validation`. |
 | `.claude/settings.json` | all four (byte-identical) | Shared plugin enable/disable list plus the Karpathy marketplace (GitHub source). No permissions, hooks, env blocks, credentials or machine paths. |
 | `CLAUDE.md` | all four (byte-identical) | Adds the mandatory documentation protocol and shared-configuration rules. |
-| `PROGRESS.md`, `CHANGELOG.md`, this report | `main` only | Recording, per the parallel-ownership rule. |
+| `docs/project/PROGRESS.md`, `CHANGELOG.md`, this report | `main` only | Recording, per the parallel-ownership rule. |
 
 Local, untracked changes (not in Git):
 - **`.claude/settings.local.json` in each worktree:** turns off the 20 personal `databricks-*` skills and repeats the plugin disables.
@@ -48,7 +48,7 @@ None.
 None. This was a configuration-only session.
 
 ## README
-`README.md` does not exist on any branch. The comprehensive AgriIntel AI v2.0 specification README has not been provided. The existing specs (`PROJECT_SPEC.md`, `docs/ARCHITECTURE.md`) are labelled "proposed baseline v1.0". It was not recreated or replaced in this session.
+`README.md` does not exist on any branch. The comprehensive AgriIntel AI v2.0 specification README has not been provided. The existing specs (`docs/project/PROJECT_SPEC.md`, `docs/architecture/ARCHITECTURE.md`) are labelled "proposed baseline v1.0". It was not recreated or replaced in this session.
 
 ## Limitations and blockers
 1. The v2.0 README is missing, so the Living README rule can't be applied until it is supplied.

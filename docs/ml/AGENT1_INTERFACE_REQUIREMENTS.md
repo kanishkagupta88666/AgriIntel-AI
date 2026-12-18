@@ -2,7 +2,7 @@
 
 From: Agent 2 (independent validation and ML). These are what `validation/` checks or what the
 models need. "Checked" = enforced by `python -m validation.run` today; "Requested" = not yet
-enforceable, needed for modeling. Proposed changes to `docs/DATA_CONTRACTS.md` are for the owner of
+enforceable, needed for modeling. Proposed changes to `docs/data/DATA_CONTRACTS.md` are for the owner of
 that file to accept or reject; Agent 2 has not edited it.
 
 ## How the validator consumes your output (Checked)
@@ -36,5 +36,5 @@ Exit code 0 = all checks pass; 1 = at least one failure (fail closed). Warnings 
 
 ## Suggested acceptance step for Phase 1A
 
-Agent 1 runs the validator on the dev build and records the report summary in PROGRESS.md; any
+Agent 1 runs the validator on the dev build and records the report summary in docs/project/PROGRESS.md; any
 disagreement with a check is raised as an issue rather than by editing `validation/`.

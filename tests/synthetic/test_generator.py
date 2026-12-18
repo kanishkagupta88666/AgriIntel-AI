@@ -104,7 +104,7 @@ def test_seasonality_and_supply_constraint_present(tables):
     assert (ws["received_on"] < d("2022-01-01")).sum() > 0  # opening stock exists
 
 
-# --- regression tests for the first independent validation run (P0.1, docs/INTERFACE_CONTRACTS.md C0)
+# --- regression tests for the first independent validation run (P0.1, docs/architecture/INTERFACE_CONTRACTS.md C0)
 
 def test_engine_hours_never_decrease_for_a_unit(tables):
     s = tables["service_record"].dropna(subset=["engine_hours"])

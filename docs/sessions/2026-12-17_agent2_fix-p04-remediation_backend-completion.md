@@ -22,7 +22,7 @@
 - No dataset, model, mart or shared pointer change. Index built in private roots only: `idx_43f1ae99b483`, 27 documents, 3,411 chunks, 7.0 MB, build about 190 s. Shared pointer hashes unchanged.
 
 ## Insights
-- RAG-07 to RAG-09 in `docs/INSIGHTS_REGISTER.md` (development questions and SYNTHETIC data; none is a benchmark).
+- RAG-07 to RAG-09 in `docs/project/INSIGHTS_REGISTER.md` (development questions and SYNTHETIC data; none is a benchmark).
 - D0015, forecast 2026-11-01 to 2027-01-31 (SYNTHETIC, provisional): miss risk 99%, projected shortfall USD 3,899,109; observed Aug to Oct attainment 69.6% agrees. A review candidate, not a cause.
 
 ## Commands and results

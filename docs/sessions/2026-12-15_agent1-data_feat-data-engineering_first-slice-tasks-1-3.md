@@ -7,7 +7,7 @@
 | Agent | Claude Code (Sonnet 5.5), Agent 1: Data Engineering and ML |
 | Branch | `feat/data-engineering`, from baseline `5e8cf57` |
 | Commits | `9b210b0` (task 1), `87f35ae` (task 2), task 3 is the commit that adds this report (`git log -1 -- docs/sessions/2026-12-15_agent1-data_feat-data-engineering_first-slice-tasks-1-3.md`) |
-| Brief | `docs/plans/2026-12-13_parallel-launch.md`, Agent 1 tasks 1 to 3 |
+| Brief | `docs/project/plans/2026-12-13_parallel-launch.md`, Agent 1 tasks 1 to 3 |
 
 ## Objective
 Make the dev dataset pass the independent validator (rulings C0.2 to C0.5), publish the first immutable DuckDB snapshot (C1, C2), and build the metric service (C4) that Agents 2 and 3 are waiting for. Stop after task 3.
@@ -32,7 +32,7 @@ Make the dev dataset pass the independent validator (rulings C0.2 to C0.5), publ
 - `services/`: metric service ([README](../../services/README.md)). `cache.py` is not built.
 - `tests/synthetic`, `tests/gold`, `tests/services`: new tests. `tests/services/fixture_snapshot.py` is invented data used only by tests.
 - `artifacts/validation/syn-dev-s42-v1a.2-7ed5833cc9.json`: validator report (30 KB).
-- Not touched: `validation/`, `tests/independent_validation/`, `contracts/`, `docs/INTERFACE_CONTRACTS.md`, `.gitignore`, `.claude/`, PROGRESS.md, CHANGELOG.md.
+- Not touched: `validation/`, `tests/independent_validation/`, `contracts/`, `docs/architecture/INTERFACE_CONTRACTS.md`, `.gitignore`, `.claude/`, docs/project/PROGRESS.md, CHANGELOG.md.
 
 ## Design decisions
 - **Transfers trigger on observed sales velocity**, not on the planning view. A first version using planning stock targets produced 2 transfers in 250 weeks, because the replenishment logic keeps every dealer near its plan.
@@ -95,7 +95,7 @@ Status table (generator, warehouse snapshot, metric service rows); section 8.1 (
 - **No blocker.** Not verified: concurrent readers, cold/warm latency, interview-scale build (deliberately not generated), the three-seed validator run on the interview profile.
 - `get_inventory_health` months of supply is a proxy from trailing sales, not a forecast.
 - A target total over a partly covered window sums the rows that exist (documented).
-- `docs/DATA_CONTRACTS.md` and `docs/INSIGHTS_REGISTER.md` are not mine to edit; the lead should copy A1-01 to A1-08.
+- `docs/data/DATA_CONTRACTS.md` and `docs/project/INSIGHTS_REGISTER.md` are not mine to edit; the lead should copy A1-01 to A1-08.
 - Published snapshot has text dates in `build_info`; the next build is typed (A1-05).
 
 ## Next steps

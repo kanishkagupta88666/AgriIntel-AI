@@ -1,4 +1,4 @@
-"""Ruling C0.1 (docs/INTERFACE_CONTRACTS.md): opening stock keeps its pre-history shipment row.
+"""Ruling C0.1 (docs/architecture/INTERFACE_CONTRACTS.md): opening stock keeps its pre-history shipment row.
 
 The historical receipt supplies the true acquisition date. It must never act as an in-period
 receipt or as in-period wholesale revenue. Hand-built story: U3 was received by D2 on 2021-07-15

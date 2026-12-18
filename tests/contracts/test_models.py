@@ -1,4 +1,4 @@
-"""Contract C3 (docs/INTERFACE_CONTRACTS.md): types that cross a workstream boundary."""
+"""Contract C3 (docs/architecture/INTERFACE_CONTRACTS.md): types that cross a workstream boundary."""
 from datetime import date
 
 import pytest

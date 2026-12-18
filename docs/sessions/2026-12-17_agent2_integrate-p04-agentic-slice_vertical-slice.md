@@ -64,10 +64,10 @@ Outcome: ACT-03 `verified`, ACT-10 `conditional` on `sales_finance_target_approv
 - The generated answer does not use the retrieved public passages, although they are returned; the retrieval query is generic market terms plus the question, and older filings can outrank current ones.
 - Validation checks figures, IDs, units, dates and labels, not meaning. Month names are not checked.
 - Development question sets only; the independent 50 and 136 questions were not used.
-- Missing tools, 8 playbook actions, benchmarks, external client, injection tests, persistence: see [traceability](../TRACEABILITY.md).
+- Missing tools, 8 playbook actions, benchmarks, external client, injection tests, persistence: see [traceability](../architecture/TRACEABILITY.md).
 - Worst-case run time exceeds the product's 90 s Copilot timeout.
 - Decisions for the owner: accept strict undated handling (amend C6); who writes the independent retrieval labels; whether the 0.5 playbook trigger should follow the model threshold.
-- `PROGRESS.md` and `CHANGELOG.md` were not edited (lead-owned).
+- `docs/project/PROGRESS.md` and `CHANGELOG.md` were not edited (lead-owned).
 
 ## Remaining for independent verification
 Rerun the suite and v2 tests from a clean checkout; verify figures with your own SQL; review live answers for unsupported wording; score retrieval on independently written questions; kill the MCP server during concurrent use; confirm that shared pointers are unchanged.

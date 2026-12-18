@@ -7,7 +7,7 @@ Date 2026-12-15. From the integration lead. Branch for the work: `feat/data-engi
 - Fix realism for its own sake, never to move a model metric. Never balance labels artificially.
 - No label may be a deterministic function of its predictors: every outcome keeps its own random draw.
 - Never edit `validation/`, `contracts/` or `tests/independent_validation/`. Ask the lead to change them.
-- Each material generator change: raise `GENERATOR_VERSION` (now `1a.2`), add the assumption to `docs/DATA_QUALITY_AUDIT.md` section 2.2, re-run the three verification commands on seeds 42, 7 and 2026, and re-report miss rates and model metrics whichever way they move.
+- Each material generator change: raise `GENERATOR_VERSION` (now `1a.2`), add the assumption to `docs/data/DATA_QUALITY_AUDIT.md` section 2.2, re-run the three verification commands on seeds 42, 7 and 2026, and re-report miss rates and model metrics whichever way they move.
 - Distinguish synthetic, public and assumption everywhere. Missing is never 0.
 
 ```bash
@@ -43,7 +43,7 @@ Fix (part of A1-DQ11): create opportunities forward in time from customer demand
 
 Done when the audit reports, per seed: the distribution of time from opportunity open to close; the share of opportunities open more than 180 days; the share of next-quarter sales already in open pipeline; and won versus lost stall durations. Each is compared with a cited benchmark or labelled as an assumption. Then re-train and re-report risk-model metrics with and without pipeline features. No target value is set for those shares, so they cannot be tuned toward a model result.
 
-## Task list (detail and acceptance in `docs/plans/2026-12-13_parallel-launch.md`)
+## Task list (detail and acceptance in `docs/project/plans/2026-12-13_parallel-launch.md`)
 | ID | Task | Depends on | State |
 |---|---|---|---|
 | A1-DQ0 | Circular import in `services/predictions.py` | — | **Next** (small) |

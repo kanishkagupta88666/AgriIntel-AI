@@ -38,13 +38,13 @@ flowchart LR
     API --> Review[Human review and SQLite ledger]
 ```
 
-The [architecture guide](docs/ARCHITECTURE.md) explains the deployment, data boundaries and evidence checks.
+The [architecture guide](docs/architecture/ARCHITECTURE.md) explains the deployment, data boundaries and evidence checks.
 
 ## 6. Data engineering and synthetic dataset
 
 The [verified seed-42 build](docs/sessions/2026-12-16_integration-lead_integrate-verified-handover_final-data-readiness-gate-v2.md) contains **3,214,774 rows across 26 tables**. Five US territories and 120 synthetic dealers have sales, targets, inventory movements and customer activity through October 31, 2026. Future targets are plans.
 
-The pipeline validates event histories and reconciles inventory before publishing a versioned DuckDB warehouse. Ten analytical tables serve the snapshot. [Data contracts](docs/DATA_SCHEMA_V2.md) distinguish measured fields from assumptions.
+The pipeline validates event histories and reconciles inventory before publishing a versioned DuckDB warehouse. Ten analytical tables serve the snapshot. [Data contracts](docs/data/DATA_SCHEMA_V2.md) distinguish measured fields from assumptions.
 
 ## 7. Machine learning and explainability
 
@@ -89,7 +89,7 @@ npm --prefix frontend run build
 
 Open [localhost:3000](http://127.0.0.1:3000/). The sample uses test fixtures and a scripted Copilot response. No credentials are needed.
 
-The **full application** requires the reviewed analytical runtime, private warehouse, model package, search index and cached embeddings. On a prepared Mac, run `scripts/demo prepare` and `scripts/demo start`. See the [runtime requirements](docs/ARCHITECTURE.md#runtime-inputs). Use the hosted application to explore the full workflow without local artifacts.
+The **full application** requires the reviewed analytical runtime, private warehouse, model package, search index and cached embeddings. On a prepared Mac, run `scripts/demo prepare` and `scripts/demo start`. See the [runtime requirements](docs/architecture/ARCHITECTURE.md#runtime-inputs). Use the hosted application to explore the full workflow without local artifacts.
 
 ## 12. Docker and Azure deployment
 
@@ -103,10 +103,10 @@ See the [container checks](deploy/integrated/README.md) and [Azure configuration
 | --- | --- |
 | [Integrated checks](docs/sessions/2026-12-18_codex_integrate-final-demo_release.md) | 825 tests passed across the initial run and focused reruns. 16 skipped. |
 | Synthetic data | 312 checks passed per seed for 42, 7 and 2026. Two optional public-data checks skipped per seed. |
-| [Independent model review](docs/ML_READINESS_INDEPENDENT.md) | Dealer risk ROC AUC 0.770. Revenue and demand weighted absolute percentage errors were 22.28% and 17.04%. |
+| [Independent model review](docs/ml/ML_READINESS_INDEPENDENT.md) | Dealer risk ROC AUC 0.770. Revenue and demand weighted absolute percentage errors were 22.28% and 17.04%. |
 | [Hosted browser checks](docs/sessions/2026-12-18_codex_integrate-final-demo_r4.md) | D0015 and D0088 investigations, session isolation and a complete simulated decision through closure. |
 
-See the [consolidated release checks](docs/sessions/2026-12-18_codex_integrate-final-demo_release.md) for hosted latency and test coverage. These results apply to the recorded synthetic snapshots. The model review found forecast bias and lower-than-nominal interval coverage. See [requirement status and open checks](docs/TRACEABILITY.md).
+See the [consolidated release checks](docs/sessions/2026-12-18_codex_integrate-final-demo_release.md) for hosted latency and test coverage. These results apply to the recorded synthetic snapshots. The model review found forecast bias and lower-than-nominal interval coverage. See [requirement status and open checks](docs/architecture/TRACEABILITY.md).
 
 ## 14. Security, governance and known limitations
 
@@ -117,11 +117,39 @@ See the [consolidated release checks](docs/sessions/2026-12-18_codex_integrate-f
 
 ## 15. Repository structure
 
-| Path | Purpose |
+```text
+AgriIntel-AI/
+├── README.md, CHANGELOG.md        Entry point and release history
+├── CLAUDE.md, AGENTS.md           Instructions for coding agents (read from the root by their tools)
+├── requirements*.txt/.lock        Python dependencies; .env.example lists settings without values
+├── frontend/                      React application, Python HTTP server and runtime adapters (the deployed app)
+├── agents/                        LangGraph multi-agent workflow and Gemini integration
+├── mcp_server/                    MCP server exposing the analytical tools
+├── rag/                           Public-document retrieval (corpus, chunking, index)
+├── services/                      Commercial analytics, decision storage and shared services
+├── models/                        Model training, evaluation and explainability code
+├── pipelines/                     Synthetic data generation and Bronze/Silver/Gold preparation
+├── validation/                    Independent data-quality and leakage checks
+├── contracts/, database/          Typed cross-component contracts and storage paths
+├── ui/, app.py, .streamlit/       Chart and component logic used by the app; app.py is the earlier Streamlit workspace
+├── automation/                    Slack daily briefing, alerts and scheduler
+├── deploy/                        Docker images, Azure (Bicep) templates and deployment runbooks
+├── config/                        Model, playbook and data-generation settings
+├── data/manifests/                Public data source manifests (generated data is kept out of Git)
+├── artifacts/                     Recorded validation reports, dataset manifests and evaluation evidence
+├── evaluation/                    RAG, LLM, MCP and workflow evaluation scripts and their results
+├── scripts/                       Local tooling: demo launcher, release download and integrity checks
+├── tests/                         Regression, contract, UI and end-to-end tests
+└── docs/                          Documentation, grouped below
+```
+
+| Documentation | Contents |
 | --- | --- |
-| [frontend/](frontend/) | React application, Python HTTP server and runtime adapters |
-| [contracts/](contracts/), [pipelines/](pipelines/), [validation/](validation/) | Schemas, data preparation and quality checks |
-| [models/](models/), [services/](services/), [ui/](ui/) | Model code, commercial services, chart logic and decision storage |
-| [automation/](automation/), [deploy/](deploy/), [scripts/](scripts/) | Briefings, deployment and local tooling |
-| [agents/](agents/), [mcp_server/](mcp_server/), [rag/](rag/) | Agent workflow, analytical tools and public document retrieval |
-| [tests/](tests/), [evaluation/](evaluation/), [docs/](docs/) | Regression tests, evaluation materials, design decisions and historical evidence |
+| [docs/architecture/](docs/architecture/) | [Architecture](docs/architecture/ARCHITECTURE.md), interface and chat contracts, dependencies, UI design system, [requirement traceability](docs/architecture/TRACEABILITY.md) and [decision records](docs/architecture/adr/) |
+| [docs/data/](docs/data/) | [Data contracts](docs/data/DATA_CONTRACTS.md), schema, dictionaries, [partitions and lineage](docs/data/DATA_PARTITIONS_AND_LINEAGE.md), quality audit and readiness reports |
+| [docs/ml/](docs/ml/) | [Methodology](docs/ml/ML_METHODOLOGY.md), [evaluation](docs/ml/ML_EVALUATION_REPORT.md), [model selection](docs/ml/MODEL_SELECTION_REPORT.md), independent readiness review and [model cards](docs/ml/model_cards/) |
+| [docs/rag/](docs/rag/) | RAG design, public corpus, retrieval evaluation, MCP latency and agent contract |
+| [docs/project/](docs/project/) | [Project specification](docs/project/PROJECT_SPEC.md), implementation plan, [progress](docs/project/PROGRESS.md), [insights register](docs/project/INSIGHTS_REGISTER.md) and historical plans |
+| [docs/handover/](docs/handover/) | Engineering handovers and the [final demo guide](docs/handover/FINAL_DEMO.md) |
+| [docs/sessions/](docs/sessions/) | Dated session reports with commands and measured results |
+| [docs/screenshots/](docs/screenshots/) | Application screenshots |

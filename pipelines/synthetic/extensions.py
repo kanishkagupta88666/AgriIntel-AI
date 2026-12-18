@@ -1,4 +1,4 @@
-"""Schema v2 tables (docs/DATA_SCHEMA_V2.md), generated after the core simulation.
+"""Schema v2 tables (docs/data/DATA_SCHEMA_V2.md), generated after the core simulation.
 
 All values are SYNTHETIC assumptions. Each process has its own random stream (SeedSequence([seed, 2]).spawn), so adding or
 changing a v2 table never moves a draw of the core simulation. Internal conventions match generate.py: dates are integer

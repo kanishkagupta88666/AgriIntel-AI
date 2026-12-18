@@ -21,7 +21,7 @@ Resume prompt — Read the private December 18 resume note. Reconcile the last r
 
 # AgriIntel shutdown checkpoint · 16 December 2026
 
-**Resume with the integration lead first.** P0.3 closed at [d25be7d](../ML_READINESS_INDEPENDENT.md), approved for RAG and MCP integration subject to documented capability limitations. This permits downstream integration only. Shared Gold remains syn-interview-s42-v1a.2-00e438b8bd. No release, activation, consolidation or new development occurred in this checkpoint.
+**Resume with the integration lead first.** P0.3 closed at [d25be7d](../ml/ML_READINESS_INDEPENDENT.md), approved for RAG and MCP integration subject to documented capability limitations. This permits downstream integration only. Shared Gold remains syn-interview-s42-v1a.2-00e438b8bd. No release, activation, consolidation or new development occurred in this checkpoint.
 
 ## Git inventory before this documentation commit
 
@@ -80,7 +80,7 @@ git show b06f283:docs/handover/RAG_MCP_AGENTS_HANDOVER.md
 git log -3 --oneline origin/feat/product-engineering
 ```
 
-Read AGENTS.md, the project instructions, [the final decision](../ML_READINESS_INDEPENDENT.md) and [closure record](../sessions/2026-12-16_independent-ml-closure.md). The Data and ML handovers at ac5770c under docs/handover predate approval. d25be7d supersedes their pending status. Product has an earlier session note but its current dedicated handover is outstanding. After the lead checks state, resume Product handover and resolve screenshot ownership before scheduling full consolidation. Owner decisions remain on evidence selection, consolidation sequence, release and activation. Do not start downstream implementation or change the shared pointer on restart.
+Read AGENTS.md, the project instructions, [the final decision](../ml/ML_READINESS_INDEPENDENT.md) and [closure record](../sessions/2026-12-16_independent-ml-closure.md). The Data and ML handovers at ac5770c under docs/handover predate approval. d25be7d supersedes their pending status. Product has an earlier session note but its current dedicated handover is outstanding. After the lead checks state, resume Product handover and resolve screenshot ownership before scheduling full consolidation. Owner decisions remain on evidence selection, consolidation sequence, release and activation. Do not start downstream implementation or change the shared pointer on restart.
 
 ## Product demo restart · feat/product-demo
 
