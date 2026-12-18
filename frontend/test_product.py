@@ -190,7 +190,10 @@ def test_browser(sample):
             page.get_by_role("dialog").get_by_text(
                 "D0000", exact=False
             ).first.wait_for()
-            page.locator(".question").first.click()
+            # A new conversation opens with a greeting only, never suggested questions.
+            page.get_by_text("Hi! How can I help you today?").wait_for()
+            assert page.locator(".starter button, .chips button").count() == 0
+            page.get_by_label("Question", exact=True).fill("Why is D0000 at risk?")
             button("Ask").click()
             page.get_by_text("Fixture answer", exact=False).wait_for()
             page.evaluate("scrollTo(0,0)")

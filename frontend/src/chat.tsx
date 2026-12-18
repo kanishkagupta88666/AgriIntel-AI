@@ -437,110 +437,10 @@ function Reply({
       )}
       <small className="caption">{provenance(r, ws.d.sample)}</small>
       <Details r={r} build={ws.d.build} />
-      {last && !!r.suggestions?.length && (
-        <div className="chips">
-          {r.suggestions.slice(0, 3).map((q) => (
-            <Button
-              key={q}
-              size="sm"
-              variant="outline"
-              disabled={chat.busy}
-              onClick={() => ask(q)}
-            >
-              {q}
-            </Button>
-          ))}
-        </div>
-      )}
     </div>
   );
 }
 
-// At most three suggestions, chosen for the chart being discussed or else for the page.
-const explain = "Explain this chart";
-const chartStarters: Record<string, string[]> = {
-  Retail: [
-    explain,
-    "How far above or below target are we?",
-    "Which dealers are behind target?",
-  ],
-  Wholesale: [explain, "How do wholesale shipments compare with retail sales?"],
-  regions: [
-    explain,
-    "Which territory is furthest behind target?",
-    "Which dealers drive that gap?",
-  ],
-  gaps: [
-    explain,
-    "Why are these dealers behind target?",
-    "Which dealer needs attention first?",
-  ],
-  outlook: [
-    explain,
-    "Is the forecast below recent sales?",
-    "How many dealers does the forecast cover?",
-  ],
-  aging: [
-    explain,
-    "Which product family has the most aged stock?",
-    "Where is aged inventory concentrated?",
-  ],
-  risk: [explain, "Which dealers are most likely to miss target?"],
-  probability: [explain, "Which dealers are most likely to miss target?"],
-  forecast: [explain, "Is this dealer forecast below target?"],
-  shap: [explain, "What pushes this dealer's risk up?"],
-};
-const pageStarters: Partial<Record<Page, string[]>> = {
-  Overview: [
-    "Which dealers are furthest behind target?",
-    "How are sales against target?",
-    "Where is ageing inventory concentrated?",
-  ],
-  Dealers: [
-    "Which dealers are furthest behind target?",
-    "Which territory is weakest?",
-    "How is this dealer doing against target?",
-  ],
-  Forecasts: [
-    "Which dealers are most likely to miss target?",
-    "What is driving the projected shortfall?",
-    "How reliable are these forecasts?",
-  ],
-  Inventory: [
-    "Where is ageing inventory concentrated?",
-    "Which product family has the most aged stock?",
-  ],
-};
-// A starter the current filters cannot answer is left out: no territory ranking inside one territory or dealer, no
-// "this dealer" without one, and no dealer forecast or risk with a product filter.
-export function fits(q: string, scope?: Scope) {
-  if (!scope) return true;
-  if ((scope.territory || scope.dealer) && /\b(territor|region)/i.test(q))
-    return false;
-  if (!scope.dealer && /\bthis dealer\b/i.test(q)) return false;
-  return !(
-    scope.family &&
-    /\b(forecast|likely|shortfall|risk|attention first)\b/i.test(q)
-  );
-}
-export function startersFor(page: Page, chart?: Chart, scope?: Scope) {
-  const listed = (
-    (chart?.key && chartStarters[chart.key]) ||
-    pageStarters[page] || [
-      "Which dealers are furthest behind target?",
-      "What is driving the projected shortfall?",
-      "Where is ageing inventory concentrated?",
-    ]
-  ).filter((q) => fits(q, scope));
-  const spare = [
-    "How are sales against target?",
-    "Which dealers are furthest behind target?",
-  ];
-  return [...listed, ...spare.filter((q) => !listed.includes(q))].slice(
-    0,
-    Math.max(2, Math.min(3, listed.length)),
-  );
-}
 export function ChatView({
   ws,
   chat,
@@ -636,31 +536,12 @@ export function ChatView({
         {!chat.messages.length && (
           <div className="starter">
             <MessageCircleQuestion aria-hidden />
+            <h3>Hi! How can I help you today?</h3>
             <p>
-              Ask about sales, dealers, forecasts or inventory in the current
-              view.
+              {unavailable
+                ? "Chat is unavailable for this snapshot. Dashboard figures remain available."
+                : "Ask me anything about sales performance, dealer risks, inventory or business opportunities."}
             </p>
-            {unavailable ? (
-              <p>
-                Chat is unavailable for this snapshot. Dashboard figures remain
-                available.
-              </p>
-            ) : (
-              startersFor(page, selected, ws.scope).map((q) => (
-                <Button
-                  key={q}
-                  variant="outline"
-                  className="question"
-                  disabled={!!review}
-                  onClick={() => {
-                    chat.setDraft(q);
-                    input.current?.focus();
-                  }}
-                >
-                  {q}
-                </Button>
-              ))
-            )}
           </div>
         )}
         {chat.messages.map((m) =>

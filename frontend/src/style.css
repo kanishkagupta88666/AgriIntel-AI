@@ -790,6 +790,11 @@ footer {
   justify-items: start;
   padding: 8px 0;
 }
+.starter h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-foreground);
+}
 .starter svg {
   color: var(--color-muted-foreground);
 }
