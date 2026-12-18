@@ -1,0 +1,128 @@
+{
+  "syn-interview-s42-v1a.5-e50d9b6714": {
+    "2023": {
+      "months_observed": 12,
+      "planning_window_units": 10223,
+      "target_year_units_observed": 8761,
+      "target_year_revenue_over_target": 0.6250340511186325,
+      "dealer_family_plans_missed_share": 0.8252148997134671,
+      "macro_demand_multiplier_planning_window_mean": 1.1815649198902065,
+      "macro_demand_multiplier_target_year_mean": 0.9700847480923095,
+      "macro_multiplier_change_target_vs_window": -0.17898311657521804
+    },
+    "2024": {
+      "months_observed": 12,
+      "planning_window_units": 8095,
+      "target_year_units_observed": 8479,
+      "target_year_revenue_over_target": 0.9968839849828202,
+      "dealer_family_plans_missed_share": 0.49927431059506533,
+      "macro_demand_multiplier_planning_window_mean": 1.0292439042247248,
+      "macro_demand_multiplier_target_year_mean": 0.8763399785136761,
+      "macro_multiplier_change_target_vs_window": -0.1485594668896516
+    },
+    "2025": {
+      "months_observed": 12,
+      "planning_window_units": 8594,
+      "target_year_units_observed": 8054,
+      "target_year_revenue_over_target": 0.9119203076852054,
+      "dealer_family_plans_missed_share": 0.5803183791606368,
+      "macro_demand_multiplier_planning_window_mean": 0.8839595834531994,
+      "macro_demand_multiplier_target_year_mean": 0.9065323048586578,
+      "macro_multiplier_change_target_vs_window": 0.02553592022530915
+    },
+    "2026": {
+      "months_observed": 10,
+      "planning_window_units": 8045,
+      "target_year_units_observed": 7117,
+      "target_year_revenue_over_target": 1.036986645466346,
+      "dealer_family_plans_missed_share": 0.4518950437317784,
+      "macro_demand_multiplier_planning_window_mean": 0.8924025975043168,
+      "macro_demand_multiplier_target_year_mean": 0.9507699543622439,
+      "macro_multiplier_change_target_vs_window": 0.06540473663025703
+    }
+  },
+  "syn-interview-s7-v1a.5-4bd059b7a8": {
+    "2023": {
+      "months_observed": 12,
+      "planning_window_units": 10399,
+      "target_year_units_observed": 8910,
+      "target_year_revenue_over_target": 0.6237881624727247,
+      "dealer_family_plans_missed_share": 0.8132183908045977,
+      "macro_demand_multiplier_planning_window_mean": 1.1746351123051697,
+      "macro_demand_multiplier_target_year_mean": 0.9082538047819259,
+      "macro_multiplier_change_target_vs_window": -0.22677791999634866
+    },
+    "2024": {
+      "months_observed": 12,
+      "planning_window_units": 8194,
+      "target_year_units_observed": 8025,
+      "target_year_revenue_over_target": 0.9459764332785003,
+      "dealer_family_plans_missed_share": 0.546242774566474,
+      "macro_demand_multiplier_planning_window_mean": 0.9835100948358085,
+      "macro_demand_multiplier_target_year_mean": 0.805259767159607,
+      "macro_multiplier_change_target_vs_window": -0.18123894061906853
+    },
+    "2025": {
+      "months_observed": 12,
+      "planning_window_units": 8219,
+      "target_year_units_observed": 8222,
+      "target_year_revenue_over_target": 0.9567122938149061,
+      "dealer_family_plans_missed_share": 0.5122302158273381,
+      "macro_demand_multiplier_planning_window_mean": 0.812584914236481,
+      "macro_demand_multiplier_target_year_mean": 0.8317917161060407,
+      "macro_multiplier_change_target_vs_window": 0.023636670498131007
+    },
+    "2026": {
+      "months_observed": 10,
+      "planning_window_units": 8080,
+      "target_year_units_observed": 7574,
+      "target_year_revenue_over_target": 1.094065300778553,
+      "dealer_family_plans_missed_share": 0.4283646888567294,
+      "macro_demand_multiplier_planning_window_mean": 0.817168469570904,
+      "macro_demand_multiplier_target_year_mean": 0.8918281794619525,
+      "macro_multiplier_change_target_vs_window": 0.09136391413909095
+    }
+  },
+  "syn-interview-s2026-v1a.5-deb3518fe4": {
+    "2023": {
+      "months_observed": 12,
+      "planning_window_units": 10117,
+      "target_year_units_observed": 8381,
+      "target_year_revenue_over_target": 0.6226376167668555,
+      "dealer_family_plans_missed_share": 0.8394160583941606,
+      "macro_demand_multiplier_planning_window_mean": 1.2261797535096974,
+      "macro_demand_multiplier_target_year_mean": 0.9940804120449415,
+      "macro_multiplier_change_target_vs_window": -0.18928655509146797
+    },
+    "2024": {
+      "months_observed": 12,
+      "planning_window_units": 7703,
+      "target_year_units_observed": 8052,
+      "target_year_revenue_over_target": 0.9601132319688269,
+      "dealer_family_plans_missed_share": 0.4992721979621543,
+      "macro_demand_multiplier_planning_window_mean": 1.0445651753035166,
+      "macro_demand_multiplier_target_year_mean": 0.9364290507861991,
+      "macro_multiplier_change_target_vs_window": -0.10352262077461716
+    },
+    "2025": {
+      "months_observed": 12,
+      "planning_window_units": 7962,
+      "target_year_units_observed": 8918,
+      "target_year_revenue_over_target": 1.0972177457725547,
+      "dealer_family_plans_missed_share": 0.40611353711790393,
+      "macro_demand_multiplier_planning_window_mean": 0.927773287551806,
+      "macro_demand_multiplier_target_year_mean": 1.0255193757091716,
+      "macro_multiplier_change_target_vs_window": 0.10535557497596915
+    },
+    "2026": {
+      "months_observed": 10,
+      "planning_window_units": 8734,
+      "target_year_units_observed": 7551,
+      "target_year_revenue_over_target": 1.029491601086023,
+      "dealer_family_plans_missed_share": 0.501466275659824,
+      "macro_demand_multiplier_planning_window_mean": 1.0058368632126409,
+      "macro_demand_multiplier_target_year_mean": 1.0421668807303763,
+      "macro_multiplier_change_target_vs_window": 0.03611919471881109
+    }
+  }
+}

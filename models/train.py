@@ -12,6 +12,7 @@ import argparse
 import hashlib
 import json
 import os
+import platform
 import shutil
 import stat
 import sys
@@ -22,13 +23,17 @@ from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
+import sklearn
+import xgboost
 
 from database import paths
 from models import data, explain, features, revenue, risk
 
 SEED = 42
-PIPELINE_VERSION = "1.1"  # 1.0 had a report-key collision in by_year / by_segment (prevalence); IDs differ so nothing is overwritten
+PIPELINE_VERSION = "2.0"  # schema v2 features, checksummed model folders
 ID_SPEC_NOTE = f"pipeline {PIPELINE_VERSION}"
+TRAINING = {"seed": SEED, "splits": "train 2022-2024, validation 2025, test 2026; boundary-crossing windows purged", "selection": "validation only",
+            "environment": {"python": platform.python_version(), "xgboost": xgboost.__version__, "scikit-learn": sklearn.__version__, "pandas": pd.__version__}}
 
 
 class ModelPublishError(RuntimeError):
@@ -61,6 +66,7 @@ def _publish_dir(root: Path, mid: str, write) -> Path:
     staging.mkdir()
     try:
         write(staging)
+        (staging / "SHA256SUMS").write_text("".join(f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}\n" for f in sorted(staging.iterdir())))
         for f in staging.iterdir():
             f.chmod(f.stat().st_mode & ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH))
         os.replace(staging, final)
@@ -135,12 +141,15 @@ def run(root: Path | None = None, bootstrap: int = 1000, publish: bool = True, r
                  "source_kind": "synthetic", "features": features.FEATURE_COLUMNS, "hyperparameters": best["hyper"],
                  "calibration": "Platt, fitted on validation margins of the train-fitted model", "threshold": best["threshold"],
                  "shap_additivity_max_abs_error_all_rows": err, "report": rk["report"], "trained_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                 "compatible_data_build_ids": [build_id], "feature_definitions": "docs/ml/FEATURES.md", "training": TRAINING,
+                 "global_shap_mean_abs_logodds": {k: float(v) for k, v in g.abs().mean().sort_values(ascending=False).head(20).items()},
                  "limitations": ["Synthetic data: scores show the pipeline works, not external validity.",
-                                 "Targets and demand follow a scripted downturn (audit 5.1): prevalence shifts 74% train, 62% validation, 45% test.",
+                                 "Targets are backward-looking and the macro path is scripted: miss prevalence shifts between train, validation and test.",
+                                 "Pipeline coverage (about 69% of next-quarter sales already open) and extreme farm-size concentration are simulator properties.",
                                  "The shipped model is the train-fitted model, not a train+validation refit, so the calibrator matches what was tested.",
-                                 "No synthetic macro or public observations are used: macro truncation (G-10) and public release dates are unresolved."]},
+                                 "No synthetic macro or public observations are used."]},
         "forecast": {"model_id": fc_id, "kind": "dealer 3-month revenue forecast", "system": sysname, "data_build_id": build_id,
-                     "source_kind": "synthetic", "report": rv["report"], "trained_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                     "source_kind": "synthetic", "compatible_data_build_ids": [build_id], "features": revenue.FEATURES, "training": TRAINING, "report": rv["report"], "trained_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                      "limitations": ["Synthetic data; interval and expected shortfall use empirical validation residuals and assume they stay stable."]}}
 
     result = {"risk_model_id": risk_id, "forecast_model_id": fc_id, "data_build_id": build_id, "panel_rows": len(panel),

@@ -127,3 +127,12 @@ def test_by_year_and_segment_rows_keep_the_actual_prevalence(dev_models_root):
 def test_pipeline_version_is_part_of_the_model_id():
     a = train.model_id("risk", "logistic", "syn-x-aaaa", {"hyper": 1})
     assert a == train.model_id("risk", "logistic", "syn-x-aaaa", {"hyper": 1}) and train.PIPELINE_VERSION in train.ID_SPEC_NOTE
+
+
+def test_holdout_scores_a_published_model_on_another_build_without_refitting(dev_models_root):
+    from models import holdout
+    root, r = dev_models_root
+    out = holdout.run(root, r["risk_model_id"], r["forecast_model_id"], root)   # same build: must reproduce the test numbers
+    t = r["reports"]["risk"]["split_metrics"]["test"][r["reports"]["risk"]["chosen_family"]]
+    assert out["rows"] == t["n"] and out["risk"]["pr_auc"] == pytest.approx(t["pr_auc"], abs=1e-9)
+    assert out["forecast"]["wape"] == pytest.approx(r["reports"]["forecast"]["split_metrics"]["test"][r["reports"]["forecast"]["chosen_system"]]["wape"], abs=1e-9)

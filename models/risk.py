@@ -28,7 +28,7 @@ def labelled(panel: pd.DataFrame) -> dict:
 
 
 def design_logistic() -> ColumnTransformer:
-    num = Pipeline([("impute", SimpleImputer(strategy="median", add_indicator=True)), ("scale", StandardScaler())])
+    num = Pipeline([("impute", SimpleImputer(strategy="median", add_indicator=True, keep_empty_features=True)), ("scale", StandardScaler())])
     return ColumnTransformer([("num", num, NUMERIC), ("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False), CATEGORICAL)])
 
 

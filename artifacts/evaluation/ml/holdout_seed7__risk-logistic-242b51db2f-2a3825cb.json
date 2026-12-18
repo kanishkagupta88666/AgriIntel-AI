@@ -1,0 +1,27 @@
+{
+  "scenario_build": "syn-interview-s7-v1a.4-fdf3af744b",
+  "trained_on": "syn-interview-s42-v1a.4-242b51db2f",
+  "rows": 960,
+  "risk": {
+    "model": "logistic",
+    "n": 960,
+    "positives": 407,
+    "prevalence": 0.4239583333333333,
+    "pr_auc": 0.7117431136756313,
+    "roc_auc": 0.7715831893047083,
+    "brier": 0.19547501919451346,
+    "threshold": 0.4697,
+    "precision": 0.5955284552845529,
+    "recall": 0.7199017199017199,
+    "baseline_pr_auc_prevalence": 0.4239583333333333,
+    "rule_trailing_attainment_pr_auc": 0.5131974227816485
+  },
+  "forecast": {
+    "system": "xgboost",
+    "wape": 0.233488699720974,
+    "mae_usd": 1111680.0732014067,
+    "bias": -0.11145838404432538,
+    "seasonal_naive_wape": 0.32158970221161476,
+    "trailing_12m_quarter_wape": 0.27145073085003085
+  }
+}

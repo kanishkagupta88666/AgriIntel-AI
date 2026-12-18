@@ -1,0 +1,226 @@
+{
+  "aftermarket": [
+    {
+      "segment": "farm_size",
+      "value": "small farm",
+      "n": 12558,
+      "positives": 4350,
+      "prevalence": 0.3463927376970855,
+      "pr_auc": 0.5374909669272717,
+      "roc_auc": 0.6963950225179807
+    },
+    {
+      "segment": "farm_size",
+      "value": "mid farm",
+      "n": 12557,
+      "positives": 6096,
+      "prevalence": 0.4854662737915107,
+      "pr_auc": 0.7071000425614443,
+      "roc_auc": 0.7361418155612456
+    },
+    {
+      "segment": "farm_size",
+      "value": "large farm",
+      "n": 12558,
+      "positives": 8948,
+      "prevalence": 0.7125338429686255,
+      "pr_auc": 0.8975809412993822,
+      "roc_auc": 0.8074079600573087
+    },
+    {
+      "segment": "fleet_size",
+      "value": "0-2 units",
+      "n": 13115,
+      "positives": 3614,
+      "prevalence": 0.2755623332062524,
+      "pr_auc": 0.36266500284678926,
+      "roc_auc": 0.6259874372004182
+    },
+    {
+      "segment": "fleet_size",
+      "value": "3-6 units",
+      "n": 14332,
+      "positives": 7585,
+      "prevalence": 0.5292352777002511,
+      "pr_auc": 0.6625767300630936,
+      "roc_auc": 0.666243753541089
+    },
+    {
+      "segment": "fleet_size",
+      "value": "7+ units",
+      "n": 10226,
+      "positives": 8195,
+      "prevalence": 0.8013886172501467,
+      "pr_auc": 0.9117886632654133,
+      "roc_auc": 0.7475601934505705
+    }
+  ],
+  "replacement": [
+    {
+      "segment": "farm_size",
+      "value": "small farm",
+      "n": 23467,
+      "positives": 1211,
+      "prevalence": 0.05160438061959347,
+      "pr_auc": 0.2679797034602505,
+      "roc_auc": 0.8260396921699661
+    },
+    {
+      "segment": "farm_size",
+      "value": "mid farm",
+      "n": 23467,
+      "positives": 2025,
+      "prevalence": 0.08629138790642178,
+      "pr_auc": 0.39151692200946114,
+      "roc_auc": 0.8308618253548763
+    },
+    {
+      "segment": "farm_size",
+      "value": "large farm",
+      "n": 23467,
+      "positives": 3178,
+      "prevalence": 0.13542421272425106,
+      "pr_auc": 0.48925688015775226,
+      "roc_auc": 0.8339059433228861
+    },
+    {
+      "segment": "fleet_size",
+      "value": "0-2 units",
+      "n": 11777,
+      "positives": 456,
+      "prevalence": 0.03871953808270358,
+      "pr_auc": 0.20918035006064872,
+      "roc_auc": 0.8021058520340246
+    },
+    {
+      "segment": "fleet_size",
+      "value": "3-6 units",
+      "n": 27279,
+      "positives": 1705,
+      "prevalence": 0.06250229113970454,
+      "pr_auc": 0.29931845279019714,
+      "roc_auc": 0.8213065322253839
+    },
+    {
+      "segment": "fleet_size",
+      "value": "7+ units",
+      "n": 31345,
+      "positives": 4253,
+      "prevalence": 0.13568352209283777,
+      "pr_auc": 0.4819504978758948,
+      "roc_auc": 0.8310537712343053
+    }
+  ],
+  "ptx": [
+    {
+      "segment": "farm_size",
+      "value": "small farm",
+      "n": 138495,
+      "positives": 294,
+      "prevalence": 0.0021228203184230476,
+      "pr_auc": 0.002976712493701241,
+      "roc_auc": 0.5810549797157812
+    },
+    {
+      "segment": "farm_size",
+      "value": "mid farm",
+      "n": 138494,
+      "positives": 449,
+      "prevalence": 0.0032420177047381114,
+      "pr_auc": 0.004978787376787588,
+      "roc_auc": 0.6071844733500527
+    },
+    {
+      "segment": "farm_size",
+      "value": "large farm",
+      "n": 138495,
+      "positives": 626,
+      "prevalence": 0.004520018773240911,
+      "pr_auc": 0.006122796748650903,
+      "roc_auc": 0.568736790170101
+    },
+    {
+      "segment": "fleet_size",
+      "value": "0-2 units",
+      "n": 39773,
+      "positives": 78,
+      "prevalence": 0.0019611294093983354,
+      "pr_auc": 0.002444802241724154,
+      "roc_auc": 0.5461406041579867
+    },
+    {
+      "segment": "fleet_size",
+      "value": "3-6 units",
+      "n": 128084,
+      "positives": 308,
+      "prevalence": 0.0024046719340432843,
+      "pr_auc": 0.003212003422919317,
+      "roc_auc": 0.5927301170920865
+    },
+    {
+      "segment": "fleet_size",
+      "value": "7+ units",
+      "n": 247627,
+      "positives": 983,
+      "prevalence": 0.003969680204501125,
+      "pr_auc": 0.005712297463523157,
+      "roc_auc": 0.5887238344505101
+    }
+  ],
+  "winback": [
+    {
+      "segment": "farm_size",
+      "value": "small farm",
+      "n": 1075,
+      "positives": 294,
+      "prevalence": 0.27348837209302324,
+      "pr_auc": 0.4556607029968566,
+      "roc_auc": 0.6924795526405185
+    },
+    {
+      "segment": "farm_size",
+      "value": "mid farm",
+      "n": 1074,
+      "positives": 323,
+      "prevalence": 0.30074487895716945,
+      "pr_auc": 0.5624645539519719,
+      "roc_auc": 0.764578085772118
+    },
+    {
+      "segment": "farm_size",
+      "value": "large farm",
+      "n": 1074,
+      "positives": 212,
+      "prevalence": 0.1973929236499069,
+      "pr_auc": 0.5777167382943249,
+      "roc_auc": 0.8748084752440574
+    },
+    {
+      "segment": "fleet_size",
+      "value": "0-2 units",
+      "n": 2129,
+      "positives": 685,
+      "prevalence": 0.3217472992015031,
+      "pr_auc": 0.5050704420996742,
+      "roc_auc": 0.6946236124310008
+    },
+    {
+      "segment": "fleet_size",
+      "value": "3-6 units",
+      "n": 824,
+      "positives": 130,
+      "prevalence": 0.15776699029126215,
+      "pr_auc": 0.6565367243438732,
+      "roc_auc": 0.9078142318776325
+    },
+    {
+      "segment": "fleet_size",
+      "value": "7+ units",
+      "n": 270,
+      "positives": 14,
+      "prevalence": 0.05185185185185185,
+      "pr_auc": 0.32838331534778564,
+      "roc_auc": 0.8970424107142857
+    }
+  ]
+}

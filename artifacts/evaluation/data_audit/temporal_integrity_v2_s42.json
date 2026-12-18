@@ -1,0 +1,209 @@
+{
+  "build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+  "origins": [
+    "2023-03-31",
+    "2023-12-31",
+    "2024-06-30",
+    "2025-02-28",
+    "2025-11-30",
+    "2026-07-31"
+  ],
+  "tables_classified": {
+    "check": "leakage.tables_classified",
+    "status": "pass",
+    "n_violations": 0,
+    "message": "",
+    "sample": []
+  },
+  "truncation_visibility": {
+    "2023-03-31": {
+      "rows_after_origin": {
+        "crm_activity": 0,
+        "crm_close_estimate": 0,
+        "financing_offer": 0,
+        "product_cost": 0,
+        "allocation_window": 0,
+        "dealer_order": 0,
+        "retail_sale": 0,
+        "crm_stage_event": 0,
+        "crm_opportunity": 0
+      },
+      "v2_rows_visible": {
+        "crm_activity": 260765,
+        "crm_close_estimate": 125016,
+        "financing_offer": 14050,
+        "product_cost": 309,
+        "allocation_window": 4212,
+        "dealer_order": 19008
+      }
+    },
+    "2023-12-31": {
+      "rows_after_origin": {
+        "crm_activity": 0,
+        "crm_close_estimate": 0,
+        "financing_offer": 0,
+        "product_cost": 0,
+        "allocation_window": 0,
+        "dealer_order": 0,
+        "retail_sale": 0,
+        "crm_stage_event": 0,
+        "crm_opportunity": 0
+      },
+      "v2_rows_visible": {
+        "crm_activity": 369056,
+        "crm_close_estimate": 173795,
+        "financing_offer": 18811,
+        "product_cost": 310,
+        "allocation_window": 6318,
+        "dealer_order": 23899
+      }
+    },
+    "2024-06-30": {
+      "rows_after_origin": {
+        "crm_activity": 0,
+        "crm_close_estimate": 0,
+        "financing_offer": 0,
+        "product_cost": 0,
+        "allocation_window": 0,
+        "dealer_order": 0,
+        "retail_sale": 0,
+        "crm_stage_event": 0,
+        "crm_opportunity": 0
+      },
+      "v2_rows_visible": {
+        "crm_activity": 446013,
+        "crm_close_estimate": 208967,
+        "financing_offer": 22542,
+        "product_cost": 466,
+        "allocation_window": 7722,
+        "dealer_order": 27776
+      }
+    },
+    "2025-02-28": {
+      "rows_after_origin": {
+        "crm_activity": 0,
+        "crm_close_estimate": 0,
+        "financing_offer": 0,
+        "product_cost": 0,
+        "allocation_window": 0,
+        "dealer_order": 0,
+        "retail_sale": 0,
+        "crm_stage_event": 0,
+        "crm_opportunity": 0
+      },
+      "v2_rows_visible": {
+        "crm_activity": 530835,
+        "crm_close_estimate": 248534,
+        "financing_offer": 26356,
+        "product_cost": 622,
+        "allocation_window": 9126,
+        "dealer_order": 32181
+      }
+    },
+    "2025-11-30": {
+      "rows_after_origin": {
+        "crm_activity": 0,
+        "crm_close_estimate": 0,
+        "financing_offer": 0,
+        "product_cost": 0,
+        "allocation_window": 0,
+        "dealer_order": 0,
+        "retail_sale": 0,
+        "crm_stage_event": 0,
+        "crm_opportunity": 0
+      },
+      "v2_rows_visible": {
+        "crm_activity": 630539,
+        "crm_close_estimate": 292826,
+        "financing_offer": 31184,
+        "product_cost": 623,
+        "allocation_window": 11232,
+        "dealer_order": 36950
+      }
+    },
+    "2026-07-31": {
+      "rows_after_origin": {
+        "crm_activity": 0,
+        "crm_close_estimate": 0,
+        "financing_offer": 0,
+        "product_cost": 0,
+        "allocation_window": 0,
+        "dealer_order": 0,
+        "retail_sale": 0,
+        "crm_stage_event": 0,
+        "crm_opportunity": 0
+      },
+      "v2_rows_visible": {
+        "crm_activity": 730270,
+        "crm_close_estimate": 336135,
+        "financing_offer": 35931,
+        "product_cost": 781,
+        "allocation_window": 13338,
+        "dealer_order": 41416
+      }
+    }
+  },
+  "truncation_nested": true,
+  "rows_visible_after_origin_total": 0,
+  "event_history_violations": {
+    "opportunity_first_event_on_creation_day": 0,
+    "stage_events_strictly_increasing_sequence": 0,
+    "close_estimate_before_creation": 0,
+    "close_estimate_on_or_after_close": 0,
+    "close_estimate_expected_before_effective": 0,
+    "activity_before_opportunity_creation": 0,
+    "activity_after_last_known_stage_event": 0,
+    "financed_sale_before_offer": 0,
+    "accepted_offer_on_unwon_opportunity": 0,
+    "offer_before_opportunity_creation": 0,
+    "unaccepted_offer_on_won_opportunity": 0,
+    "order_filled_before_ordered": 0,
+    "allocation_planned_after_window_start": 0,
+    "shipment_before_product_launch": 0,
+    "opportunity_quote_before_launch": 0,
+    "won_product_differs_from_quote_but_unwon_does": 0,
+    "product_cost_effective_before_launch": 0
+  },
+  "feature_truncation_invariance": {
+    "check": "leakage.truncation_invariance",
+    "status": "pass",
+    "n_violations": 0,
+    "message": "",
+    "sample": []
+  },
+  "panel": {
+    "rows": 5280,
+    "splits": {
+      "train": 2280,
+      "validation": 1200,
+      "test": 960,
+      "purged": 480,
+      "unlabeled": 240,
+      "inference": 120
+    }
+  },
+  "label_window_checks": [
+    {
+      "check": "leakage.as_of_is_month_end",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    },
+    {
+      "check": "leakage.label_on_incomplete_window",
+      "status": "pass",
+      "n_violations": 0,
+      "message": "",
+      "sample": []
+    }
+  ],
+  "targets_known_at_origin": {
+    "check": "leakage.targets_known_at_origin",
+    "status": "pass",
+    "n_violations": 0,
+    "message": "",
+    "sample": []
+  },
+  "all_pass": true
+}

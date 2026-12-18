@@ -1,0 +1,119 @@
+{
+  "threshold": 3.5,
+  "match_window_months_before": [
+    1,
+    3
+  ],
+  "labelled_scenarios": {
+    "42": {
+      "role": "design (original S7)",
+      "lead_rule": {
+        "injected": 3,
+        "found": 2,
+        "recall": 0.6666666666666666,
+        "flags": 15,
+        "true_flags": 2,
+        "precision": 0.13333333333333333,
+        "false_alerts_per_month": 0.3023255813953488
+      },
+      "revenue_rule_same_month": {
+        "injected": 3,
+        "found": 1,
+        "recall": 0.3333333333333333,
+        "flags": 50,
+        "true_flags": 1,
+        "precision": 0.02,
+        "false_alerts_per_month": 1.1395348837209303
+      },
+      "revenue_rule_any_of_next_months": {
+        "injected": 3,
+        "found": 1,
+        "recall": 0.3333333333333333,
+        "flags": 50,
+        "true_flags": 1,
+        "precision": 0.02,
+        "false_alerts_per_month": 1.1395348837209303
+      }
+    },
+    "7": {
+      "role": "held out",
+      "lead_rule": {
+        "injected": 5,
+        "found": 3,
+        "recall": 0.6,
+        "flags": 20,
+        "true_flags": 3,
+        "precision": 0.15,
+        "false_alerts_per_month": 0.4146341463414634
+      },
+      "revenue_rule_same_month": {
+        "injected": 5,
+        "found": 1,
+        "recall": 0.2,
+        "flags": 65,
+        "true_flags": 1,
+        "precision": 0.015384615384615385,
+        "false_alerts_per_month": 1.5609756097560976
+      },
+      "revenue_rule_any_of_next_months": {
+        "injected": 5,
+        "found": 1,
+        "recall": 0.2,
+        "flags": 65,
+        "true_flags": 1,
+        "precision": 0.015384615384615385,
+        "false_alerts_per_month": 1.5609756097560976
+      }
+    },
+    "2026": {
+      "role": "held out",
+      "lead_rule": {
+        "injected": 5,
+        "found": 4,
+        "recall": 0.8,
+        "flags": 25,
+        "true_flags": 4,
+        "precision": 0.16,
+        "false_alerts_per_month": 0.5121951219512195
+      },
+      "revenue_rule_same_month": {
+        "injected": 5,
+        "found": 0,
+        "recall": 0.0,
+        "flags": 60,
+        "true_flags": 0,
+        "precision": 0.0,
+        "false_alerts_per_month": 1.4634146341463414
+      },
+      "revenue_rule_any_of_next_months": {
+        "injected": 5,
+        "found": 0,
+        "recall": 0.0,
+        "flags": 60,
+        "true_flags": 0,
+        "precision": 0.0,
+        "false_alerts_per_month": 1.4634146341463414
+      }
+    }
+  },
+  "approved_candidate_alert_volume": {
+    "42": {
+      "flags": 12,
+      "per_month": 0.26,
+      "spikes": 12,
+      "months_with_flags": 10
+    },
+    "7": {
+      "flags": 24,
+      "per_month": 0.52,
+      "spikes": 23,
+      "months_with_flags": 17
+    },
+    "2026": {
+      "flags": 16,
+      "per_month": 0.35,
+      "spikes": 16,
+      "months_with_flags": 15
+    }
+  }
+}

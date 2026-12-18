@@ -1,0 +1,308 @@
+{
+  "model_id": "opportunity-bundle-3a0ed2a85d-cfe25457",
+  "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+  "compatible_data_build_ids": [
+    "syn-interview-s42-v2.0-3a0ed2a85d"
+  ],
+  "as_of": "2026-10-31",
+  "source_kind": "synthetic",
+  "assumptions": {
+    "_comment": "Not observed in the data. Every output that uses one says so.",
+    "trade": {
+      "aged_days": 180,
+      "miles_same_territory": 120,
+      "miles_cross_territory": 450,
+      "carrying_rate_annual": 0.08
+    },
+    "scenario": {
+      "price_elasticity": -1.2,
+      "rate_elasticity_per_point": -0.05,
+      "max_price_change_pct": 15,
+      "max_rate_change_points": 3
+    }
+  },
+  "training": {
+    "seed": 42,
+    "splits": "train 2022-2024, validation 2025, test 2026; boundary-crossing windows purged",
+    "selection": "validation only",
+    "environment": {
+      "python": "3.11.15",
+      "xgboost": "3.2.0",
+      "scikit-learn": "1.9.1",
+      "pandas": "3.1.1"
+    }
+  },
+  "features": {
+    "replacement": [
+      "acres",
+      "tenure_years",
+      "units_owned",
+      "service_12m",
+      "labor_12m",
+      "parts_net_12m",
+      "parts_lines_12m",
+      "days_since_parts",
+      "days_since_purchase",
+      "activity_90d",
+      "open_opps",
+      "upgrades_bought",
+      "family_units",
+      "oldest_age",
+      "newest_age",
+      "max_hours",
+      "family_open_quotes",
+      "product_family",
+      "crop_segment",
+      "state"
+    ],
+    "aftermarket": [
+      "acres",
+      "tenure_years",
+      "units_owned",
+      "service_12m",
+      "labor_12m",
+      "parts_net_12m",
+      "parts_lines_12m",
+      "days_since_parts",
+      "days_since_purchase",
+      "activity_90d",
+      "open_opps",
+      "upgrades_bought",
+      "crop_segment",
+      "state"
+    ],
+    "ptx": [
+      "acres",
+      "tenure_years",
+      "units_owned",
+      "service_12m",
+      "labor_12m",
+      "parts_net_12m",
+      "parts_lines_12m",
+      "days_since_parts",
+      "days_since_purchase",
+      "activity_90d",
+      "open_opps",
+      "upgrades_bought",
+      "age_years",
+      "engine_hours",
+      "upgrade_popularity",
+      "product_family",
+      "upgrade_product_id",
+      "crop_segment"
+    ],
+    "conversion": [
+      "quoted_value_usd",
+      "days_in_stage",
+      "age_days",
+      "days_to_close_estimate",
+      "estimate_revisions",
+      "opp_activity_90d",
+      "opp_demo",
+      "has_financing_offer",
+      "dealer_win_rate_12m",
+      "stage",
+      "product_family"
+    ]
+  },
+  "report": {
+    "replacement": {
+      "champion": "random_forest",
+      "study_champion": "random_forest",
+      "eligibility_only": false,
+      "serving_reason": null,
+      "challenger": "hist_gbm",
+      "calibration": "platt",
+      "validation_pr_auc": 0.4001160864382369,
+      "test": {
+        "pr_auc": 0.4211624145299183,
+        "roc_auc": 0.8427785595032558,
+        "brier": 0.06556802511924377,
+        "log_loss": 0.2294848417784636,
+        "ece": 0.00419860280778759
+      },
+      "applicability": {
+        "ok": 20371,
+        "drift": 12378,
+        "material_ood": 3366
+      },
+      "inference": {
+        "rows": 36115,
+        "ms": 413.7
+      }
+    },
+    "aftermarket": {
+      "champion": "hist_gbm",
+      "study_champion": "hist_gbm",
+      "eligibility_only": false,
+      "serving_reason": null,
+      "challenger": "xgboost",
+      "calibration": "raw",
+      "validation_pr_auc": 0.7910275082231052,
+      "test": {
+        "pr_auc": 0.8024490129411251,
+        "roc_auc": 0.7946064978318401,
+        "brier": 0.184684296209522,
+        "log_loss": 0.5465943663717427,
+        "ece": 0.009176710402068343
+      },
+      "applicability": {
+        "ok": 8214,
+        "drift": 3220,
+        "material_ood": 1252
+      },
+      "inference": {
+        "rows": 12686,
+        "ms": 127.7
+      }
+    },
+    "ptx": {
+      "champion": "rule: popularity x prior upgrades",
+      "study_champion": "logistic",
+      "eligibility_only": true,
+      "serving_reason": "validation precision@100 of the best model is 0.03: no usable propensity",
+      "challenger": "xgboost",
+      "calibration": "platt",
+      "validation_pr_auc": 0.0045953026003631246,
+      "test": {
+        "pr_auc": 0.00504431476111684,
+        "roc_auc": 0.6020540780784622,
+        "brier": 0.0032825101832174106,
+        "log_loss": 0.02190690909742937,
+        "ece": 0.0003858556817960965
+      },
+      "applicability": {
+        "ok": 94215,
+        "material_ood": 46445,
+        "drift": 3009
+      },
+      "inference": {
+        "rows": 143669,
+        "ms": 501.0
+      }
+    },
+    "conversion": {
+      "champion": "random_forest",
+      "study_champion": "random_forest",
+      "eligibility_only": false,
+      "serving_reason": null,
+      "challenger": "hist_gbm",
+      "calibration": "platt",
+      "validation_pr_auc": 0.48878601706232905,
+      "test": {
+        "pr_auc": 0.4199008580689232,
+        "roc_auc": 0.8053821710855761,
+        "brier": 0.10011766364137276,
+        "log_loss": 0.32238631880610596,
+        "ece": 0.027077266256737377
+      },
+      "applicability": {
+        "ok": 9549,
+        "drift": 518,
+        "material_ood": 1
+      },
+      "inference": {
+        "rows": 10068,
+        "ms": 73.8
+      }
+    },
+    "winback": {
+      "champion": "xgboost",
+      "study_champion": "xgboost",
+      "eligibility_only": false,
+      "serving_reason": null,
+      "challenger": "random_forest",
+      "calibration": "platt",
+      "validation_pr_auc": 0.5676397500562143,
+      "test": {
+        "pr_auc": 0.5265878688865652,
+        "roc_auc": 0.7833581742857345,
+        "brier": 0.155413491236648,
+        "log_loss": 0.47001069393476336,
+        "ece": 0.026866688709973753
+      },
+      "applicability": {
+        "drift": 944,
+        "ok": 455,
+        "material_ood": 444
+      },
+      "inference": {
+        "rows": 1843,
+        "ms": 29.5
+      }
+    },
+    "trades": {
+      "moves": 140,
+      "unit_moved_twice": 0,
+      "unit_not_held_by_donor": 0,
+      "receiver_over_forecast_shortfall": 0,
+      "donor_left_below_forecast_need": 0,
+      "brand_not_carried": 0,
+      "non_positive_benefit": 0,
+      "total_expected_benefit_usd": 4677638.218615113
+    },
+    "allocation": {
+      "balanced": 501,
+      "short": 179,
+      "surplus": 17
+    },
+    "winback_spec_rule_retrospective": {
+      "k": 100,
+      "origins": 13,
+      "mean_eligible": 1010.2307692307693,
+      "returned_share": 0.3608950353493332,
+      "returned_share_top_k": 0.3227303465765004
+    },
+    "growth": {
+      "rows": 2762,
+      "by_kind": {
+        "aftermarket": 2525,
+        "replacement": 237
+      },
+      "probability_gates": {
+        "replacement": 0.17322540717892296,
+        "aftermarket": 0.7662875710804224,
+        "ptx": 0.00621409039235567,
+        "conversion": 0.2672287125135493,
+        "winback": 0.5662544169611308
+      }
+    },
+    "demand_global_shap": {
+      "num__pipe_open_units": 0.5163531303405762,
+      "num__target_units": 0.275454044342041,
+      "num__target_month": 0.08290174603462219,
+      "num__same_month_last_year": 0.053111474961042404,
+      "num__same_month_ly_ratio": 0.04143214598298073,
+      "num__lag_0": 0.015601538121700287,
+      "num__alloc_units": 0.015239245258271694,
+      "num__pipe_due_units": 0.009757529944181442,
+      "cat__product_family_utility_compact_tractor": 0.009344606660306454,
+      "num__mean_12": 0.006280668079853058,
+      "num__mean_6": 0.002414864953607321,
+      "cat__product_family_planter": 0.001518269651569426
+    },
+    "revenue_global_shap": {
+      "num__r_pipe_value": 0.16628289222717285,
+      "num__month_of_origin": 0.02766082063317299,
+      "num__attain_12m": 0.023402754217386246,
+      "cat__size_band_small": 0.01834798790514469,
+      "num__r_service_12m": 0.013399734161794186,
+      "num__yoy_3m": 0.01191065926104784,
+      "num__r_ly_prev": 0.010522846132516861,
+      "num__r_6m": 0.009943713434040546,
+      "num__r_stock": 0.00921728927642107,
+      "num__tenure_years": 0.009023649618029594,
+      "num__r_target": 0.008375616744160652,
+      "cat__territory_id_T01": 0.006220754701644182
+    }
+  },
+  "limitations": [
+    "Synthetic data only.",
+    "PTx purchase signal is very weak: treat its probabilities as near the base rate.",
+    "Win-back ranking does not predict who returns better than the eligibility rule alone.",
+    "Trade distances, carrying rate and scenario elasticities are assumptions, not estimates.",
+    "Anomaly precision on labelled scenarios is low: flags are triage prompts."
+  ],
+  "wall_seconds": 66.3,
+  "peak_rss_mb": 1347.8
+}

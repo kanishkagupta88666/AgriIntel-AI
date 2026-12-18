@@ -1,0 +1,223 @@
+{
+  "model_id": "demand-xgboost-3a0ed2a85d-527b99d8",
+  "kind": "territory x family monthly unit demand, horizons 1 to 3",
+  "system": "xgboost",
+  "data_build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+  "compatible_data_build_ids": [
+    "syn-interview-s42-v2.0-3a0ed2a85d"
+  ],
+  "source_kind": "synthetic",
+  "features": [
+    "lag_0",
+    "lag_1",
+    "lag_2",
+    "mean_3",
+    "mean_6",
+    "mean_12",
+    "same_month_last_year",
+    "same_month_ly_ratio",
+    "pipe_due_units",
+    "pipe_open_units",
+    "target_units",
+    "alloc_units",
+    "products_launched",
+    "target_month",
+    "horizon",
+    "territory_id",
+    "product_family"
+  ],
+  "training": {
+    "seed": 42,
+    "splits": "train 2022-2024, validation 2025, test 2026; boundary-crossing windows purged",
+    "selection": "validation only",
+    "environment": {
+      "python": "3.11.15",
+      "xgboost": "3.2.0",
+      "scikit-learn": "1.9.1",
+      "pandas": "3.1.1"
+    }
+  },
+  "report": {
+    "splits": {
+      "train": {
+        "rows": 2415,
+        "origins": 24,
+        "series": 35
+      },
+      "validation": {
+        "rows": 1155,
+        "origins": 12,
+        "series": 35
+      },
+      "test": {
+        "rows": 945,
+        "origins": 10,
+        "series": 35
+      }
+    },
+    "candidates_validation_wape": {
+      "xgboost count:poisson depth=3": 0.15805304268543766,
+      "xgboost count:poisson depth=4": 0.15894043645599173,
+      "xgboost count:poisson depth=6": 0.16618354194986665,
+      "xgboost reg:absoluteerror depth=3": 0.16699400575817402,
+      "xgboost reg:absoluteerror depth=4": 0.16829464198861044,
+      "xgboost reg:absoluteerror depth=6": 0.17099763535325518,
+      "seasonal_naive": 0.22235609103078982,
+      "trailing_3m": 0.28415885765283355,
+      "trailing_12m": 0.2181875650751153
+    },
+    "best_baseline_on_validation": "trailing_12m",
+    "validation_wape_gain_over_best_baseline": {
+      "estimate": 0.06013452238967765,
+      "lo": 0.041342839373021835,
+      "hi": 0.07619717741122088,
+      "n_resamples": 1000
+    },
+    "chosen": "xgboost",
+    "rule": "XGBoost only if the series-cluster bootstrap 95% CI of its validation WAPE gain over the best baseline excludes 0",
+    "split_metrics": {
+      "validation": {
+        "seasonal_naive": {
+          "n": 1155,
+          "actual_units": 22410.0,
+          "wape": 0.22235609103078982,
+          "mae_units": 4.314285714285714,
+          "bias": 0.040829986613119144
+        },
+        "trailing_3m": {
+          "n": 1155,
+          "actual_units": 22410.0,
+          "wape": 0.28415885765283355,
+          "mae_units": 5.513419913419914,
+          "bias": 0.0007734642272794951
+        },
+        "trailing_12m": {
+          "n": 1155,
+          "actual_units": 22410.0,
+          "wape": 0.2181875650751153,
+          "mae_units": 4.233405483405484,
+          "bias": 0.00667484753830135
+        },
+        "xgboost": {
+          "n": 1155,
+          "actual_units": 22410.0,
+          "wape": 0.15805304268543766,
+          "mae_units": 3.066639555481089,
+          "bias": -0.014684203074266738
+        },
+        "chosen": {
+          "n": 1155,
+          "actual_units": 22410.0,
+          "wape": 0.15805304268543766,
+          "mae_units": 3.066639555481089,
+          "bias": -0.014684203074266738,
+          "coverage_80": 0.7991341991341991
+        }
+      },
+      "test": {
+        "seasonal_naive": {
+          "n": 945,
+          "actual_units": 19401.0,
+          "wape": 0.22189577856811504,
+          "mae_units": 4.555555555555555,
+          "bias": -0.03510128343899799
+        },
+        "trailing_3m": {
+          "n": 945,
+          "actual_units": 19401.0,
+          "wape": 0.29266532652956034,
+          "mae_units": 6.008465608465609,
+          "bias": -0.004398398707970388
+        },
+        "trailing_12m": {
+          "n": 945,
+          "actual_units": 19401.0,
+          "wape": 0.237079703795337,
+          "mae_units": 4.867283950617284,
+          "bias": -0.05375582014672783
+        },
+        "xgboost": {
+          "n": 945,
+          "actual_units": 19401.0,
+          "wape": 0.17037347851140702,
+          "mae_units": 3.497794557248474,
+          "bias": -0.062370699009055494
+        },
+        "chosen": {
+          "n": 945,
+          "actual_units": 19401.0,
+          "wape": 0.17037347851140702,
+          "mae_units": 3.497794557248474,
+          "bias": -0.062370699009055494,
+          "coverage_80": 0.7502645502645503
+        }
+      }
+    },
+    "test_by_horizon": {
+      "1": {
+        "n": 350,
+        "actual_units": 7103.0,
+        "wape": 0.17054920530178236,
+        "mae_units": 3.4611743007387434,
+        "bias": -0.06587805577471074,
+        "coverage_80": 0.7485714285714286,
+        "seasonal_naive_wape": 0.22201886526819653
+      },
+      "2": {
+        "n": 315,
+        "actual_units": 6463.0,
+        "wape": 0.16450896392974546,
+        "mae_units": 3.375306139295063,
+        "bias": -0.05122509446100574,
+        "coverage_80": 0.7492063492063492,
+        "seasonal_naive_wape": 0.22141420393006345
+      },
+      "3": {
+        "n": 280,
+        "actual_units": 5835.0,
+        "wape": 0.17665525577777252,
+        "mae_units": 3.6813693480832237,
+        "bias": -0.07044632661618426,
+        "coverage_80": 0.7535714285714286,
+        "seasonal_naive_wape": 0.22227934875749786
+      }
+    },
+    "test_by_family": {
+      "combine": {
+        "wape": 0.33998582644530617,
+        "seasonal_naive_wape": 0.4072632944228275
+      },
+      "hay_forage": {
+        "wape": 0.19766009718049563,
+        "seasonal_naive_wape": 0.2292576419213974
+      },
+      "high_hp_4wd_tractor": {
+        "wape": 0.33761330617131663,
+        "seasonal_naive_wape": 0.4196642685851319
+      },
+      "planter": {
+        "wape": 0.2086570478893037,
+        "seasonal_naive_wape": 0.27001753360607833
+      },
+      "row_crop_tractor": {
+        "wape": 0.17228839040533042,
+        "seasonal_naive_wape": 0.22410271374379925
+      },
+      "sprayer": {
+        "wape": 0.2222538028343495,
+        "seasonal_naive_wape": 0.284272997032641
+      },
+      "utility_compact_tractor": {
+        "wape": 0.11368576343276733,
+        "seasonal_naive_wape": 0.16204076931935968
+      }
+    }
+  },
+  "panel_seconds": 12.56,
+  "train_seconds": 1.58,
+  "limitations": [
+    "Synthetic data.",
+    "Demand is retail sales, so stock-outs censor true demand.",
+    "Intervals assume validation residuals stay representative."
+  ]
+}

@@ -1,0 +1,285 @@
+{
+  "build_id": "syn-interview-s42-v2.0-3a0ed2a85d",
+  "data_end": "2026-10-31",
+  "tasks": {
+    "1_dealer_sales_risk": {
+      "entity": "dealer x month-end origin",
+      "label": "label_miss_3m: retail revenue in the next 3 months below the target planned before the origin",
+      "horizon_months": 3,
+      "origins": 44,
+      "rows": 5280,
+      "train": {
+        "rows": 2280,
+        "positives": 1559,
+        "prevalence": 0.6838,
+        "clusters": 120,
+        "origins": 19
+      },
+      "validation": {
+        "rows": 1200,
+        "positives": 705,
+        "prevalence": 0.5875,
+        "clusters": 120,
+        "origins": 10
+      },
+      "test": {
+        "rows": 960,
+        "positives": 427,
+        "prevalence": 0.4448,
+        "clusters": 120,
+        "origins": 8
+      },
+      "purged": {
+        "rows": 480
+      },
+      "unlabeled": {
+        "rows": 240
+      },
+      "inference": {
+        "rows": 120
+      }
+    },
+    "2_equipment_demand": {
+      "entity": "dealer x family x target month",
+      "label": "units retailed in the target month (count regression; positives = months with a sale)",
+      "horizon_months": 1,
+      "origins": 45,
+      "rows": 31590,
+      "train": {
+        "rows": 16146,
+        "positives": 8650,
+        "prevalence": 0.5357,
+        "clusters": 120,
+        "origins": 23,
+        "mean_units": 1.054,
+        "zero_share": 0.464,
+        "series": 702
+      },
+      "validation": {
+        "rows": 8424,
+        "positives": 4269,
+        "prevalence": 0.5068,
+        "clusters": 120,
+        "origins": 12,
+        "mean_units": 0.958,
+        "zero_share": 0.493,
+        "series": 702
+      },
+      "test": {
+        "rows": 7020,
+        "positives": 3742,
+        "prevalence": 0.533,
+        "clusters": 120,
+        "origins": 10,
+        "mean_units": 1.012,
+        "zero_share": 0.467,
+        "series": 702
+      },
+      "purged": {
+        "rows": 0
+      },
+      "unlabeled": {
+        "rows": 0
+      },
+      "inference": {
+        "rows": 0
+      }
+    },
+    "3_replacement_propensity": {
+      "entity": "customer x owned family x origin",
+      "label": "label_replace_6m: new retail purchase of the same family in the next 6 months",
+      "horizon_months": 6,
+      "origins": 47,
+      "rows": 1580766,
+      "train": {
+        "rows": 608806,
+        "positives": 58976,
+        "prevalence": 0.0969,
+        "clusters": 12091,
+        "origins": 19
+      },
+      "validation": {
+        "rows": 238773,
+        "positives": 20880,
+        "prevalence": 0.0874,
+        "clusters": 12345,
+        "origins": 7
+      },
+      "test": {
+        "rows": 176462,
+        "positives": 15994,
+        "prevalence": 0.0906,
+        "clusters": 12579,
+        "origins": 5
+      },
+      "purged": {
+        "rows": 341289
+      },
+      "unlabeled": {
+        "rows": 179321
+      },
+      "inference": {
+        "rows": 36115
+      }
+    },
+    "4_aftermarket_propensity": {
+      "entity": "customer x origin (owns a unit)",
+      "label": "label_parts_3m: any parts line with net > 0 in the next 3 months",
+      "horizon_months": 3,
+      "origins": 47,
+      "rows": 572869,
+      "train": {
+        "rows": 261964,
+        "positives": 134794,
+        "prevalence": 0.5146,
+        "clusters": 12154,
+        "origins": 22
+      },
+      "validation": {
+        "rows": 123072,
+        "positives": 63052,
+        "prevalence": 0.5123,
+        "clusters": 12418,
+        "origins": 10
+      },
+      "test": {
+        "rows": 100534,
+        "positives": 51722,
+        "prevalence": 0.5145,
+        "clusters": 12645,
+        "origins": 8
+      },
+      "purged": {
+        "rows": 49279
+      },
+      "unlabeled": {
+        "rows": 25334
+      },
+      "inference": {
+        "rows": 12686
+      }
+    },
+    "5_ptx_opportunity": {
+      "entity": "owned unit x compatible upgrade x origin",
+      "label": "upgrade purchased for the unit in the next 3 months (compatible and not already bought)",
+      "horizon_months": 3,
+      "compatibility_unknown_share": 0.05,
+      "abstain_rule": "unknown compatibility => no score",
+      "train": {
+        "origins": 22,
+        "purchases": 7124,
+        "mean_eligible_unit_rows_per_origin": 53006
+      },
+      "validation": {
+        "origins": 10,
+        "purchases": 4180,
+        "mean_eligible_unit_rows_per_origin": 60529
+      },
+      "test": {
+        "origins": 8,
+        "purchases": 3790,
+        "mean_eligible_unit_rows_per_origin": 65082
+      },
+      "total_upgrade_purchases": 6815
+    },
+    "6_winback_rule": {
+      "entity": "inactive customer x origin",
+      "label": "any transaction in the next 6 months (retrospective check of a fixed rule; nothing is fitted)",
+      "horizon_months": 6,
+      "origins": 46,
+      "rows": 39190,
+      "train": {
+        "rows": 6821,
+        "positives": 2691,
+        "prevalence": 0.3945,
+        "clusters": 1348,
+        "origins": 18
+      },
+      "validation": {
+        "rows": 7225,
+        "positives": 2358,
+        "prevalence": 0.3264,
+        "clusters": 1606,
+        "origins": 7
+      },
+      "test": {
+        "rows": 6433,
+        "positives": 1692,
+        "prevalence": 0.263,
+        "clusters": 1696,
+        "origins": 5
+      },
+      "purged": {
+        "rows": 10105
+      },
+      "unlabeled": {
+        "rows": 7119
+      },
+      "inference": {
+        "rows": 1487
+      }
+    },
+    "7_shap_explanations": {
+      "entity": "model output",
+      "label": "none",
+      "status": "no label; explains the dealer-risk model and needs a trained model that this gate does not train"
+    },
+    "8_inventory_optimization": {
+      "entity": "dealer x family x snapshot week",
+      "label": "none (decision support evaluated by back-test of redistribution rules)",
+      "status": "inputs available",
+      "units_on_hand_last_snapshot": 1475,
+      "units_over_270_days_last_snapshot": 77,
+      "observed_transfers": 3549,
+      "transport_cost_assumption_rows": 600,
+      "limitation": "dealer-to-dealer distances come from synthetic county FIPS (no coordinates); no observed transfer outcome beyond the generator's own transfer rule"
+    },
+    "9_opportunity_conversion": {
+      "entity": "opportunity open at origin",
+      "label": "won within the next 3 months",
+      "horizon_months": 3,
+      "added_by": "schema v2 (quoted_product_id, crm_activity, crm_close_estimate)",
+      "origins": 47,
+      "rows": 528144,
+      "train": {
+        "rows": 263958,
+        "positives": 34244,
+        "prevalence": 0.1297,
+        "clusters": 120,
+        "origins": 22
+      },
+      "validation": {
+        "rows": 105519,
+        "positives": 14275,
+        "prevalence": 0.1353,
+        "clusters": 120,
+        "origins": 10
+      },
+      "test": {
+        "rows": 88119,
+        "positives": 12244,
+        "prevalence": 0.1389,
+        "clusters": 120,
+        "origins": 8
+      },
+      "purged": {
+        "rows": 39925
+      },
+      "unlabeled": {
+        "rows": 20555
+      },
+      "inference": {
+        "rows": 10068
+      }
+    },
+    "leakage_guards": {
+      "truncation_invariance": "checked on the dealer feature builder (models.features.build_features) at 6 origins; v2 features must be added with the same check",
+      "crm_product": "use crm_opportunity.quoted_product_id, never product_id (eventual product), as a feature",
+      "close_estimates": "latest estimate with effective_date <= origin",
+      "activity": "activity_date <= origin",
+      "financing_offer": "effective_on <= origin; status as of the origin is not stored (status is final) - do not use as a feature",
+      "costs": "product_cost effective_date <= origin; dealer_cost_assumption effective_start <= origin",
+      "allocation_window": "planned_on <= origin"
+    }
+  }
+}

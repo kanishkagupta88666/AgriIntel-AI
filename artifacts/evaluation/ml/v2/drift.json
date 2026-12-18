@@ -1,0 +1,638 @@
+{
+  "risk": {
+    "features": [
+      {
+        "feature": "fin_offer_rate_90d",
+        "psi": 7.913510543150268,
+        "test_share_outside_train_range": 0.019791666666666666
+      },
+      {
+        "feature": "month_of_origin",
+        "psi": 2.039464708108519,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "attain_12m",
+        "psi": 1.5204101697961432,
+        "test_share_outside_train_range": 0.019791666666666666
+      },
+      {
+        "feature": "unfilled_order_units_180d",
+        "psi": 0.867941192958113,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "attain_6m",
+        "psi": 0.841496736351794,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "conv_12m",
+        "psi": 0.7189548212607512,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "parts_net_12m",
+        "psi": 0.4819103895826756,
+        "test_share_outside_train_range": 0.015625
+      },
+      {
+        "feature": "gross_margin_12m",
+        "psi": 0.48001647659316915,
+        "test_share_outside_train_range": 0.017708333333333333
+      },
+      {
+        "feature": "parts_net_3m",
+        "psi": 0.38679353249053783,
+        "test_share_outside_train_range": 0.013541666666666667
+      },
+      {
+        "feature": "attain_3m",
+        "psi": 0.3765911998687177,
+        "test_share_outside_train_range": 0.0020833333333333333
+      },
+      {
+        "feature": "target_next3m_over_rev12",
+        "psi": 0.3494989658294902,
+        "test_share_outside_train_range": 0.00625
+      },
+      {
+        "feature": "service_labor_3m",
+        "psi": 0.3397559893514783,
+        "test_share_outside_train_range": 0.004166666666666667
+      },
+      {
+        "feature": "service_labor_12m",
+        "psi": 0.2218783263144473,
+        "test_share_outside_train_range": 0.016666666666666666
+      },
+      {
+        "feature": "yoy_3m",
+        "psi": 0.201260976584283,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "seasonal_naive_attainment",
+        "psi": 0.19597925742762812,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "mos_proxy",
+        "psi": 0.16202034376160218,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "tenure_years",
+        "psi": 0.13572620503871854,
+        "test_share_outside_train_range": 0.046875
+      },
+      {
+        "feature": "pipe_overdue_share",
+        "psi": 0.11129721941737761,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "alloc_over_units_3m",
+        "psi": 0.10075936672383635,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "fin_share_12m",
+        "psi": 0.0844727075517127,
+        "test_share_outside_train_range": 0.004166666666666667
+      },
+      {
+        "feature": "alloc_next3m_units",
+        "psi": 0.07973848129206172,
+        "test_share_outside_train_range": 0.0010416666666666667
+      },
+      {
+        "feature": "units_12m",
+        "psi": 0.06763382804074633,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "aged_365",
+        "psi": 0.06444710702592385,
+        "test_share_outside_train_range": 0.0010416666666666667
+      },
+      {
+        "feature": "floorplan_60d",
+        "psi": 0.05801020116450627,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "rev_3m_last_year",
+        "psi": 0.05254584603647191,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "target_next3m",
+        "psi": 0.04879283306897629,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "pipe_negotiation",
+        "psi": 0.0443653945482442,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "fin_offers_90d",
+        "psi": 0.04168068085868083,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "rev_12m",
+        "psi": 0.039111115743942784,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "stock_units",
+        "psi": 0.03359902054135816,
+        "test_share_outside_train_range": 0.0010416666666666667
+      },
+      {
+        "feature": "rev_3m",
+        "psi": 0.02916920787408619,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "aged_180",
+        "psi": 0.027098396752837303,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "pipe_due_value_usd",
+        "psi": 0.02619037186363043,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "pipe_lead",
+        "psi": 0.025744547874888307,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "rev_6m",
+        "psi": 0.025603580402292794,
+        "test_share_outside_train_range": 0.0020833333333333333
+      },
+      {
+        "feature": "pipe_quote",
+        "psi": 0.024733874398660326,
+        "test_share_outside_train_range": 0.0010416666666666667
+      },
+      {
+        "feature": "rev_1m",
+        "psi": 0.023923684903614944,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "rev_next3_last_year",
+        "psi": 0.022981342625023573,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "demo_90d",
+        "psi": 0.021970897917296325,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "pipe_value_usd",
+        "psi": 0.021595608712428303,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "pipe_due_count",
+        "psi": 0.016116365330895048,
+        "test_share_outside_train_range": 0.0020833333333333333
+      },
+      {
+        "feature": "activity_90d",
+        "psi": 0.014910480232374684,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "units_3m",
+        "psi": 0.013349938700429994,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "capacity_units",
+        "psi": 0.0,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "brand_count",
+        "psi": 0.0,
+        "test_share_outside_train_range": 0.0
+      }
+    ],
+    "unseen_category_share": {
+      "territory_id": 0.0,
+      "size_band": 0.0
+    },
+    "rows_with_any_value_outside_train_range": 0.14166666666666666
+  },
+  "conversion": {
+    "features": [
+      {
+        "feature": "dealer_win_rate_12m",
+        "psi": 0.6456878636370217,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "quoted_value_usd",
+        "psi": 0.06373018203405344,
+        "test_share_outside_train_range": 0.0045628314218769265
+      },
+      {
+        "feature": "opp_activity_90d",
+        "psi": 0.014327876637791668,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "age_days",
+        "psi": 0.009765515136157978,
+        "test_share_outside_train_range": 3.082994203970897e-05
+      },
+      {
+        "feature": "days_in_stage",
+        "psi": 0.008163654085202957,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "estimate_revisions",
+        "psi": 0.004547345201557291,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "days_to_close_estimate",
+        "psi": 0.004110869970911683,
+        "test_share_outside_train_range": 0.00012331976815883587
+      },
+      {
+        "feature": "opp_demo",
+        "psi": 0.0,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "has_financing_offer",
+        "psi": 0.0,
+        "test_share_outside_train_range": 0.0
+      }
+    ],
+    "unseen_category_share": {
+      "stage": 0.0,
+      "product_family": 0.0
+    },
+    "rows_with_any_value_outside_train_range": 0.0047169811320754715
+  },
+  "aftermarket": {
+    "features": [
+      {
+        "feature": "days_since_purchase",
+        "psi": 0.4092474717389971,
+        "test_share_outside_train_range": 0.13537546784169033
+      },
+      {
+        "feature": "upgrades_bought",
+        "psi": 0.13324202993665366,
+        "test_share_outside_train_range": 0.0010352241658482203
+      },
+      {
+        "feature": "days_since_parts",
+        "psi": 0.0900584586211994,
+        "test_share_outside_train_range": 0.03830329413638415
+      },
+      {
+        "feature": "tenure_years",
+        "psi": 0.0659623678357336,
+        "test_share_outside_train_range": 0.0471425158601651
+      },
+      {
+        "feature": "parts_net_12m",
+        "psi": 0.02749276545661728,
+        "test_share_outside_train_range": 7.963262814217079e-05
+      },
+      {
+        "feature": "parts_lines_12m",
+        "psi": 0.021891942340305715,
+        "test_share_outside_train_range": 0.00021235367504578875
+      },
+      {
+        "feature": "labor_12m",
+        "psi": 0.019290196239344304,
+        "test_share_outside_train_range": 0.00013272104690361798
+      },
+      {
+        "feature": "units_owned",
+        "psi": 0.01439966675448992,
+        "test_share_outside_train_range": 0.00039816314071085393
+      },
+      {
+        "feature": "service_12m",
+        "psi": 0.008997524899497355,
+        "test_share_outside_train_range": 7.963262814217079e-05
+      },
+      {
+        "feature": "open_opps",
+        "psi": 0.008288273699668926,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "activity_90d",
+        "psi": 0.006913841540142919,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "acres",
+        "psi": 0.00038141366885619416,
+        "test_share_outside_train_range": 0.0
+      }
+    ],
+    "unseen_category_share": {
+      "crop_segment": 0.0,
+      "state": 0.0
+    },
+    "rows_with_any_value_outside_train_range": 0.20112547447774268
+  },
+  "replacement": {
+    "features": [
+      {
+        "feature": "days_since_purchase",
+        "psi": 0.3928739049345901,
+        "test_share_outside_train_range": 0.13960028976861125
+      },
+      {
+        "feature": "upgrades_bought",
+        "psi": 0.2036659392522362,
+        "test_share_outside_train_range": 0.0029545034871663756
+      },
+      {
+        "feature": "oldest_age",
+        "psi": 0.12893198684846083,
+        "test_share_outside_train_range": 0.030695586710416046
+      },
+      {
+        "feature": "tenure_years",
+        "psi": 0.09678359817844892,
+        "test_share_outside_train_range": 0.05183165011860627
+      },
+      {
+        "feature": "max_hours",
+        "psi": 0.07312888831491461,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "days_since_parts",
+        "psi": 0.06473998275209587,
+        "test_share_outside_train_range": 0.03281203391997273
+      },
+      {
+        "feature": "newest_age",
+        "psi": 0.06102044780575465,
+        "test_share_outside_train_range": 0.017045212425959858
+      },
+      {
+        "feature": "parts_net_12m",
+        "psi": 0.05402678303339985,
+        "test_share_outside_train_range": 0.00025567818638939785
+      },
+      {
+        "feature": "units_owned",
+        "psi": 0.044968139378750674,
+        "test_share_outside_train_range": 0.0007670345591681936
+      },
+      {
+        "feature": "parts_lines_12m",
+        "psi": 0.035150609577892566,
+        "test_share_outside_train_range": 0.0004261303106489965
+      },
+      {
+        "feature": "labor_12m",
+        "psi": 0.027344147989311007,
+        "test_share_outside_train_range": 0.00015624778057129872
+      },
+      {
+        "feature": "service_12m",
+        "psi": 0.015019571168920283,
+        "test_share_outside_train_range": 0.0001704521242595986
+      },
+      {
+        "feature": "family_units",
+        "psi": 0.0108491745102785,
+        "test_share_outside_train_range": 0.00015624778057129872
+      },
+      {
+        "feature": "open_opps",
+        "psi": 0.008390718729688964,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "activity_90d",
+        "psi": 0.008221552017744417,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "family_open_quotes",
+        "psi": 0.004417640133916845,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "acres",
+        "psi": 0.0007059987234523194,
+        "test_share_outside_train_range": 0.0
+      }
+    ],
+    "unseen_category_share": {
+      "product_family": 0.0,
+      "crop_segment": 0.0,
+      "state": 0.0
+    },
+    "rows_with_any_value_outside_train_range": 0.22681496001477253
+  },
+  "ptx": {
+    "features": [
+      {
+        "feature": "upgrade_popularity",
+        "psi": 3.1590233485561687,
+        "test_share_outside_train_range": 0.31017560242993714
+      },
+      {
+        "feature": "days_since_purchase",
+        "psi": 0.28511596945180473,
+        "test_share_outside_train_range": 0.09514927169277276
+      },
+      {
+        "feature": "upgrades_bought",
+        "psi": 0.23648900578224963,
+        "test_share_outside_train_range": 0.007295106430091171
+      },
+      {
+        "feature": "units_owned",
+        "psi": 0.11896938270453647,
+        "test_share_outside_train_range": 0.003819641670918736
+      },
+      {
+        "feature": "tenure_years",
+        "psi": 0.11329182392392866,
+        "test_share_outside_train_range": 0.05069749978338516
+      },
+      {
+        "feature": "age_years",
+        "psi": 0.09510864552715917,
+        "test_share_outside_train_range": 0.019384621309123818
+      },
+      {
+        "feature": "parts_net_12m",
+        "psi": 0.08925066082448876,
+        "test_share_outside_train_range": 0.001037344398340249
+      },
+      {
+        "feature": "parts_lines_12m",
+        "psi": 0.06409883285303339,
+        "test_share_outside_train_range": 0.0027486016308690586
+      },
+      {
+        "feature": "engine_hours",
+        "psi": 0.05998594357327013,
+        "test_share_outside_train_range": 0.00014440989304040589
+      },
+      {
+        "feature": "labor_12m",
+        "psi": 0.051631272409843255,
+        "test_share_outside_train_range": 0.00049099363633738
+      },
+      {
+        "feature": "days_since_parts",
+        "psi": 0.04185617368836999,
+        "test_share_outside_train_range": 0.022720489838357193
+      },
+      {
+        "feature": "service_12m",
+        "psi": 0.035477980009167256,
+        "test_share_outside_train_range": 0.0011023288502084315
+      },
+      {
+        "feature": "activity_90d",
+        "psi": 0.004541887591874858,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "open_opps",
+        "psi": 0.001533724094762701,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "acres",
+        "psi": 0.0007660548390557676,
+        "test_share_outside_train_range": 0.0
+      }
+    ],
+    "unseen_category_share": {
+      "product_family": 0.0,
+      "upgrade_product_id": 0.0,
+      "crop_segment": 0.0
+    },
+    "rows_with_any_value_outside_train_range": 0.43386267581904475
+  },
+  "winback": {
+    "features": [
+      {
+        "feature": "days_since_parts",
+        "psi": 1.1174131037507884,
+        "test_share_outside_train_range": 0.3146137139311201
+      },
+      {
+        "feature": "months_inactive",
+        "psi": 1.087922797820588,
+        "test_share_outside_train_range": 0.31399317406143346
+      },
+      {
+        "feature": "days_since_purchase",
+        "psi": 0.8469709223949773,
+        "test_share_outside_train_range": 0.2851380701210053
+      },
+      {
+        "feature": "visits",
+        "psi": 0.6667372260239974,
+        "test_share_outside_train_range": 0.009618367980142725
+      },
+      {
+        "feature": "visits_per_year",
+        "psi": 0.496382556739132,
+        "test_share_outside_train_range": 0.007446478436239528
+      },
+      {
+        "feature": "value_36m_usd",
+        "psi": 0.26936752445909523,
+        "test_share_outside_train_range": 0.1697176543592926
+      },
+      {
+        "feature": "median_gap_days",
+        "psi": 0.18272321102366487,
+        "test_share_outside_train_range": 0.03754266211604096
+      },
+      {
+        "feature": "units_owned",
+        "psi": 0.08659012902739552,
+        "test_share_outside_train_range": 0.0006205398696866273
+      },
+      {
+        "feature": "activity_90d",
+        "psi": 0.05152171032134331,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "open_opps",
+        "psi": 0.04639338462166949,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "tenure_years",
+        "psi": 0.02799020480814272,
+        "test_share_outside_train_range": 0.04778156996587031
+      },
+      {
+        "feature": "acres",
+        "psi": 0.014904418629472591,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "inactivity_ratio",
+        "psi": 0.014772293008443483,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "service_12m",
+        "psi": 0.0,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "labor_12m",
+        "psi": 0.0,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "parts_net_12m",
+        "psi": 0.0,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "parts_lines_12m",
+        "psi": 0.0,
+        "test_share_outside_train_range": 0.0
+      },
+      {
+        "feature": "upgrades_bought",
+        "psi": 0.0,
+        "test_share_outside_train_range": 0.0021718895439031957
+      }
+    ],
+    "unseen_category_share": {
+      "crop_segment": 0.0,
+      "state": 0.0
+    },
+    "rows_with_any_value_outside_train_range": 0.5392491467576792
+  }
+}
