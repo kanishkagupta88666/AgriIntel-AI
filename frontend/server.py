@@ -1402,7 +1402,7 @@ def main(*, integrated=None):
         from automation.schedule import send_briefing, tick
 
         def feeds():
-            return product.dashboard(Filters())
+            return product.dashboard(Filters())["feeds"]
 
         def monitor():
             # Poll every minute so a replica that is only up for a short daily window still reaches the

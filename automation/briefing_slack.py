@@ -30,7 +30,7 @@ def build(active, data_repo=None):
 
         root = Path(os.environ["AGRIINTEL_DATA_ROOT"])
         product = Product(root, default_path(), repo=Path(data_repo).resolve())
-        feeds = product.dashboard(Filters())
+        feeds = product.dashboard(Filters())["feeds"]
     return briefing.morning_brief(scope, expected_build=active.data_build_id, feeds=feeds)
 
 
