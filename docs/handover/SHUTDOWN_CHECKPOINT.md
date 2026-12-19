@@ -1,5 +1,7 @@
 # 18 December 2026 · Final Demo restart
 
+> **Historical record.** The pending items below were completed: r4 and r5 were built, deployed and checked, and the work is on `main`. Current state: [final handover](FINAL_PROJECT_HANDOVER.md).
+
 Branch `integrate/final-demo`. Source `5aa419f` is pushed. This documentation checkpoint follows it. Visitor submission and dashboard fixes, evidence rendering and durable Gemini usage limits are saved. The earlier local packaging notes below predate the live deployment.
 
 At shutdown no project application, test or Docker build was running. No new tests, build or deployment. The last saved cloud state was revision `agriintel--0000004` (r3), which predates these source fixes. Preserve the live ledger, Gemini configuration and weekday 08:00 Central Slack schedule. No cloud state was changed or rechecked for shutdown.

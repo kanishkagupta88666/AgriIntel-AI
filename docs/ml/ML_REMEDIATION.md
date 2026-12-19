@@ -1,5 +1,7 @@
 # P0.3 frozen candidate review · 16 December 2026
 
+> **Historical record.** The NOT APPROVED status below was replaced by approval with limits at `d25be7d`. See the [decision](ML_READINESS_INDEPENDENT.md). Current state: [final handover](../handover/FINAL_PROJECT_HANDOVER.md).
+
 **NOT APPROVED.** Synthetic build `syn-interview-s42-v2.0-3a0ed2a85d` only. This record supersedes study recommendations and performance claims for serving. The original study and independent review at b458d09 remain historical records. No public evidence, private confirmation labels, new datasets, activation or outreach. Previously inspected tests are descriptive.
 
 ## Blocker matrix

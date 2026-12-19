@@ -1,5 +1,7 @@
 # Data engineering handover · 16 December 2026
 
+> **Historical record.** The v2 seed-42 build described here is the one the live application uses. The shared pointer is still v1a.2. Current state: [final handover](FINAL_PROJECT_HANDOVER.md).
+
 **Decision boundary.** Integration accepted generator 2.0 for ML development at `6c8e7ed`. The shared snapshot remains `syn-interview-s42-v1a.2-00e438b8bd` (1,717,914 rows). No production data or real customer identities are used. For the current gate see [context](CONTEXT.md), [ML](ML_ENGINEERING_HANDOVER.md) and the [requirement register](../architecture/TRACEABILITY.md). README sections 8–9 and 20–25 govern. The dates in the implementation plan describe its original sequence.
 
 ## What the data layer delivers

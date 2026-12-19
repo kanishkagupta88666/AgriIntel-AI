@@ -1,5 +1,7 @@
 # RAG, MCP and LangGraph handover
 
+> **Historical record.** The RAG, MCP and agent work is integrated and deployed. Its corrections are not independently retested. Current state: [final handover](FINAL_PROJECT_HANDOVER.md).
+
 ## Current: [intelligence backend handover](INTELLIGENCE_BACKEND_HANDOVER.md) (2026-12-17)
 
 ## P0.4 remediation · 2026-12-17 (superseded where it differs from the current handover)

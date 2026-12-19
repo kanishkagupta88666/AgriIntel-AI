@@ -1,5 +1,17 @@
 # Progress
 
+## 19 December 2026 · Project closed
+
+The application is deployed, merged into `main` and handed over. Start with the [final engineering handover](../handover/FINAL_PROJECT_HANDOVER.md).
+
+- **Live:** revision `agriintel--0000007` (r5) is healthy. Nothing was redeployed.
+- **Slack:** the first scheduled briefing was delivered on 18 December at 14:00:47 UTC. This closes the open item in the entry below.
+- **Tests on the `src/` layout with approved data:** 825 passed, 15 skipped, 1 failed. The failure is an outdated opt-in browser test.
+- **Restore:** rehearsed from fresh clones on the same Mac.
+- **Still open:** independent retest of the RAG and agent corrections, the 50- and 136-question benchmarks, human-reviewed answers, dependency updates, and an off-machine copy of the private artifacts.
+
+[Closure session](../sessions/2026-12-19_claude_docs-final-closure_project-closure.md)
+
 ## 18 December 2026 · Hosted demo ready for personal review
 
 [Open AgriIntel AI](https://agriintel.calmsky-2767d913.northcentralus.azurecontainerapps.io). Revision `agriintel--0000007` runs r5 on Azure. The [release report](../sessions/2026-12-18_codex_integrate-final-demo_release.md) records hosted latency, cancellation, two investigations, recommendation review, session isolation and test results. The first scheduled Slack delivery remains unconfirmed. Data are synthetic, forecasts provisional and decisions simulated. No shared publication changed.

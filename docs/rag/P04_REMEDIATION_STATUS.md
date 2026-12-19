@@ -1,5 +1,7 @@
 # P0.4 remediation status (2026-12-17)
 
+> **Historical record.** The two items marked **Blocked, Product** were later fixed: the decision store refuses open prerequisites and the browser tests pass. Independent retest is still outstanding. Current state: [final handover](../handover/FINAL_PROJECT_HANDOVER.md).
+
 Branch `fix/p04-remediation`, from 71cc7ad. Findings are from verification commit `8cffb72`. Every "fixed" below is the implementer's claim and awaits independent retest.
 
 | Original finding | Status | Evidence and limit |

@@ -1,5 +1,16 @@
 # Insights register
-Maintained by the integration lead. Types: **observation** (measured), **prediction**, **hypothesis**, **proposed action**. No models exist yet, so there are no predictions.
+Maintained by the integration lead. Types: **observation** (measured), **prediction**, **hypothesis**, **proposed action**. The first entries below predate the models and the v2 data, and describe earlier builds.
+
+## Closure entries · 19 December 2026
+
+| ID | Type | Finding | Evidence and period | Implication | Limitations |
+|---|---|---|---|---|---|
+| C-01 | Observation, synthetic | The network reached 108.5% of retail target in August–October 2026 while D0015 reached 69.6% and D0088 reached 50.4% | Build `syn-interview-s42-v2.0-3a0ed2a85d`, [release checks](../sessions/2026-12-18_codex_integrate-final-demo_release.md) | Review dealers, not only totals | Simulated dealers |
+| C-02 | Prediction, synthetic | D0015 has a projected target gap of about $3.9M for November 2026–January 2027 | Served revenue model and planned target | Prioritize a review | Provisional. Not recoverable revenue |
+| C-03 | Technical | The reranker took about 430 ms against 9 ms and did not improve recall | `src/evaluation/results/retrieval_compare.json` | Keep hybrid search without reranking | 40 developer-written questions |
+| C-04 | Technical | The embedding model never saw about 310,000 tokens until chunks were capped | `src/evaluation/results/chunk_ablation.json` | Check token limits before comparing retrieval methods | One corpus |
+| C-05 | Technical | Azure cost was USD 0.00001 for 1–19 December with scale to zero | Azure Cost Management, read 19 December | The demo fits the free allowance at current use | Billing can lag |
+| P-03a | Correction | The corpus now includes six Deere and CNH filings | [Manifest](../../data/manifests/public_documents.csv) | Replaces P-03 | Public filings only |
 
 All commercial rows come from the **synthetic** dev build `syn-dev-s42-v1a.1-34049c12cd` (20 dealers, January 2022 to October 2026). They describe the simulator, not any real dealer or AGCO.
 

@@ -1,5 +1,7 @@
 # Integrated Mac demonstration · 17 December 2026
 
+> **Historical record.** This guide describes the 17 December local demonstration. The work has since been merged into `main` and deployed on Azure. The launcher commands still apply; `../AgriIntel-RAG` now supplies only the environment and preview data. Current state: [final handover](FINAL_PROJECT_HANDOVER.md).
+
 **Implementation checkpoint for consolidated independent verification.** Use the private branch `integrate/final-demo` in `~/Projects/AgriIntel-Final-Demo`. This checkout holds the product and integration code. The analytical runtime and intelligence implementation run from their pinned sibling checkouts. Keep those checkouts in place. There was no merge into main.
 
 ## Start and stop

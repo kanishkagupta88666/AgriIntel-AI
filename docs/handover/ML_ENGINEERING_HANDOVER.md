@@ -1,5 +1,7 @@
 # ML engineering handover · P0.3 · 16 December 2026
 
+> **Historical record.** Independent approval, with limits, followed at `d25be7d`. See [the decision](../ml/ML_READINESS_INDEPENDENT.md). Current state: [final handover](FINAL_PROJECT_HANDOVER.md).
+
 **Independent approval remains outstanding.** The last decision at integration commit `7721325` rejected existing mart reuse and nonfinite scenarios. The code corrections at `5972952` passed the original regression command. The disposition below is a ceiling on use during review. Nothing is live. All measurements use synthetic data and previously inspected windows. No estimates describe AGCO, causal intervention effects or public market performance.
 
 ## Which evidence to use

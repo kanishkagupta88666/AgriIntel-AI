@@ -1,4 +1,6 @@
 # MCP and live Gemini latency (first measurements, 2026-12-15)
+
+> **Historical record.** These are the first measurements. The deployed model is `gemini-3.1-flash-lite`, and hosted timings are in the [release record](../sessions/2026-12-18_codex_integrate-final-demo_release.md). Current state: [final handover](../handover/FINAL_PROJECT_HANDOVER.md).
 Raw data: `evaluation/results/mcp_latency.json`, `evaluation/results/llm_latency.jsonl`. Reproduce: `python -m evaluation.mcp_latency`, `python -m evaluation.llm_latency --model <id> --calls 6 --process <label>`. One laptop, one afternoon: **these are first samples to find problems, not benchmarks.**
 
 ## MCP (stdio, separate server process, real index and BGE)

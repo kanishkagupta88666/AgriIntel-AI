@@ -1,5 +1,7 @@
 # Data readiness report: generator 2.0 final candidate
 
+> **Historical record.** The candidate was independently approved for ML development on 16 December. See the [gate record](../sessions/2026-12-16_integration-lead_integrate-verified-handover_final-data-readiness-gate-v2.md). Current state: [final handover](../handover/FINAL_PROJECT_HANDOVER.md).
+
 Status 2026-12-16. Author: Agent 1 (Data and ML), branch `feat/data-engineering`.
 **Verdict: the candidate is complete and verified by its author. It is not approved.** The Data Readiness Gate needs Copilot's independent verification and an explicit approval. Nothing is published, `active.json` is unchanged (it still names the provisional 1a.2 build), and no model was trained in this gate.
 

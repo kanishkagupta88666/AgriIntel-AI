@@ -1,5 +1,7 @@
 # P0.4 Product-owned defects and contract changes
 
+> **Historical record.** The decision store now refuses approval while prerequisites are open (`tests/ui/test_final_gate.py`, `tests/agents/test_evaluation_tools.py`). Current state: [final handover](FINAL_PROJECT_HANDOVER.md).
+
 From the RAG, MCP and LangGraph workstream, 2026-12-17. Nothing below was edited by this workstream.
 Source evidence: verification commit `8cffb72` (`docs/P04_REMEDIATION.md`).
 

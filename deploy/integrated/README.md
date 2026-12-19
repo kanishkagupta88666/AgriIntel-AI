@@ -70,7 +70,7 @@ The SQLite ledger and the traces its receipts need are saved as one private blob
 
 ### Gemini and Slack
 
-- Gemini is off until the owner confirms in [AI Studio](https://aistudio.google.com/projects) that the key's project shows the Free tier without billing. Only `gemini-3.1-flash-lite` is accepted and any failure falls back to deterministic answers. On the free tier Google may use submitted content to improve its products. That content is the typed question, synthetic results and public passages.
+- Gemini is off until the owner confirms in [AI Studio](https://aistudio.google.com/projects) that the key's project shows the Free tier without billing. Only models in `AGRIINTEL_MODEL_ALLOWLIST` are accepted and any failure falls back to deterministic answers. On the free tier Google may use submitted content to improve its products. That content is the typed question, synthetic results and public passages.
 - Scheduled Slack briefings use `SLACK_BRIEFING=1`. Individual alerts require explicit keys in `SLACK_ALERTS`. Leave the list empty for the demo. Each delivery claim is saved before sending, so a restart never repeats it. An interrupted send is not retried.
 
 ### Initial provisioning
@@ -102,7 +102,7 @@ The first environment, created with API 2024-03-01 and no explicit mode, came ba
 
 ### Measured on the hosted address (17 December 2026 UTC, no sign-in)
 
-TLS 1.3 with a valid Microsoft certificate; port 80 only redirects; `/healthz` 200 with no body; 401 on every page and API path tried; wrong passwords throttled after five; cold start 65 s from zero replicas; scale to zero about 5 to 6 minutes after the last request; no secret values in logs or `az containerapp show`; Slack: one send, then "already handled" on three later starts. The signed-in owner check has not been run on the hosted address. Daily window arithmetic: about 15 min window plus 5 min cooldown is 20 min a day, about 10 h a month, against about 25 h free, leaving about 15 h for visits. Billing data had not appeared yet.
+TLS 1.3 with a valid Microsoft certificate; port 80 only redirects; `/healthz` 200 with no body; 401 on every page and API path tried; wrong passwords throttled after five; cold start 65 s from zero replicas; scale to zero about 5 to 6 minutes after the last request; no secret values in logs or `az containerapp show`; Slack: one send, then "already handled" on three later starts. The signed-in owner check has not been run on the hosted address. Daily window arithmetic: about 15 min window plus 5 min cooldown is 20 min a day, about 10 h a month, against about 25 h free, leaving about 15 h for visits. These figures describe the earlier password-protected release. Current state and cost are in the [final handover](../../docs/handover/FINAL_PROJECT_HANDOVER.md#7-deployment-and-operations).
 
 ## Costs in USD
 
@@ -119,6 +119,8 @@ Expected cost is 0 within these allowances. Time above 25 active hours a month u
 
 
 ## Daily Slack briefing (owner-authorized, synthetic data)
+
+First scheduled delivery: 18 December 2026, 14:00:47 UTC, HTTP 200. Azure ran one replica from about 13:50 to 14:25 UTC for it.
 
 Schedule: weekdays 08:00 America/Chicago (DST-aware). KEDA cron `55 7 * * 1-5` to `15 8 * * 1-5` with `timezone: America/Chicago` brings one replica up; `cooldownPeriod` 600 s keeps it up after the window so the send and the Blob ledger save complete. The server's monitor thread (`--daily`) checks every minute; the full monitoring tick stays hourly. The brief is built from the active published snapshot and the dashboard feeds (revenue and attainment, three dealers furthest behind, projected shortfalls, aged and floorplan-expiring stock, growth opportunities, management attention, link from `AGRI_PUBLIC_URL`, default the app's own https host), labelled "SYNTHETIC DEMONSTRATION DATA". Dedup: the claim `brief:YYYY-MM-DD` (Central date) is written to the ledger and saved to Blob before the send; the outcome (`sent` or `failed` with an HTTP code or exception name, never the URL) is logged in `notification_log` (subject `daily-briefing`, shown in the app's notification area). A failure is recorded and not retried. A replica woken between 08:00 and 12:00 on a weekday by a visitor also sends if the day has no record; later wakes skip the day. `SLACK_BRIEFING=1` makes `azure/params.py` pass the webhook (bicep `slackBriefing` defaults true; no webhook means nothing is sent). `briefing_status` in the dashboard response gives timezone, schedule text, last run, last status, `delivered_to_slack`, detail, the latest brief excerpt and `next_scheduled`.
 

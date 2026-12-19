@@ -1,4 +1,6 @@
 # Data-to-commercial-question coverage matrix
+
+> **Historical record.** The application now exists and answers many of these questions. The matrix has not been executed as a benchmark, so no row is verified end to end. Current state: [final handover](../handover/FINAL_PROJECT_HANDOVER.md).
 Status: **initial proposal, 2026-12-15.** Owner: integration lead; Agent 2 turns it into the answerability benchmark (plan item A-14). Evidence for every data statement: [DATA_QUALITY_AUDIT.md](DATA_QUALITY_AUDIT.md). Measured build: `syn-dev-s42-v1a.2-7ed5833cc9`, plus the lead's interview scratch build `syn-interview-s42-v1a.2-00e438b8bd`.
 
 **Nothing in this matrix is answerable inside the application today.** The metric service, models, MCP server and Copilot are not merged. The status says whether the *data* can support a correct answer once they exist.

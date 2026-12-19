@@ -1,5 +1,7 @@
 # Intelligence backend handover to Codex (application integration)
 
+> **Historical record.** The Product-owned items marked blocked here were completed and the backend is deployed. It is still not independently verified. Current state: [final handover](FINAL_PROJECT_HANDOVER.md).
+
 Branch `fix/p04-remediation`, 2026-12-17. **Not independently verified.** Entry point: `agents.workflow.investigate`.
 Sales, dealer, customer and stock data are SYNTHETIC; public documents are real; the playbook is a sample policy.
 
