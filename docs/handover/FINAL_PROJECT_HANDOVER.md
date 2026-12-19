@@ -41,7 +41,7 @@ Evidence labels used below:
 **Delivered.** Command Center dashboard, chart-aware Copilot, dealer investigation with three agents, recommendation review, Decision and Impact Center, weekday Slack briefing, and a public Azure deployment.
 
 - Live application: <https://agriintel.calmsky-2767d913.northcentralus.azurecontainerapps.io> (no sign-in; the first visit can take about a minute while the service starts)
-- Source: <https://github.com/kanishkagupta88666/AgriIntel-AI>
+- Source: <https://github.com/kanishkagupta88666/AgriIntel-AI> (public). Keep secrets, datasets and model files out of Git and GitHub Releases
 
 The project is independent and has no affiliation with AGCO.
 

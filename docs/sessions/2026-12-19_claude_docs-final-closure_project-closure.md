@@ -32,7 +32,7 @@
 - The Azure bundle cannot restore the local application alone. The launcher also verifies evidence files that exist only in the full model package.
 - The r5 image has no saved archive on the Mac, and the Mac has no Time Machine destination.
 - No Azure budget alert exists.
-- **GitHub reported the repository as public** at the start of this session. It was private when #24 was merged on 18 December. This session did not change it.
+- The repository became public on 18 December, after #24 was merged. The owner confirmed on 19 December that it should stay public. This session did not change its visibility.
 
 ## Branches
 
