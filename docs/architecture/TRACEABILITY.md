@@ -9,7 +9,41 @@ The [release checks](../sessions/2026-12-18_codex_integrate-final-demo_release.m
 | D-01–D-07, M-01–M-09 | [Approved synthetic S42 runtime](../ml/ML_READINESS_INDEPENDENT.md), scoped marts and model results | No external commercial validation |
 | A-01–A-13 | In-tree RAG, 15 MCP tools, three LangGraph roles, optional free-project Gemini, bounded retries and validation | Public context cannot establish dealer-level causes |
 | P-01–P-07 | React dashboard, session-aware chat, live activity, simulated decisions and outcomes | Temporary anonymous sessions, no real execution |
-| P-08–P-10, O-01 | Azure deployment, private storage, usage caps and scheduled briefing | Check the notification panel for delivery evidence |
+| P-08–P-10, O-01 | Azure deployment, private storage, usage caps and scheduled briefing. First scheduled delivery confirmed 18 December 2026 | No individual alerts are enabled |
+
+### Closure status · 19 December 2026
+
+The tables further down record what was true at each phase, so some rows still say Missing or pending. This table replaces the status of those rows. Evidence labels are defined in the [final handover](../handover/FINAL_PROJECT_HANDOVER.md).
+
+| IDs | Final status | What remains |
+|---|---|---|
+| D-05, D-07 | Delivered. Ten marts and the full service layer are in use. Storage has no physical partitions, by design | None |
+| D-08 | Delivered as version-aware caches in services and the dashboard | No hit-rate target was measured |
+| D-09 | Not built (optional stress data) | Future work |
+| M-02, M-07 | Delivered. Demand forecast and provisional ranking are served | Intervals cover less than 80% |
+| M-03, M-04 | Delivered as review lists for replacement, parts and win-back. PTx shows compatibility only | Service propensity unsupported |
+| M-05 | Delivered, monitor-only | Low precision |
+| M-08, M-09 | Delivered as proposals and bounded scenarios | Economics and elasticities are assumed |
+| M-10 | Delivered for seeds 7 and 2026 | None |
+| A-01 to A-03, A-05, A-06, A-09 | Delivered with 15 tools, three agents and ten actions | Independent retest of corrections |
+| A-04 | A separate SDK client exercised eight tools on an earlier revision (independent) | All 15 tools with an outside client |
+| A-07, A-08 | Delivered from dated public filings and reports | National data only, no conflict detection |
+| A-10, A-11 | Delivered with Gemini and a labelled fallback. Hosted timings are single runs | No percentile or long-run cost |
+| A-12 | Benchmark scored 0 of 50 on an earlier revision without a model | Rerun on the deployed release |
+| A-13 | Single-agent baseline and judge code exist | No human labels, so no judge agreement |
+| P-01 to P-06, P-11 | Delivered in React | Accessibility audit, production identity |
+| P-07 | Dealer replay and cutoff-aware ledger tested | Independent model replay |
+| P-08, P-10 | Delivered. Scheduled Slack briefing confirmed | None for the demo |
+| P-09 | Delivered in the app | Slack alerts off by choice |
+| O-01 | Delivered on Azure | Production resilience |
+| O-02 | Workflow exists behind the `FREE_CI_ENABLED` switch | No CI run recorded |
+| O-03, O-04 | Restart, failure and stale-page cases tested. Timings recorded | Load test |
+| O-05 | Restore rehearsed from fresh clones, reusing environments | Clean install on another machine |
+| O-06 | Ten journeys exercised | Timed independent rehearsal |
+| O-07, O-08 | Not built | Future work |
+| DQ-07, DQ-17 | Closed by generator 2.0 | None |
+| DQ-08, DQ-16 | Matrix written, not executed | 136-question run |
+| DQ-15 | Not completed | Release dates and regional series |
 
 ## Historical phase reports
 

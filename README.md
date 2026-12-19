@@ -6,6 +6,8 @@ AgriIntel AI helps agricultural equipment sales teams investigate which dealers 
 
 This independent demonstration uses **synthetic commercial records, provisional forecasts and simulated actions**. Public documents provide separate market context. The project has no affiliation with AGCO.
 
+**Maintaining or resuming the project?** Start with the [final engineering handover](docs/handover/FINAL_PROJECT_HANDOVER.md).
+
 ## 2. Business problem and objectives
 
 A regional sales total can hide a struggling dealer. For example, the demo network reached 108.5% of its August–October 2026 retail target while dealer D0015 reached 69.6%. The application helps a manager move from that discrepancy to a forecast, inspect stock and open quotes, and record a follow-up with an owner.
@@ -21,7 +23,7 @@ Try asking **“Why is D0015 highlighted for priority review?”** Then ask **�
 - **Command Center** compares retail sales with targets, ranks dealer risks and shows inventory age, pipeline and opportunities. Filter by period, territory, dealer or product family.
 - **AI Copilot** answers questions about a selected chart, supports follow-ups and keeps separate conversations. The collapsible Activity panel shows live stages, elapsed time and cancellation status. Expand Details to inspect provenance and validation.
 - **Decision and Impact Center** records simulated approvals, rejections and deferrals. Assign an owner, record a follow-up measurement and inspect the history.
-- **Morning briefing** summarizes the latest snapshot. The hosted schedule is 08:00 Central time on weekdays.
+- **Morning briefing** posts a summary to Slack at 08:00 Central time on weekdays. The first scheduled delivery succeeded on 18 December 2026.
 
 ## 5. System architecture
 
@@ -91,7 +93,7 @@ Open [localhost:3000](http://127.0.0.1:3000/). The sample uses test fixtures and
 
 Python code lives under `src/` with unchanged package names, so run module commands from the repository root with `PYTHONPATH=src`. Tests need no setting: the root `conftest.py` adds it (`.venv/bin/python -m pytest tests src`).
 
-The **full application** requires the reviewed analytical runtime, private warehouse, model package, search index and cached embeddings. On a prepared Mac, run `scripts/demo prepare` and `scripts/demo start`. See the [runtime requirements](docs/architecture/ARCHITECTURE.md#runtime-inputs). Use the hosted application to explore the full workflow without local artifacts.
+The **full application** requires the reviewed analytical runtime, private warehouse, model package, search index and cached embeddings. On a prepared Mac, run `scripts/demo prepare` and `scripts/demo start`. See [how to restore it on another machine](docs/handover/FINAL_PROJECT_HANDOVER.md#8-reproducibility). Use the hosted application to explore the full workflow without local artifacts.
 
 ## 12. Docker and Azure deployment
 
@@ -105,12 +107,12 @@ The hosted revision runs the r5 image built before the `src/` reorganization. Th
 
 | Check | Recorded result |
 | --- | --- |
-| [Integrated checks](docs/sessions/2026-12-18_codex_integrate-final-demo_release.md) | 825 tests passed across the initial run and focused reruns. 16 skipped. |
+| [Regression suite on the current layout](docs/handover/FINAL_PROJECT_HANDOVER.md#10-final-verification) | 825 passed, 15 skipped, 1 failed on 19 December 2026. The failure is an outdated opt-in browser test. |
 | Synthetic data | 312 checks passed per seed for 42, 7 and 2026. Two optional public-data checks skipped per seed. |
 | [Independent model review](docs/ml/ML_READINESS_INDEPENDENT.md) | Dealer risk ROC AUC 0.770. Revenue and demand weighted absolute percentage errors were 22.28% and 17.04%. |
 | [Hosted browser checks](docs/sessions/2026-12-18_codex_integrate-final-demo_r4.md) | D0015 and D0088 investigations, session isolation and a complete simulated decision through closure. |
 
-See the [consolidated release checks](docs/sessions/2026-12-18_codex_integrate-final-demo_release.md) for hosted latency and test coverage. These results apply to the recorded synthetic snapshots. The model review found forecast bias and lower-than-nominal interval coverage. See [requirement status and open checks](docs/architecture/TRACEABILITY.md).
+See the [consolidated release checks](docs/sessions/2026-12-18_codex_integrate-final-demo_release.md) for hosted latency and test coverage. These results apply to the recorded synthetic snapshots. The model review found forecast bias and lower-than-nominal interval coverage. The RAG and agent corrections have not been independently retested, and the 50-question benchmark has not been rerun on this release. See [requirement status and open checks](docs/architecture/TRACEABILITY.md).
 
 ## 14. Security, governance and known limitations
 
@@ -156,6 +158,6 @@ AgriIntel-AI/
 | [docs/ml/](docs/ml/) | [Methodology](docs/ml/ML_METHODOLOGY.md), [evaluation](docs/ml/ML_EVALUATION_REPORT.md), [model selection](docs/ml/MODEL_SELECTION_REPORT.md), independent readiness review and [model cards](docs/ml/model_cards/) |
 | [docs/rag/](docs/rag/) | RAG design, public corpus, retrieval evaluation, MCP latency and agent contract |
 | [docs/project/](docs/project/) | [Project specification](docs/project/PROJECT_SPEC.md), implementation plan, [progress](docs/project/PROGRESS.md), [insights register](docs/project/INSIGHTS_REGISTER.md) and historical plans |
-| [docs/handover/](docs/handover/) | Engineering handovers and the [final demo guide](docs/handover/FINAL_DEMO.md) |
+| [docs/handover/](docs/handover/) | [Final engineering handover](docs/handover/FINAL_PROJECT_HANDOVER.md) and earlier handovers |
 | [docs/sessions/](docs/sessions/) | Dated session reports with commands and measured results |
 | [docs/screenshots/](docs/screenshots/) | Application screenshots |

@@ -1,5 +1,7 @@
 # Product Engineering handover · 2026-12-16
 
+> **Historical record.** The React application is on `main` and deployed on Azure. Current state: [final handover](FINAL_PROJECT_HANDOVER.md).
+
 ## Current handover · 17 December 2026
 
 Start with [the integrated application](FINAL_DEMO.md). The isolated React workspace on `integrate/final-demo` now connects the pinned intelligence backend to approved v2 services, including authenticated simulated decisions and outcome review. [Session results](../sessions/2026-12-17_codex_integrate-final-demo_application.md) cover the ten journeys, browser and storage gates. Historical launch and status notes below describe their earlier branches. Independent verification remains pending.

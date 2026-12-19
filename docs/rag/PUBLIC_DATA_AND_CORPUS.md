@@ -1,4 +1,6 @@
 # Public data and RAG source corpus (Agent 3, feat/agentic-rag)
+
+> **Historical record.** Six Deere and CNH filings were added later, so the corpus now has 27 documents. Current state: [final handover](../handover/FINAL_PROJECT_HANDOVER.md).
 Status: acquired and verified locally on 2026-11-30 (UTC retrieval timestamps in manifests). Everything listed here is **real public data** (`source_kind=public`). It is separate from the simulated enterprise data (dealers, customers, sales, inventory), which is synthetic and produced by the simulator. Nothing here was imputed or invented. Gaps are recorded as gaps.
 
 ## Reproduce

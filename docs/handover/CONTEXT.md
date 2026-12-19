@@ -1,5 +1,7 @@
 # Fresh-session brief · 16 December 2026
 
+> **Historical record.** P0.3 was approved the same day, with limits, and the later phases were completed. Current state: [final handover](FINAL_PROJECT_HANDOVER.md).
+
 AgriIntel AI is a local-first agricultural equipment decision-support prototype. The goal is to connect dealer risk, evidence, feasible options and human decisions to simulated outcomes. All enterprise records are synthetic. Public sources remain separate.
 
 **Stop at P0.3.** Independent verification at `7721325` found two defects. Runtime correction `5972952` passed the original negative probe. Independent ML approval remains outstanding. No release, activation, merge, RAG or MCP work is authorized by this handover.

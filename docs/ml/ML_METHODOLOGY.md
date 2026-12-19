@@ -1,5 +1,7 @@
 # ML methodology — AgriIntel AI (v0.1, pre-data)
 
+> **Historical record.** Sections 1 to 10 are the original design. Sections 11 to 14 hold measured results. The served opportunity bundle and frozen results are in the [independent review](ML_READINESS_INDEPENDENT.md). Current state: [final handover](../handover/FINAL_PROJECT_HANDOVER.md).
+
 Status: **design only**. No model has been trained and no metric exists yet; training waits for a
 dataset that passes `python -m validation.run` (see `VALIDATION_FRAMEWORK.md`). All modeled
 commercial data is **synthetic**; good scores on it show the pipeline works. They are not external

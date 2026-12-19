@@ -1,4 +1,6 @@
 # Dataset quality, realism and commercial answerability audit
+
+> **Historical record.** This audit measured generator 1a.2. Generator 2.0 closed most of the gaps; see [data readiness](DATA_READINESS_REPORT.md). Current state: [final handover](../handover/FINAL_PROJECT_HANDOVER.md).
 Status: **initial audit 2026-12-15, updated the same day with remediation results (G-10, G-16, G-21, G-22, V-02, V-03, S3).** Owner: integration lead (independent validation). Measures generator `1a.2` (`9b210b0`, merged to `main` in `9277aba`) and the public corpus on `feat/agentic-rag`. Questions and answerability: [DATA_QUESTION_COVERAGE.md](DATA_QUESTION_COVERAGE.md). Requirement rows: [TRACEABILITY.md](../architecture/TRACEABILITY.md), section "Data quality and answerability".
 
 **Everything in sections 1 to 8 is a measurement of synthetic data** produced by our simulator, unless marked *public*. Nothing describes a real dealer, customer, AGCO process or market outcome.

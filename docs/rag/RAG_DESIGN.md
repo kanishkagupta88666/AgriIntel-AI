@@ -1,4 +1,6 @@
 # RAG implementation design
+
+> **Historical record.** This is the original design. Evaluation, validation, the MCP server and the agent workflow were built later. The deployed index uses 480-token section chunks, up to 3 passages per document and no reranker. Current state: [final handover](../handover/FINAL_PROJECT_HANDOVER.md).
 Status (2026-12-15): steps 1 to 6 are implemented in `rag/` (see [rag/README.md](../../src/rag/README.md)). **Deviations from this design:** filters run before ranking (C6), dense search is exact NumPy matmul (FAISS is not in the lock file), chunks are 250-word windows with 40-word overlap. Steps 7 to 9 (citation validator, abstention threshold, evaluation) and the MCP server and LangGraph workflow are not built yet.
 
 ## Pipeline

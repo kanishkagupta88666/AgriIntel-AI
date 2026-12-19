@@ -1,5 +1,7 @@
 # Private synthetic dataset distribution
 
+> **Historical record.** No GitHub Release was published. The approved packages remain on the original Mac. **The repository is now public, so Release assets would be public too. Do not upload private packages as described below.** Current state: [final handover](../handover/FINAL_PROJECT_HANDOVER.md).
+
 Status: prepared, not active. No candidate 1a.4 archive may be uploaded or activated until independent approval.
 
 ## Release contents

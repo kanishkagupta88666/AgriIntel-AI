@@ -1,5 +1,16 @@
 # Changelog
 
+## 19 December 2026 · Project closure (v1.0.0)
+
+- Added the [final engineering handover](docs/handover/FINAL_PROJECT_HANDOVER.md) with architecture, evaluation, operations, restore steps and an artifact inventory with checksums.
+- Marked earlier handovers and design documents as historical and corrected statements that had since been resolved. Findings and limits are unchanged.
+- Recorded the first scheduled Slack briefing and the regression results on the `src/` layout.
+- No application, model, data or Azure change. The live image is still r5, built before the reorganization.
+
+## 18 December 2026 · Repository reorganization
+
+- Moved all Python and React code under `src/` without renaming packages ([#24](https://github.com/kanishkagupta88666/AgriIntel-AI/pull/24)) and grouped the documentation ([#23](https://github.com/kanishkagupta88666/AgriIntel-AI/pull/23)).
+
 ## 18 December 2026 · Integrated Azure demo r5
 
 - Reuse the analytical reader, warm it alongside MCP, consolidate document screening and bound question and provider waits.

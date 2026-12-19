@@ -47,4 +47,4 @@ Azure for Students is active, owned by this account, empty and at 0.00 cost. A u
 - Monitoring and Slack run only while the app is awake.
 - The Gemini project tier is unconfirmed. AI Studio in the available browser profile showed first-time onboarding, so the key likely belongs to another Google account.
 - Sign-in is a shared password without rate limiting. Unknown visitors can wake the app.
-- Next: owner approval, CLI sign-in, then the stages in the [runbook](../../deploy/integrated/README.md#stages).
+- Next: owner approval, CLI sign-in, then the stages in the [runbook](../../deploy/integrated/README.md#initial-provisioning).
