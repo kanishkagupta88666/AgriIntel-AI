@@ -36,3 +36,33 @@ The adapter resolves the current chart, filters and recent turns. A simple quest
 Visitor decisions are temporary. Owner actions require a role key. A review receipt identifies the investigation, evidence and original recommendation. Approval rechecks feasibility. Outcomes are reviewer-entered simulations. Daily question and Gemini budgets use conditional writes to a separate private blob. The alert allowlist is empty. Slack briefing delivery runs on the weekday schedule and is independent of the browser. The first scheduled delivery was confirmed on 18 December 2026.
 
 See the [final handover](../handover/FINAL_PROJECT_HANDOVER.md), [data contracts](../data/DATA_CONTRACTS.md), [interfaces](INTERFACE_CONTRACTS.md), [verification and limitations](TRACEABILITY.md) and [deployment](../../deploy/integrated/README.md).
+
+## Repository structure
+
+```text
+AgriIntel-AI/
+├── README.md, CHANGELOG.md     Entry point and release history
+├── CLAUDE.md, AGENTS.md        Instructions for coding agents (read from the root by their tools)
+├── conftest.py                 Puts src/ on the import path for tests
+├── requirements*.txt/.lock     Python dependencies; .env.example lists settings without values
+├── src/                        All application code (import names unchanged: `frontend`, `agents`, ...)
+│   ├── frontend/               React application, Python HTTP server and runtime adapters (deployed app)
+│   ├── agents/                 LangGraph multi-agent workflow and Gemini integration
+│   ├── mcp_server/             MCP server exposing the analytical tools
+│   ├── rag/                    Public-document retrieval
+│   ├── services/               Commercial analytics, decision storage and shared services
+│   ├── models/                 Model training, evaluation and explainability
+│   ├── pipelines/              Synthetic data generation and Bronze/Silver/Gold preparation
+│   ├── validation/             Independent data-quality and leakage checks
+│   ├── contracts/, database/   Typed cross-component contracts and storage paths
+│   ├── automation/             Slack daily briefing, alerts and scheduler
+│   ├── evaluation/             RAG, LLM, MCP and workflow evaluation scripts and recorded results
+│   └── ui/, app.py             Chart and component logic used by the app; app.py is the earlier Streamlit workspace
+├── tests/                      Regression, contract, UI and end-to-end tests
+├── config/                     Model, playbook and data-generation settings
+├── data/manifests/             Public data source manifests (generated data is kept out of Git)
+├── artifacts/                  Recorded validation reports, dataset manifests and evaluation evidence
+├── deploy/                     Docker images, Azure (Bicep) templates and deployment runbooks
+├── scripts/                    Demo launcher, release download and integrity checks
+└── docs/                       Documentation, grouped below
+```
